@@ -12,7 +12,6 @@ import {
   withAlpha,
 } from '../../themed';
 import { ProgressiveImage } from '../../common/ProgressiveImage';
-import { TYPE_FILTER_LABELS, type BangumiTypeFilter } from '../BangumiSettingsSheet';
 import { Radius, Spacing, Typography } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
@@ -52,15 +51,13 @@ export function sortSeason(list: Anime[], sort: SeasonSort): Anime[] {
 }
 
 /**
- * Whole-season browser: sort + format chips over a 3-column poster grid with
+ * Whole-season browser: sort chips over a 3-column poster grid with
  * one-tap 想看. Replaces the old one-line rank list.
  */
 export function SeasonGrid({
   anime,
   sort,
   onSortChange,
-  typeFilter,
-  onTypeFilterChange,
   pickedIds,
   onTogglePick,
   onLongPress,
@@ -68,8 +65,6 @@ export function SeasonGrid({
   anime: Anime[];
   sort: SeasonSort;
   onSortChange: (sort: SeasonSort) => void;
-  typeFilter: BangumiTypeFilter;
-  onTypeFilterChange: (filter: BangumiTypeFilter) => void;
   pickedIds: ReadonlySet<string>;
   onTogglePick: (anime: Anime, picked: boolean) => void;
   onLongPress: (anime: Anime) => void;
@@ -91,17 +86,6 @@ export function SeasonGrid({
             label={t(SORT_LABELS[value])}
             variant={sort === value ? 'primary' : 'secondary'}
             onPress={() => onSortChange(value)}
-          />
-        ))}
-        <View style={styles.chipDivider} />
-        {(Object.keys(TYPE_FILTER_LABELS) as BangumiTypeFilter[]).map((filter) => (
-          <ThemedButton
-            key={filter}
-            size="sm"
-            haptic="selection"
-            label={t(TYPE_FILTER_LABELS[filter])}
-            variant={typeFilter === filter ? 'primary' : 'ghost'}
-            onPress={() => onTypeFilterChange(filter)}
           />
         ))}
       </ScrollView>
@@ -217,7 +201,6 @@ const SeasonTile = memo(function SeasonTile({
 const styles = StyleSheet.create({
   root: { gap: Spacing.sm },
   chips: { gap: Spacing.xxs, alignItems: 'center' },
-  chipDivider: { width: Spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.xs, rowGap: Spacing.md },
   tile: { gap: Spacing.xxs },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 2 },

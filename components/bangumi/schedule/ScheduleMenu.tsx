@@ -5,21 +5,31 @@ import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import { Spacing } from '../../../constants/DesignSystem';
 
-export type ScheduleTool = 'deck' | 'share' | 'notifications' | 'settings';
+export type ScheduleTool = 'view' | 'deck' | 'share' | 'notifications' | 'settings';
 export function ScheduleMenu({
   onClose,
   onSelect,
+  viewMode,
   deckEnabled,
   shareEnabled,
 }: {
   onClose: () => void;
   onSelect: (tool: ScheduleTool) => void;
+  /** Current list view; null when the season has no weekday view (past/upcoming). */
+  viewMode: 'week' | 'season' | null;
   deckEnabled: boolean;
   shareEnabled: boolean;
 }) {
   const t = useT();
   const { theme } = useTheme();
   const items = [
+    ...(viewMode
+      ? ([
+          viewMode === 'week'
+            ? (['view', 'tabs.schedule.modeSeason', 'grid-view'] as const)
+            : (['view', 'tabs.schedule.modeWeek', 'calendar-view-week'] as const),
+        ] as const)
+      : []),
     ['deck', 'tabs.schedule.deck', 'style'],
     ['share', 'bangumiTab.shareSchedule', 'ios-share'],
     ['notifications', 'bangumiTab.manageReminders', 'notifications'],

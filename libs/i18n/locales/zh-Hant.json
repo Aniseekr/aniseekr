@@ -770,7 +770,6 @@
     "bangumiScreen": {
       "errorLoadFailed": "本季載入失敗。下拉重新整理。",
       "movieAndSpecialsTitle": "電影與特別篇",
-      "releaseDate": "上映 {date}",
       "snackbar": {
         "addedToWishlist": "已將「{title}」加入想看清單",
         "couldntAddToWishlist": "無法加入想看清單",
@@ -1020,10 +1019,8 @@
         "score": "評分",
         "start": "開播日"
       },
-      "modeSeason": "整季",
-      "modeWeek": "時間表",
-      "noAiring": "這天沒有播出。",
-      "later": "之後"
+      "modeSeason": "看整季",
+      "modeWeek": "看週幾"
     }
   },
   "anime": {

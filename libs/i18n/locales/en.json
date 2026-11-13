@@ -770,7 +770,6 @@
     "bangumiScreen": {
       "errorLoadFailed": "Couldn't load this season. Pull to retry.",
       "movieAndSpecialsTitle": "Movies & specials",
-      "releaseDate": "Releases {date}",
       "snackbar": {
         "addedToWishlist": "Added \"{title}\" to Wishlist",
         "couldntAddToWishlist": "Couldn't add to Wishlist",
@@ -1020,10 +1019,8 @@
         "score": "Score",
         "start": "Start date"
       },
-      "modeSeason": "Whole season",
-      "modeWeek": "Timetable",
-      "noAiring": "Nothing airs this day.",
-      "later": "Later"
+      "modeSeason": "View whole season",
+      "modeWeek": "View by weekday"
     }
   },
   "anime": {

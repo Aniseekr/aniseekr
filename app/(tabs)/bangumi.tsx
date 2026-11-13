@@ -1,14 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
-  type ViewInstance,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -18,7 +9,6 @@ import {
   ThemedIconButton,
   ThemedSurface,
   ThemedText,
-  readableTextOn,
 } from '../../components/themed';
 import { WeekStrip } from '../../components/bangumi/schedule/WeekStrip';
 import { ScheduleSegments } from '../../components/bangumi/schedule/ScheduleSegments';
@@ -45,7 +35,6 @@ import {
 } from '../../libs/services/bangumi/schedule';
 import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
 import { useBangumiDataVersion, useWatchPlatformOrder } from '../../hooks/useBangumiData';
-import { WeekTimetable } from '../../components/bangumi/schedule/WeekTimetable';
 import { SeasonGrid, type SeasonSort } from '../../components/bangumi/schedule/SeasonGrid';
 import { getBroadcastSeason, getSeasonPhase } from '../../libs/utils/season-utils';
 import { UpNextRail } from '../../components/bangumi/schedule/UpNextRail';
@@ -86,24 +75,11 @@ export default function BangumiScreen() {
   const [sharing, setSharing] = useState(false);
   const [listMode, setListMode] = useState<'week' | 'season'>('week');
   const [seasonSort, setSeasonSort] = useState<SeasonSort | null>(null);
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  // Timetable geometry: list origin + each day's offset, for strip jump/follow.
-  const listY = useRef(0);
-  const stripHeight = useRef(0);
-  const dayY = useRef<Record<number, number>>({});
-  const jumpUntil = useRef(0);
   const menuTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shareRef = useRef<ViewInstance>(null);
   const deckOpen = deckAnime !== null;
-  const {
-    prefs,
-    adult,
-    trackedIds,
-    trackingReady,
-    trackingError,
-    retryTracking,
-    setPrefs,
-  } = useSchedulePreferences();
+  const { prefs, adult, trackedIds, trackingReady, trackingError, retryTracking, setPrefs } =
+    useSchedulePreferences();
   const schedule = useSeasonSchedule(selection.season, selection.year, adult);
   const platformOrder = useWatchPlatformOrder();
   const bangumiDataVersion = useBangumiDataVersion();
@@ -114,10 +90,8 @@ export default function BangumiScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [schedule.rawAnime, platformOrder, bangumiDataVersion]
   );
-  const actions = useScheduleActions(
-    selection.season,
-    selection.year,
-    () => setSheet('notifications')
+  const actions = useScheduleActions(selection.season, selection.year, () =>
+    setSheet('notifications')
   );
   const seasonAnime = useMemo(
     () => allAnime.filter((anime) => matchesTypeFilter(anime, prefs.typeFilter)),
@@ -136,6 +110,7 @@ export default function BangumiScreen() {
   const grouped = groupAnimeByWeekday(
     prefs.typeFilter === 'all' && segment === 'season' ? regular : visibleAnime
   );
+  const dayAnime = grouped[day];
   // Finished seasons have no airing week left and upcoming ones rarely have
   // times yet, so both read as a ranking; only the current cour has a week.
   const phase = getSeasonPhase(selection);
@@ -145,8 +120,7 @@ export default function BangumiScreen() {
         ? seasonAnime
             .filter((anime) => trackedIds.has(anime.id) && anime.nextAiringEpisode)
             .sort(
-              (a, b) =>
-                (a.nextAiringEpisode?.airingAt ?? 0) - (b.nextAiringEpisode?.airingAt ?? 0)
+              (a, b) => (a.nextAiringEpisode?.airingAt ?? 0) - (b.nextAiringEpisode?.airingAt ?? 0)
             )
             .slice(0, 10)
         : [],
@@ -154,27 +128,6 @@ export default function BangumiScreen() {
   );
   const mode = phase === 'current' ? listMode : 'season';
   const sort: SeasonSort = seasonSort ?? (phase === 'past' ? 'score' : 'popular');
-  const jumpToDay = (target: number) => {
-    setDay(target);
-    const y = dayY.current[target];
-    if (y == null) return;
-    jumpUntil.current = Date.now() + 600;
-    scrollRef.current?.scrollTo({ y: listY.current + y - stripHeight.current, animated: true });
-  };
-  // Follow the scroll with the strip highlight; setDay only on change.
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (mode !== 'week' || Date.now() < jumpUntil.current) return;
-    const y = e.nativeEvent.contentOffset.y + stripHeight.current + Spacing.sm - listY.current;
-    let current: number | null = null;
-    let best = -Infinity;
-    for (const [d, top] of Object.entries(dayY.current)) {
-      if (top <= y && top > best) {
-        best = top;
-        current = Number(d);
-      }
-    }
-    if (current != null && current !== day) setDay(current);
-  };
   const untriaged = seasonAnime.filter(
     (anime) => !trackedIds.has(anime.id) && !actions.skips.has(anime.id)
   );
@@ -226,7 +179,8 @@ export default function BangumiScreen() {
   const openTool = (tool: ScheduleTool) => {
     setSheet(null);
     menuTimer.current = setTimeout(() => {
-      if (tool === 'deck') openDeck();
+      if (tool === 'view') setListMode((value) => (value === 'week' ? 'season' : 'week'));
+      else if (tool === 'deck') openDeck();
       else if (tool === 'share') void handleShare();
       else setSheet(tool);
     }, 280);
@@ -290,10 +244,6 @@ export default function BangumiScreen() {
         />
       ) : (
         <ScrollView
-          ref={scrollRef}
-          onScroll={onScroll}
-          scrollEventThrottle={64}
-          stickyHeaderIndices={[1]}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.content,
@@ -310,59 +260,30 @@ export default function BangumiScreen() {
             />
           }>
           <View style={styles.top}>
-          <View style={styles.header}>
-            <ThemedText variant="headlineLarge" weight="700" style={styles.grow}>
-              {t('tabs.bangumi')}
-            </ThemedText>
-            <ThemedButton
-              size="sm"
-              variant="secondary"
-              label={seasonLabel}
-              iconRight={
-                <MaterialIcons name="keyboard-arrow-down" size={14} color={theme.text.primary} />
-              }
-              onPress={() => setSheet('season')}
-            />
-            <ThemedIconButton
-              variant="ghost"
-              accessibilityLabel={t('tabs.schedule.options')}
-              onPress={() => setSheet('menu')}
-              icon={(color) => <MaterialIcons name="more-horiz" size={24} color={color} />}
-            />
+            <View style={styles.header}>
+              <ThemedText variant="headlineLarge" weight="700" style={styles.grow}>
+                {t('tabs.bangumi')}
+              </ThemedText>
+              <ThemedButton
+                size="sm"
+                variant="secondary"
+                label={seasonLabel}
+                iconRight={
+                  <MaterialIcons name="keyboard-arrow-down" size={14} color={theme.text.primary} />
+                }
+                onPress={() => setSheet('season')}
+              />
+              <ThemedIconButton
+                variant="ghost"
+                accessibilityLabel={t('tabs.schedule.options')}
+                onPress={() => setSheet('menu')}
+                icon={(color) => <MaterialIcons name="more-horiz" size={24} color={color} />}
+              />
+            </View>
+            <UpNextRail anime={upNext} />
           </View>
-          <UpNextRail anime={upNext} />
-          </View>
-          <View
-            style={[styles.sticky, { backgroundColor: theme.background.primary }]}
-            onLayout={(e) => {
-              stripHeight.current = e.nativeEvent.layout.height;
-            }}>
-            {phase === 'current' ? (
-              <View style={styles.modeRow}>
-                {(['week', 'season'] as const).map((value) => (
-                  <ThemedButton
-                    key={value}
-                    size="sm"
-                    haptic="selection"
-                    variant={listMode === value ? 'primary' : 'ghost'}
-                    label={t(value === 'week' ? 'tabs.schedule.modeWeek' : 'tabs.schedule.modeSeason')}
-                    icon={
-                      <MaterialIcons
-                        name={value === 'week' ? 'calendar-view-week' : 'grid-view'}
-                        size={16}
-                        color={listMode === value ? readableTextOn(theme.accent) : theme.text.primary}
-                      />
-                    }
-                    onPress={() => {
-                      if (value === listMode) return;
-                      setListMode(value);
-                      scrollRef.current?.scrollTo({ y: 0, animated: false });
-                    }}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {mode === 'week' ? <WeekStrip selected={day} onSelect={jumpToDay} /> : null}
+          <View style={styles.section}>
+            {mode === 'week' ? <WeekStrip selected={day} onSelect={setDay} /> : null}
             <ScheduleSegments
               selected={segment}
               onSelect={setSegmentChoice}
@@ -370,11 +291,7 @@ export default function BangumiScreen() {
               seasonCount={schedule.status !== 'loading' ? seasonAnime.length : null}
             />
           </View>
-          <View
-            style={styles.section}
-            onLayout={(e) => {
-              listY.current = e.nativeEvent.layout.y;
-            }}>
+          <View style={styles.section}>
             {schedule.status === 'error' || trackingError ? (
               <ThemedSurface padded style={styles.section}>
                 <ThemedText tone="secondary">
@@ -397,22 +314,13 @@ export default function BangumiScreen() {
             (schedule.status === 'loading' && schedule.rawAnime.length === 0) ||
             (!trackingReady && !trackingError && segment === 'tracking') ? (
               <Skeleton.ListRow count={5} avatarSize={56} avatarShape="square" />
-            ) : !isEmpty && mode === 'week' ? (
-              <WeekTimetable
-                grouped={grouped}
-                renderRows={renderRows}
-                emptyLabel={t('tabs.schedule.noAiring')}
-                onDayLayout={(d, y) => {
-                  dayY.current[d] = y;
-                }}
-              />
-            ) : !isEmpty ? (
+            ) : mode === 'week' && dayAnime.length ? (
+              renderRows(dayAnime)
+            ) : mode === 'season' && !isEmpty ? (
               <SeasonGrid
                 anime={visibleAnime}
                 sort={sort}
                 onSortChange={setSeasonSort}
-                typeFilter={prefs.typeFilter}
-                onTypeFilterChange={(typeFilter) => setPrefs({ ...prefs, typeFilter })}
                 pickedIds={trackedIds}
                 onTogglePick={togglePick}
                 onLongPress={(target) => setSheet({ anime: target })}
@@ -421,9 +329,13 @@ export default function BangumiScreen() {
               <View style={styles.section}>
                 <ThemedText tone="secondary">
                   {t(
-                    segment === 'tracking'
-                      ? 'tabs.schedule.rank.emptyPicks'
-                      : 'tabs.schedule.rank.empty'
+                    mode === 'season'
+                      ? segment === 'tracking'
+                        ? 'tabs.schedule.rank.emptyPicks'
+                        : 'tabs.schedule.rank.empty'
+                      : segment === 'tracking'
+                        ? 'tabs.schedule.emptyTracking'
+                        : 'tabs.schedule.emptySeason'
                   )}
                 </ThemedText>
                 {segment === 'tracking' ? (
@@ -473,6 +385,7 @@ export default function BangumiScreen() {
         <ScheduleMenu
           onClose={() => setSheet(null)}
           onSelect={openTool}
+          viewMode={phase === 'current' ? listMode : null}
           deckEnabled={trackingReady && schedule.status === 'ready'}
           shareEnabled={!sharing && schedule.status === 'ready'}
         />
@@ -535,7 +448,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   section: { gap: Spacing.sm },
   top: { gap: Spacing.lg },
-  sticky: { gap: Spacing.sm, paddingVertical: Spacing.xs },
-  modeRow: { flexDirection: 'row', gap: Spacing.xxs },
   offscreen: { position: 'absolute', left: -10000, top: 0 },
 });
