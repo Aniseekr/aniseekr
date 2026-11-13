@@ -436,4 +436,29 @@ describe('AniListDataSource', () => {
     const relations = await ds.fetchAnimeRelations('20', 'anilist');
     expect(relations.map((r) => r.id)).toEqual(['10']);
   });
+
+  it('ANIL-013 an edge 403 cools AniList down and the next request fails fast without fetching', async () => {
+    const { ds, fetchImpl } = buildSubject(
+      () =>
+        new Response('<html>blocked</html>', {
+          status: 403,
+          headers: { 'content-type': 'text/html' },
+        })
+    );
+
+    await expect(ds.searchAnime('a', 1)).rejects.toBeDefined();
+    expect(rateLimiter.getCooldownRemaining('anilist')).toBeGreaterThan(0);
+
+    await expect(ds.searchAnime('a', 1)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('ANIL-014 a GraphQL JSON 403 is an API error not an IP block', async () => {
+    const { ds } = buildSubject(() =>
+      fakeJson({ errors: [{ message: 'Forbidden', status: 403 }] }, 403)
+    );
+
+    await expect(ds.searchAnime('a', 1)).rejects.toBeDefined();
+    expect(rateLimiter.getCooldownRemaining('anilist')).toBe(0);
+  });
 });

@@ -163,4 +163,36 @@ describe('RateLimiter', () => {
     const waited = await limiter.waitForAvailability('jikan');
     expect(waited).toBe(0);
   });
+
+  it('RL-007 a registered cooldown survives an app relaunch', () => {
+    // Real clock: the persisted value is a wall-clock deadline.
+    RateLimiter.getInstance().registerCooldown('anilist', 60_000);
+
+    const relaunched = new RateLimiter({} as ConstructorParameters<typeof RateLimiter>[0]);
+
+    expect(relaunched.getCooldownRemaining('anilist')).toBeGreaterThan(59_000);
+    expect(relaunched.getCooldownRemaining('jikan')).toBe(0);
+  });
+
+  it('RL-008 a windowed channel waits for the oldest request to leave the window', async () => {
+    const limiter = new RateLimiter({
+      anilist: { minIntervalMs: 0, maxPerWindow: 2, windowMs: 1_000 },
+    } as unknown as ConstructorParameters<typeof RateLimiter>[0]);
+    let now = 0;
+    const sleeps: number[] = [];
+    limiter.__setTimeFunctions(
+      () => now,
+      async (ms) => {
+        sleeps.push(ms);
+        now += ms;
+      }
+    );
+
+    expect(await limiter.waitForAvailability('anilist')).toBe(0);
+    now = 100;
+    expect(await limiter.waitForAvailability('anilist')).toBe(0);
+    now = 200;
+    // Third call in the window waits until the first one (t=0) ages out.
+    expect(await limiter.waitForAvailability('anilist')).toBe(800);
+  });
 });

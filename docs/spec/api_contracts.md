@@ -33,7 +33,7 @@ Per-platform additions noted below.
 | Method | POST |
 | Auth | `Authorization: Bearer <token>` (optional; public reads work without) |
 | Content-Type | `application/json` |
-| Rate Limit | ~90 req/min (degraded). Use rate-limiter `aniList` channel: 666ms min interval. |
+| Rate Limit | 90 req/min documented, 30 req/min while degraded (per IP). Channel `anilist`: 666ms min interval plus a rolling cap of 25 requests per 60s. 429 → cooldown from `Retry-After` (default 60s); a non-JSON 403 is an edge IP block → 10 min cooldown. Cooldowns persist across relaunch (MMKV) and every AniList caller (`anilist-client`, `anilist-api`, `anilist-provider`) goes through `acquireAniListSlot()`, which throws `RATE_LIMITED` at once while more than 3s of cooldown remains. |
 
 ### Queries
 
@@ -415,7 +415,7 @@ Any other path (e.g. `/bangumi/{id}/points`, `/bangumi`, `www.anitabi.cn/d/*.jso
 
 ```ts
 const CHANNELS = {
-  anilist:    { minIntervalMs: 666 },  // ~90 req/min
+  anilist:    { minIntervalMs: 666, maxPerWindow: 25, windowMs: 60_000 }, // ≤25/min; AniList degraded to 30/min
   jikan:      { minIntervalMs: 350 },  // 3 req/s
   bangumi:    { minIntervalMs: 333 },
   annict:     { minIntervalMs: 500 },

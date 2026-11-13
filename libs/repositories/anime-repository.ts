@@ -26,7 +26,7 @@ import { LocalDB } from '../db';
 import { IMAGE_PRIORITY, type ImageType, UnifiedAnimeItem } from '../models/unified-anime-item';
 import type { PlatformImageData } from '../models/platform-image-data';
 import type { PlatformType } from '../services/auth/types';
-import { CacheService } from '../services/cache-service';
+import { CacheService, STALE_RETENTION_MS } from '../services/cache-service';
 import {
   type AnimeDataSource,
   type AnimeGenre,
@@ -518,22 +518,36 @@ export class AnimeRepository {
       }
 
       if (!pageItems) {
-        const loaded = await this.loadSeasonalBatchedPage(
-          source,
-          season,
-          year,
-          currentPage,
-          perPage,
-          queryKey
-        );
-        pageItems = loaded.items;
-        hasNextPage = loaded.hasNextPage;
-        if (pageItems.length > 0) {
-          await this.cacheServiceImpl.set(
-            cacheKey,
-            { items: pageItems, hasNextPage } satisfies SeasonalBatchedPageEntry,
-            SEASONAL_CACHE_TTL_MS
+        try {
+          const loaded = await this.loadSeasonalBatchedPage(
+            source,
+            season,
+            year,
+            currentPage,
+            perPage,
+            queryKey
           );
+          pageItems = loaded.items;
+          hasNextPage = loaded.hasNextPage;
+          if (pageItems.length > 0) {
+            await this.cacheServiceImpl.set(
+              cacheKey,
+              { items: pageItems, hasNextPage } satisfies SeasonalBatchedPageEntry,
+              SEASONAL_CACHE_TTL_MS
+            );
+          }
+        } catch (error) {
+          // Rate-limited or blocked: an older copy of this page beats an
+          // error screen. prune() keeps rows for STALE_RETENTION_MS. The copy
+          // is not re-saved, so the next open still tries the network.
+          const kept = await this.cacheServiceImpl.getWithMeta<SeasonalBatchedPageEntry>(
+            cacheKey,
+            STALE_RETENTION_MS
+          );
+          if (!kept) throw error;
+          Logger.warn('[AnimeRepository] seasonal page fetch failed, serving kept copy', error);
+          pageItems = kept.value.items;
+          hasNextPage = kept.value.hasNextPage;
         }
       }
 

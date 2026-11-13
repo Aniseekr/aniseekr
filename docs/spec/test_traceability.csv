@@ -275,3 +275,8 @@ REPO-063,__tests__/unit/repositories/anime-repository.test.ts,non-AniList season
 REPO-064,__tests__/unit/repositories/anime-repository.test.ts,legacy mapping keys rows by AniList id,covered
 REPO-065,__tests__/unit/repositories/anime-repository.test.ts,detail media for an AniList id queries AniList even when browsing another source,covered
 ANIL-012,__tests__/unit/providers/anilist-data-source.test.ts,relations are keyed by AniList id,covered
+RL-007,__tests__/unit/rate-limiter.test.ts,a registered cooldown survives an app relaunch,covered
+ANIL-013,__tests__/unit/providers/anilist-data-source.test.ts,an edge 403 cools AniList down and the next request fails fast without fetching,covered
+ANIL-014,__tests__/unit/providers/anilist-data-source.test.ts,a GraphQL JSON 403 is an API error not an IP block,covered
+REPO-066,__tests__/unit/repositories/anime-repository.test.ts,a failed seasonal page falls back to the kept copy without re-saving it as fresh,covered
+RL-008,__tests__/unit/rate-limiter.test.ts,a windowed channel waits for the oldest request to leave the window,covered

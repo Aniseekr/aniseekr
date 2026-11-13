@@ -23,7 +23,8 @@ import {
   type AnimeRelation,
   type AnimeStaff,
 } from '../../../libs/services/data-sources/anime-data-source';
-import { CacheService } from '../../../libs/services/cache-service';
+import { CacheService, STALE_RETENTION_MS } from '../../../libs/services/cache-service';
+import { DataSourceError } from '../../../libs/services/data-sources/data-source-error';
 import { dataSourceConfig } from '../../../libs/services/data-source-config';
 import { UnifiedAnimeItem } from '../../../libs/models/unified-anime-item';
 import { queryClient } from '../../../libs/services/query-client';
@@ -383,6 +384,46 @@ describe('AnimeRepository', () => {
     expect(result).toHaveLength(60);
     expect(fetchSeasonal).toHaveBeenCalledTimes(3);
     expect(fetchSeasonal.mock.calls.map((call) => call[0])).toEqual([1, 2, 3]);
+  });
+
+  it('REPO-066 a failed seasonal page falls back to the kept copy without re-saving it as fresh', async () => {
+    const kept = [
+      new UnifiedAnimeItem({ title: 'Kept', platformData: { anilist: { id: '901' } } }),
+    ];
+    const source = buildMockSource({
+      type: 'anilist',
+      fetchSeasonalAnime: mock(async () => {
+        throw new DataSourceError({ code: 'RATE_LIMITED', platform: 'anilist', message: '429' });
+      }),
+    });
+    const cacheService = {
+      // Only a caller allowing the long retention window sees the 3-day-old row.
+      getWithMeta: mock(async (_key: string, graceMs: number) =>
+        graceMs >= STALE_RETENTION_MS
+          ? { value: { items: kept, hasNextPage: false }, age: 3 * 86_400_000, isStale: true }
+          : null
+      ),
+      set: mock(async () => undefined),
+    } as unknown as typeof CacheService;
+    const repo = new AnimeRepository({ anilist: source }, { cacheService });
+
+    const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
+      perPage: 50,
+      maxItems: 50,
+      preferredSource: 'anilist',
+    });
+
+    expect(result.map((item) => item.title)).toEqual(['Kept']);
+    expect(cacheService.set).not.toHaveBeenCalled();
+
+    const empty = { getWithMeta: mock(async () => null), set: mock(async () => undefined) };
+    const bare = new AnimeRepository(
+      { anilist: source },
+      { cacheService: empty as unknown as typeof CacheService }
+    );
+    await expect(
+      bare.fetchSeasonalAnimeBatched('WINTER', 2027, { preferredSource: 'anilist' })
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
   });
 
   it('REPO-063 non-AniList seasonal rows are anchored to their AniList entry; unmatched and AniList-adult rows are dropped', async () => {
