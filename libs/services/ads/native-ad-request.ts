@@ -4,11 +4,12 @@
  * share SDK init, the non-personalized request options and the failure
  * backoff.
  */
+import { AppState } from 'react-native';
 import { NPA_REQUEST_OPTIONS, getAdUnitId } from './ad-config';
 import {
   isNativeAdBackingOff,
   noteNativeAdLoadFailed,
-  noteNativeAdLoaded,
+  resetNativeAdBackoff,
 } from './native-ad-backoff';
 
 export type NativeAdImage = { url: string; scale?: number };
@@ -61,6 +62,17 @@ function getAdsModule(): AdsModule | null {
 
 let initPromise: Promise<void> | null = null;
 
+// Back in the foreground after a dead-signal stretch: let the next request try
+// instead of waiting out a backoff built up while offline.
+let foregroundResetAttached = false;
+function attachForegroundReset(): void {
+  if (foregroundResetAttached) return;
+  foregroundResetAttached = true;
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') resetNativeAdBackoff();
+  });
+}
+
 /**
  * Resolves a loaded ad, or `null` when ads are off, backing off after a
  * failure, or this request failed / timed out. The caller owns the ad and
@@ -72,6 +84,7 @@ export function requestNativeAd(): Promise<NativeAdLike | null> {
   if (!unitId) return Promise.resolve(null);
   const mod = getAdsModule();
   if (!mod) return Promise.resolve(null);
+  attachForegroundReset();
 
   initPromise ??= mod
     .default()
@@ -110,7 +123,7 @@ export function requestNativeAd(): Promise<NativeAdLike | null> {
         }
         settled = true;
         clearTimeout(timeout);
-        noteNativeAdLoaded();
+        resetNativeAdBackoff();
         resolve(ad);
       })
       .catch(fail);
