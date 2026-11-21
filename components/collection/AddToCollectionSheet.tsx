@@ -198,12 +198,13 @@ function AddToCollectionSheetComponent({
           setCurrentStatus(next);
           remember(folderId);
         } else {
-          // Clearing status; keep the row but null it out so it disappears from
-          // status-folder queries.
-          const db = await LocalDB.getDatabase();
-          await db.runAsync('DELETE FROM user_anime WHERE anime_id = ?', anime.id);
+          // Clearing the status untracks the title. Go through the tracking
+          // service so a sync tombstone is written and remote lists are updated;
+          // a raw DELETE let the next pull resurrect it.
+          await trackingService.removeTracking(anime.id);
           trackingService.invalidateTrackingCache();
           setCurrentStatus(null);
+          setCustomMembership(new Set());
         }
         hapticsBridge.selection();
         onChanged?.();
