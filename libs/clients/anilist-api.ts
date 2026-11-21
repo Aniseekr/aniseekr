@@ -29,12 +29,20 @@ export interface AniListUser {
   };
 }
 
+export interface AniListFuzzyDate {
+  year: number | null;
+  month: number | null;
+  day: number | null;
+}
+
 export interface AniListMediaListEntry {
   id: number;
   mediaId: number;
   status: string;
   progress: number;
   score: number;
+  startedAt: AniListFuzzyDate | null;
+  completedAt: AniListFuzzyDate | null;
   media: {
     id: number;
     title: {
@@ -169,6 +177,8 @@ export class AniListAPI {
               status
               progress
               score
+              startedAt { year month day }
+              completedAt { year month day }
               media {
                 id
                 title {
