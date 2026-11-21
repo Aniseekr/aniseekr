@@ -472,7 +472,11 @@ export class MultiPlatformSyncService {
       for (const [targetPlatform, rawTargetId] of Object.entries(stored)) {
         const targetId = reliablePlatformId(rawTargetId);
         if (!targetId) continue;
-        if (sourcePlatform === targetPlatform && sourceId === targetId) return true;
+        if (sourcePlatform === targetPlatform) {
+          // Same platform: ids are authoritative, never fall through to the mapper.
+          if (sourceId === targetId) return true;
+          continue;
+        }
         const mapped = reliablePlatformId(
           await idMappingService.mapID(sourcePlatform, sourceId, targetPlatform as PlatformType)
         );
