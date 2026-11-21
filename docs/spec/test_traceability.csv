@@ -70,6 +70,7 @@ QC-003,__tests__/unit/query-client.test.ts,cache hit within stale time,covered
 QC-004,__tests__/unit/query-client.test.ts,refresh after stale,covered
 QC-005,__tests__/unit/query-client.test.ts,failed fetch removes inflight,covered
 QC-006,__tests__/unit/query-client.test.ts,invalidate by platform,covered
+QC-007,__tests__/unit/query-client.test.ts,late fetch after platform invalidate,covered
 CACHE-001,__tests__/unit/cache-service.test.ts,set then get returns value,covered
 CACHE-002,__tests__/unit/cache-service.test.ts,get returns null after TTL,covered
 CACHE-003,__tests__/unit/cache-service.test.ts,get returns null for unknown key,covered

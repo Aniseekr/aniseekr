@@ -87,4 +87,20 @@ describe('QueryClient', () => {
     // Bangumi entry untouched.
     expect(client.has('seasonal_bangumi_2024_WINTER_1')).toBe(true);
   });
+
+  it('QC-007 a fetch in flight during invalidateForPlatform does not repopulate the cache', async () => {
+    let resolveOld!: (v: string[]) => void;
+    const late = client.fetch(
+      'seasonal_anilist_2024_WINTER_1',
+      () => new Promise<string[]>((r) => (resolveOld = r))
+    );
+
+    client.invalidateForPlatform('anilist');
+    resolveOld(['stale']);
+    expect(await late).toEqual(['stale']);
+
+    expect(client.has('seasonal_anilist_2024_WINTER_1')).toBe(false);
+    const fresh = await client.fetch('seasonal_anilist_2024_WINTER_1', async () => ['fresh']);
+    expect(fresh).toEqual(['fresh']);
+  });
 });

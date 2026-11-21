@@ -70,6 +70,7 @@ QC-003,QueryClient,deterministic,P0,Cache hit within stale time,Second sequentia
 QC-004,QueryClient,deterministic,P0,Refresh after stale,Second sequential call after stale time invokes fetcher,timing,active
 QC-005,QueryClient,deterministic,P0,Failed fetch removes inflight,Rejected fetcher does not poison cache,error-handling,active
 QC-006,QueryClient,deterministic,P0,Invalidate platform key,invalidateForPlatform clears all entries for platform,mapping,active
+QC-007,QueryClient,deterministic,P0,Late fetch after platform invalidate,A fetch in flight during invalidateForPlatform does not write the old source back into cache,timing,active
 CACHE-001,CacheService,deterministic,P0,Set then get returns value,SetGetValue retrieves stored JSON value,mapping,active
 CACHE-002,CacheService,deterministic,P0,Get returns null after TTL,Get returns null when entry expired,timing,active
 CACHE-003,CacheService,deterministic,P0,Get returns null for unknown key,Unknown key returns null,nullability,active
