@@ -5,6 +5,8 @@
 import { mock } from 'bun:test';
 import * as React from 'react';
 
+mock.module('./assets/seekr/puck.webp', () => ({ default: 1 }));
+
 (globalThis as { __DEV__?: boolean }).__DEV__ = false;
 
 const animatedPassthrough = (tag: string) => (props: any) => React.createElement(tag, props);
