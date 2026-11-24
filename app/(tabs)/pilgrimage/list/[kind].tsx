@@ -14,7 +14,6 @@ import { getPilgrimageAnimeTitles } from '../../../../libs/services/pilgrimage/p
 import { buildPilgrimageDetailRoute } from '../../../../libs/services/pilgrimage/pilgrimage-navigation';
 import { pilgrimageRepository } from '../../../../libs/services/pilgrimage/pilgrimage-repository';
 import { ANIME_TOURISM_88_REGIONS } from '../../../../libs/services/pilgrimage/anime88-repository';
-import { buildMapsURL } from '../../../../components/pilgrimage/detail';
 import { hapticsBridge } from '../../../../modules/haptics/hapticsBridge';
 import type { PilgrimageWork } from '../../../../libs/services/pilgrimage/types';
 import type { NearbySpotHit } from '../../../../libs/services/pilgrimage/spot-index';
@@ -85,29 +84,32 @@ export default function PilgrimageListScreen() {
   const renderNearby = ({ item }: { item: NearbySpotHit }) => {
     const work = data.allWorks.find((candidate) => candidate.key === item.workKey);
     const poster = work?.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : undefined;
+    // Row tap opens the spot; 出發 opens it straight into guide mode on the map.
+    const openNearby = (guide: boolean) => {
+      hapticsBridge.tap();
+      router.push(
+        buildPilgrimageDetailRoute(item.workKey, {
+          returnTo: 'hub',
+          focusSpotId: item.spotId,
+          guide,
+          title: work
+            ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary
+            : undefined,
+          poster,
+        })
+      );
+    };
     return (
       <NearbySpotRow
         hit={item}
         title={work ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary : ''}
         posterUri={poster}
         departLabel={t('tabs.pilgrimageHome.depart')}
-        onPress={() => {
-          hapticsBridge.tap();
-          router.push(
-            buildPilgrimageDetailRoute(item.workKey, {
-              returnTo: 'hub',
-              focusSpotId: item.spotId,
-              title: work
-                ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary
-                : undefined,
-              poster,
-            })
-          );
-        }}
+        onPress={() => openNearby(false)}
         onPressIn={() =>
           void pilgrimageRepository.getSpotsByKey(item.workKey).catch(() => undefined)
         }
-        onDepart={() => void Linking.openURL(buildMapsURL(item.lat, item.lon, item.name))}
+        onDepart={() => openNearby(true)}
       />
     );
   };

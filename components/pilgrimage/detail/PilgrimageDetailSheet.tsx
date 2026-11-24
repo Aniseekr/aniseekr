@@ -54,7 +54,7 @@ export interface PilgrimageDetailSheetProps {
   onClearSelection: () => void;
   onToggleVisited: (group: PilgrimageSpot) => void;
   onOpenStampBook: () => void;
-  onOpenMaps: (spot: PilgrimageSpot) => void;
+  onStartGuide: (spot: PilgrimageSpot) => void;
   onStartCamera: (spot: PilgrimageSpot) => void;
   onFrameShot: (spot: PilgrimageSpot) => void;
   onIdentifyScene: (spot: PilgrimageSpot) => void;
@@ -103,7 +103,7 @@ function PilgrimageDetailSheetImpl({
   onClearSelection,
   onToggleVisited,
   onOpenStampBook,
-  onOpenMaps,
+  onStartGuide,
   onStartCamera,
   onFrameShot,
   onIdentifyScene,
@@ -283,7 +283,7 @@ function PilgrimageDetailSheetImpl({
             themeColor={themeColor}
             theme={theme}
             onClose={onClearSelection}
-            onOpenMaps={onOpenMaps}
+            onStartGuide={onStartGuide}
             onStartCamera={onStartCamera}
             onMenuOpen={onMenuOpen}
           />

@@ -17,7 +17,7 @@ export interface SelectedSpotCardProps {
   themeColor: string;
   theme: ThemePalette;
   onClose: () => void;
-  onOpenMaps: (spot: PilgrimageSpot) => void;
+  onStartGuide: (spot: PilgrimageSpot) => void;
   onStartCamera: (spot: PilgrimageSpot) => void;
   onMenuOpen: (spotId: string) => void;
 }
@@ -26,7 +26,7 @@ export interface SelectedSpotCardProps {
  * The spot the user picked on the map or in the list, pinned to the top of the
  * sheet at every detent. It is the one place a spot's actions live, so picking
  * a pin never has to raise or scroll the sheet — the map stays visible and the
- * next step (directions / camera) is one tap away.
+ * next step (guide on the map, camera) is one tap away.
  */
 function SelectedSpotCardImpl({
   spot,
@@ -34,7 +34,7 @@ function SelectedSpotCardImpl({
   themeColor,
   theme,
   onClose,
-  onOpenMaps,
+  onStartGuide,
   onStartCamera,
   onMenuOpen,
 }: SelectedSpotCardProps) {
@@ -83,11 +83,12 @@ function SelectedSpotCardImpl({
       <View style={styles.actions}>
         <View style={styles.actionFlex}>
           <ThemedButton
-            label={t('pilgrimage.detail.directions')}
+            label={t('pilgrimage.detail.getThere')}
             variant="secondary"
             fullWidth
             disabled={!hasGeo}
-            onPress={() => onOpenMaps(spot)}
+            icon={<Ionicons name="walk" size={16} color={theme.text.primary} />}
+            onPress={() => onStartGuide(spot)}
           />
         </View>
         <View style={styles.actionFlex}>

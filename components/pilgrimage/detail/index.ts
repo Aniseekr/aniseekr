@@ -31,5 +31,7 @@ export { PilgrimageDetailLoadingShell } from './PilgrimageDetailLoadingShell';
 export type { PilgrimageDetailLoadingShellProps } from './PilgrimageDetailLoadingShell';
 export { ProximityCheckInBanner } from './ProximityCheckInBanner';
 export type { ProximityCheckInBannerProps } from './ProximityCheckInBanner';
+export { SpotGuideCard } from './SpotGuideCard';
+export type { SpotGuideCardProps } from './SpotGuideCard';
 export { makePilgrimageDetailStyles, type PilgrimageDetailStyles } from './routeStyles';
 export * from './_helpers';

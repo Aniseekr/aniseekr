@@ -14,7 +14,8 @@ import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
 import type { VisitedMap } from '../../../libs/services/pilgrimage/visited-prefs';
 import type { MapMarkerMode } from '../../../hooks/usePilgrimageDetailView';
 import { getEpisodeNumber, getSpotGeo } from './_helpers';
-import { MapSurface, type MapMarker, type MapSurfaceHandle } from '../map';
+import { MapSurface, type MapMarker, type MapRoute, type MapSurfaceHandle } from '../map';
+import type { MapPadding } from '../../../libs/services/pilgrimage/map-engine/types';
 import { CLUSTER_DISABLE_AT } from '../../../libs/services/pilgrimage/map-engine/cluster-style';
 import {
   loadMapStyleOverrideSync,
@@ -29,7 +30,7 @@ export interface SpotMapViewHandle {
   /** Fit the camera to a bounding box (used by the detail list's area jump). */
   fitBounds: (
     box: { south: number; west: number; north: number; east: number },
-    opts?: { animate?: boolean }
+    opts?: { animate?: boolean; padding?: MapPadding }
   ) => void;
 }
 
@@ -41,6 +42,8 @@ export interface SpotMapViewProps {
   spots: readonly PilgrimageSpot[];
   /** Exact typed locality pins + honest area labels, additive to scene markers. */
   localityMarkers?: readonly MapMarker[];
+  /** Lines drawn under the markers (the guide's dashed user → spot line). */
+  routes?: readonly MapRoute[];
   visited: VisitedMap;
   ringColor: string;
   userLocation: LatLng | null;
@@ -67,6 +70,8 @@ export interface SpotMapViewProps {
   onLocalityMarkerPress?: (marker: MapMarker) => void;
   /** Notified the moment the user drags the map (drops follow/compass). */
   onUserPan?: () => void;
+  /** The style finished loading; camera commands sent before this are dropped. */
+  onReady?: () => void;
   theme: ThemePalette;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<SpotMapViewHandle>;
@@ -75,6 +80,7 @@ export interface SpotMapViewProps {
 function SpotMapViewImpl({
   spots,
   localityMarkers = [],
+  routes,
   visited,
   ringColor,
   userLocation,
@@ -89,6 +95,7 @@ function SpotMapViewImpl({
   onClusterPick,
   onLocalityMarkerPress,
   onUserPan,
+  onReady,
   theme,
   style,
   ref,
@@ -172,6 +179,7 @@ function SpotMapViewImpl({
       <MapSurface
         ref={maplibreRef}
         markers={markers}
+        routes={routes}
         styleUrl={styleUrl}
         user={user}
         center={center}
@@ -195,6 +203,7 @@ function SpotMapViewImpl({
           else if (picked[0]) onLocalityMarkerPress?.(picked[0]);
         }}
         onPanned={onUserPan}
+        onLoadSuccess={onReady}
       />
     </View>
   );

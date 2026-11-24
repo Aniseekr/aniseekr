@@ -50,6 +50,7 @@ import {
   type PilgrimageSeriesSelection,
 } from '../../../libs/services/pilgrimage/pilgrimage-series';
 import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
+import { haversineKm } from '../../../libs/services/pilgrimage/route-order';
 import { nearestUnvisitedWithin } from '../../../libs/services/pilgrimage/proximity-checkin';
 import { spotsOnsite } from '../../../libs/services/pilgrimage/stamp-grade';
 import { StampPressOverlay } from '../../../components/pilgrimage/rally/StampPressOverlay';
@@ -82,6 +83,7 @@ import {
   buildMapsURL,
   getSpotGeo,
   makePilgrimageDetailStyles,
+  SpotGuideCard,
   type SpotMapViewHandle,
 } from '../../../components/pilgrimage/detail';
 import { useI18n, useT } from '../../../libs/i18n';
@@ -90,7 +92,7 @@ import {
   type LegendKind,
 } from '../../../components/pilgrimage/map/LocalityMapLegend';
 import { localityMarkerPalette } from '../../../components/pilgrimage/common/LocalityAesthetic';
-import type { MapMarker } from '../../../components/pilgrimage/map';
+import type { MapMarker, MapRoute } from '../../../components/pilgrimage/map';
 import { get88EntriesWithCoords } from '../../../libs/services/pilgrimage/anime88-repository';
 import {
   buildAnime88AreaMarkers,
@@ -113,6 +115,12 @@ const LOCATE_FAB_EDGE_GAP = 10;
 // Foreground proximity check-in radius (spec 3.5) — distinct from the 150m
 // standalone-capture mount radius in nearest-cached-spot.ts (spec 3.2).
 const PROXIMITY_RADIUS_METERS = 100;
+
+// Header buttons + the guide card, kept clear when the guide frames the map.
+const GUIDE_TOP_CHROME = 220;
+const GUIDE_SIDE_PAD = 48;
+// ~100 m each way, so arriving does not zoom the map to the maximum.
+const GUIDE_MIN_HALF_SPAN_DEG = 0.001;
 
 const ANIME_88_AREA_ENTRIES = get88EntriesWithCoords();
 
@@ -320,7 +328,12 @@ export default function PilgrimageDetailScreen() {
   } | null>(null);
   useEffect(() => {
     if (!userLocation) return;
-    const near = nearestUnvisitedWithin(points, provenOnsite, userLocation, PROXIMITY_RADIUS_METERS);
+    const near = nearestUnvisitedWithin(
+      points,
+      provenOnsite,
+      userLocation,
+      PROXIMITY_RADIUS_METERS
+    );
     if (near && !promptedSpotIdsRef.current.has(near.spot.id)) {
       promptedSpotIdsRef.current.add(near.spot.id);
       setProximityTarget({ spot: near.spot, distanceMeters: near.distanceMeters });
@@ -338,6 +351,14 @@ export default function PilgrimageDetailScreen() {
     setProximityTarget(null);
   }, [visibleProximityTarget, checkInHere]);
   const handleProximityDismiss = useCallback(() => setProximityTarget(null), []);
+  // Live distance, not the snapshot from when the prompt fired — the user keeps
+  // walking after the banner appears.
+  const proximityLiveMeters = useMemo(() => {
+    if (!visibleProximityTarget) return 0;
+    const geo = getSpotGeo(visibleProximityTarget.spot);
+    if (!geo || !userLocation) return visibleProximityTarget.distanceMeters;
+    return haversineKm([userLocation.latitude, userLocation.longitude], geo) * 1000;
+  }, [visibleProximityTarget, userLocation]);
   // How many unstamped scenes share this place — the check-in stamps them all.
   const proximityCount = useMemo(() => {
     if (!visibleProximityTarget || !userLocation) return 1;
@@ -416,8 +437,35 @@ export default function PilgrimageDetailScreen() {
     const geo = getSpotGeo(spot);
     if (!geo) return;
     Haptics.selectionAsync().catch(() => undefined);
-    Linking.openURL(buildMapsURL(geo[0], geo[1], spot.name)).catch(() => undefined);
+    Linking.openURL(buildMapsURL(geo[0], geo[1])).catch(() => undefined);
   }, []);
+
+  // Guide mode: a dashed straight line from the live location to one spot,
+  // drawn on this map, plus one card for distance → arrival actions. No
+  // routing service backs it; road navigation is handed to Google Maps.
+  const [guideSpot, setGuideSpot] = useState<PilgrimageSpot | null>(null);
+  const guideGeo = guideSpot ? getSpotGeo(guideSpot) : null;
+  const handleStartGuide = useCallback((spot: PilgrimageSpot) => {
+    if (!getSpotGeo(spot)) return;
+    Haptics.selectionAsync().catch(() => undefined);
+    setGuideSpot(spot);
+  }, []);
+  const handleEndGuide = useCallback(() => setGuideSpot(null), []);
+  const guideRoutes = useMemo<MapRoute[] | undefined>(() => {
+    if (!guideGeo || !userLocation) return undefined;
+    return [
+      {
+        id: 'guide',
+        kind: 'guide',
+        dashed: true,
+        color: themeColor,
+        coords: [
+          { lat: userLocation.latitude, lng: userLocation.longitude },
+          { lat: guideGeo[0], lng: guideGeo[1] },
+        ],
+      },
+    ];
+  }, [guideGeo, userLocation, themeColor]);
 
   const handleLocalityMarkerPress = useCallback(
     (marker: MapMarker) => {
@@ -426,7 +474,7 @@ export default function PilgrimageDetailScreen() {
         return;
       }
       if (marker.precision === 'exact') {
-        Linking.openURL(buildMapsURL(marker.lat, marker.lng, marker.title)).catch(() => undefined);
+        Linking.openURL(buildMapsURL(marker.lat, marker.lng)).catch(() => undefined);
       }
     },
     [router]
@@ -622,6 +670,76 @@ export default function PilgrimageDetailScreen() {
     [screenHeight, sheetPosition]
   );
 
+  // Guide camera: frame the user and the target together, clear of the header +
+  // guide card above and the sheet below. Runs once when the guide starts and
+  // once more when the first fix lands — never per GPS tick, so the user can
+  // pan freely while walking.
+  const guideFrameKeyRef = useRef<string | null>(null);
+  const hasUserFix = userLocation !== null;
+  const [mapReady, setMapReady] = useState(false);
+  const handleMapReady = useCallback(() => setMapReady(true), []);
+  useEffect(() => {
+    if (!guideSpot || !guideGeo) {
+      guideFrameKeyRef.current = null;
+      return;
+    }
+    if (!mapReady) return;
+    const key = `${guideSpot.id}:${hasUserFix}`;
+    if (guideFrameKeyRef.current === key) return;
+    guideFrameKeyRef.current = key;
+    const here = userLocation;
+    if (!here) {
+      spotMapRef.current?.recenter(guideGeo[0], guideGeo[1], 16, { animate: true });
+      return;
+    }
+    const pad = GUIDE_SIDE_PAD;
+    // Standing at the spot gives a zero-size box; keep a street-level minimum.
+    const midLat = (here.latitude + guideGeo[0]) / 2;
+    const midLng = (here.longitude + guideGeo[1]) / 2;
+    const halfLat = Math.max(Math.abs(here.latitude - guideGeo[0]) / 2, GUIDE_MIN_HALF_SPAN_DEG);
+    const halfLng = Math.max(Math.abs(here.longitude - guideGeo[1]) / 2, GUIDE_MIN_HALF_SPAN_DEG);
+    spotMapRef.current?.fitBounds(
+      {
+        south: midLat - halfLat,
+        north: midLat + halfLat,
+        west: midLng - halfLng,
+        east: midLng + halfLng,
+      },
+      {
+        animate: true,
+        padding: {
+          top: insets.top + GUIDE_TOP_CHROME,
+          // The sheet may still be settling; never assume less than its peek.
+          bottom: Math.max(getSheetCover(), SHEET_PEEK_FRACTION * screenHeight) + pad,
+          left: pad,
+          right: pad,
+        },
+      }
+    );
+  }, [
+    guideSpot,
+    guideGeo,
+    hasUserFix,
+    userLocation,
+    mapReady,
+    insets.top,
+    getSheetCover,
+    screenHeight,
+  ]);
+
+  // "出發" from the hub / nearby list opens this screen straight into guide mode.
+  const routeStartsGuide = getStringParam(params, 'guide') === '1';
+  const consumedGuideParamRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!routeStartsGuide || !focusSpotId) return;
+    if (consumedGuideParamRef.current === focusSpotId) return;
+    const spot = groupedSpotByPointId.get(focusSpotId);
+    if (!spot || !getSpotGeo(spot)) return;
+    consumedGuideParamRef.current = focusSpotId;
+    selectSpot(spot);
+    setGuideSpot(spot);
+  }, [routeStartsGuide, focusSpotId, groupedSpotByPointId, selectSpot]);
+
   // Static fallback used by map-native controls before the sheet reports its
   // animated top edge on first layout.
   const sheetPeekOffset = useMemo(() => {
@@ -698,13 +816,15 @@ export default function PilgrimageDetailScreen() {
                   onClusterPick={openCluster}
                   onLocalityMarkerPress={handleLocalityMarkerPress}
                   onUserPan={tracking.onUserPan}
+                  routes={guideRoutes}
+                  onReady={handleMapReady}
                   style={styles.mapBackgroundInner}
                 />
               ) : (
                 <LinearGradient colors={theme.gradient} style={StyleSheet.absoluteFill} />
               )}
               <View style={styles.mapScrim} pointerEvents="none" />
-              {legendKinds.length > 0 && !visibleProximityTarget ? (
+              {legendKinds.length > 0 && !visibleProximityTarget && !guideGeo ? (
                 <LocalityMapLegend kinds={legendKinds} style={styles.localityLegend} />
               ) : null}
             </View>
@@ -777,11 +897,30 @@ export default function PilgrimageDetailScreen() {
                 </View>
               </View>
 
-              {visibleProximityTarget ? (
+              {guideSpot && guideGeo ? (
+                <Animated.View entering={bannerEnter()} exiting={bannerExit()}>
+                  <SpotGuideCard
+                    spotName={getPilgrimageSpotTitles(guideSpot).primary}
+                    target={guideGeo}
+                    userLocation={userLocation}
+                    locating={tracking.permission === 'granted' && !userLocation}
+                    requestingLocation={tracking.isRequestingPermission}
+                    arriveMeters={PROXIMITY_RADIUS_METERS}
+                    checkedIn={provenOnsite[guideSpot.id] === true}
+                    theme={theme}
+                    t={t}
+                    onEnableLocation={tracking.cycleState}
+                    onOpenMaps={() => handleOpenMaps(guideSpot)}
+                    onCamera={() => handleStartCamera(guideSpot)}
+                    onCheckIn={() => checkInHere(guideSpot)}
+                    onEnd={handleEndGuide}
+                  />
+                </Animated.View>
+              ) : visibleProximityTarget ? (
                 <Animated.View entering={bannerEnter()} exiting={bannerExit()}>
                   <ProximityCheckInBanner
                     spotName={getPilgrimageSpotTitles(visibleProximityTarget.spot).primary}
-                    distanceMeters={visibleProximityTarget.distanceMeters}
+                    distanceMeters={proximityLiveMeters}
                     count={proximityCount}
                     theme={theme}
                     t={t}
@@ -828,7 +967,7 @@ export default function PilgrimageDetailScreen() {
               stampDetails={stampDetails}
               onToggleVisited={toggleGroupedVisited}
               onOpenStampBook={handleOpenStampBook}
-              onOpenMaps={handleOpenMaps}
+              onStartGuide={handleStartGuide}
               onStartCamera={handleStartCamera}
               onFrameShot={handleFrameShot}
               onIdentifyScene={handleIdentifyScene}
