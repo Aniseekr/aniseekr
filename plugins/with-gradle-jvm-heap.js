@@ -11,7 +11,8 @@ const { withGradleProperties } = require('@expo/config-plugins');
 // workers so peak memory fits.
 const PROPS = {
   'org.gradle.jvmargs': '-Xmx4096m -XX:MaxMetaspaceSize=1024m',
-  'org.gradle.workers.max': '3',
+  'org.gradle.workers.max': '1',
+  'org.gradle.parallel': 'false',
   reactNativeArchitectures: 'armeabi-v7a,arm64-v8a,x86_64',
 };
 
