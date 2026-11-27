@@ -1467,6 +1467,7 @@
       "directions": "Google 地圖",
       "getThere": "前往",
       "guideSummary": "直線 {distance} · 往{direction}",
+      "guideWalkSummary": "步行 {distance} · 約 {minutes} 分",
       "guideArrived": "已抵達",
       "guideLocating": "正在取得你的位置…",
       "guideNoLocation": "開啟定位才能顯示距離。",

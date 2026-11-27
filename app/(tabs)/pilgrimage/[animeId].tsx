@@ -104,6 +104,7 @@ import { resolveExperienceTabTarget } from '../../../libs/navigation/experience-
 import { buildSpotCompareParams } from '../../../libs/services/pilgrimage/reference-route';
 import type { AnimeAtlasContext } from '../../../libs/services/pilgrimage/atlas/atlas-resolver';
 import { buildPilgrimageWebUrl } from '../../../libs/services/pilgrimage/pilgrimage-web-link';
+import { useGuideWalkRoute } from '../../../libs/services/pilgrimage/walk-route/use-guide-walk-route';
 
 // Sheet snap height as a fraction of the screen — kept in lockstep with the
 // first snap point in PilgrimageDetailSheet. Map controls use it as a safe
@@ -440,9 +441,9 @@ export default function PilgrimageDetailScreen() {
     Linking.openURL(buildMapsURL(geo[0], geo[1])).catch(() => undefined);
   }, []);
 
-  // Guide mode: a dashed straight line from the live location to one spot,
-  // drawn on this map, plus one card for distance → arrival actions. No
-  // routing service backs it; road navigation is handed to Google Maps.
+  // Guide mode: the on-device walking route from the live location to one spot
+  // (a downloaded walk region), else a dashed straight line, plus one card for
+  // distance → arrival actions. Turn-by-turn navigation is handed to Google Maps.
   const [guideSpot, setGuideSpot] = useState<PilgrimageSpot | null>(null);
   const guideGeo = guideSpot ? getSpotGeo(guideSpot) : null;
   const handleStartGuide = useCallback((spot: PilgrimageSpot) => {
@@ -451,8 +452,16 @@ export default function PilgrimageDetailScreen() {
     setGuideSpot(spot);
   }, []);
   const handleEndGuide = useCallback(() => setGuideSpot(null), []);
+  const guideHere = useMemo(
+    () => (userLocation ? { lat: userLocation.latitude, lng: userLocation.longitude } : null),
+    [userLocation]
+  );
+  const walkRoute = useGuideWalkRoute(guideGeo, guideSpot ? guideHere : null);
   const guideRoutes = useMemo<MapRoute[] | undefined>(() => {
     if (!guideGeo || !userLocation) return undefined;
+    if (walkRoute) {
+      return [{ id: 'guide', kind: 'guide', color: themeColor, coords: walkRoute.coords }];
+    }
     return [
       {
         id: 'guide',
@@ -465,7 +474,7 @@ export default function PilgrimageDetailScreen() {
         ],
       },
     ];
-  }, [guideGeo, userLocation, themeColor]);
+  }, [guideGeo, userLocation, walkRoute, themeColor]);
 
   const handleLocalityMarkerPress = useCallback(
     (marker: MapMarker) => {
@@ -903,6 +912,7 @@ export default function PilgrimageDetailScreen() {
                     spotName={getPilgrimageSpotTitles(guideSpot).primary}
                     target={guideGeo}
                     userLocation={userLocation}
+                    walkRoute={walkRoute}
                     locating={tracking.permission === 'granted' && !userLocation}
                     requestingLocation={tracking.isRequestingPermission}
                     arriveMeters={PROXIMITY_RADIUS_METERS}

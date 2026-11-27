@@ -1467,6 +1467,7 @@
       "directions": "Google Maps",
       "getThere": "Get there",
       "guideSummary": "{distance} straight-line · heading {direction}",
+      "guideWalkSummary": "{distance} walk · about {minutes} min",
       "guideArrived": "You're here",
       "guideLocating": "Getting your location…",
       "guideNoLocation": "Turn on location to see how far it is.",

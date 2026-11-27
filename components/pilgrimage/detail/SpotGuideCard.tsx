@@ -1,9 +1,9 @@
 // SpotGuideCard — the one card shown while the user is being guided to a spot.
-// The map draws the dashed straight line; this card only says how far and which
-// way, then turns into the arrival actions (compare photo / check in) once the
-// live location is within the arrival radius. There is no routing service, so
-// distance is labelled straight-line and road navigation is handed to Google
-// Maps.
+// The map draws the on-device walking route when there is one, else a dashed
+// straight line; this card says how far (walking distance and time, or the
+// labelled straight-line distance and direction), then turns into the arrival
+// actions (compare photo / check in) once the live location is within the
+// arrival radius. Turn-by-turn navigation is handed to Google Maps.
 
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -13,12 +13,16 @@ import type { ThemePalette } from '../../../context/ThemeContext';
 import type { useT } from '../../../libs/i18n';
 import type { LatLng } from '../../../libs/services/pilgrimage/location-service';
 import { haversineKm } from '../../../libs/services/pilgrimage/route-order';
+import { remainingOnRoute } from '../../../libs/services/pilgrimage/walk-route/use-guide-walk-route';
+import type { WalkRoute } from '../../../libs/services/pilgrimage/walk-route/walk-route';
 import { bearingDegrees, cardinalFromBearing, formatDistanceKm } from './_helpers';
 
 export interface SpotGuideCardProps {
   spotName: string;
   target: readonly [number, number];
   userLocation: LatLng | null;
+  /** The walking route on this device, or null (then distance is straight-line). */
+  walkRoute: WalkRoute | null;
   /** Permission is granted and the first fix has not landed yet. */
   locating: boolean;
   requestingLocation: boolean;
@@ -39,6 +43,7 @@ export function SpotGuideCard({
   spotName,
   target,
   userLocation,
+  walkRoute,
   locating,
   requestingLocation,
   arriveMeters,
@@ -58,7 +63,16 @@ export function SpotGuideCard({
 
   let status: string;
   if (arrived) status = t('pilgrimage.detail.guideArrived');
-  else if (userLocation && distanceKm !== null)
+  else if (userLocation && walkRoute) {
+    const left = remainingOnRoute(
+      { lat: userLocation.latitude, lng: userLocation.longitude },
+      walkRoute
+    );
+    status = t('pilgrimage.detail.guideWalkSummary', {
+      distance: formatDistanceKm(left.meters / 1000),
+      minutes: String(Math.max(1, Math.round(left.seconds / 60))),
+    });
+  } else if (userLocation && distanceKm !== null)
     status = t('pilgrimage.detail.guideSummary', {
       distance: formatDistanceKm(distanceKm),
       direction: t(
