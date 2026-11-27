@@ -1,0 +1,30 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": [
+    "walkrouter"
+  ],
+  "ios": {
+    "iosModuleName": "NitroWalkRouter"
+  },
+  "android": {
+    "androidNamespace": [
+      "walkrouter"
+    ],
+    "androidCxxLibName": "NitroWalkRouter"
+  },
+  "autolinking": {
+    "WalkRouter": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridWalkRouter"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridWalkRouter"
+      }
+    }
+  },
+  "ignorePaths": [
+    "**/node_modules"
+  ]
+}

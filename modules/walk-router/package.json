@@ -1,0 +1,17 @@
+{
+  "name": "react-native-walk-router",
+  "version": "0.1.0",
+  "description": "Aniseekr on-device walking routes (valhalla-mobile via Nitro)",
+  "license": "MIT",
+  "private": true,
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
+  "scripts": {
+    "specs": "nitrogen --logLevel=info"
+  },
+  "peerDependencies": {
+    "react-native": "*",
+    "react-native-nitro-modules": "*"
+  }
+}

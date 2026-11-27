@@ -107,6 +107,7 @@
     "react-native-vision-camera": "5.2.4",
     "react-native-vision-camera-resizer": "5.2.4",
     "react-native-vision-camera-worklets": "5.2.4",
+    "react-native-walk-router": "file:./modules/walk-router",
     "react-native-worklets": "0.13.0",
     "supercluster": "^8.0.1"
   },
@@ -118,6 +119,7 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.1.8",
+    "nitrogen": "0.37.2",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.6.14",
     "tailwindcss": "4.3.4",
