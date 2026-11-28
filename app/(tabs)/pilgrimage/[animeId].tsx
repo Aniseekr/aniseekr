@@ -908,6 +908,16 @@ export default function PilgrimageDetailScreen() {
                 {guideSpot ? null : (
                 <View style={styles.headerRightGroup}>
                   <TrackHeaderButton tint={themeColor} />
+                  {/* Share is a page-level action: top bar, where iOS puts it. */}
+                  {anime ? (
+                    <RoundHeaderButton
+                      pictogram="share"
+                      onPress={handleShare}
+                      accessibilityLabel={t('pilgrimage.detail.shareA11y')}
+                      tint={themeColor}
+                      theme={theme}
+                    />
+                  ) : null}
                   <PilgrimageDetailToolsMenu
                     browseLabel={anime ? browseLabel : null}
                     onOpenBrowse={handleOpenBrowse}
@@ -947,7 +957,6 @@ export default function PilgrimageDetailScreen() {
               fallbackTitle={fallbackTitle}
               posterUri={posterUri}
               onOpenAlbum={handleOpenAlbum}
-              onShare={handleShare}
               filteredGroupedSpots={filteredGroupedSpots}
               viewMode={viewMode}
               themeColor={themeColor}

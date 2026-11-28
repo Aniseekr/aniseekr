@@ -29,7 +29,6 @@ export interface PilgrimageDetailSheetProps {
   fallbackTitle: string;
   posterUri: string;
   onOpenAlbum: () => void;
-  onShare: () => void;
   filteredGroupedSpots: readonly PilgrimageSpot[];
   viewMode: 'list' | 'map';
   themeColor: string;
@@ -81,7 +80,6 @@ function PilgrimageDetailSheetImpl({
   fallbackTitle,
   posterUri,
   onOpenAlbum,
-  onShare,
   filteredGroupedSpots,
   viewMode,
   themeColor,
@@ -223,7 +221,6 @@ function PilgrimageDetailSheetImpl({
         theme={theme}
         posterUri={posterUri}
         onOpenAlbum={onOpenAlbum}
-        onShare={onShare}
       />
 
       <PilgrimageDetailControls

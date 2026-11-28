@@ -85,14 +85,13 @@ function ActionRailImpl({ actions, themeColor, theme }: ActionRailProps) {
 
 export const ActionRail = memo(ActionRailImpl);
 
-/** The work's own actions under its header: pin, album, walk recording, offline pack, share. */
+/** The work's own actions under its header: pin, album, walk recording, offline pack. Share sits in the top bar. */
 export function WorkActionRail({
   anime,
   themeColor,
   theme,
   posterUri,
   onOpenAlbum,
-  onShare,
 }: {
   anime: PilgrimageWork | null;
   themeColor: string;
@@ -100,7 +99,6 @@ export function WorkActionRail({
   /** Poster shown on the work header; the pin keeps it for the home rail. */
   posterUri: string;
   onOpenAlbum: () => void;
-  onShare: () => void;
 }) {
   const t = useT();
   const router = useRouter();
@@ -157,13 +155,6 @@ export function WorkActionRail({
       onPress: pack.onPress ?? (() => undefined),
     });
   }
-  actions.push({
-    key: 'share',
-    icon: 'share',
-    label: t('pilgrimage.detail.rail.share'),
-    a11y: t('pilgrimage.detail.shareA11y'),
-    onPress: onShare,
-  });
 
   return (
     <>
