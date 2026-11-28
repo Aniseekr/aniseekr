@@ -32,6 +32,7 @@ export {
   ON_LIGHT,
 } from './contrast';
 export { Halftone } from './Halftone';
+export { Pictogram, type PictogramName, type PictogramProps } from './Pictogram';
 export { SkinTexture } from './SkinTexture';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { Skeleton } from './Skeleton';

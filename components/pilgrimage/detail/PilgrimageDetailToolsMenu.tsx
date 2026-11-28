@@ -6,14 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius, Shadow, Size, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
-import { SheetBackdrop, ThemedText } from '../../themed';
+import { Pictogram, SheetBackdrop, ThemedText } from '../../themed';
 
 interface PilgrimageDetailToolsMenuProps {
+  /** "Open on AniList" etc.; null when the work has no source page. */
+  browseLabel: string | null;
+  onOpenBrowse: () => void;
   hasMap: boolean;
   mapMarkerMode: 'photo' | 'dot';
   mapOfflineOnly: boolean;
   themeColor: string;
-  onShare: () => void;
   onToggleMarkerMode: () => void;
   onToggleOfflineOnly: () => void;
 }
@@ -22,23 +24,29 @@ interface ToolAction {
   key: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
+  /** One short line under the label (size, progress, distance). */
+  detail?: string | null;
+  pro?: boolean;
   active?: boolean;
-  onPress: () => void;
+  /** Null = shown for its status only (e.g. a download in progress). */
+  onPress: (() => void) | null;
 }
 
 const MENU_MAX_WIDTH = 320;
 
 /**
- * One intentional entry point for secondary detail actions. The layer icon
- * describes what is inside; the anchored menu keeps map context visible and
+ * Map settings (marker style, cached tiles) and the source page. Everyday
+ * actions live in the labelled action row on the sheet instead. The
+ * anchored menu keeps map context visible and
  * avoids turning utility actions into another pull-up sheet.
  */
 export function PilgrimageDetailToolsMenu({
+  browseLabel,
+  onOpenBrowse,
   hasMap,
   mapMarkerMode,
   mapOfflineOnly,
   themeColor,
-  onShare,
   onToggleMarkerMode,
   onToggleOfflineOnly,
 }: PilgrimageDetailToolsMenuProps) {
@@ -49,12 +57,6 @@ export function PilgrimageDetailToolsMenu({
   const t = useT();
 
   const actions: ToolAction[] = [
-    {
-      key: 'share',
-      label: t('pilgrimage.detail.shareA11y'),
-      icon: 'share-outline',
-      onPress: onShare,
-    },
     ...(hasMap
       ? [
           {
@@ -79,9 +81,13 @@ export function PilgrimageDetailToolsMenu({
           },
         ]
       : []),
+    ...(browseLabel
+      ? [{ key: 'source', label: browseLabel, icon: 'open-outline' as const, onPress: onOpenBrowse }]
+      : []),
   ];
 
   const handlePick = (action: ToolAction) => {
+    if (!action.onPress) return;
     setVisible(false);
     action.onPress();
   };
@@ -101,7 +107,7 @@ export function PilgrimageDetailToolsMenu({
           },
           pressed && { opacity: 0.78 },
         ]}>
-        <Ionicons name="ellipsis-horizontal" size={19} color={themeColor} />
+        <Pictogram name="layers" size={22} ink={theme.text.primary} accent={themeColor} />
       </Pressable>
 
       <Modal
@@ -123,7 +129,7 @@ export function PilgrimageDetailToolsMenu({
               },
             ]}>
             <View style={styles.titleRow}>
-              <Ionicons name="layers-outline" size={18} color={themeColor} />
+              <Pictogram name="layers" size={20} ink={theme.text.primary} accent={themeColor} />
               <ThemedText variant="titleMedium" weight="700">
                 {t('pilgrimage.detail.toolsTitle')}
               </ThemedText>
@@ -147,10 +153,24 @@ export function PilgrimageDetailToolsMenu({
                     size={20}
                     color={action.active ? themeColor : theme.text.secondary}
                   />
-                  <ThemedText variant="bodySmall" weight="600" style={styles.actionLabel}>
-                    {action.label}
-                  </ThemedText>
-                  {action.key === 'offline' ? (
+                  <View style={styles.actionLabel}>
+                    <ThemedText variant="bodySmall" weight="600" numberOfLines={1}>
+                      {action.label}
+                    </ThemedText>
+                    {action.detail ? (
+                      <ThemedText variant="captionSmall" tone="tertiary" numberOfLines={1}>
+                        {action.detail}
+                      </ThemedText>
+                    ) : null}
+                  </View>
+                  {action.pro ? (
+                    <View style={[styles.proTag, { borderColor: themeColor }]}>
+                      <ThemedText variant="captionSmall" weight="800" style={{ color: themeColor }}>
+                        {t('pilgrimage.offlinePack.proBadge')}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                  {!action.onPress ? null : action.key === 'offline' ? (
                     <ThemedText
                       variant="captionSmall"
                       weight="700"
@@ -211,6 +231,12 @@ const styles = StyleSheet.create({
   },
   actionLabel: {
     flex: 1,
+    minWidth: 0,
+  },
+  proTag: {
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    paddingHorizontal: 6,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

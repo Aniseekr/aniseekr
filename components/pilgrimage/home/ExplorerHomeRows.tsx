@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ThemedButton, ThemedText } from '../../themed';
+import { Pictogram, ThemedIconButton, ThemedText } from '../../themed';
 import { SpotImage } from '../SpotImage';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import { useTheme } from '../../../context/ThemeContext';
@@ -165,7 +165,12 @@ export function NearbySpotRow({
           </ThemedText>
         </View>
       </Pressable>
-      <ThemedButton label={departLabel} size="sm" onPress={onDepart} />
+      <ThemedIconButton
+        variant="solid"
+        accessibilityLabel={`${departLabel} ${hit.name}`}
+        icon={(c) => <Pictogram name="walk" size={22} ink={c} accent={c} plain />}
+        onPress={onDepart}
+      />
     </View>
   );
 }

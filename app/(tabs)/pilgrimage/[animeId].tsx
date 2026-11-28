@@ -117,8 +117,9 @@ const LOCATE_FAB_EDGE_GAP = 10;
 // standalone-capture mount radius in nearest-cached-spot.ts (spec 3.2).
 const PROXIMITY_RADIUS_METERS = 100;
 
-// Header buttons + the guide card, kept clear when the guide frames the map.
-const GUIDE_TOP_CHROME = 220;
+// While guiding: the back button on top, the guide card at the bottom.
+const GUIDE_TOP_CHROME = 72;
+const GUIDE_CARD_HEIGHT = 170;
 const GUIDE_SIDE_PAD = 48;
 // ~100 m each way, so arriving does not zoom the map to the maximum.
 const GUIDE_MIN_HALF_SPAN_DEG = 0.001;
@@ -223,7 +224,7 @@ export default function PilgrimageDetailScreen() {
 
   const themeColor = chromeSeed.themeColor || theme.accent;
   const themeColorFg = readableTextOn(themeColor);
-  const styles = useMemo(() => makePilgrimageDetailStyles(theme, insets.top), [theme, insets.top]);
+  const styles = useMemo(() => makePilgrimageDetailStyles(theme, insets.top, insets.bottom), [theme, insets.top, insets.bottom]);
   const animeTitles = useMemo(() => (anime ? getPilgrimageAnimeTitles(anime) : null), [anime]);
   const fallbackTitle =
     chromeSeed.title ||
@@ -456,11 +457,16 @@ export default function PilgrimageDetailScreen() {
     () => (userLocation ? { lat: userLocation.latitude, lng: userLocation.longitude } : null),
     [userLocation]
   );
-  const walkRoute = useGuideWalkRoute(guideGeo, guideSpot ? guideHere : null);
+  const walkRoute = useGuideWalkRoute(
+    guideGeo,
+    guideSpot ? guideHere : null
+  );
   const guideRoutes = useMemo<MapRoute[] | undefined>(() => {
     if (!guideGeo || !userLocation) return undefined;
     if (walkRoute) {
-      return [{ id: 'guide', kind: 'guide', color: themeColor, coords: walkRoute.coords }];
+      // Its own id: MapLibre keeps a layer's paint when only props change, so reusing the
+      // dashed straight line's id would draw the route dashed.
+      return [{ id: 'guide-route', kind: 'guide', color: themeColor, coords: walkRoute.coords }];
     }
     return [
       {
@@ -718,8 +724,8 @@ export default function PilgrimageDetailScreen() {
         animate: true,
         padding: {
           top: insets.top + GUIDE_TOP_CHROME,
-          // The sheet may still be settling; never assume less than its peek.
-          bottom: Math.max(getSheetCover(), SHEET_PEEK_FRACTION * screenHeight) + pad,
+          // The sheet is hidden while guiding; only the guide card covers the map.
+          bottom: insets.bottom + GUIDE_CARD_HEIGHT + pad,
           left: pad,
           right: pad,
         },
@@ -732,8 +738,7 @@ export default function PilgrimageDetailScreen() {
     userLocation,
     mapReady,
     insets.top,
-    getSheetCover,
-    screenHeight,
+    insets.bottom,
   ]);
 
   // "出發" from the hub / nearby list opens this screen straight into guide mode.
@@ -885,48 +890,25 @@ export default function PilgrimageDetailScreen() {
                     </Pressable>
                   ) : null}
                 </View>
+                {/* Guiding: the map and one card, nothing else to read. */}
+                {guideSpot ? null : (
                 <View style={styles.headerRightGroup}>
                   <TrackHeaderButton tint={themeColor} />
-                  <RoundHeaderButton
-                    icon="images-outline"
-                    onPress={handleOpenAlbum}
-                    accessibilityLabel={t('pilgrimage.detail.openAlbumA11y')}
-                    tint={themeColor}
-                    theme={theme}
-                  />
                   <PilgrimageDetailToolsMenu
+                    browseLabel={anime ? browseLabel : null}
+                    onOpenBrowse={handleOpenBrowse}
                     hasMap={hasMap}
                     mapMarkerMode={mapMarkerMode}
                     mapOfflineOnly={mapOfflineOnly}
                     themeColor={themeColor}
-                    onShare={handleShare}
                     onToggleMarkerMode={handleMarkerModeToggle}
                     onToggleOfflineOnly={handleOfflineToggle}
                   />
                 </View>
+                )}
               </View>
 
-              {guideSpot && guideGeo ? (
-                <Animated.View entering={bannerEnter()} exiting={bannerExit()}>
-                  <SpotGuideCard
-                    spotName={getPilgrimageSpotTitles(guideSpot).primary}
-                    target={guideGeo}
-                    userLocation={userLocation}
-                    walkRoute={walkRoute}
-                    locating={tracking.permission === 'granted' && !userLocation}
-                    requestingLocation={tracking.isRequestingPermission}
-                    arriveMeters={PROXIMITY_RADIUS_METERS}
-                    checkedIn={provenOnsite[guideSpot.id] === true}
-                    theme={theme}
-                    t={t}
-                    onEnableLocation={tracking.cycleState}
-                    onOpenMaps={() => handleOpenMaps(guideSpot)}
-                    onCamera={() => handleStartCamera(guideSpot)}
-                    onCheckIn={() => checkInHere(guideSpot)}
-                    onEnd={handleEndGuide}
-                  />
-                </Animated.View>
-              ) : visibleProximityTarget ? (
+              {!guideSpot && visibleProximityTarget ? (
                 <Animated.View entering={bannerEnter()} exiting={bannerExit()}>
                   <ProximityCheckInBanner
                     spotName={getPilgrimageSpotTitles(visibleProximityTarget.spot).primary}
@@ -949,8 +931,9 @@ export default function PilgrimageDetailScreen() {
               anime={anime}
               animeTitles={animeTitles}
               fallbackTitle={fallbackTitle}
-              browseLabel={browseLabel}
               posterUri={posterUri}
+              onOpenAlbum={handleOpenAlbum}
+              onShare={handleShare}
               filteredGroupedSpots={filteredGroupedSpots}
               viewMode={viewMode}
               themeColor={themeColor}
@@ -961,13 +944,13 @@ export default function PilgrimageDetailScreen() {
               groupedCounts={groupedCounts}
               spotFilter={mainSpotFilter}
               selectedSpotId={selectedSpotId}
+              hidden={guideSpot !== null}
               selectedSpot={
                 selectedSpotId ? (groupedSpotByPointId.get(selectedSpotId) ?? null) : null
               }
               menuSpotId={menuSpotId}
               emptyMessage={isEmpty ? t('pilgrimage.detail.emptyNoData') : emptyMessage}
               animatedPosition={sheetPosition}
-              onOpenBrowse={handleOpenBrowse}
               onSearchChange={handleSearchChange}
               onSearchClear={handleSearchClear}
               onSearchOpen={handleSearchOpen}
@@ -991,6 +974,33 @@ export default function PilgrimageDetailScreen() {
               webUrl={webUrl}
               onOpenWeb={handleOpenWeb}
             />
+
+            {/* Guiding: the sheet steps aside and this one card is the whole UI
+                (distance, compare photo, maps, end) — one thing to read. */}
+            {guideSpot && guideGeo ? (
+              <View style={styles.bottomOverlay} pointerEvents="box-none">
+                <Animated.View entering={bannerEnter()} exiting={bannerExit()}>
+                  <SpotGuideCard
+                    spotName={getPilgrimageSpotTitles(guideSpot).primary}
+                    target={guideGeo}
+                    userLocation={userLocation}
+                    walkRoute={walkRoute}
+                    locating={tracking.permission === 'granted' && !userLocation}
+                    requestingLocation={tracking.isRequestingPermission}
+                    arriveMeters={PROXIMITY_RADIUS_METERS}
+                    checkedIn={provenOnsite[guideSpot.id] === true}
+                    theme={theme}
+                    t={t}
+                    onEnableLocation={tracking.cycleState}
+                    onOpenMaps={() => handleOpenMaps(guideSpot)}
+                    onCamera={() => handleStartCamera(guideSpot)}
+                    onCheckIn={() => checkInHere(guideSpot)}
+                    onMore={() => setMenuSpotId(guideSpot.id)}
+                    onEnd={handleEndGuide}
+                  />
+                </Animated.View>
+              </View>
+            ) : null}
 
             {/* Locate FAB — only meaningful when a real map is mounted. The
                 map is the full-bleed background in every view mode (grid/rows

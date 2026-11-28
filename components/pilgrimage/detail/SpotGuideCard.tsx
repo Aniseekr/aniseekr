@@ -1,14 +1,21 @@
-// SpotGuideCard — the one card shown while the user is being guided to a spot.
-// The map draws the on-device walking route when there is one, else a dashed
-// straight line; this card says how far (walking distance and time, or the
-// labelled straight-line distance and direction), then turns into the arrival
-// actions (compare photo / check in) once the live location is within the
-// arrival radius. Turn-by-turn navigation is handed to Google Maps.
+// SpotGuideCard — the whole UI while the user is being guided to a spot (the
+// sheet and header buttons step aside). The map draws the on-device walking
+// route when there is one, else a dashed straight line; this card says how far
+// (walk icon + distance and time, or compass icon + the labelled straight-line
+// distance) and keeps compare-photo one tap away; within the arrival radius it
+// adds check-in. Turn-by-turn navigation is handed to Google Maps (map icon).
 
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Shadow, Spacing } from '../../../constants/DesignSystem';
-import { ThemedButton, ThemedIconButton, ThemedSurface, ThemedText } from '../../themed';
+import {
+  Pictogram,
+  readableTextOn,
+  ThemedButton,
+  ThemedIconButton,
+  ThemedSurface,
+  ThemedText,
+} from '../../themed';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import type { useT } from '../../../libs/i18n';
 import type { LatLng } from '../../../libs/services/pilgrimage/location-service';
@@ -36,6 +43,8 @@ export interface SpotGuideCardProps {
   onOpenMaps: () => void;
   onCamera: () => void;
   onCheckIn: () => void;
+  /** The spot's ⋯ actions (save, frame, identify, details). */
+  onMore: () => void;
   onEnd: () => void;
 }
 
@@ -54,6 +63,7 @@ export function SpotGuideCard({
   onOpenMaps,
   onCamera,
   onCheckIn,
+  onMore,
   onEnd,
 }: SpotGuideCardProps) {
   const distanceKm = userLocation
@@ -68,7 +78,7 @@ export function SpotGuideCard({
       { lat: userLocation.latitude, lng: userLocation.longitude },
       walkRoute
     );
-    status = t('pilgrimage.detail.guideWalkSummary', {
+    status = t('pilgrimage.detail.guideWalkShort', {
       distance: formatDistanceKm(left.meters / 1000),
       minutes: String(Math.max(1, Math.round(left.seconds / 60))),
     });
@@ -82,17 +92,28 @@ export function SpotGuideCard({
   else if (locating) status = t('pilgrimage.detail.guideLocating');
   else status = t('pilgrimage.detail.guideNoLocation');
 
-  const icon = arrived ? 'flag' : userLocation ? 'walk' : 'location-outline';
+  // The badge says which kind of distance it is: a walking route, or a straight line.
+  const icon = arrived
+    ? 'flag'
+    : !userLocation
+      ? 'location-outline'
+      : walkRoute
+        ? 'walk'
+        : 'compass-outline';
 
   return (
     <ThemedSurface variant="elevated" radius={Radius.lg} style={[styles.surface, Shadow.subtle]}>
       <View style={styles.row}>
         <View style={[styles.badge, { backgroundColor: theme.background.tertiary }]}>
-          <Ionicons
-            name={icon}
-            size={20}
-            color={userLocation ? theme.accent : theme.text.tertiary}
-          />
+          {icon === 'walk' ? (
+            <Pictogram name="walk" size={24} ink={theme.text.primary} accent={theme.accent} />
+          ) : (
+            <Ionicons
+              name={icon}
+              size={20}
+              color={userLocation ? theme.accent : theme.text.tertiary}
+            />
+          )}
         </View>
         <View style={styles.body} accessible accessibilityLiveRegion="polite">
           <ThemedText variant="bodyMedium" weight="700" numberOfLines={1}>
@@ -110,28 +131,7 @@ export function SpotGuideCard({
         />
       </View>
 
-      {arrived ? (
-        <View style={styles.actions}>
-          <View style={styles.flex}>
-            <ThemedButton
-              label={t('pilgrimage.detail.cameraCompare')}
-              fullWidth
-              onPress={onCamera}
-            />
-          </View>
-          {!checkedIn ? (
-            <View style={styles.flex}>
-              <ThemedButton
-                label={t('pilgrimageUi.checkIn')}
-                variant="secondary"
-                haptic="success"
-                fullWidth
-                onPress={onCheckIn}
-              />
-            </View>
-          ) : null}
-        </View>
-      ) : !userLocation && !locating ? (
+      {!userLocation && !locating ? (
         <ThemedButton
           label={t('pilgrimage.detail.guideEnableLocation')}
           variant="secondary"
@@ -140,21 +140,60 @@ export function SpotGuideCard({
           onPress={onEnableLocation}
         />
       ) : (
-        <ThemedButton
-          label={t('pilgrimage.detail.directions')}
-          variant="secondary"
-          size="sm"
-          icon={<Ionicons name="navigate-outline" size={16} color={theme.text.primary} />}
-          onPress={onOpenMaps}
-          style={styles.mapsButton}
-        />
+        <View style={styles.actions}>
+          <View style={styles.flex}>
+            <ThemedButton
+              label={t('pilgrimage.detail.cameraCompare')}
+              fullWidth
+              icon={
+                <Pictogram
+                  name="camera"
+                  size={20}
+                  ink={readableTextOn(theme.accent)}
+                  accent={theme.accent}
+                  plain
+                />
+              }
+              onPress={onCamera}
+            />
+          </View>
+          {arrived && !checkedIn ? (
+            <View style={styles.flex}>
+              <ThemedButton
+                label={t('pilgrimageUi.checkIn')}
+                variant="secondary"
+                haptic="success"
+                fullWidth
+                icon={
+                  <Pictogram name="stamp" size={20} ink={theme.text.primary} accent={theme.accent} />
+                }
+                onPress={onCheckIn}
+              />
+            </View>
+          ) : null}
+          {arrived ? null : (
+            <ThemedButton
+              variant="secondary"
+              label={t('pilgrimage.detail.rail.maps')}
+              accessibilityLabel={t('pilgrimage.detail.directions')}
+              icon={<Pictogram name="map" size={20} ink={theme.text.primary} accent={theme.accent} />}
+              onPress={onOpenMaps}
+            />
+          )}
+          <ThemedButton
+            variant="secondary"
+            label={t('pilgrimage.detail.rail.more')}
+            accessibilityLabel={t('pilgrimage.detail.moreSpotActions')}
+            onPress={onMore}
+          />
+        </View>
       )}
     </ThemedSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  // The route's `topOverlay` already applies screen-edge padding.
+  // The route's `bottomOverlay` already applies screen-edge padding.
   surface: { gap: Spacing.sm, padding: Spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   badge: {
@@ -165,7 +204,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flex: 1, minWidth: 0, gap: 2 },
-  actions: { flexDirection: 'row', gap: Spacing.sm },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   flex: { flex: 1 },
-  mapsButton: { alignSelf: 'flex-start' },
 });
