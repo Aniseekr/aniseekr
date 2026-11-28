@@ -5,7 +5,7 @@
 import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Spacing } from '../../../constants/DesignSystem';
+import { Size, Spacing, Typography } from '../../../constants/DesignSystem';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import { useActiveTrack } from '../../../hooks/useTrackRecording';
 import { useT } from '../../../libs/i18n';
@@ -47,6 +47,7 @@ function ActionRailImpl({ actions, themeColor, theme }: ActionRailProps) {
         <View key={action.key} style={styles.item}>
           <ThemedButton
             variant="ghost"
+            // sm spacing so five labels fit; minHeight lifts the target to 44pt.
             size="sm"
             fullWidth
             haptic="selection"
@@ -69,7 +70,10 @@ function ActionRailImpl({ actions, themeColor, theme }: ActionRailProps) {
                 </ThemedText>
               ) : undefined
             }
-            textStyle={{ color: action.active ? themeColor : theme.text.primary }}
+            textStyle={[
+              Typography.titleSmall,
+              { color: action.active ? themeColor : theme.text.primary },
+            ]}
             onPress={action.onPress}
             style={styles.button}
           />
@@ -172,5 +176,5 @@ export function WorkActionRail({
 const styles = StyleSheet.create({
   rail: { flexDirection: 'row', gap: Spacing.xxs },
   item: { flex: 1, minWidth: 0 },
-  button: { paddingHorizontal: 2 },
+  button: { paddingHorizontal: 2, minHeight: Size.minTouchTarget },
 });

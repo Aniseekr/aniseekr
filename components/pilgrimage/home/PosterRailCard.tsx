@@ -48,7 +48,7 @@ export function PosterRailCard({
 }
 
 const styles = StyleSheet.create({
-  card: { width: 112, gap: Spacing.xxs },
-  poster: { width: 112, height: 158, borderRadius: Radius.sm },
+  card: { width: 96, gap: Spacing.xxs },
+  poster: { width: 96, height: 134, borderRadius: Radius.sm },
   copy: { gap: Spacing.xxs },
 });
