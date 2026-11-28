@@ -30,5 +30,24 @@ pyvalhalla 3.9.3 的 `valhalla_build_tiles` 建成 extract `tokyo-station.tar`�
 
 - 偏離路線重算、超出範圍退路：Android 沒跑，只在 iOS 跑。
 - 抵達後切換成打卡卡片：這次沒有走到 100 m 內。
-- 圖資下載流程（第 2 階段還沒做）：這次是手動放檔。
+- 圖資下載流程：這段是手動放檔（第 3 階段已改成線上下載，見下）。
 - 真機、離線狀態、ja / ko 介面。
+
+## 第 3 階段：App 從線上下載格子（2026-11-28）
+
+App 改成：用景點座標算格子（`walk-cells.ts`，與 atlas-api 同一組測試座標），起點在格子 +2 km 緩衝內才算路；
+格子不在本機就從 `/api/v1/walk/<version>/<cell>.tar` 下載到 `Documents/walk-routes/<version>/`，再交給 Valhalla。
+離線行程包（Pro）下載完地圖後，會順便把整部作品的格子抓下來。
+
+- PASS iOS 模擬器，全新安裝冷啟動 ×4：第一次指引就下載 713_2795（23,859,200 bytes，與 index 相同 → gzip 已解），
+  畫出實線路線，卡片「步行 1.2 km · 約 14 分」（`5-ios-first-download-route.png`）。
+- PASS Android 模擬器，全新安裝：同一格、同大小（Android 下載器也自動解 gzip），卡片「1.2 km walk · about 14 min」，實線（`6-android-first-download-route.png`）。
+- 修掉的 bug（第一次下載時才出現；修正前沒有同步除錯寫檔的 5 次全新安裝全部失敗，加了同步寫檔的 3 次反而成功——時序問題）：先下載成 `.part` 再 `File.move()`，緊接著開引擎時
+  Valhalla 回「Tile extract not found」——move 後檔案短時間內對原生端不可見。改成直接下載到最終檔名，
+  並在開啟失敗時刪掉該格，下次重新下載。用記憶體暫存的除錯紀錄抓到、修正後 4/4 通過，除錯碼已移除。
+- 修掉的 bug：路線沿用直線虛線的圖層 id，MapLibre 不更新樣式，路線被畫成虛線 → 路線改用 `guide-route`。
+
+未驗：
+- 「正在準備步行路線…」這行：下載只要 ~0.4 秒，截圖沒拍到。
+- 離線行程包順便下載格子：要 Pro（模擬器沒有沙盒購買），沒跑。
+- 離線狀態下使用已下載的格子、真機、偏離重算在新流程下（第 1 階段已驗）。

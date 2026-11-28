@@ -61,7 +61,17 @@ extract 未下載、起點超出範圍、或 Valhalla 回錯誤時，維持現�
 - 踩到的：podspec 的 iOS 最低版本要寫死 16.4（`min_ios_version_supported` 是 15.1）；pod install 要 UTF-8 locale。
 - 下一步：第 2 階段（atlas 管線建 tiles、按城市切 extract、Worker 發 `walk/index.json`）和 App 的下載入口。
 
+- 第 2 階段（2026-11-28，atlas-api，未推）：區域改成**固定網格**而不是按都市：atlas 的 `muniCd` 有座標錯得離譜的資料。
+  0.05° 一格，加約 2 km 緩衝，全日本約 1,700 格。App 用景點座標算格子編號（`scripts/walk-tiles/cells.ts` 是約定）。
+  R2 存 gzip，Worker 以 `Content-Encoding: gzip` 送出。東京周邊 237 格：gzip 合計 562 MB，單格中位數 2.2 MB、最大 8.8 MB。
+  證據：`aniseekr-atlas-api/docs/e2e/2026-11-28-walk-tiles/result.md`。
+- 第 3 階段要改：App 的 `walk-route.ts` 目前讀本機的 `{ regions: [{ id, file, bbox }] }`，要改成讀 `/api/v1/walk` 的格子 index，
+  依景點座標選格子，下載 `/api/v1/walk/<version>/<cell>.tar`。
+
+- 第 3 階段（2026-11-28）：App 依景點座標選格子、指引開始時自動下載（免費），離線行程包（Pro）順便帶整部作品的格子。
+  iOS / Android 模擬器全新安裝都跑過，證據見 `docs/e2e/2026-11-28-walk-route/result.md`。
+
 ## 未決
 
-- 區域怎麼切：每部作品一個檔，或按都市切（同一城市的作品共用）。預設按都市切，比較不會重複下載。
+- （已決定）區域用 0.05° 網格，見上。
 - 授權：extract 屬於 OSM 衍生資料庫，依 ODbL 標註，並且和私有的 atlas 景點資料分開存放。

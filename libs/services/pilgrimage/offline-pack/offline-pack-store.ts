@@ -12,6 +12,7 @@ import * as Application from 'expo-application';
 import { kvGet, kvRemove, kvSet } from '../../storage/app-storage';
 import { OFFLINE_PACKS_STORAGE_KEY } from '../../storage/keys';
 import { Logger } from '../../../utils/logger';
+import { prefetchWalkCells } from '../walk-route/walk-route';
 import { atlasClient } from '../atlas/atlas-client';
 import type { AtlasWork, AtlasWorkDetail } from '../atlas/types';
 import { DEFAULT_MAP_STYLE_URLS } from '../map-source-prefs';
@@ -226,6 +227,16 @@ class OfflinePackStore {
       });
       if (result.kind === 'failed') throw new Error(result.error);
       if (result.kind === 'cancelled') throw new Error('cancelled');
+
+      // Walking-route extracts for the guide, so it routes with no signal too. Shared
+      // across works and kept on removal (small, and other packs may use them).
+      await prefetchWalkCells(
+        detail.spots.flatMap((spot) =>
+          spot.location?.lat != null && spot.location?.lon != null
+            ? [{ lat: spot.location.lat, lng: spot.location.lon }]
+            : []
+        )
+      ).catch((e: unknown) => Logger.warn('[OfflinePack] walk routes skipped', e));
 
       const manifest: PackManifest = {
         v: PACK_MANIFEST_VERSION,
