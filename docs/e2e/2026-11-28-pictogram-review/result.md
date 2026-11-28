@@ -1,0 +1,66 @@
+# 巡禮區圖示改用 Pictogram（phase 1）— proof run（2026-11-28）
+
+延續地圖頁（1b5bc45）：把巡禮其他畫面帶意義的 Ionicons 換成自繪 `Pictogram`，通用 chrome 保留。
+
+## 規則（這次實際採用的）
+
+- 有意義的圖示（相機、相簿、分享、下載、地點、打卡、計畫、提醒、訣竅、辨識…）→ `Pictogram`。
+- 通用 chrome 留 Ionicons：✕、←、chevron、✓／空圈勾選框、＋／－、重新整理、刪除、警告／錯誤、鎖、交換、相機硬體鈕（閃光燈、拍攝模式、設定齒輪、翻轉鏡頭、對焦）、品牌 logo（IG/X/LINE）。
+- 尺寸：按鈕／入口 18–24 px 帶色塊；放在強調色底上或 ≤16 px 的行內 metadata 用 `plain`。≤12 px 的小標記（REFERENCE 晶片、比對百分比、行內小定位點）沒換。
+- 狀態切換鈕（打卡／儲存／計畫）一律 `plain`，狀態用顏色表示：帶色塊時狀態色和強調色撞色（計畫的旗子糊成一塊，第一次上機時看到）。
+
+## 新增的圖（`components/themed/Pictogram.tsx`）
+
+location、checkin（定位針＋勾）、download、flag、tip、edit、compass、calendar、person、edge、film、sun、weather、bell、opacity、look，共 16 個；全套在 20／24／14 px、深／淺／強調色底的樣張：`0-pictogram-sheet.png`。
+
+## 改了什麼
+
+- 景點詳情：打卡＝checkin、計畫＝flag（原本兩個都是旗子）、儲存＝bookmark、拍照訣竅＝tip、Google Maps＝map、距離＝location；辨識鈕、拍照比對鈕。
+- 景點列表：現地打卡（GPS）從緞帶改 checkin；手動「去過」仍是 ✓。靠近景點的打卡橫幅＝checkin。
+- 景點選單、載入中搜尋列、離線包標題徽章（download／pack）、活動提醒鈴（bell）、最佳時刻（sun）、錄製中頂部鈕（track）。
+- 相機：匯入參考圖、相簿縮圖／相簿鈕＝album；濾鏡＝look；透明度＝opacity；疊圖模式 動漫／邊緣／素描／主體＝film／edge／edit／person（切換提示同步）；角色鈕＝person；相機設定裡的取景指引＝compass、辨識＝identify；沒權限畫面＝camera。
+- 比對預覽、分享、拍照訣竅、對位：儲存＝download、分享＝share、配對參考圖＝album、描述＝edit、建議＝tip、分享卡開關（分數／地點／日期）＝frame／location／calendar、訣竅格（時段／天氣／角度／距離）＝sun／weather／compass／walk。
+- 相簿：右上匯入從只有圖示改成「相簿圖＋匯入」（原本的圖示看不出是匯入）；匯入結果卡、集章帳空狀態（stamp）、時間流的步行記錄（track）；圖片載入失敗的佔位圖。
+- 辨識：主圖＝identify（拿掉淺色底框）、選擇截圖＝album、說明表單、結果頁（search／location）。
+- 集章：停留點的地圖鈕＝map、海報佔位圖。
+
+## iOS — iPhone 18 Pro 模擬器，Release 殼＋重新打包 JS，zh-Hant，深色
+
+每張左邊是改之前、右邊是改之後。
+- PASS 相簿＋匯入結果卡（`1-album.png`）、相簿的集章帳分頁（`2-album-stampbook.png`）。
+- PASS 比對預覽（`3-preview.png`）、分享頁（`4-share.png`）。
+- PASS 景點詳情（`5-spot-sheet.png`）；打卡和計畫不再同一個圖。
+- PASS 拍照訣竅（`6-tips.png`）、相機（`7-camera.png`）、辨識（`8-identify.png`）。
+- PASS 模擬定位到景點：打卡橫幅出現 checkin，按下後列表兩列都變成現地打卡圖示（`9-checkin-banner-and-onsite-row.png`）。
+- PASS 淺色主題：作品頁、打卡橫幅、景點詳情的儲存／計畫啟用狀態（`10-light-theme.png`）。
+- PASS 相機匯入參考圖後的疊圖模式列（`11-camera-overlay-modes-landscape.png`）。
+
+## 沒驗
+
+- Android 沒跑。
+- 沒拍到：疊圖切換提示、透明度滑桿、濾鏡盤展開、相機設定表單、參考圖選擇表單、辨識結果頁與說明表單、活動提醒鈴、離線包徽章（要 Pro）、錄製中頂部鈕與時間流的步行列（要先錄一段）、集章停留點列、對位頁、預覽的空狀態、最佳時刻的提示卡。這些只有 typecheck＋lint，沒有上機看。
+- 模擬器上留下測試資料：匯入 2 張照片、搖曳露營 Ra-maru 手動打卡＋2 個現地章、相機匯入 1 張參考圖。主題已切回深色、模擬定位已清除、App 換回原本的 bundle。
+
+## 檢查
+
+- `bun run typecheck` 通過；改到的檔案跑 eslint：0 error（剩下的 warning 都是原本就有的相機遮罩 hex / fontSize）；`bun run test:unit` 1590 pass / 0 fail。
+
+## 順手看到、沒改（原本就有）
+
+- 相機在橫向鎖定時，疊圖模式列的圖示被轉 90°、文字沒轉（換圖前 Ionicons 也一樣，`11-…png` 可見）。
+- `app/compare/align.tsx` 高度格寫死 "Slight elevation"、羅盤寫死 "Calibrating compass…"（假資料＋沒走 i18n）。
+- 拍照訣竅的構圖建議是英文（"Use the rule of thirds"）；`ShutterRow` 的翻轉鏡頭 a11y 是英文。
+- `SpotChip`、`FilterPill`、`LayoutModeButton` 沒有任何地方用到。
+- 分享頁三個開關各有一行說明小字。
+
+## 巡禮區還沒換的（不在這次範圍）
+
+`app/(tabs)/pilgrimage/news/*`、`event/[eventId].tsx`、`trip/[animeId].tsx`、`components/pilgrimage/home/*`（ExplorerMapView、RallyDiscoverCard）、地圖標記與圖例（`map/*`）、街景卡、`ShareCard`／`ShareComposerControls`（分享頁的編輯工具列）、`LocalityEventCalendar`、`Tourism88Rail`、`NearbyPilgrimageBadge`、`IntelShopsSection` 的店家分類圖示。
+
+## Phase 2 候選（巡禮區以外，還在用 @expo/vector-icons 的檔案數）
+
+- 評分：`components/rate` 11、`app/(tabs)/(rate)` 1
+- 收藏：`components/collection` 15、`app/(tabs)/collection` 1
+- 設定：`app/(setting)` 17、`components/settings` 1
+- 分頁列：`app/(tabs)/_layout.tsx`
+- 其他：`components/bangumi` 10、`components/common` 6、`app/stats` 2、`app/companion` 2、`app/anime` 1、`app/(tabs)/profile.tsx`、`app/(tabs)/bangumi.tsx`、`app/trending.tsx`、`app/onboarding.tsx`
