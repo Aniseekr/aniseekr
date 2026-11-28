@@ -38,7 +38,8 @@ export type PictogramName =
   | 'bell'
   | 'opacity'
   | 'look'
-  | 'area';
+  | 'area'
+  | 'pin';
 
 interface Drawing {
   /** The accent block, drawn first. */
@@ -317,6 +318,16 @@ const DRAWINGS: Record<PictogramName, Drawing> = {
       <>
         <Circle cx={10.5} cy={10.5} r={8} strokeDasharray="3.2 2.6" />
         <Circle cx={10.5} cy={10.5} r={1.6} />
+      </>
+    ),
+  },
+  pin: {
+    // A push pin: flat head, flared collar, needle.
+    block: (f) => <Rect x={9} y={6} width={11} height={9} rx={2} fill={f} />,
+    ink: (
+      <>
+        <Path d="M7.5 3h8M9.5 3l-.7 5.5L5.5 12h12l-3.3-3.5L13.5 3" />
+        <Path d="M11.5 12v8.5" />
       </>
     ),
   },

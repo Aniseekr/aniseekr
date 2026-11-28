@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +18,10 @@ import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import {
   CollectionPoster,
   NearbySpotRow,
+  ShortcutPoster,
 } from '../../../components/pilgrimage/home/ExplorerHomeRows';
+import { useWorkShortcuts } from '../../../hooks/useWorkShortcuts';
+import { myWorksRail } from '../../../libs/services/pilgrimage/work-shortcuts';
 import { ExplorerDiscoverSection } from '../../../components/pilgrimage/home/ExplorerDiscoverSection';
 import { HomeSearchField } from '../../../components/common/HomeSearchField';
 import { TrackShortcut } from '../../../components/pilgrimage/track/TrackEntry';
@@ -27,7 +31,7 @@ import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrima
 import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
-const RAIL_LIMIT = 8;
+const RAIL_LIMIT = 12;
 
 export default function PilgrimageHome() {
   const router = useRouter();
@@ -50,6 +54,22 @@ function ExplorerHomeList({
   const t = useT();
   const { visibleTabs } = useExperienceMode();
   const bottom = bottomPad(insets) + TabBar.height;
+  const shortcuts = useWorkShortcuts();
+  const worksByKey = useMemo(() => {
+    const map = new Map<string, PilgrimageWork>();
+    for (const work of data.allWorks) map.set(work.key, work);
+    for (const work of data.collectionWithSpots) map.set(work.key, work);
+    return map;
+  }, [data.allWorks, data.collectionWithSpots]);
+  const myWorks = useMemo(
+    () =>
+      myWorksRail(
+        shortcuts,
+        data.collectionWithSpots.map((work) => work.key),
+        RAIL_LIMIT
+      ),
+    [shortcuts, data.collectionWithSpots]
+  );
 
   const openAnime = (anime: PilgrimageWork) => {
     router.push(
@@ -59,6 +79,10 @@ function ExplorerHomeList({
         poster: anime.bgm?.[0] ? bangumiSubjectImageUrl(anime.bgm[0], 'common') : undefined,
       })
     );
+  };
+
+  const openShortcut = (key: string, title: string, poster?: string) => {
+    router.push(buildPilgrimageDetailRoute(key, { returnTo: 'hub', title, poster }));
   };
 
   // Row tap opens the spot; 出發 opens it straight into guide mode on the map.
@@ -113,6 +137,43 @@ function ExplorerHomeList({
             ) : null}
           </View>
         ) : null}
+        {myWorks.length ? (
+          // Pinned, then recently opened, then the collection: one tap back to a
+          // work instead of another search. Sits first because it is the most
+          // direct thing a returning user wants.
+          <View style={styles.section}>
+            <ThemedText variant="titleLarge" weight="700">
+              {t('tabs.pilgrimageHome.myWorks')}
+            </ThemedText>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.rail}>
+              {myWorks.map((item) => {
+                const work = worksByKey.get(item.key);
+                return work ? (
+                  <CollectionPoster
+                    key={item.key}
+                    anime={work}
+                    visited={data.visited}
+                    pinned={item.pinned}
+                    onPress={() => openAnime(work)}
+                  />
+                ) : item.shortcut ? (
+                  <ShortcutPoster
+                    key={item.key}
+                    title={item.shortcut.title}
+                    poster={item.shortcut.poster}
+                    pinned={item.pinned}
+                    onPress={() =>
+                      openShortcut(item.key, item.shortcut!.title, item.shortcut!.poster)
+                    }
+                  />
+                ) : null;
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
         <View style={styles.section}>
           {/* The map is the entry: real nearby pins, or Japan plus one
               "enable location" action when we don't know where the user is. */}
@@ -158,26 +219,6 @@ function ExplorerHomeList({
             </ThemedText>
           ) : null}
         </View>
-        {data.collectionWithSpots.length ? (
-          <View style={styles.section}>
-            <ThemedText variant="titleLarge" weight="700">
-              {t('tabs.pilgrimageHome.myWorks')}
-            </ThemedText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.rail}>
-              {data.collectionWithSpots.slice(0, RAIL_LIMIT).map((anime) => (
-                <CollectionPoster
-                  key={anime.key}
-                  anime={anime}
-                  visited={data.visited}
-                  onPress={() => openAnime(anime)}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
         <ExplorerDiscoverSection data={data} />
         {data.error ? (
           <ThemedText variant="bodyMedium" tone="secondary">

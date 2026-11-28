@@ -69,6 +69,7 @@ import { usePilgrimageInteractions } from '../../../hooks/usePilgrimageInteracti
 import { usePilgrimageDerivedSpots } from '../../../hooks/usePilgrimageDerivedSpots';
 import { usePilgrimageDetailIntel } from '../../../hooks/usePilgrimageDetailIntel';
 import { usePilgrimageSpotSheet } from '../../../hooks/usePilgrimageSpotSheet';
+import { recordWorkOpened } from '../../../libs/services/pilgrimage/work-shortcuts';
 import {
   PilgrimageDetailToolsMenu,
   PilgrimageDetailLoadingShell,
@@ -434,6 +435,19 @@ export default function PilgrimageDetailScreen() {
     }
     return '';
   }, [bangumiId, anime?.bgm, chromeSeed.poster]);
+
+  // Every open goes to the front of the home's "my works" rail, so coming back
+  // to a work found through search does not need another search.
+  const openedTitle = animeTitles?.primary;
+  const openedKey = anime?.key;
+  useEffect(() => {
+    if (!openedKey || !openedTitle) return;
+    recordWorkOpened({
+      key: openedKey,
+      title: openedTitle,
+      ...(posterUri ? { poster: posterUri } : {}),
+    });
+  }, [openedKey, openedTitle, posterUri]);
 
   const handleOpenMaps = useCallback((spot: PilgrimageSpot) => {
     const geo = getSpotGeo(spot);

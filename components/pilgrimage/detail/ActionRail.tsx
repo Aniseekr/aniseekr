@@ -14,6 +14,9 @@ import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
 import { Pictogram, ThemedButton, ThemedText, type PictogramName } from '../../themed';
 import { PaywallSheet } from '../../subscription/PaywallSheet';
 import { useOfflinePackItem } from './OfflinePackRow';
+import { useWorkShortcuts } from '../../../hooks/useWorkShortcuts';
+import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
+import { isWorkPinned, toggleWorkPin } from '../../../libs/services/pilgrimage/work-shortcuts';
 
 export interface RailAction {
   key: string;
@@ -55,6 +58,8 @@ function ActionRailImpl({ actions, themeColor, theme }: ActionRailProps) {
                 size={22}
                 ink={action.active ? themeColor : theme.text.primary}
                 accent={themeColor}
+                // On: accent line without the block (accent on accent merges).
+                plain={action.active}
               />
             }
             iconRight={
@@ -76,17 +81,20 @@ function ActionRailImpl({ actions, themeColor, theme }: ActionRailProps) {
 
 export const ActionRail = memo(ActionRailImpl);
 
-/** The work's own actions under its header: album, walk recording, offline pack, share. */
+/** The work's own actions under its header: pin, album, walk recording, offline pack, share. */
 export function WorkActionRail({
   anime,
   themeColor,
   theme,
+  posterUri,
   onOpenAlbum,
   onShare,
 }: {
   anime: PilgrimageWork | null;
   themeColor: string;
   theme: ThemePalette;
+  /** Poster shown on the work header; the pin keeps it for the home rail. */
+  posterUri: string;
   onOpenAlbum: () => void;
   onShare: () => void;
 }) {
@@ -95,16 +103,35 @@ export function WorkActionRail({
   const activeTrack = useActiveTrack();
   const [paywallVisible, setPaywallVisible] = useState(false);
   const pack = useOfflinePackItem(anime, () => setPaywallVisible(true));
+  const shortcuts = useWorkShortcuts();
+  const pinned = anime ? isWorkPinned(shortcuts, anime.key) : false;
 
-  const actions: RailAction[] = [
+  const actions: RailAction[] = [];
+  if (anime) {
+    // First: the pin is what brings this work back to the home without a search.
+    actions.push({
+      key: 'pin',
+      icon: 'pin',
+      label: t(pinned ? 'pilgrimage.detail.rail.pinned' : 'pilgrimage.detail.rail.pin'),
+      a11y: t(pinned ? 'pilgrimage.detail.rail.unpinA11y' : 'pilgrimage.detail.rail.pinA11y'),
+      active: pinned,
+      onPress: () =>
+        toggleWorkPin({
+          key: anime.key,
+          title: getPilgrimageAnimeTitles(anime).primary,
+          ...(posterUri ? { poster: posterUri } : {}),
+        }),
+    });
+  }
+  actions.push(
     {
       key: 'album',
       icon: 'album',
       label: t('pilgrimage.detail.rail.album'),
       a11y: t('pilgrimage.detail.openAlbumA11y'),
       onPress: onOpenAlbum,
-    },
-  ];
+    }
+  );
   if (WALK_RECORDING_SUPPORTED) {
     actions.push({
       key: 'track',

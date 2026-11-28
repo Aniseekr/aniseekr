@@ -221,6 +221,7 @@ function PilgrimageDetailSheetImpl({
         anime={anime}
         themeColor={themeColor}
         theme={theme}
+        posterUri={posterUri}
         onOpenAlbum={onOpenAlbum}
         onShare={onShare}
       />

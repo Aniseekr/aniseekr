@@ -1492,6 +1492,10 @@
       "openSpotA11y": "開啟{title}",
       "openToolsA11y": "開啟地圖工具",
       "rail": {
+        "pin": "釘選",
+        "pinned": "已釘選",
+        "pinA11y": "釘選到巡禮首頁",
+        "unpinA11y": "從巡禮首頁取消釘選",
         "album": "相簿",
         "track": "記錄",
         "trackRecording": "記錄中",

@@ -1492,6 +1492,10 @@
       "openSpotA11y": "Open {title}",
       "openToolsA11y": "Open map tools",
       "rail": {
+        "pin": "Pin",
+        "pinned": "Pinned",
+        "pinA11y": "Pin to the pilgrimage home",
+        "unpinA11y": "Unpin from the pilgrimage home",
         "album": "Album",
         "track": "Walk",
         "trackRecording": "Recording",

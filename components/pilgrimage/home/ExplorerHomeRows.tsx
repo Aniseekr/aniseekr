@@ -15,13 +15,32 @@ import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index
 import { formatDistanceKm } from '../detail';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
+/** Small pin mark on a pinned work's poster corner. */
+function PinBadge() {
+  const { theme } = useTheme();
+  const t = useT();
+  return (
+    <View
+      accessible
+      accessibilityLabel={t('pilgrimage.detail.rail.pinned')}
+      style={[
+        styles.pinBadge,
+        { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
+      ]}>
+      <Pictogram name="pin" size={16} ink={theme.text.primary} accent={theme.accent} plain />
+    </View>
+  );
+}
+
 export function CollectionPoster({
   anime,
   visited,
+  pinned = false,
   onPress,
 }: {
   anime: PilgrimageWork;
   visited: VisitedMap;
+  pinned?: boolean;
   onPress: () => void;
 }) {
   const { theme } = useTheme();
@@ -38,11 +57,14 @@ export function CollectionPoster({
         onPress();
       }}
       style={styles.posterCard}>
-      <SpotImage
-        uri={bgmId ? bangumiSubjectImageUrl(bgmId, 'common') : ''}
-        contentPosition="top"
-        style={styles.poster}
-      />
+      <View>
+        <SpotImage
+          uri={bgmId ? bangumiSubjectImageUrl(bgmId, 'common') : ''}
+          contentPosition="top"
+          style={styles.poster}
+        />
+        {pinned ? <PinBadge /> : null}
+      </View>
       <ThemedText variant="caption" weight="700" numberOfLines={1}>
         {title}
       </ThemedText>
@@ -66,6 +88,38 @@ export function CollectionPoster({
               total: progress.total,
             })
           : t('tabs.pilgrimageHome.spotCount', { count: anime.n })}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+/** A pinned / recent work the hub catalogue does not know: its saved title and poster only. */
+export function ShortcutPoster({
+  title,
+  poster,
+  pinned,
+  onPress,
+}: {
+  title: string;
+  poster?: string;
+  pinned: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={() => {
+        hapticsBridge.tap();
+        onPress();
+      }}
+      style={styles.posterCard}>
+      <View>
+        <SpotImage uri={poster ?? ''} contentPosition="top" style={styles.poster} />
+        {pinned ? <PinBadge /> : null}
+      </View>
+      <ThemedText variant="caption" weight="700" numberOfLines={2}>
+        {title}
       </ThemedText>
     </Pressable>
   );
@@ -185,6 +239,17 @@ export const rowThumbStyle = { width: 56, height: 56, borderRadius: Radius.sm } 
 const styles = StyleSheet.create({
   posterCard: { width: 112, gap: Spacing.xxs },
   poster: { width: 112, height: 158, borderRadius: Radius.sm },
+  pinBadge: {
+    position: 'absolute',
+    top: Spacing.xxs,
+    right: Spacing.xxs,
+    width: 26,
+    height: 26,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   track: { height: Spacing.xxs, borderRadius: Radius.sm, overflow: 'hidden' },
   trackFill: { height: '100%' },
   row: {
