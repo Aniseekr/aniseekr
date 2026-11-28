@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedButton, ThemedText } from '../../../components/themed';
-import { ExplorerMapView } from '../../../components/pilgrimage/home/ExplorerMapView';
 import { HubMapHero } from '../../../components/pilgrimage/home/HubMapHero';
 import {
   usePilgrimageHubScreenData,
@@ -32,12 +30,11 @@ import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilg
 const RAIL_LIMIT = 8;
 
 export default function PilgrimageHome() {
-  const params = useLocalSearchParams<{ view?: string }>();
-  const [view, setView] = useState<'list' | 'map'>(params.view === 'map' ? 'map' : 'list');
+  const router = useRouter();
   const data = usePilgrimageHubScreenData();
-  useEffect(() => setView(params.view === 'map' ? 'map' : 'list'), [params.view]);
-  if (view === 'map') return <ExplorerMapView onShowList={() => setView('list')} />;
-  return <ExplorerHomeList data={data} onShowMap={() => setView('map')} />;
+  // The full map is its own pushed screen, so ← / swipe / Android back all
+  // return here.
+  return <ExplorerHomeList data={data} onShowMap={() => router.push('/pilgrimage/map')} />;
 }
 
 function ExplorerHomeList({

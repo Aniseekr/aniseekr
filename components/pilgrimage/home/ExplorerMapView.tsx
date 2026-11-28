@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { MapSurface } from '../map/MapSurface';
 import { LocateFab } from '../LocateFab';
 import { LocationPermissionSheet } from '../LocationPermissionSheet';
 import { MapOfflineOverlay } from '../MapOfflineOverlay';
-import { SpotImage } from '../SpotImage';
-import { ThemedIconButton, ThemedSurface, ThemedText } from '../../themed';
+import { RoundHeaderButton } from '../detail/RoundHeaderButton';
 import { usePilgrimageHubData } from '../../../hooks/usePilgrimageHubData';
 import { useMapThemePref } from '../../../hooks/useMapThemePref';
 import { useTheme } from '../../../context/ThemeContext';
-import { bottomPad, Radius, Shadow, Size, Spacing, TabBar } from '../../../constants/DesignSystem';
+import { bottomPad, Spacing } from '../../../constants/DesignSystem';
 import { useT } from '../../../libs/i18n';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pilgrimage-navigation';
 import {
   buildHomeMapAnimes,
   buildHomeMapMarkers,
+  type HomeMapAnime,
 } from '../../../libs/services/pilgrimage/home-map-markers';
+import { MapSpotCarousel } from './MapSpotCarousel';
 import type {
   MapMarker,
   MapSurfaceHandle,
@@ -37,7 +37,7 @@ import {
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
-export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
+export function ExplorerMapView() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { theme, effectiveMode } = useTheme();
@@ -48,6 +48,8 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
   const { pref } = useMapThemePref();
   const [styleOverride] = useState(loadMapStyleOverrideSync);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [carouselHeight, setCarouselHeight] = useState(0);
   const [mapFailed, setMapFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const tracking = useUserLocationTracking({
@@ -69,17 +71,28 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
     () => buildHomeMapAnimes(knownAnimes, tracking.location, visited, collectionIds),
     [knownAnimes, tracking.location, visited, collectionIds]
   );
-  const markers = useMemo(
+  const baseMarkers = useMemo(
     () => buildHomeMapMarkers(entries, theme.accent),
     [entries, theme.accent]
   );
-  const selected =
-    entries.find((entry) => `atlas:${entry.anime.key}:${entry.spot.id}` === selectedId) ?? null;
+  // The card in view grows its pin, so the map and the row point at the same place.
+  const markers = useMemo(
+    () =>
+      activeId
+        ? baseMarkers.map((marker) => (marker.id === activeId ? { ...marker, selected: true } : marker))
+        : baseMarkers,
+    [baseMarkers, activeId]
+  );
+  const selected = entries.find((entry) => homeMarkerId(entry) === selectedId) ?? null;
+  // The picked spot first, then the spots nearest to it.
+  const carousel = useMemo(() => (selected ? nearestTo(selected, entries) : []), [selected, entries]);
   const styleUrl = resolveMapStyleUrl(
     resolveMapModeWithClock(pref, effectiveMode, new Date().getHours()),
     styleOverride
   );
-  const bottom = bottomPad(insets) + TabBar.height + Spacing.md;
+  // Pushed screen: no tab bar underneath.
+  const bottom = bottomPad(insets) + Spacing.md;
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/pilgrimage'));
 
   useEffect(
     () => () => {
@@ -101,18 +114,37 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
     const markerPressAtStart = lastMarkerPressAt.current;
     if (mapPressTimer.current) clearTimeout(mapPressTimer.current);
     mapPressTimer.current = setTimeout(() => {
-      if (lastMarkerPressAt.current === markerPressAtStart) setSelectedId(null);
+      if (lastMarkerPressAt.current === markerPressAtStart) {
+        setSelectedId(null);
+        setActiveId(null);
+      }
       mapPressTimer.current = null;
     }, 150);
   };
 
-  const openSelected = () => {
-    if (!selected) return;
+  const pick = (id: string) => {
+    setSelectedId(id);
+    setActiveId(id);
+  };
+
+  const focusEntry = (entry: HomeMapAnime) => {
+    hapticsBridge.selection();
+    setActiveId(homeMarkerId(entry));
+    const lat = entry.spot.lat as number;
+    const lng = entry.spot.lon as number;
+    if (mapRef.current?.focus) {
+      mapRef.current.focus({ lat, lng, bottomInset: carouselHeight + bottom });
+    } else {
+      mapRef.current?.recenter(lat, lng, undefined, { animate: true });
+    }
+  };
+
+  const openEntry = (entry: HomeMapAnime) => {
     hapticsBridge.tap();
-    const { anime, spot } = selected;
+    const { anime, spot } = entry;
     router.push(
+      // No returnTo: the detail's ← pops back to this map.
       buildPilgrimageDetailRoute(anime.key, {
-        returnTo: 'map',
         focusSpotId: spot.id,
         title: getPilgrimageAnimeTitles(anime).primary,
         poster: anime.bgm?.[0] ? bangumiSubjectImageUrl(anime.bgm[0], 'common') : undefined,
@@ -142,13 +174,13 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
         onMarkerPress={(marker: MapMarker) => {
           noteMarkerPress();
           hapticsBridge.selection();
-          setSelectedId(marker.id);
+          pick(marker.id);
         }}
         onClusterPress={(cluster) => {
           noteMarkerPress();
           if (!cluster.length) return;
           if (cluster.length === 1) {
-            setSelectedId(cluster[0].id);
+            pick(cluster[0].id);
             return;
           }
           mapRef.current?.fitBounds?.(
@@ -172,52 +204,31 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
           }}
         />
       ) : null}
-      <ThemedSurface
-        variant="card"
-        radius={Radius.card}
-        style={[styles.header, { top: insets.top + Spacing.md }]}>
-        <ThemedText variant="titleLarge" weight="700" style={styles.title} numberOfLines={1}>
-          {t('tabs.pilgrimage')}
-        </ThemedText>
-        <ThemedIconButton
-          accessibilityLabel={t('tabs.pilgrimageHome.showList')}
-          icon={(color) => <Ionicons name="list" size={22} color={color} />}
-          onPress={onShowList}
+      {/* Same chrome as the work map: one square ← over the map, nothing else. */}
+      <View style={[styles.header, { top: insets.top + Spacing.xs }]} pointerEvents="box-none">
+        <RoundHeaderButton
+          icon="chevron-back"
+          onPress={goBack}
+          accessibilityLabel={t('common.back')}
+          tint={theme.text.primary}
+          theme={theme}
         />
-      </ThemedSurface>
-      {selected ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${selected.spot.name}, ${getPilgrimageAnimeTitles(selected.anime).primary}`}
-          onPress={openSelected}
-          style={[styles.cardPress, { bottom }]}>
-          <ThemedSurface variant="card" style={styles.card}>
-            {selected.anime.bgm?.[0] ? (
-              <SpotImage
-                uri={bangumiSubjectImageUrl(selected.anime.bgm[0], 'common')}
-                style={styles.poster}
-              />
-            ) : null}
-            <View style={styles.cardCopy}>
-              <ThemedText variant="titleMedium" weight="700" numberOfLines={1}>
-                {selected.spot.name}
-              </ThemedText>
-              <ThemedText variant="bodySmall" tone="secondary" numberOfLines={1}>
-                {selected.spot.address}
-                {selected.distanceKm === undefined ? '' : ` · ${selected.distanceKm.toFixed(1)} km`}
-              </ThemedText>
-              <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                {getPilgrimageAnimeTitles(selected.anime).primary}
-              </ThemedText>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.text.tertiary} />
-          </ThemedSurface>
-        </Pressable>
+      </View>
+      {carousel.length ? (
+        <MapSpotCarousel
+          entries={carousel}
+          anchorKey={selectedId ?? ''}
+          bottom={bottom}
+          onActiveChange={focusEntry}
+          onOpen={openEntry}
+          onHeight={setCarouselHeight}
+        />
       ) : null}
       <LocateFab
         state={tracking.state}
         onPress={tracking.cycleState}
-        bottomInset={selected ? bottom + 88 : bottom}
+        // Clear of the cards with a real gap, never touching them.
+        bottomInset={carousel.length ? bottom + carouselHeight + Spacing.sm : bottom}
         loading={tracking.isRequestingPermission}
       />
       <LocationPermissionSheet
@@ -233,29 +244,29 @@ const styles = StyleSheet.create({
   header: {
     position: 'absolute',
     left: Spacing.screenPadding,
-    right: Spacing.screenPadding,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingLeft: Spacing.md,
-    paddingRight: Spacing.xs,
-    paddingVertical: Spacing.xs,
-    ...Shadow.subtle,
   },
-  title: { flex: 1 },
-  cardPress: {
-    position: 'absolute',
-    left: Spacing.screenPadding,
-    right: Spacing.screenPadding,
-    minHeight: Size.minTouchTarget,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Spacing.sm,
-    gap: Spacing.sm,
-    borderRadius: Radius.card,
-  },
-  poster: { width: 50, height: 70, borderRadius: Radius.sm },
-  cardCopy: { flex: 1, gap: Spacing.xxs },
 });
+
+const CAROUSEL_LIMIT = 10;
+
+function homeMarkerId(entry: HomeMapAnime): string {
+  return `atlas:${entry.anime.key}:${entry.spot.id}`;
+}
+
+/** `anchor` and the spots closest to it (flat-earth distance is enough to rank a few km). */
+function nearestTo(anchor: HomeMapAnime, entries: readonly HomeMapAnime[]): HomeMapAnime[] {
+  const lat = anchor.spot.lat as number;
+  const lng = anchor.spot.lon as number;
+  const k = Math.cos((lat * Math.PI) / 180);
+  const others = entries
+    .filter((entry) => entry !== anchor)
+    .map((entry) => {
+      const dLat = (entry.spot.lat as number) - lat;
+      const dLng = ((entry.spot.lon as number) - lng) * k;
+      return { entry, d: dLat * dLat + dLng * dLng };
+    })
+    .sort((a, b) => a.d - b.d)
+    .slice(0, CAROUSEL_LIMIT - 1)
+    .map(({ entry }) => entry);
+  return [anchor, ...others];
+}

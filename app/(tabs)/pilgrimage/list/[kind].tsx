@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { FlatList, Linking, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ThemedButton, ThemedText, Skeleton } from '../../../../components/themed';
+import { ScreenHeader, ThemedButton, ThemedText, Skeleton } from '../../../../components/themed';
 import { SpotImage } from '../../../../components/pilgrimage/SpotImage';
 import { NearbySpotRow } from '../../../../components/pilgrimage/home/ExplorerHomeRows';
 import { usePilgrimageHubScreenData } from '../../../../hooks/usePilgrimageHubScreenData';
@@ -116,17 +116,10 @@ export default function PilgrimageListScreen() {
 
   return (
     <SafeAreaView
-      edges={['bottom']}
+      edges={['top', 'bottom']}
       style={[styles.root, { backgroundColor: theme.background.primary }]}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title,
-          headerBackTitle: t('tabs.pilgrimage'),
-          headerTintColor: theme.text.primary,
-          headerStyle: { backgroundColor: theme.background.primary },
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScreenHeader title={title} />
       {kind === 'nearby' ? (
         data.nearbyPending || data.locationStatus === 'pending' ? (
           <Skeleton.AnimeCardList count={5} />

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pictogram, ThemedIconButton, ThemedText } from '../../themed';
+import { Pictogram, ThemedButton, ThemedText } from '../../themed';
 import { SpotImage } from '../SpotImage';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import { useTheme } from '../../../context/ThemeContext';
@@ -142,6 +142,7 @@ export function NearbySpotRow({
   onPressIn?: () => void;
   onDepart: () => void;
 }) {
+  const { theme } = useTheme();
   return (
     <View style={styles.nearbyRow}>
       <Pressable
@@ -165,10 +166,14 @@ export function NearbySpotRow({
           </ThemedText>
         </View>
       </Pressable>
-      <ThemedIconButton
-        variant="solid"
+      {/* Icon + one word, and quiet: a column of solid accent squares was
+          the loudest thing on the page. */}
+      <ThemedButton
+        variant="secondary"
+        size="sm"
+        label={departLabel}
         accessibilityLabel={`${departLabel} ${hit.name}`}
-        icon={(c) => <Pictogram name="walk" size={22} ink={c} accent={c} plain />}
+        icon={<Pictogram name="walk" size={20} ink={theme.text.primary} accent={theme.accent} />}
         onPress={onDepart}
       />
     </View>
