@@ -79,13 +79,18 @@ export function ExplorerMapView() {
   const markers = useMemo(
     () =>
       activeId
-        ? baseMarkers.map((marker) => (marker.id === activeId ? { ...marker, selected: true } : marker))
+        ? baseMarkers.map((marker) =>
+            marker.id === activeId ? { ...marker, selected: true } : marker
+          )
         : baseMarkers,
     [baseMarkers, activeId]
   );
   const selected = entries.find((entry) => homeMarkerId(entry) === selectedId) ?? null;
   // The picked spot first, then the spots nearest to it.
-  const carousel = useMemo(() => (selected ? nearestTo(selected, entries) : []), [selected, entries]);
+  const carousel = useMemo(
+    () => (selected ? nearestTo(selected, entries) : []),
+    [selected, entries]
+  );
   const styleUrl = resolveMapStyleUrl(
     resolveMapModeWithClock(pref, effectiveMode, new Date().getHours()),
     styleOverride
