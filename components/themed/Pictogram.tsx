@@ -37,7 +37,8 @@ export type PictogramName =
   | 'weather'
   | 'bell'
   | 'opacity'
-  | 'look';
+  | 'look'
+  | 'area';
 
 interface Drawing {
   /** The accent block, drawn first. */
@@ -305,6 +306,17 @@ const DRAWINGS: Record<PictogramName, Drawing> = {
         <Circle cx={11} cy={7.5} r={4.5} />
         <Circle cx={7.5} cy={13.5} r={4.5} />
         <Circle cx={14.5} cy={13.5} r={4.5} />
+      </>
+    ),
+  },
+  area: {
+    // "Somewhere around here": a dashed ring round a point, for spots that
+    // only have an area, not an exact place.
+    block: (f) => <Circle cx={13.5} cy={13.5} r={8} fill={f} />,
+    ink: (
+      <>
+        <Circle cx={10.5} cy={10.5} r={8} strokeDasharray="3.2 2.6" />
+        <Circle cx={10.5} cy={10.5} r={1.6} />
       </>
     ),
   },

@@ -64,3 +64,9 @@ location、checkin（定位針＋勾）、download、flag、tip、edit、compass
 - 設定：`app/(setting)` 17、`components/settings` 1
 - 分頁列：`app/(tabs)/_layout.tsx`
 - 其他：`components/bangumi` 10、`components/common` 6、`app/stats` 2、`app/companion` 2、`app/anime` 1、`app/(tabs)/profile.tsx`、`app/(tabs)/bangumi.tsx`、`app/trending.tsx`、`app/onboarding.tsx`
+
+## 追加：地圖圖例「區域・非精確地點」小框（Kidney：「這個小框也幫我換好看一點」）
+
+- 新圖 `area`：虛線圈＋中心點（「大概在這一帶」）。圖例拿掉擠在虛線框裡的 12 px 地圖圖示，改成 20 px 的 area 圖；地圖上區域標籤裡的小圖示也換成同一個，兩邊對得上。
+- PASS iOS 模擬器作品頁圖例（`12-area-legend.png`，左舊右新）。
+- 沒驗：地圖上的區域標籤本身（搖曳露營的區域點不在畫面內，縮放找了三次沒找到）、活動頁的圖例。
