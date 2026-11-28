@@ -68,8 +68,8 @@ export function CollectionPoster({
       <ThemedText variant="caption" weight="700" numberOfLines={1}>
         {title}
       </ThemedText>
-      <View style={[styles.track, { backgroundColor: theme.background.tertiary }]}>
-        {progress.total ? (
+      {progress.total ? (
+        <View style={[styles.track, { backgroundColor: theme.background.tertiary }]}>
           <View
             style={[
               styles.trackFill,
@@ -79,10 +79,11 @@ export function CollectionPoster({
               },
             ]}
           />
-        ) : null}
-      </View>
+        </View>
+      ) : null}
       <ThemedText variant="captionSmall" tone="secondary">
-        {progress.total !== null
+        {/* Spots not loaded yet (hub index only) give total 0: show the count, not "0 / 0". */}
+        {progress.total
           ? t('tabs.pilgrimageHome.visitedProgress', {
               visited: progress.visitedCount,
               total: progress.total,
@@ -237,8 +238,8 @@ export function NearbySpotRow({
 export const rowThumbStyle = { width: 56, height: 56, borderRadius: Radius.sm } as const;
 
 const styles = StyleSheet.create({
-  posterCard: { width: 112, gap: Spacing.xxs },
-  poster: { width: 112, height: 158, borderRadius: Radius.sm },
+  posterCard: { width: 96, gap: Spacing.xxs },
+  poster: { width: 96, height: 134, borderRadius: Radius.sm },
   pinBadge: {
     position: 'absolute',
     top: Spacing.xxs,
@@ -261,14 +262,14 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   rowThumb: rowThumbStyle,
-  nearbyRow: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  nearbyRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   nearbyMain: {
-    minHeight: 88,
+    minHeight: 64,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
   },
-  nearbyPoster: { width: 56, height: 80, borderRadius: Radius.sm },
-  nearbyCopy: { flex: 1, gap: Spacing.xxs },
+  nearbyPoster: { width: 44, height: 62, borderRadius: Radius.sm },
+  nearbyCopy: { flex: 1, gap: 2 },
 });
