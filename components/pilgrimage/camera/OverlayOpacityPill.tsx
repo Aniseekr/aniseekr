@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Pictogram } from '../../themed';
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
@@ -31,7 +31,7 @@ function OverlayOpacityPillComponent({
   const t = useT();
   return (
     <View style={styles.wrap}>
-      <Ionicons name="contrast-outline" size={16} color={CameraChrome.fg} />
+      <Pictogram name="opacity" size={18} ink={CameraChrome.fg} accent={themeColor} />
       <Slider
         style={styles.slider}
         minimumValue={0}

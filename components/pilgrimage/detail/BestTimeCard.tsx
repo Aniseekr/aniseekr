@@ -7,7 +7,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
-import { ThemedText, TranslatedText } from '../../themed';
+import { Pictogram, ThemedText, TranslatedText } from '../../themed';
 import { useI18n, useT } from '../../../libs/i18n';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import type { ComputedBestTime } from '../../../libs/services/pilgrimage/local-intel/best-time';
@@ -18,14 +18,23 @@ import { IntelProvenanceLine } from './IntelProvenanceLine';
 import { localityRepository } from '../../../libs/services/pilgrimage/locality/locality-repository';
 import type { PlaceId } from '../../../libs/services/pilgrimage/locality/types';
 
-const HINT_ICON: Record<LocalIntelViewingHint['hint'], keyof typeof Ionicons.glyphMap> = {
-  sunset: 'partly-sunny-outline',
-  sunrise: 'sunny-outline',
-  golden_hour: 'sunny-outline',
+// Sun hints (sunrise, sunset, golden hour) draw the brand sun; the rarer
+// night and seasonal hints keep their own glyphs.
+const NON_SUN_HINT_ICON: Partial<
+  Record<LocalIntelViewingHint['hint'], keyof typeof Ionicons.glyphMap>
+> = {
   blue_hour: 'moon-outline',
   night: 'moon-outline',
   seasonal: 'leaf-outline',
 };
+
+function HintGlyph({ icon, size, color }: { icon?: keyof typeof Ionicons.glyphMap; size: number; color: string }) {
+  return icon ? (
+    <Ionicons name={icon} size={size - 1} color={color} />
+  ) : (
+    <Pictogram name="sun" size={size} ink={color} accent={color} plain />
+  );
+}
 
 export function BestTimeCard({
   bestTime,
@@ -42,7 +51,7 @@ export function BestTimeCard({
   const { language } = useI18n();
   if (!bestTime && !hint) return null;
 
-  const icon = hint ? HINT_ICON[hint.hint] : 'sunny-outline';
+  const icon = hint ? NON_SUN_HINT_ICON[hint.hint] : undefined;
   const note = hint ? resolveLocalIntelText(hint.note) : null;
   const canonicalGuide = hint
     ? localityRepository.getPlaceGuides(hint.id as PlaceId).find((guide) => guide.id === hint.id)
@@ -52,7 +61,7 @@ export function BestTimeCard({
   if (!hint) {
     return (
       <View style={styles.compactRow}>
-        <Ionicons name={icon} size={15} color={themeColor} />
+        <HintGlyph icon={icon} size={16} color={themeColor} />
         <ThemedText variant="bodySmall" tone="secondary">
           {bestTime ? pickBestTimeLabel(bestTime, language) : ''}
         </ThemedText>
@@ -71,7 +80,7 @@ export function BestTimeCard({
   return (
     <View style={[styles.card, { backgroundColor: theme.background.tertiary }]}>
       <View style={styles.headerRow}>
-        <Ionicons name={icon} size={16} color={themeColor} />
+        <HintGlyph icon={icon} size={17} color={themeColor} />
         <ThemedText variant="bodySmall" weight="800">
           {t('pilgrimageUi.intel.bestTime')}
         </ThemedText>

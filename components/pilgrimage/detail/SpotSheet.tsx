@@ -16,7 +16,7 @@ import BottomSheet, {
 } from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
-import { ON_DARK, ThemedIconButton, ThemedText } from '../../themed';
+import { ON_DARK, Pictogram, ThemedIconButton, ThemedText } from '../../themed';
 import { useT } from '../../../libs/i18n';
 import type { TranslationKey } from '../../../libs/i18n';
 import type { ThemePalette } from '../../../context/ThemeContext';
@@ -254,7 +254,9 @@ function SpotSheetImpl({
                 ) : null}
               </View>
               <ThemedIconButton
-                icon={(color) => <Ionicons name="scan-outline" size={17} color={color} />}
+                icon={(color) => (
+                  <Pictogram name="identify" size={18} ink={color} accent={themeColor} plain />
+                )}
                 accessibilityLabel={t('pilgrimage.identify.scanSceneA11y')}
                 onPress={handleIdentifyScene}
                 variant="solid"
@@ -290,7 +292,7 @@ function SpotSheetImpl({
             ) : null}
 
             <View style={styles.distanceRow}>
-              <Ionicons name="location-outline" size={15} color={theme.text.tertiary} />
+              <Pictogram name="location" size={16} ink={theme.text.tertiary} accent={themeColor} plain />
               <ThemedText variant="bodySmall" tone="secondary">
                 {distanceKm != null
                   ? t('pilgrimage.detail.distanceAway', { distance: formatDistanceKm(distanceKm) })
@@ -361,10 +363,12 @@ function SpotSheetImpl({
                       },
                   pressed && { opacity: 0.84 },
                 ]}>
-                <Ionicons
-                  name={visited ? 'checkmark-circle' : 'flag-outline'}
-                  size={16}
-                  color={visited ? theme.status.success : theme.text.secondary}
+                <Pictogram
+                  name="checkin"
+                  size={18}
+                  ink={visited ? theme.status.success : theme.text.secondary}
+                  accent={themeColor}
+                  plain
                 />
                 <ThemedText
                   variant="bodySmall"
@@ -385,10 +389,12 @@ function SpotSheetImpl({
                       },
                   pressed && { opacity: 0.84 },
                 ]}>
-                <Ionicons
-                  name={saved ? 'bookmark' : 'bookmark-outline'}
-                  size={16}
-                  color={saved ? theme.status.info : theme.text.secondary}
+                <Pictogram
+                  name="bookmark"
+                  size={18}
+                  ink={saved ? theme.status.info : theme.text.secondary}
+                  accent={themeColor}
+                  plain
                 />
                 <ThemedText
                   variant="bodySmall"
@@ -412,10 +418,12 @@ function SpotSheetImpl({
                       },
                   pressed && { opacity: 0.84 },
                 ]}>
-                <Ionicons
-                  name={planned ? 'flag' : 'flag-outline'}
-                  size={16}
-                  color={planned ? theme.status.warning : theme.text.secondary}
+                <Pictogram
+                  name="flag"
+                  size={18}
+                  ink={planned ? theme.status.warning : theme.text.secondary}
+                  accent={themeColor}
+                  plain
                 />
                 <ThemedText
                   variant="bodySmall"
@@ -433,7 +441,7 @@ function SpotSheetImpl({
                 { backgroundColor: themeColor },
                 pressed && { opacity: 0.86 },
               ]}>
-              <Ionicons name="camera" size={18} color={themeColorFg} />
+              <Pictogram name="camera" size={20} ink={themeColorFg} accent={themeColor} plain />
               <ThemedText variant="bodyMedium" weight="800" style={{ color: themeColorFg }}>
                 {visited ? t('pilgrimageUi.startArCamera2') : t('pilgrimageUi.checkInPhoto')}
               </ThemedText>
@@ -446,7 +454,7 @@ function SpotSheetImpl({
                 { borderColor: hasCapture ? themeColor : theme.glassBorder },
                 pressed && { opacity: 0.82 },
               ]}>
-              <Ionicons name="image-outline" size={18} color={theme.text.primary} />
+              <Pictogram name="tip" size={20} ink={theme.text.primary} accent={themeColor} />
               <ThemedText variant="bodyMedium" weight="700">
                 {t('pilgrimageUi.photoTipsBestFrame')}
               </ThemedText>
@@ -461,7 +469,7 @@ function SpotSheetImpl({
                   !hasGeo && { opacity: 0.45 },
                   pressed && hasGeo && { opacity: 0.72 },
                 ]}>
-                <Ionicons name="location-outline" size={15} color={theme.text.tertiary} />
+                <Pictogram name="map" size={16} ink={theme.text.tertiary} accent={themeColor} plain />
                 <ThemedText variant="bodySmall" weight="700" tone="secondary">
                   {t('pilgrimageUi.openInMaps')}
                 </ThemedText>

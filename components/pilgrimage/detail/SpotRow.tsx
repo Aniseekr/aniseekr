@@ -9,7 +9,7 @@ import { useT } from '../../../libs/i18n';
 import { spotRowLayout } from '../../../libs/animations/presets';
 import { getPilgrimageSpotTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
-import { ThemedIconButton, ThemedText } from '../../themed';
+import { Pictogram, ThemedIconButton, ThemedText } from '../../themed';
 import { formatDistanceKm, getSpotGeo, getSpotEpisode } from './_helpers';
 
 export interface SpotRowProps {
@@ -90,15 +90,19 @@ function SpotRowImpl({
         <ThemedIconButton
           variant="ghost"
           haptic="none"
-          icon={() => (
-            <Ionicons
-              name={
-                onsite ? 'ribbon' : visited ? 'checkmark-circle' : 'ellipse-outline'
-              }
-              size={25}
-              color={visited ? themeColor : theme.text.tertiary}
-            />
-          )}
+          icon={() =>
+            // Checked in on site gets the brand pin; a manual tick stays the
+            // universal check / empty ring.
+            onsite ? (
+              <Pictogram name="checkin" size={26} ink={theme.text.primary} accent={themeColor} />
+            ) : (
+              <Ionicons
+                name={visited ? 'checkmark-circle' : 'ellipse-outline'}
+                size={25}
+                color={visited ? themeColor : theme.text.tertiary}
+              />
+            )
+          }
           accessibilityLabel={t(
             visited ? 'pilgrimage.detail.markNotVisitedA11y' : 'pilgrimage.detail.markVisitedA11y'
           )}

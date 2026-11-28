@@ -1303,6 +1303,7 @@
       "segmentTimeline": "Timeline",
       "segmentWorks": "Works",
       "importPhotos": "Import photos",
+      "importShort": "Import",
       "importing": "Importing…",
       "importResultTitle": "{count} photos imported",
       "importMatched": "{count} at pilgrimage spots",

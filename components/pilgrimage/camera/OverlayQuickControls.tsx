@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ThemedText, readableTextOn } from '../../themed';
+import { Pictogram, ThemedText, readableTextOn } from '../../themed';
 import { useT } from '../../../libs/i18n';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import {
@@ -127,10 +127,12 @@ function OverlayQuickControlsComponent({
               characterSelected && { backgroundColor: themeColor, borderColor: themeColor },
               pressed && { opacity: 0.7 },
             ]}>
-            <Ionicons
-              name={characterSelected ? 'person' : 'person-add-outline'}
-              size={14}
-              color={characterSelected ? readableTextOn(themeColor) : '#fff'}
+            <Pictogram
+              name="person"
+              size={16}
+              ink={characterSelected ? readableTextOn(themeColor) : CameraChrome.fg}
+              accent={themeColor}
+              plain
             />
             <ThemedText
               variant="captionSmall"

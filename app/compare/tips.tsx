@@ -16,7 +16,13 @@ import { bottomPad, Radius } from '../../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { useT, type TranslationKey } from '../../libs/i18n';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import { readableTextOn, ThemedIconButton, ThemedText } from '../../components/themed';
+import {
+  Pictogram,
+  readableTextOn,
+  ThemedIconButton,
+  ThemedText,
+  type PictogramName,
+} from '../../components/themed';
 import {
   inferAspectRatio,
   inferBestTime,
@@ -208,7 +214,7 @@ export default function PhotoTipsScreen() {
             </View>
             <View style={styles.heroCaption}>
               <View style={styles.captionRow}>
-                <Ionicons name="film" size={14} color={accent} />
+                <Pictogram name="film" size={16} ink={accent} accent={accent} plain />
                 <ThemedText variant="bodySmall" weight="600">
                   {epLabel
                     ? t('pilgrimage.album.sceneEpisodeLabel', { episode: epLabel })
@@ -264,15 +270,14 @@ export default function PhotoTipsScreen() {
 
           {/* Best Shot Settings */}
           <SectionHeader
-            iconName="locate"
-            iconColor={theme.status.warning}
+            icon={<Pictogram name="tip" size={18} ink={theme.text.primary} accent={accent} />}
             title={t('pilgrimageUi.bestShotSettings')}
             subtitle={t('pilgrimageUi.referenceBasedGuidance')}
             theme={theme}
           />
           <View style={styles.grid2}>
             <TipTile
-              icon="sunny"
+              icon="sun"
               tone={theme.status.warning}
               theme={theme}
               label={t('pilgrimageUi.bestTime')}
@@ -288,7 +293,7 @@ export default function PhotoTipsScreen() {
               )}
             />
             <TipTile
-              icon="partly-sunny"
+              icon="weather"
               tone={theme.status.info}
               theme={theme}
               label={t('pilgrimageUi.weather')}
@@ -319,7 +324,7 @@ export default function PhotoTipsScreen() {
               )}
             />
             <TipTile
-              icon="resize"
+              icon="walk"
               tone={theme.status.success}
               theme={theme}
               label={t('pilgrimageUi.distance')}
@@ -338,8 +343,7 @@ export default function PhotoTipsScreen() {
 
           {/* Composition Tips */}
           <SectionHeader
-            iconName="camera"
-            iconColor={theme.status.warning}
+            icon={<Pictogram name="frame" size={18} ink={theme.text.primary} accent={accent} />}
             title={t('pilgrimageUi.compositionTips')}
             subtitle={t('pilgrimageUi.framingGuidance')}
             theme={theme}
@@ -398,8 +402,7 @@ export default function PhotoTipsScreen() {
 
           {/* Things to Avoid */}
           <SectionHeader
-            iconName="warning"
-            iconColor={theme.status.error}
+            icon={<Ionicons name="warning" size={16} color={theme.status.error} />}
             title={t('pilgrimageUi.thingsToAvoid')}
             subtitle={t('pilgrimageUi.accuracyAndSafetyChecks')}
             theme={theme}
@@ -440,7 +443,7 @@ export default function PhotoTipsScreen() {
               styles.startBtn,
               { backgroundColor: accent, opacity: pressed ? 0.9 : 1 },
             ]}>
-            <Ionicons name="camera" size={20} color={accentFg} />
+            <Pictogram name="camera" size={22} ink={accentFg} accent={accent} plain />
             <View style={{ alignItems: 'center', gap: 1 }}>
               <ThemedText variant="bodySmall" weight="700" style={{ color: accentFg }}>
                 {t('pilgrimageUi.startArCamera2')}
@@ -490,14 +493,12 @@ function tileState<T>(
 }
 
 function SectionHeader({
-  iconName,
-  iconColor,
+  icon,
   title,
   subtitle,
   theme,
 }: {
-  iconName: React.ComponentProps<typeof Ionicons>['name'];
-  iconColor: string;
+  icon: React.ReactNode;
   title: string;
   subtitle?: string;
   theme: ThemePalette;
@@ -505,7 +506,7 @@ function SectionHeader({
   return (
     <View style={sectionHeaderStyles.wrap}>
       <View style={sectionHeaderStyles.left}>
-        <Ionicons name={iconName} size={16} color={iconColor} />
+        {icon}
         <ThemedText variant="bodySmall" weight="700">
           {title}
         </ThemedText>
@@ -543,7 +544,7 @@ function TipTile({
   loading,
   muted,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: PictogramName;
   tone: string;
   theme: ThemePalette;
   label: string;
@@ -559,7 +560,7 @@ function TipTile({
     <View style={[styles.tile, loading && { opacity: 0.65 }]}>
       <View style={styles.tileHead}>
         <View style={[styles.tileIcon, { backgroundColor: `${tone}26` }]}>
-          <Ionicons name={icon} size={14} color={tone} />
+          <Pictogram name={icon} size={16} ink={tone} accent={tone} plain />
         </View>
         <ThemedText variant="captionSmall" weight="600" style={{ color: theme.text.secondary }}>
           {label}

@@ -1303,6 +1303,7 @@
       "segmentTimeline": "時間流",
       "segmentWorks": "作品",
       "importPhotos": "匯入照片",
+      "importShort": "匯入",
       "importing": "匯入中…",
       "importResultTitle": "匯入 {count} 張",
       "importMatched": "{count} 張在聖地",

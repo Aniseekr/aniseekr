@@ -10,9 +10,10 @@ import {
   clampOverlayIndex,
   nextOverlayIndex,
   prevOverlayIndex,
+  type OverlayCarouselId,
 } from '../../../libs/services/pilgrimage/overlay-carousel';
 import type { CameraOrientationMode } from '../../../libs/services/pilgrimage/camera-ui';
-import { readableTextOn } from '../../themed';
+import { Pictogram, readableTextOn, type PictogramName } from '../../themed';
 import { CameraChrome, cameraControlShadow } from './cameraChrome';
 
 interface OverlayModeCarouselProps {
@@ -41,6 +42,14 @@ interface CarouselItemProps {
  * the mount/unmount choreography stays off the render path (Rule 9) and the slot
  * remains renderable by the synthetic unit-test renderer.
  */
+// Overlay modes draw the brand set; 'off' keeps the universal eye-off glyph.
+const MODE_PICTOGRAM: Partial<Record<OverlayCarouselId, PictogramName>> = {
+  anime: 'film',
+  edge: 'edge',
+  sketch: 'edit',
+  subject: 'person',
+};
+
 function CarouselItem({
   item,
   itemIndex,
@@ -65,12 +74,24 @@ function CarouselItem({
         cameraControlShadow,
         pressed && { opacity: 0.85 },
       ]}>
-      <Ionicons
-        name={item.icon as keyof typeof Ionicons.glyphMap}
-        size={16}
-        color={fg}
-        style={{ transform: [{ rotate }] }}
-      />
+      {MODE_PICTOGRAM[item.id] ? (
+        <View style={{ transform: [{ rotate }] }}>
+          <Pictogram
+            name={MODE_PICTOGRAM[item.id]!}
+            size={18}
+            ink={fg}
+            accent={themeColor}
+            plain={selected}
+          />
+        </View>
+      ) : (
+        <Ionicons
+          name={item.icon as keyof typeof Ionicons.glyphMap}
+          size={16}
+          color={fg}
+          style={{ transform: [{ rotate }] }}
+        />
+      )}
       {selected ? (
         <Animated.Text
           entering={ZoomIn.springify().damping(20).stiffness(300)}

@@ -1,8 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { ThemedButton, ThemedIconButton, ThemedText, TranslatedText } from '@/components/themed';
+import {
+  Pictogram,
+  ThemedButton,
+  ThemedIconButton,
+  ThemedText,
+  TranslatedText,
+} from '@/components/themed';
 import { Size, Spacing } from '@/constants/DesignSystem';
 import { useTheme } from '@/context/ThemeContext';
 import { listItemEnter } from '@/libs/animations/presets';
@@ -130,7 +135,7 @@ export function RallyRouteStopRow({
             })}
             accent={accent}
             disabled={!stop.mapsUrl}
-            icon={(color) => <Ionicons name="navigate-outline" size={18} color={color} />}
+            icon={(color) => <Pictogram name="map" size={20} ink={color} accent={accent} />}
             onPress={() => onOpenMaps(stop)}
           />
         </View>

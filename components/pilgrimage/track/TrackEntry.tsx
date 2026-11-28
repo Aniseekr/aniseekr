@@ -48,7 +48,7 @@ export function TrackHeaderButton({ tint }: { tint: string }) {
   if (!WALK_RECORDING_SUPPORTED || !active) return null;
   return (
     <RoundHeaderButton
-      icon="footsteps"
+      pictogram="track"
       onPress={() => router.push('/pilgrimage/track')}
       accessibilityLabel={t('pilgrimage.track.openA11y')}
       tint={tint}

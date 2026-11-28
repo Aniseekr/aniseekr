@@ -25,7 +25,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, bottomPad } from '../../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import { ON_DARK, readableTextOn, ThemedIconButton, ThemedText } from '../../components/themed';
+import {
+  ON_DARK,
+  Pictogram,
+  readableTextOn,
+  ThemedIconButton,
+  ThemedText,
+  type PictogramName,
+} from '../../components/themed';
 import {
   formatShareLocation,
   getShareEpisode,
@@ -401,7 +408,7 @@ export default function ShareComparisonScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('common.save')}
             style={({ pressed }) => [styles.headerBtn, pressed && { opacity: 0.6 }]}>
-            <Ionicons name="download" size={20} color={theme.text.primary} />
+            <Pictogram name="download" size={22} ink={theme.text.primary} accent={accent} />
           </Pressable>
         </View>
 
@@ -584,7 +591,7 @@ export default function ShareComparisonScreen() {
 
             <View style={styles.toggleGroup}>
               <ToggleRow
-                icon="trophy-outline"
+                icon="frame"
                 tone={theme.status.success}
                 label={t('pilgrimageUi.showMatchScore')}
                 subtitle={t('pilgrimageUi.includeComparisonScore')}
@@ -593,7 +600,7 @@ export default function ShareComparisonScreen() {
                 theme={theme}
               />
               <ToggleRow
-                icon="location-outline"
+                icon="location"
                 tone={theme.accent}
                 label={t('pilgrimageUi.showLocation')}
                 subtitle={t('pilgrimageUi.includeCaptureCoordinates')}
@@ -602,7 +609,7 @@ export default function ShareComparisonScreen() {
                 theme={theme}
               />
               <ToggleRow
-                icon="calendar-outline"
+                icon="calendar"
                 tone={theme.secondary}
                 label={t('pilgrimageUi.showDate')}
                 subtitle={t('pilgrimageUi.includeDate')}
@@ -653,7 +660,7 @@ export default function ShareComparisonScreen() {
               styles.saveBtn,
               { backgroundColor: accent, opacity: pressed ? 0.85 : 1 },
             ]}>
-            <Ionicons name="download" size={18} color={accentFg} />
+            <Pictogram name="download" size={20} ink={accentFg} accent={accent} plain />
             <ThemedText variant="titleSmall" weight="700" style={{ color: accentFg }}>
               {t('pilgrimageUi.saveToCameraRoll')}
             </ThemedText>
@@ -736,7 +743,7 @@ function ToggleRow({
   onChange,
   theme,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: PictogramName;
   tone: string;
   label: string;
   subtitle: string;
@@ -748,7 +755,7 @@ function ToggleRow({
   return (
     <View style={styles.toggleRow}>
       <View style={[styles.toggleIcon, { backgroundColor: `${tone}26`, borderColor: `${tone}55` }]}>
-        <Ionicons name={icon} size={16} color={tone} />
+        <Pictogram name={icon} size={18} ink={tone} accent={tone} plain />
       </View>
       <View style={{ flex: 1 }}>
         <ThemedText variant="bodyMedium" weight="600">
