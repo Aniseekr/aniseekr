@@ -274,3 +274,6 @@ ANIL-013,AniList,deterministic,P0,Edge 403 cools down and fails fast,A non-JSON 
 ANIL-014,AniList,deterministic,P1,GraphQL 403 is not an IP block,A JSON GraphQL 403 does not register a cooldown,error-handling,active
 REPO-066,Repository,deterministic,P0,Seasonal page kept copy on failure,A failed seasonal page serves the cached copy within STALE_RETENTION_MS without re-saving it; with no copy the error propagates,fallback,active
 RL-008,RateLimiter,deterministic,P0,Rolling window cap,A channel with maxPerWindow waits until the oldest request in the window ages out,timing,active
+PILG-126,Pilgrimage,deterministic,P1,Recently opened works,Opening a work puts it first in the recent list once by key with its latest title and poster and keeps at most twelve,ordering,active
+PILG-127,Pilgrimage,deterministic,P1,Pinned works toggle,Pinning a work adds it first and pinning it again removes it; opening a pinned work refreshes its title and poster,state,active
+PILG-128,Pilgrimage,deterministic,P1,My works rail order,The home rail lists pinned then recently opened then collection works with each work once up to the limit and unreadable stored data reads as empty,ordering,active

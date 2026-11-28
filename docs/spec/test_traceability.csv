@@ -281,3 +281,6 @@ ANIL-013,__tests__/unit/providers/anilist-data-source.test.ts,an edge 403 cools 
 ANIL-014,__tests__/unit/providers/anilist-data-source.test.ts,a GraphQL JSON 403 is an API error not an IP block,covered
 REPO-066,__tests__/unit/repositories/anime-repository.test.ts,a failed seasonal page falls back to the kept copy without re-saving it as fresh,covered
 RL-008,__tests__/unit/rate-limiter.test.ts,a windowed channel waits for the oldest request to leave the window,covered
+PILG-126,__tests__/unit/pilgrimage/work-shortcuts.test.ts,recent list dedupes by key keeps latest chrome and caps at twelve,covered
+PILG-127,__tests__/unit/pilgrimage/work-shortcuts.test.ts,pin toggles and opening refreshes pinned chrome,covered
+PILG-128,__tests__/unit/pilgrimage/work-shortcuts.test.ts,rail orders pinned then recent then collection once each and tolerates bad storage,covered
