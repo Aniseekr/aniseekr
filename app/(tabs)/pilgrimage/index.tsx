@@ -16,9 +16,10 @@ import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pi
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import {
-  MyWorkCard,
+  MyWorksRail,
   NearbySpotRow,
   useMyWorkMeta,
+  type MyWorkItem,
 } from '../../../components/pilgrimage/home/ExplorerHomeRows';
 import { useWorkShortcuts } from '../../../hooks/useWorkShortcuts';
 import { myWorksRail } from '../../../libs/services/pilgrimage/work-shortcuts';
@@ -71,6 +72,36 @@ function ExplorerHomeList({
       ),
     [shortcuts, data.collectionWithSpots]
   );
+  const myWorkItems = myWorks.flatMap((item): MyWorkItem[] => {
+    const work = worksByKey.get(item.key);
+    if (work) {
+      const { meta, progress } = workMeta(work, data.visited);
+      return [
+        {
+          key: item.key,
+          title: getPilgrimageAnimeTitles(work).primary,
+          posterUri: work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : null,
+          meta,
+          progress,
+          pinned: item.pinned,
+          onPress: () => openAnime(work),
+        },
+      ];
+    }
+    const shortcut = item.shortcut;
+    if (!shortcut) return [];
+    return [
+      {
+        key: item.key,
+        title: shortcut.title,
+        posterUri: shortcut.poster,
+        meta: t(item.pinned ? 'pilgrimage.detail.rail.pinned' : 'tabs.pilgrimageHome.recent'),
+        progress: null,
+        pinned: item.pinned,
+        onPress: () => openShortcut(item.key, shortcut.title, shortcut.poster),
+      },
+    ];
+  });
 
   const openAnime = (anime: PilgrimageWork) => {
     router.push(
@@ -138,54 +169,11 @@ function ExplorerHomeList({
             ) : null}
           </View>
         ) : null}
-        {myWorks.length ? (
+        {myWorkItems.length ? (
           // Pinned, then recently opened, then the collection: one tap back to a
-          // work instead of another search. Sits first because it is the most
-          // direct thing a returning user wants.
-          <View style={styles.section}>
-            <ThemedText variant="titleLarge" weight="700">
-              {t('tabs.pilgrimageHome.myWorks')}
-            </ThemedText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.rail}>
-              {myWorks.map((item) => {
-                const work = worksByKey.get(item.key);
-                if (work) {
-                  const { meta, progress } = workMeta(work, data.visited);
-                  return (
-                    <MyWorkCard
-                      key={item.key}
-                      title={getPilgrimageAnimeTitles(work).primary}
-                      posterUri={
-                        work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : null
-                      }
-                      meta={meta}
-                      progress={progress}
-                      pinned={item.pinned}
-                      onPress={() => openAnime(work)}
-                    />
-                  );
-                }
-                const shortcut = item.shortcut;
-                if (!shortcut) return null;
-                return (
-                  <MyWorkCard
-                    key={item.key}
-                    title={shortcut.title}
-                    posterUri={shortcut.poster}
-                    meta={t(
-                      item.pinned ? 'pilgrimage.detail.rail.pinned' : 'tabs.pilgrimageHome.recent'
-                    )}
-                    progress={null}
-                    pinned={item.pinned}
-                    onPress={() => openShortcut(item.key, shortcut.title, shortcut.poster)}
-                  />
-                );
-              })}
-            </ScrollView>
-          </View>
+          // work instead of another search. First because it is the most direct
+          // thing a returning user wants.
+          <MyWorksRail title={t('tabs.pilgrimageHome.myWorks')} items={myWorkItems} />
         ) : null}
         <View style={styles.section}>
           {/* The map is the entry: real nearby pins, or Japan plus one

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pictogram, ThemedButton, ThemedText } from '../../themed';
 import { SpotImage } from '../SpotImage';
@@ -15,20 +16,8 @@ import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index
 import { formatDistanceKm } from '../detail';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
-/**
- * One work in the home's "my works" rail: a small poster, the title on two
- * lines, and how far along you are (or how many scenes there are). Pinned
- * works carry a pin in the corner. Wide and short, so the rail reads as a row
- * of cards instead of a couple of lonely posters, and every card is easy to hit.
- */
-export function MyWorkCard({
-  title,
-  posterUri,
-  meta,
-  progress,
-  pinned,
-  onPress,
-}: {
+export interface MyWorkItem {
+  key: string;
   title: string;
   posterUri?: string | null;
   meta: string;
@@ -36,50 +25,91 @@ export function MyWorkCard({
   progress: number | null;
   pinned: boolean;
   onPress: () => void;
-}) {
+}
+
+/**
+ * The home's quick entry: a row of small posters, five or six in view. Tap
+ * opens the work; press and hold shows its title and progress on the header
+ * line (and does not open it), so the row stays small without guessing.
+ */
+export function MyWorksRail({ title, items }: { title: string; items: readonly MyWorkItem[] }) {
   const { theme } = useTheme();
-  const t = useT();
+  const [peek, setPeek] = useState<MyWorkItem | null>(null);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={pinned ? `${title}, ${t('pilgrimage.detail.rail.pinned')}` : title}
-      onPress={() => {
-        hapticsBridge.tap();
-        onPress();
-      }}
-      style={({ pressed }) => [
-        styles.workCard,
-        {
-          backgroundColor: theme.background.secondary,
-          borderColor: theme.glassBorder,
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}>
-      <SpotImage uri={posterUri ?? ''} contentPosition="top" style={styles.workPoster} />
-      <View style={styles.workCopy}>
-        <ThemedText variant="bodySmall" weight="700" numberOfLines={2}>
+    <View style={styles.myWorks}>
+      <View style={styles.myWorksHeader}>
+        <ThemedText variant="titleLarge" weight="700">
           {title}
         </ThemedText>
-        <View style={styles.workMetaRow}>
-          <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1} style={styles.flex}>
-            {meta}
-          </ThemedText>
-          {pinned ? (
-            <Pictogram name="pin" size={16} ink={theme.accent} accent={theme.accent} plain />
-          ) : null}
-        </View>
-        {progress !== null ? (
-          <View style={[styles.track, { backgroundColor: theme.background.tertiary }]}>
-            <View
-              style={[
-                styles.trackFill,
-                { backgroundColor: theme.accent, width: `${Math.min(100, progress * 100)}%` },
-              ]}
-            />
-          </View>
+        {peek ? (
+          <Animated.View
+            key={peek.key}
+            entering={FadeIn.duration(120)}
+            exiting={FadeOut.duration(120)}
+            style={styles.peek}>
+            <ThemedText variant="bodySmall" weight="700" numberOfLines={1} style={styles.peekTitle}>
+              {peek.title}
+            </ThemedText>
+            <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+              {peek.meta}
+            </ThemedText>
+          </Animated.View>
         ) : null}
       </View>
-    </Pressable>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.thumbRail}>
+        {items.map((item) => {
+          const held = peek?.key === item.key;
+          return (
+            <Pressable
+              key={item.key}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}, ${item.meta}`}
+              onPress={() => {
+                hapticsBridge.tap();
+                item.onPress();
+              }}
+              onLongPress={() => {
+                hapticsBridge.selection();
+                setPeek(item);
+              }}
+              onPressOut={() => setPeek(null)}
+              delayLongPress={280}
+              style={({ pressed }) => [styles.thumb, pressed && !held && { opacity: 0.85 }]}>
+              <SpotImage
+                uri={item.posterUri ?? ''}
+                contentPosition="top"
+                style={[styles.thumbPoster, held && { borderColor: theme.accent, borderWidth: 2 }]}
+              />
+              {item.pinned ? (
+                <View
+                  style={[
+                    styles.thumbPin,
+                    { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
+                  ]}>
+                  <Pictogram name="pin" size={13} ink={theme.accent} accent={theme.accent} plain />
+                </View>
+              ) : null}
+              <View style={[styles.thumbTrack, { backgroundColor: theme.background.tertiary }]}>
+                {item.progress !== null ? (
+                  <View
+                    style={[
+                      styles.trackFill,
+                      {
+                        backgroundColor: theme.accent,
+                        width: `${Math.min(100, item.progress * 100)}%`,
+                      },
+                    ]}
+                  />
+                ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -212,19 +242,26 @@ export function NearbySpotRow({
 export const rowThumbStyle = { width: 56, height: 56, borderRadius: Radius.sm } as const;
 
 const styles = StyleSheet.create({
-  workCard: {
-    width: 216,
-    minHeight: 84,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.xs,
-    borderRadius: Radius.card,
+  myWorks: { gap: Spacing.sm },
+  // Fixed height so the peek line never pushes the page.
+  myWorksHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  peek: { flex: 1, alignItems: 'flex-end' },
+  peekTitle: { maxWidth: '100%' },
+  thumbRail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },
+  thumb: { width: 54, gap: 4 },
+  thumbPoster: { width: 54, height: 76, borderRadius: Radius.sm },
+  thumbPin: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
+    width: 20,
+    height: 20,
+    borderRadius: Radius.sm,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  workPoster: { width: 48, height: 68, borderRadius: Radius.sm },
-  workCopy: { flex: 1, gap: Spacing.xxs },
-  workMetaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
+  thumbTrack: { height: 3, borderRadius: Radius.sm, overflow: 'hidden' },
   track: { height: Spacing.xxs, borderRadius: Radius.sm, overflow: 'hidden' },
   trackFill: { height: '100%' },
   row: {
