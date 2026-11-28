@@ -16,9 +16,9 @@ import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pi
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import {
-  CollectionPoster,
+  MyWorkCard,
   NearbySpotRow,
-  ShortcutPoster,
+  useMyWorkMeta,
 } from '../../../components/pilgrimage/home/ExplorerHomeRows';
 import { useWorkShortcuts } from '../../../hooks/useWorkShortcuts';
 import { myWorksRail } from '../../../libs/services/pilgrimage/work-shortcuts';
@@ -55,6 +55,7 @@ function ExplorerHomeList({
   const { visibleTabs } = useExperienceMode();
   const bottom = bottomPad(insets) + TabBar.height;
   const shortcuts = useWorkShortcuts();
+  const workMeta = useMyWorkMeta();
   const worksByKey = useMemo(() => {
     const map = new Map<string, PilgrimageWork>();
     for (const work of data.allWorks) map.set(work.key, work);
@@ -151,25 +152,37 @@ function ExplorerHomeList({
               contentContainerStyle={styles.rail}>
               {myWorks.map((item) => {
                 const work = worksByKey.get(item.key);
-                return work ? (
-                  <CollectionPoster
+                if (work) {
+                  const { meta, progress } = workMeta(work, data.visited);
+                  return (
+                    <MyWorkCard
+                      key={item.key}
+                      title={getPilgrimageAnimeTitles(work).primary}
+                      posterUri={
+                        work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : null
+                      }
+                      meta={meta}
+                      progress={progress}
+                      pinned={item.pinned}
+                      onPress={() => openAnime(work)}
+                    />
+                  );
+                }
+                const shortcut = item.shortcut;
+                if (!shortcut) return null;
+                return (
+                  <MyWorkCard
                     key={item.key}
-                    anime={work}
-                    visited={data.visited}
+                    title={shortcut.title}
+                    posterUri={shortcut.poster}
+                    meta={t(
+                      item.pinned ? 'pilgrimage.detail.rail.pinned' : 'tabs.pilgrimageHome.recent'
+                    )}
+                    progress={null}
                     pinned={item.pinned}
-                    onPress={() => openAnime(work)}
+                    onPress={() => openShortcut(item.key, shortcut.title, shortcut.poster)}
                   />
-                ) : item.shortcut ? (
-                  <ShortcutPoster
-                    key={item.key}
-                    title={item.shortcut.title}
-                    poster={item.shortcut.poster}
-                    pinned={item.pinned}
-                    onPress={() =>
-                      openShortcut(item.key, item.shortcut!.title, item.shortcut!.poster)
-                    }
-                  />
-                ) : null;
+                );
               })}
             </ScrollView>
           </View>

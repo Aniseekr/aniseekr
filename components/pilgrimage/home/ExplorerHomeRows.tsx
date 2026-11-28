@@ -15,115 +15,89 @@ import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index
 import { formatDistanceKm } from '../detail';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
-/** Small pin mark on a pinned work's poster corner. */
-function PinBadge() {
-  const { theme } = useTheme();
-  const t = useT();
-  return (
-    <View
-      accessible
-      accessibilityLabel={t('pilgrimage.detail.rail.pinned')}
-      style={[
-        styles.pinBadge,
-        { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
-      ]}>
-      <Pictogram name="pin" size={16} ink={theme.text.primary} accent={theme.accent} plain />
-    </View>
-  );
-}
-
-export function CollectionPoster({
-  anime,
-  visited,
-  pinned = false,
-  onPress,
-}: {
-  anime: PilgrimageWork;
-  visited: VisitedMap;
-  pinned?: boolean;
-  onPress: () => void;
-}) {
-  const { theme } = useTheme();
-  const t = useT();
-  const progress = resolveHubAnimeProgress(anime, visited);
-  const bgmId = anime.bgm?.[0];
-  const title = getPilgrimageAnimeTitles(anime).primary;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      onPress={() => {
-        hapticsBridge.tap();
-        onPress();
-      }}
-      style={styles.posterCard}>
-      <View>
-        <SpotImage
-          uri={bgmId ? bangumiSubjectImageUrl(bgmId, 'common') : ''}
-          contentPosition="top"
-          style={styles.poster}
-        />
-        {pinned ? <PinBadge /> : null}
-      </View>
-      <ThemedText variant="caption" weight="700" numberOfLines={1}>
-        {title}
-      </ThemedText>
-      {progress.total ? (
-        <View style={[styles.track, { backgroundColor: theme.background.tertiary }]}>
-          <View
-            style={[
-              styles.trackFill,
-              {
-                backgroundColor: theme.accent,
-                width: `${Math.min(100, (progress.visitedCount / progress.total) * 100)}%`,
-              },
-            ]}
-          />
-        </View>
-      ) : null}
-      <ThemedText variant="captionSmall" tone="secondary">
-        {/* Spots not loaded yet (hub index only) give total 0: show the count, not "0 / 0". */}
-        {progress.total
-          ? t('tabs.pilgrimageHome.visitedProgress', {
-              visited: progress.visitedCount,
-              total: progress.total,
-            })
-          : t('tabs.pilgrimageHome.spotCount', { count: anime.n })}
-      </ThemedText>
-    </Pressable>
-  );
-}
-
-/** A pinned / recent work the hub catalogue does not know: its saved title and poster only. */
-export function ShortcutPoster({
+/**
+ * One work in the home's "my works" rail: a small poster, the title on two
+ * lines, and how far along you are (or how many scenes there are). Pinned
+ * works carry a pin in the corner. Wide and short, so the rail reads as a row
+ * of cards instead of a couple of lonely posters, and every card is easy to hit.
+ */
+export function MyWorkCard({
   title,
-  poster,
+  posterUri,
+  meta,
+  progress,
   pinned,
   onPress,
 }: {
   title: string;
-  poster?: string;
+  posterUri?: string | null;
+  meta: string;
+  /** 0–1 when the work's spots are known, otherwise null (no bar). */
+  progress: number | null;
   pinned: boolean;
   onPress: () => void;
 }) {
+  const { theme } = useTheme();
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={pinned ? `${title}, ${t('pilgrimage.detail.rail.pinned')}` : title}
       onPress={() => {
         hapticsBridge.tap();
         onPress();
       }}
-      style={styles.posterCard}>
-      <View>
-        <SpotImage uri={poster ?? ''} contentPosition="top" style={styles.poster} />
-        {pinned ? <PinBadge /> : null}
+      style={({ pressed }) => [
+        styles.workCard,
+        {
+          backgroundColor: theme.background.secondary,
+          borderColor: theme.glassBorder,
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}>
+      <SpotImage uri={posterUri ?? ''} contentPosition="top" style={styles.workPoster} />
+      <View style={styles.workCopy}>
+        <ThemedText variant="bodySmall" weight="700" numberOfLines={2}>
+          {title}
+        </ThemedText>
+        <View style={styles.workMetaRow}>
+          <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1} style={styles.flex}>
+            {meta}
+          </ThemedText>
+          {pinned ? (
+            <Pictogram name="pin" size={16} ink={theme.accent} accent={theme.accent} plain />
+          ) : null}
+        </View>
+        {progress !== null ? (
+          <View style={[styles.track, { backgroundColor: theme.background.tertiary }]}>
+            <View
+              style={[
+                styles.trackFill,
+                { backgroundColor: theme.accent, width: `${Math.min(100, progress * 100)}%` },
+              ]}
+            />
+          </View>
+        ) : null}
       </View>
-      <ThemedText variant="caption" weight="700" numberOfLines={2}>
-        {title}
-      </ThemedText>
     </Pressable>
   );
+}
+
+/** Rail fields for a hub work: real progress once its spots are loaded, else its scene count. */
+export function useMyWorkMeta() {
+  const t = useT();
+  return (anime: PilgrimageWork, visited: VisitedMap) => {
+    const progress = resolveHubAnimeProgress(anime, visited);
+    return progress.total
+      ? {
+          meta: t('tabs.pilgrimageHome.visitedProgress', {
+            visited: progress.visitedCount,
+            total: progress.total,
+          }),
+          progress: progress.visitedCount / progress.total,
+        }
+      : { meta: t('tabs.pilgrimageHome.spotCount', { count: anime.n }), progress: null };
+  };
 }
 
 export function AnimeRow({ anime, onPress }: { anime: PilgrimageWork; onPress: () => void }) {
@@ -238,19 +212,19 @@ export function NearbySpotRow({
 export const rowThumbStyle = { width: 56, height: 56, borderRadius: Radius.sm } as const;
 
 const styles = StyleSheet.create({
-  posterCard: { width: 96, gap: Spacing.xxs },
-  poster: { width: 96, height: 134, borderRadius: Radius.sm },
-  pinBadge: {
-    position: 'absolute',
-    top: Spacing.xxs,
-    right: Spacing.xxs,
-    width: 26,
-    height: 26,
-    borderRadius: Radius.sm,
-    borderWidth: 1,
+  workCard: {
+    width: 216,
+    minHeight: 84,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.xs,
+    borderRadius: Radius.card,
+    borderWidth: 1,
   },
+  workPoster: { width: 48, height: 68, borderRadius: Radius.sm },
+  workCopy: { flex: 1, gap: Spacing.xxs },
+  workMetaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
   track: { height: Spacing.xxs, borderRadius: Radius.sm, overflow: 'hidden' },
   trackFill: { height: '100%' },
   row: {
