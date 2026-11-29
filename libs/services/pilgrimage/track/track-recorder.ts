@@ -41,13 +41,13 @@ import {
 } from './track-store';
 
 /**
- * Recording a walk is iOS-only for now. On Android it needs a location
- * foreground service, which Google Play only accepts with a filed declaration
- * and a demo video; the app ships without that permission until then
- * (`isAndroidForegroundServiceEnabled` in app.json). Saved walks from a
- * restored backup still open on Android.
+ * Kill switch for walk recording. On Android it runs a location foreground
+ * service (`isAndroidForegroundServiceEnabled` in app.json), which Google Play
+ * only accepts after the foreground-service declaration with a demo video is
+ * approved. If Play rejects the build, set this to `Platform.OS === 'ios'` and
+ * turn that app.json flag off again; saved walks still open either way.
  */
-export const WALK_RECORDING_SUPPORTED = Platform.OS === 'ios';
+export const WALK_RECORDING_SUPPORTED = true;
 
 export const TRACK_TASK = 'aniseekr-pilgrimage-track';
 /** A forgotten recording ends by itself. */
