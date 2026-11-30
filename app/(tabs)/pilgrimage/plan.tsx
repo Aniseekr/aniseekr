@@ -45,7 +45,8 @@ import {
   updatePlan,
 } from '../../../libs/services/pilgrimage/plan-storage';
 
-type PlanMenu = { kind: 'day' | 'directions' } | { kind: 'stop' | 'move'; spotId: string };
+type PlanMenu =
+  { kind: 'day' | 'deleteDay' | 'directions' } | { kind: 'stop' | 'move'; spotId: string };
 
 export default function PilgrimagePlanner() {
   const router = useRouter();
@@ -100,7 +101,6 @@ export default function PilgrimagePlanner() {
             lat: geo[0],
             lng: geo[1],
             title: `${index + 1}. ${name}`,
-            episode: index + 1,
             kind: 'spot',
             color: theme.accent,
             markerMode: 'bubble',
@@ -118,17 +118,6 @@ export default function PilgrimagePlanner() {
         { text: t('common.ok') },
       ]);
     });
-  };
-  const confirmDelete = () => {
-    setMenu(null);
-    Alert.alert(t('pilgrimage.planner.deleteDay'), t('pilgrimage.planner.deleteDayBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.delete'),
-        style: 'destructive',
-        onPress: () => edit((current) => removePlanDay(current, activeDay.id)),
-      },
-    ]);
   };
   const changeDay = (dayId: string) => {
     setDayName(null);
@@ -152,7 +141,6 @@ export default function PilgrimagePlanner() {
         <View style={styles.rename}>
           <TextInput
             accessibilityLabel={t('pilgrimage.planner.renameDay')}
-            autoFocus
             value={dayName}
             maxLength={MAX_PLAN_DAY_NAME_LENGTH}
             onChangeText={setDayName}
@@ -289,7 +277,30 @@ export default function PilgrimagePlanner() {
               variant="destructive"
               label={t('pilgrimage.planner.deleteDay')}
               disabled={plan.days.length === 1}
-              onPress={confirmDelete}
+              onPress={() => setMenu({ kind: 'deleteDay' })}
+            />
+          </View>
+        ) : null}
+        {menu?.kind === 'deleteDay' ? (
+          <View style={styles.menu}>
+            <ThemedText variant="titleMedium" weight="700">
+              {t('pilgrimage.planner.deleteDay')}
+            </ThemedText>
+            <ThemedText variant="bodyMedium" tone="secondary">
+              {t('pilgrimage.planner.deleteDayBody')}
+            </ThemedText>
+            <ThemedButton
+              variant="destructive"
+              label={t('common.delete')}
+              onPress={() => {
+                edit((current) => removePlanDay(current, activeDay.id));
+                setMenu(null);
+              }}
+            />
+            <ThemedButton
+              variant="ghost"
+              label={t('common.cancel')}
+              onPress={() => setMenu(null)}
             />
           </View>
         ) : null}
