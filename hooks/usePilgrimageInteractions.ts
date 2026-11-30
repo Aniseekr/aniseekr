@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { hapticsBridge } from '../modules/haptics/hapticsBridge';
+import { addPlannedStop, removePlannedStop } from '../libs/services/pilgrimage/plan-storage';
 import { loadCapturesSync, type PilgrimageCapture } from '../libs/services/pilgrimage/captures';
 import {
   applySpotIntentAtomic,
@@ -43,6 +45,12 @@ export function usePilgrimageInteractions(): UsePilgrimageInteractionsResult {
   const [spotIntents, setSpotIntents] = useState<SpotIntentMap>(loadSpotIntentsSync);
   const [captures, setCaptures] = useState<Record<string, PilgrimageCapture>>(loadCapturesSync);
 
+  useFocusEffect(
+    useCallback(() => {
+      setSpotIntents(loadSpotIntentsSync());
+    }, [])
+  );
+
   const refreshCaptures = useCallback(() => {
     setCaptures(loadCapturesSync());
   }, []);
@@ -74,11 +82,23 @@ export function usePilgrimageInteractions(): UsePilgrimageInteractionsResult {
     ) => {
       Haptics.selectionAsync().catch(() => undefined);
       const target = groupedSpotByPointId.get(spot.id) ?? spot;
-      setSpotIntents((previous) => {
-        const action = previous[target.id]?.[intent] ? 'remove' : 'add';
-        const meta = action === 'add' ? buildSpotIntentMeta(target, work) : undefined;
-        return applySpotIntentAtomic(target.id, intent, action, meta);
-      });
+      const current = loadSpotIntentsSync();
+      if (intent === 'planned') {
+        const result = current[target.id]?.planned
+          ? removePlannedStop(target.id)
+          : addPlannedStop(target.id, buildSpotIntentMeta(target, work));
+        setSpotIntents(result.intents);
+        return;
+      }
+      const action = current[target.id]?.saved ? 'remove' : 'add';
+      setSpotIntents(
+        applySpotIntentAtomic(
+          target.id,
+          intent,
+          action,
+          action === 'add' ? buildSpotIntentMeta(target, work) : undefined
+        )
+      );
     },
     []
   );

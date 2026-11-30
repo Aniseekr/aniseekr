@@ -1,4 +1,8 @@
 case_id,test_file,test_name,status
+PPLAN-001,__tests__/unit/pilgrimage-plan-state.test.ts,decodes only a supported plan with unique assignments,covered
+PPLAN-002,__tests__/unit/pilgrimage-plan-state.test.ts,reconciles legacy and newly planned stops against the active day,covered
+PPLAN-003,__tests__/unit/pilgrimage-plan-state.test.ts,moves and reorders stops and preserves them when deleting a day,covered
+PPLAN-004,__tests__/unit/pilgrimage-plan-state.test.ts,optimizes the located stops and estimates a walking leg,covered
 UAI-001,__tests__/unit/unified-anime-item.test.ts,constructs minimal item with UUID id,covered
 UAI-002,__tests__/unit/unified-anime-item.test.ts,bangumi platform data wins as id,covered
 UAI-003,__tests__/unit/unified-anime-item.test.ts,mal platform data is second priority,covered

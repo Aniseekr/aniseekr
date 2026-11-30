@@ -101,3 +101,20 @@ update; when the latest version is unknown it claims neither. The map engine
 loads the pack's on-device style (local tiles, glyphs, sprite) while a probe of
 the Atlas host fails or when the user forces cached tiles. Size, update and
 delete are listed in Settings → Cache.
+
+## 9. Multi-day pilgrimage itinerary
+
+The local itinerary stores one to fourteen ordered days, the active day, and
+ordered stop IDs. Each planned intent provides its stop's immutable-at-add
+metadata snapshot. Existing and newly planned stops without a day join the
+active day. A stop can be assigned once, moved or reordered. Removing a day
+preserves its stops by moving them to the neighboring day. Removing a planned
+intent removes its itinerary assignment when the plan is read.
+
+Decoding rejects unsupported plan versions and invalid day lists, discards
+duplicate or invalid assignments, and falls back to the first valid day when
+the active day is unavailable. Stops with unavailable or legacy coordinates
+remain editable but do not contribute to distance, maps or directions.
+Optimization keeps the first located stop and visits the nearest remaining
+located stop at each step. Leg hints use great-circle distance and the same
+walking and local transit estimates as the web itinerary.
