@@ -160,6 +160,12 @@
     "rate": "探索",
     "collection": "收藏",
     "pilgrimage": "巡礼",
+    "pilgrimageHome": {
+      "collectionOnly": "只看收藏",
+      "showAllPins": "显示所有景点",
+      "noCollectionPins": "你的收藏作品目前没有可显示的巡礼景点。",
+      "collectionPinsUnavailable": "无法加载收藏作品的巡礼景点。"
+    },
     "explorerCamera": "相机",
     "explorerJournal": "足迹",
     "bangumi": "追番",

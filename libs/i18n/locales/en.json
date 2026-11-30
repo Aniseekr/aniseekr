@@ -835,6 +835,10 @@
     "pilgrimageHome": {
       "showMap": "Show map",
       "showList": "Show list",
+      "collectionOnly": "My collection only",
+      "showAllPins": "Show all pins",
+      "noCollectionPins": "There are no mapped spots for works in your collection.",
+      "collectionPinsUnavailable": "Couldn’t load your collection’s spots.",
       "search": "Search anime or places",
       "nearby": "Nearby",
       "within3km": "{count} within 3 km",

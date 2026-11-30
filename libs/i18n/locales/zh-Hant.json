@@ -835,6 +835,10 @@
     "pilgrimageHome": {
       "showMap": "顯示地圖",
       "showList": "顯示列表",
+      "collectionOnly": "只看收藏",
+      "showAllPins": "顯示所有景點",
+      "noCollectionPins": "你的收藏作品目前沒有可顯示的巡禮景點。",
+      "collectionPinsUnavailable": "無法載入收藏作品的巡禮景點。",
       "search": "搜尋作品或地點",
       "nearby": "附近",
       "within3km": "3 km 內 {count} 處",

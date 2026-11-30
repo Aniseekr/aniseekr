@@ -26,7 +26,7 @@ export interface UsePilgrimageHubData {
   knownAnimes: PilgrimageWork[];
   collectionIds: Set<number>;
   extraIndexed: Map<string, PilgrimageWork>;
-  loading: boolean;
+  collectionStatus: 'loading' | 'ready' | 'error';
   visited: VisitedMap;
   captureCount: number;
   handleBoundsChange: (bounds: BBox) => void;
@@ -42,12 +42,13 @@ export function usePilgrimageHubData({ focusBangumiId, userLocation }: UsePilgri
   const extraRef = useRef(extraIndexed);
   const loadedKeys = useRef(new Set<string>());
   const [collectionIds, setCollectionIds] = useState<Set<number>>(new Set());
-  const [loading, setLoading] = useState(initial.length === 0);
+  const [collectionStatus, setCollectionStatus] =
+    useState<UsePilgrimageHubData['collectionStatus']>('loading');
   const [visited, setVisited] = useState<VisitedMap>(loadVisitedSpotsSync);
   const [captureCount] = useState(() => Object.keys(loadCapturesSync()).length);
   extraRef.current = extraIndexed;
 
-  const refreshCollection = useCallback(async () => {
+  const readCollection = useCallback(async () => {
     const db = await LocalDB.getDatabase();
     const entries = await db.getAllAsync<{ anime_id: string }>(
       `SELECT anime_id FROM user_anime
@@ -55,21 +56,12 @@ export function usePilgrimageHubData({ focusBangumiId, userLocation }: UsePilgri
        SELECT id AS anime_id FROM favorites`
     );
     const ids = [...new Set(entries.map((entry) => entry.anime_id))];
-    const resolved = (await Promise.all(ids.map((id) => pilgrimageRepository.getSpotsForAnime({
+    return (await Promise.all(ids.map((id) => pilgrimageRepository.getSpotsForAnime({
       sourcePlatform: dataSourceConfig.browseSource,
       id,
     }).catch(() => null))))
       .filter((work): work is PilgrimageWork => work !== null);
-    setCollectionIds(new Set(resolved.flatMap((work) => work.bgm ?? [])));
-    setAnimes((current) => mergeWorks(current, resolved));
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void refreshCollection().catch((error: unknown) => console.warn('[PilgrimageMap] collection load failed:', error))
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [refreshCollection]);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,9 +75,18 @@ export function usePilgrimageHubData({ focusBangumiId, userLocation }: UsePilgri
   }, [focusBangumiId]);
 
   useFocusEffect(useCallback(() => {
+    let active = true;
     setVisited(loadVisitedSpotsSync());
-    void refreshCollection().catch(() => undefined);
-  }, [refreshCollection]));
+    void readCollection().then((resolved) => {
+      if (!active) return;
+      setCollectionIds(new Set(resolved.flatMap((work) => work.bgm ?? [])));
+      setAnimes((current) => mergeWorks(current, resolved));
+      setCollectionStatus('ready');
+    }).catch(() => {
+      if (active) setCollectionStatus('error');
+    });
+    return () => { active = false; };
+  }, [readCollection]));
 
   const handleBoundsChange = useCallback((bounds: BBox) => {
     void atlasClient.spotsLite().then(async ({ rows }) => {
@@ -110,7 +111,7 @@ export function usePilgrimageHubData({ focusBangumiId, userLocation }: UsePilgri
   }, []);
 
   const knownAnimes = useMemo(() => mergeWorks(animes, [...extraIndexed.values()]), [animes, extraIndexed]);
-  return { animes, knownAnimes, collectionIds, extraIndexed, loading, visited, captureCount, handleBoundsChange };
+  return { animes, knownAnimes, collectionIds, extraIndexed, collectionStatus, visited, captureCount, handleBoundsChange };
 }
 
 function seedWorks(bgmIds: readonly number[]): PilgrimageWork[] {
