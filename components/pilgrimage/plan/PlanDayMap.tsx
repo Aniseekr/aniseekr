@@ -72,7 +72,11 @@ export function PlanDayMap({ markers, dayId }: { markers: MapMarker[]; dayId: st
       return;
     if (north === south && east === west)
       mapRef.current?.recenter(north, east, 14, { animate: true });
-    else mapRef.current?.fitBounds?.({ north, south, east, west }, { animate: true });
+    else
+      mapRef.current?.fitBounds?.(
+        { north, south, east, west },
+        { animate: true, padding: Spacing.xl }
+      );
   }, [ready, dayId, north, south, east, west]);
 
   if (!markers.length) return null;
@@ -85,6 +89,7 @@ export function PlanDayMap({ markers, dayId }: { markers: MapMarker[]; dayId: st
         zoom={13}
         markers={markers}
         routes={routes}
+        styleUrl={styleUrl}
         onLoadError={() => {
           setFailed(true);
           setReady(false);

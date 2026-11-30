@@ -108,7 +108,7 @@ export interface MapSurfaceHandle {
   setHeading: (deg: number | null) => void;
   /** `bottomInset` keeps the target clear of a sheet covering the map's bottom edge. */
   focus?: (target: { lat: number; lng: number; zoom?: number; bottomInset?: number }) => void;
-  fitBounds?: (box: BBox, opts?: { animate?: boolean }) => void;
+  fitBounds?: (box: BBox, opts?: { animate?: boolean; padding?: number }) => void;
   updateVisited?: (ids: readonly string[]) => void;
 }
 

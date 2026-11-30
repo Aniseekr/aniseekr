@@ -171,8 +171,13 @@ export function MapLibreEngine({
     debounceRef.current = setTimeout(() => void refreshViewport(), BOUNDS_DEBOUNCE_MS);
   }, [refreshViewport]);
 
-  const fitBox = useCallback((box: BBox, animate: boolean) => {
-    cameraRef.current?.fitBounds(bboxToBounds(box), { duration: animate ? 400 : 0 });
+  const fitBox = useCallback((box: BBox, animate: boolean, padding?: number) => {
+    cameraRef.current?.fitBounds(bboxToBounds(box), {
+      duration: animate ? 400 : 0,
+      ...(padding === undefined
+        ? {}
+        : { padding: { top: padding, right: padding, bottom: padding, left: padding } }),
+    });
   }, []);
 
   useImperativeHandle(
@@ -191,7 +196,7 @@ export function MapLibreEngine({
           zoom: target.zoom,
           ...(target.bottomInset ? { padding: { bottom: target.bottomInset } } : {}),
         }),
-      fitBounds: (box, opts) => fitBox(box, opts?.animate !== false),
+      fitBounds: (box, opts) => fitBox(box, opts?.animate !== false, opts?.padding),
       updateVisited: (ids) => setVisitedOverride(ids),
     }),
     [fitBox]
