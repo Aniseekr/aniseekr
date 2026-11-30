@@ -1,4 +1,8 @@
 case_id,domain,execution_group,priority,title,description,edge_class,status
+PPLAN-001,Pilgrimage,deterministic,P0,Decode itinerary,Reject unsupported layouts and recover a usable active day and unique assignments,parsing,active
+PPLAN-002,Pilgrimage,deterministic,P0,Reconcile planned intents,Keep assignments for existing intents and add newly planned stops to the active day,migration,active
+PPLAN-003,Pilgrimage,deterministic,P0,Edit day assignments,Move and reorder stops without duplicates and keep them when removing a day,state,active
+PPLAN-004,Pilgrimage,deterministic,P1,Estimate route,Keep the first stop and unlocated slots when optimizing and estimate legs from real coordinates,ordering,active
 UAI-001,UnifiedAnimeItem,deterministic,P0,Construct minimal item,Item built with only title has UUID id and null sourcePlatform,nullability,active
 UAI-002,UnifiedAnimeItem,deterministic,P0,Bangumi platformData wins id,When platformData has bangumi entry the item id equals bangumi id,mapping,active
 UAI-003,UnifiedAnimeItem,deterministic,P0,MAL second priority,When only myanimelist platformData provided id equals MAL id,mapping,active

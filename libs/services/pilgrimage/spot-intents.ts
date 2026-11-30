@@ -13,6 +13,7 @@
 import { kvGet, kvSet } from '../storage/app-storage';
 import { SPOT_INTENTS_STORAGE_KEY, SPOT_INTENTS_STORAGE_KEY_V2 } from '../storage/keys';
 import { Logger } from '../../utils/logger';
+import { bangumiSubjectImageUrl } from '../../clients/bangumi-client';
 import type { PilgrimageSpot, PilgrimageWork } from './types';
 
 export type SpotIntentKind = 'saved' | 'planned';
@@ -151,10 +152,7 @@ export function applySpotIntentAtomic(
 }
 
 /** Screen-level anime metadata, used only when a point carries no source of its own. */
-export function buildSpotIntentMeta(
-  spot: PilgrimageSpot,
-  work: PilgrimageWork
-): SpotIntentMeta {
+export function buildSpotIntentMeta(spot: PilgrimageSpot, work: PilgrimageWork): SpotIntentMeta {
   const meta: SpotIntentMeta = {
     workKey: work.key,
     workTitle: work.titleJa,
@@ -162,6 +160,7 @@ export function buildSpotIntentMeta(
     address: spot.address,
   };
   if (spot.lat !== null && spot.lon !== null) meta.geo = [spot.lat, spot.lon];
+  if (work.bgm?.[0]) meta.image = bangumiSubjectImageUrl(work.bgm[0], 'common');
   return meta;
 }
 
@@ -182,7 +181,7 @@ function sanitizeMeta(value: unknown): SpotIntentMeta | undefined {
     : {
         workKey: '',
         workTitle: '',
-        spotName: typeof m.spotName === 'string' ? m.spotName : m.name as string,
+        spotName: typeof m.spotName === 'string' ? m.spotName : (m.name as string),
         address: typeof m.address === 'string' ? m.address : '',
         animeId: m.animeId as number,
         name: m.name as string,
