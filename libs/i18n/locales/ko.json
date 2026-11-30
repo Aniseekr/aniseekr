@@ -46,6 +46,12 @@
     "rate": "탐색",
     "collection": "보관함",
     "pilgrimage": "성지순례",
+    "pilgrimageHome": {
+      "collectionOnly": "내 보관함만 보기",
+      "showAllPins": "모든 장소 표시",
+      "noCollectionPins": "보관함 작품에 표시할 순례 장소가 없어요.",
+      "collectionPinsUnavailable": "보관함의 순례 장소를 불러오지 못했어요."
+    },
     "explorerCamera": "카메라",
     "explorerJournal": "기록",
     "bangumi": "방영 일정",
