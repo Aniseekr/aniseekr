@@ -103,7 +103,7 @@ export default function PilgrimagePlanner() {
             title: `${index + 1}. ${name}`,
             kind: 'spot',
             color: theme.accent,
-            markerMode: 'bubble',
+            markerMode: 'dot',
           },
         ];
       }),

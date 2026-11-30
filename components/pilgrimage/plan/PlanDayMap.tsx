@@ -8,6 +8,7 @@ import type {
   MapSurfaceHandle,
   MapMarker,
 } from '../../../libs/services/pilgrimage/map-engine/types';
+import { leavesToBBox } from '../../../libs/services/pilgrimage/map-engine/viewport';
 import {
   loadMapStyleOverrideSync,
   resolveMapStyleUrl,
@@ -43,19 +44,7 @@ export function PlanDayMap({ markers, dayId }: { markers: MapMarker[]; dayId: st
           ],
     [dayId, markers, theme.accent]
   );
-  const bounds = useMemo(() => {
-    if (!markers.length) return null;
-    const first = markers[0];
-    return markers.reduce(
-      (box, marker) => ({
-        north: Math.max(box.north, marker.lat),
-        south: Math.min(box.south, marker.lat),
-        east: Math.max(box.east, marker.lng),
-        west: Math.min(box.west, marker.lng),
-      }),
-      { north: first.lat, south: first.lat, east: first.lng, west: first.lng }
-    );
-  }, [markers]);
+  const bounds = useMemo(() => leavesToBBox(markers), [markers]);
   const north = bounds?.north;
   const south = bounds?.south;
   const east = bounds?.east;
@@ -77,7 +66,7 @@ export function PlanDayMap({ markers, dayId }: { markers: MapMarker[]; dayId: st
         { north, south, east, west },
         {
           animate: true,
-          padding: { top: Spacing.xl, right: Spacing.xl, bottom: Spacing.xl, left: Spacing.xl },
+          padding: { top: Spacing.xxxl, right: Spacing.xxxl, bottom: Spacing.xxxl, left: Spacing.xxxl },
         }
       );
   }, [ready, dayId, north, south, east, west]);
