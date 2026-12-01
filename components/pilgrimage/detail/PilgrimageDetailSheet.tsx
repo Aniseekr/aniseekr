@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -23,6 +23,7 @@ import { SpotRow } from './SpotRow';
 import { SelectedSpotCard } from './SelectedSpotCard';
 import { OfflinePackBadge } from './OfflinePackRow';
 import { WorkActionRail } from './ActionRail';
+import { OfficialMapLinks } from './OfficialMapLinks';
 
 export interface PilgrimageDetailSheetProps {
   anime: PilgrimageWork | null;
@@ -218,6 +219,16 @@ function PilgrimageDetailSheetImpl({
         />
       </View>
 
+      {anime?.officialMaps?.length ? (
+        <OfficialMapLinks
+          maps={anime.officialMaps}
+          workKey={anime.key}
+          workTitle={animeTitles?.primary ?? fallbackTitle}
+          theme={theme}
+          themeColor={themeColor}
+        />
+      ) : null}
+
       <WorkActionRail
         anime={anime}
         themeColor={themeColor}
@@ -237,26 +248,6 @@ function PilgrimageDetailSheetImpl({
         onSearchClear={onSearchClear}
         onSpotFilterChange={onSpotFilterChange}
       />
-      {anime?.officialMaps?.length ? (
-        <View style={styles.officialMaps}>
-          <ThemedText variant="bodySmall" weight="700">
-            {t('pilgrimage.officialMaps')}
-          </ThemedText>
-          {anime.officialMaps.map(({ kind, publisher, url }) => (
-            <ThemedButton
-              key={url}
-              label={kind === 'pdf' ? `${publisher} · PDF` : publisher}
-              variant="secondary"
-              iconRight={<Ionicons name="open-outline" size={16} color={theme.text.secondary} />}
-              onPress={() => {
-                void Linking.openURL(url).catch(() =>
-                  Alert.alert(t('pilgrimage.officialMapOpenError'), url)
-                );
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 
@@ -385,7 +376,6 @@ function makeStyles(theme: ThemePalette) {
     sheetHandle: { width: 44, height: 4, borderRadius: 2 },
     sheetContent: { paddingHorizontal: Spacing.screenPadding, paddingBottom: Spacing.xxl },
     header: { gap: Spacing.sm, paddingBottom: Spacing.md },
-    officialMaps: { gap: Spacing.xs },
     titleRow: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' },
     posterWrap: {
       width: 40,
