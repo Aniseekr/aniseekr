@@ -1621,6 +1621,14 @@
     "openMapTripPlannerOnWeb": "在網頁開啟地圖與行程規劃",
     "officialMaps": "官方巡禮地圖",
     "officialMapOpenError": "無法開啟地圖",
+    "mapPdf": {
+      "openOriginal": "開啟原始頁面",
+      "downloading": "下載地圖中…",
+      "failed": "無法載入這份地圖",
+      "retry": "再試一次",
+      "saved": "已存到手機 · 離線可看",
+      "backToMap": "看地圖"
+    },
     "planner": {
       "title": "巡禮行程",
       "explore": "探索地圖",
