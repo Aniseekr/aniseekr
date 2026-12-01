@@ -2085,6 +2085,9 @@
       "verifiedAt": "資訊驗證於 {date}"
     },
     "eventDetail": {
+      "eventArtwork": "活動圖片 · {title}",
+      "imageSource": "圖片來源",
+      "venuePhoto": "場地照片 · {title}",
       "animeTie": "動畫連結",
       "collect": "收集印章",
       "collected": "已收集",

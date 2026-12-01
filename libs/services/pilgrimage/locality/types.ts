@@ -2,6 +2,7 @@ import type {
   EventCategory as LegacyEventCategory,
   EventSchedule as LegacyEventSchedule,
   LocalizedText as LegacyLocalizedText,
+  LocalityEventImage,
   ShopCategory as LegacyShopCategory,
   ViewingHintKind as LegacyViewingHintKind,
 } from '@/libs/services/pilgrimage/local-intel/types';
@@ -214,6 +215,7 @@ export interface LocalityEvent {
   animeIds: readonly BangumiId[];
   provenance: EntityProvenance;
   timezone?: IanaTimezone;
+  image?: LocalityEventImage;
 }
 
 /** Locality event viewed specifically as a campaign. */
