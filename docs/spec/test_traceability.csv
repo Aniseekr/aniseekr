@@ -287,3 +287,4 @@ ANIL-013,__tests__/unit/providers/anilist-data-source.test.ts,an edge 403 cools 
 ANIL-014,__tests__/unit/providers/anilist-data-source.test.ts,a GraphQL JSON 403 is an API error not an IP block,covered
 REPO-066,__tests__/unit/repositories/anime-repository.test.ts,a failed seasonal page falls back to the kept copy without re-saving it as fresh,covered
 RL-008,__tests__/unit/rate-limiter.test.ts,a windowed channel waits for the oldest request to leave the window,covered
+PILG-126,__tests__/unit/pilgrimage/pilgrimage-repository-malformed-atlas.test.ts,keeps reviewed HTTPS map links and drops invalid destinations,covered
