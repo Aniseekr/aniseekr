@@ -23,6 +23,7 @@ import {
   type PackRuntime,
 } from './pack-manifest';
 import { downloadTiles } from './tile-download';
+import { saveOfficialMap } from '../official-map-files';
 import {
   buildOfflineStyle,
   offlineFontDir,
@@ -216,6 +217,15 @@ class OfflinePackStore {
       });
       if (result.kind === 'failed') throw new Error(result.error);
       if (result.kind === 'cancelled') throw new Error('cancelled');
+
+      // Official map PDFs ride along so they open with no signal. Best effort:
+      // a publisher refusing the download must not fail the whole pack.
+      for (const map of detail.officialMaps ?? []) {
+        if (map.kind !== 'pdf') continue;
+        await saveOfficialMap(map.url).catch((error: unknown) =>
+          Logger.warn('[OfflinePack] official map not saved', map.url, String(error))
+        );
+      }
 
       const manifest: PackManifest = {
         v: PACK_MANIFEST_VERSION,

@@ -1498,6 +1498,14 @@
     "openMapTripPlannerOnWeb": "Open map & trip planner on the web",
     "officialMaps": "Official pilgrimage maps",
     "officialMapOpenError": "Couldn’t open the map",
+    "mapPdf": {
+      "openOriginal": "Open original page",
+      "downloading": "Downloading map…",
+      "failed": "Couldn’t load this map",
+      "retry": "Try again",
+      "saved": "Saved · works offline",
+      "backToMap": "Map"
+    },
     "planner": {
       "title": "Itinerary",
       "explore": "Explore map",
