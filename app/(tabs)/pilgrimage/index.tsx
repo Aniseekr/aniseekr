@@ -26,6 +26,7 @@ import { ExplorerDiscoverSection } from '../../../components/pilgrimage/home/Exp
 import { HomeSearchField } from '../../../components/common/HomeSearchField';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrimage-repository';
+import { useSavedOfficialMaps } from '../../../libs/services/pilgrimage/official-map-files';
 import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
@@ -52,6 +53,7 @@ function ExplorerHomeList({
   const { theme } = useTheme();
   const t = useT();
   const { visibleTabs } = useExperienceMode();
+  const hasSavedMaps = useSavedOfficialMaps().length > 0;
   const nearEmpty =
     data.locationStatus === 'granted' &&
     !data.nearbyPending &&
@@ -81,6 +83,13 @@ function ExplorerHomeList({
           <ThemedText variant="headlineLarge" weight="700" style={styles.headingTitle}>
             {t('tabs.pilgrimage')}
           </ThemedText>
+          {hasSavedMaps ? (
+            <ThemedIconButton
+              accessibilityLabel={t('pilgrimage.savedMaps.title')}
+              icon={(color) => <Ionicons name="document-text-outline" size={22} color={color} />}
+              onPress={() => router.push('/pilgrimage/maps')}
+            />
+          ) : null}
           <ThemedIconButton
             accessibilityLabel={t('pilgrimage.planner.title')}
             icon={(color) => <Ionicons name="calendar-outline" size={22} color={color} />}

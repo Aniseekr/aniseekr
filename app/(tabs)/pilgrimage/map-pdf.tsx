@@ -1,6 +1,7 @@
 // In-app viewer for an official pilgrimage map PDF: pinch to zoom, saved on
-// the phone after the first open, with a fixed bar back to the work's map.
-// The PDF stays the publisher's — the header always links to the original.
+// the phone after the first open, with a fixed bar that lists the work's spots
+// by town and goes back to the work's map. The PDF stays the publisher's — the
+// header always links to the original.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,10 +15,15 @@ import {
   ThemedIconButton,
   ThemedText,
 } from '../../../components/themed';
+import {
+  OfficialMapSpotsSheet,
+  type SpotsState,
+} from '../../../components/pilgrimage/OfficialMapSpotsSheet';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pilgrimage-navigation';
+import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrimage-repository';
 import {
   saveOfficialMap,
   savedOfficialMap,
@@ -49,23 +55,49 @@ export default function OfficialMapPdfScreen() {
     return saved ? { kind: 'ready', uri: saved.uri } : { kind: 'loading' };
   });
   const [page, setPage] = useState<{ current: number; total: number } | null>(null);
+  const [spots, setSpots] = useState<SpotsState>({ kind: 'loading' });
+  const [spotsOpen, setSpotsOpen] = useState(false);
 
   useEffect(() => {
-    if (file.kind !== 'loading' || !url) return;
+    if (!url) return;
+    const meta = { publisher, workKey, title: workTitle };
+    // Already on the phone: only make sure it is listed under saved maps.
+    if (file.kind !== 'loading') {
+      void saveOfficialMap(url, meta).catch(() => undefined);
+      return;
+    }
     let alive = true;
-    saveOfficialMap(url)
+    saveOfficialMap(url, meta)
       .then((saved) => alive && setFile({ kind: 'ready', uri: saved.uri }))
       .catch(() => alive && setFile({ kind: 'error' }));
     return () => {
       alive = false;
     };
-  }, [file.kind, url]);
+  }, [file.kind, url, publisher, workKey, workTitle]);
+
+  // Atlas is cached (or in the offline pack), so this resolves without signal.
+  useEffect(() => {
+    if (!workKey) return;
+    let alive = true;
+    pilgrimageRepository
+      .getSpotsByKey(workKey)
+      .then((work) => alive && setSpots(work ? { kind: 'ready', spots: work.spots } : { kind: 'error' }))
+      .catch(() => alive && setSpots({ kind: 'error' }));
+    return () => {
+      alive = false;
+    };
+  }, [workKey]);
 
   const openOriginal = () => void Linking.openURL(url).catch(() => undefined);
-  const backToMap = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace(buildPilgrimageDetailRoute(workKey, { title: workTitle || undefined }));
+  // Back to this work's map (already under us when opened from it), focused on
+  // a spot when one was picked from the list.
+  const showMap = (focusSpotId?: string) => {
+    setSpotsOpen(false);
+    router.dismissTo(
+      buildPilgrimageDetailRoute(workKey, { title: workTitle || undefined, focusSpotId })
+    );
   };
+  const spotCount = spots.kind === 'ready' ? spots.spots.length : null;
 
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: theme.background.primary }]}>
@@ -151,25 +183,39 @@ export default function OfficialMapPdfScreen() {
           },
         ]}>
         <View style={styles.barText}>
-          <ThemedText variant="bodySmall" weight="700" numberOfLines={1}>
+          <ThemedText variant="bodySmall" weight="700" numberOfLines={1} style={styles.barTitle}>
             {workTitle}
           </ThemedText>
           {file.kind === 'ready' ? (
-            <View style={styles.saved}>
-              <Ionicons name="checkmark-circle" size={14} color={theme.accent} />
-              <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                {t('pilgrimage.mapPdf.saved')}
-              </ThemedText>
-            </View>
+            <Ionicons
+              name="checkmark-circle"
+              size={16}
+              color={theme.accent}
+              accessibilityLabel={t('pilgrimage.mapPdf.saved')}
+            />
           ) : null}
         </View>
-        <ThemedButton
-          label={t('pilgrimage.mapPdf.backToMap')}
-          icon={<Ionicons name="map-outline" size={18} color={theme.text.primary} />}
-          variant="secondary"
-          onPress={backToMap}
+        {spots.kind === 'error' ? null : (
+          <ThemedButton
+            variant="secondary"
+            label={spotCount === null ? '…' : String(spotCount)}
+            accessibilityLabel={t('pilgrimage.mapPdf.spots')}
+            icon={<Ionicons name="list" size={18} color={theme.text.primary} />}
+            onPress={() => setSpotsOpen(true)}
+          />
+        )}
+        <ThemedIconButton
+          accessibilityLabel={t('pilgrimage.mapPdf.backToMap')}
+          icon={(color) => <Ionicons name="map-outline" size={20} color={color} />}
+          onPress={() => showMap()}
         />
       </View>
+      <OfficialMapSpotsSheet
+        visible={spotsOpen}
+        state={spots}
+        onClose={() => setSpotsOpen(false)}
+        onPick={(spot) => showMap(spot.id)}
+      />
     </SafeAreaView>
   );
 }
@@ -203,6 +249,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.screenPadding,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  barText: { flex: 1, minWidth: 0, gap: 2 },
-  saved: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  barText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  barTitle: { flexShrink: 1 },
 });
