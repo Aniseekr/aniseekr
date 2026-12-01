@@ -13,8 +13,10 @@ The client reads `https://atlas.aniseekr.moe/meta.json`, then resolves assets
 from its versioned `/v/<dataVersion>/` paths. The works index has rows with
 `key`, `ja`, `en`, localized `zh`, `mal`, optional `bgm`, `n`, `conf`, and
 `cities`. A work document has `spots`; each spot carries Japanese name and
-address, confidence, optional coordinates, scenes, and source records. The
-spots-lite document uses column names plus positional rows. `moved.json` maps
+address, confidence, optional coordinates, scenes, and source records. A work
+may include `officialMaps` with the publisher, HTTPS destination and format
+(`page` or `pdf`). The work screen opens these destinations externally.
+The spots-lite document uses column names plus positional rows. `moved.json` maps
 old spot ids to a replacement id or `null` when the spot was removed.
 
 The bundled works snapshot seeds the first frame. All network-backed payloads

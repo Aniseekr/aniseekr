@@ -1,4 +1,4 @@
-import type { AtlasScene, AtlasSpot, AtlasTitles, AtlasWork } from './atlas/types';
+import type { AtlasOfficialMap, AtlasScene, AtlasSpot, AtlasTitles, AtlasWork } from './atlas/types';
 
 export type PilgrimageSpotConfidence = AtlasSpot['confidence'];
 
@@ -21,6 +21,7 @@ export interface PilgrimageWork extends AtlasWork {
   titleJa: string;
   titleEn: string;
   titleZh?: AtlasTitles;
+  officialMaps?: AtlasOfficialMap[];
   spots: PilgrimageSpot[];
   /** Set only when this work was read from a downloaded offline trip pack
    *  because Atlas was unreachable; the UI labels it "offline copy · date". */

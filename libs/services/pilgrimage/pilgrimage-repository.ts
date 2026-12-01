@@ -202,12 +202,23 @@ export class PilgrimageRepository {
     detail: Awaited<ReturnType<AtlasClient['work']>>
   ): PilgrimageWork {
     if (!detail) throw new Error(`Atlas work missing: ${row.key}`);
+    const officialMaps = Array.isArray(detail.officialMaps) ? detail.officialMaps.filter((map) => {
+      if (typeof map?.publisher !== 'string' || !map.publisher.trim()) return false;
+      if ((map.kind !== 'page' && map.kind !== 'pdf') || typeof map.url !== 'string') return false;
+      try {
+        const url = new URL(map.url);
+        return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
+      } catch {
+        return false;
+      }
+    }) : [];
     return {
       ...row,
       dataVersion: detail.dataVersion,
       titleJa: detail.titleJa,
       titleEn: detail.titleEn ?? row.en ?? '',
       titleZh: row.zh ?? detail.titleZh ?? undefined,
+      ...(officialMaps.length ? { officialMaps } : {}),
       spots: detail.spots.map((spot): PilgrimageSpot => ({
         id: spot.id,
         workKey: row.key,

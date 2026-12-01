@@ -269,3 +269,4 @@ REPO-063,__tests__/unit/repositories/anime-repository.test.ts,non-AniList season
 REPO-064,__tests__/unit/repositories/anime-repository.test.ts,legacy mapping keys rows by AniList id,covered
 REPO-065,__tests__/unit/repositories/anime-repository.test.ts,detail media for an AniList id queries AniList even when browsing another source,covered
 ANIL-012,__tests__/unit/providers/anilist-data-source.test.ts,relations are keyed by AniList id,covered
+PILG-114,__tests__/unit/pilgrimage/pilgrimage-repository-malformed-atlas.test.ts,keeps reviewed HTTPS map links and drops invalid destinations,covered

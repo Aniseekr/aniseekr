@@ -1496,6 +1496,8 @@
       "official": "Official"
     },
     "openMapTripPlannerOnWeb": "Open map & trip planner on the web",
+    "officialMaps": "Official pilgrimage maps",
+    "officialMapOpenError": "Couldn’t open the map",
     "planner": {
       "title": "Itinerary",
       "explore": "Explore map",

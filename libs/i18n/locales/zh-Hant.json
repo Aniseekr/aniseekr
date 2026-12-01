@@ -1496,6 +1496,8 @@
       "official": "官方"
     },
     "openMapTripPlannerOnWeb": "在網頁開啟地圖與行程規劃",
+    "officialMaps": "官方巡禮地圖",
+    "officialMapOpenError": "無法開啟地圖",
     "planner": {
       "title": "巡禮行程",
       "explore": "探索地圖",

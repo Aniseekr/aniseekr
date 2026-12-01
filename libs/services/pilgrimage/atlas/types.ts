@@ -35,6 +35,11 @@ export interface AtlasSpot {
   scenes: AtlasScene[];
   sources: { id: string; url: string; title?: string; site?: string; type?: string }[];
 }
+export interface AtlasOfficialMap {
+  publisher: string;
+  url: string;
+  kind: 'page' | 'pdf';
+}
 export interface AtlasWorkDetail {
   dataVersion: string;
   franchiseKey: string;
@@ -44,6 +49,7 @@ export interface AtlasWorkDetail {
   malIds?: number[];
   bangumiIds?: number[];
   bgmIds?: number[];
+  officialMaps?: AtlasOfficialMap[];
   spots: AtlasSpot[];
 }
 export interface AtlasSpotsLite {

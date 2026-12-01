@@ -54,6 +54,7 @@ describe('PilgrimageRepository handles sparse Atlas fields', () => {
     expect(work).not.toBeNull();
     expect(work?.titleEn).toBe('');
     expect(work?.titleZh).toBeUndefined();
+    expect(work?.officialMaps).toBeUndefined();
     expect(() => getPilgrimageAnimeTitles(work!, { appLanguage: 'zh-Hant' })).not.toThrow();
     expect(getPilgrimageAnimeTitles(work!, { appLanguage: 'zh-Hant' }).primary).toBe('疎な作品');
     expect(work?.spots[0]).toMatchObject({
@@ -63,5 +64,37 @@ describe('PilgrimageRepository handles sparse Atlas fields', () => {
       lat: null,
       lon: null,
     });
+  });
+
+  it('PILG-114 keeps reviewed HTTPS map links and drops invalid destinations', async () => {
+    const row: AtlasWork = {
+      key: 'hyouka', ja: '氷菓', en: 'Hyouka', mal: [], n: 0,
+      conf: { c: 0, s: 0, u: 0 }, cities: [],
+    };
+    const officialMap = {
+      publisher: '高山市',
+      url: 'https://www.hidatakayama.or.jp/lsc/upfile/pamphlet/0000/0020/20_1_file.pdf',
+      kind: 'pdf' as const,
+    };
+    const client = {
+      works: async () => ({ works: [row] }),
+      work: async () => ({
+        dataVersion: 'test-version',
+        franchiseKey: row.key,
+        titleJa: row.ja,
+        spots: [],
+        officialMaps: [
+          officialMap,
+          null,
+          { ...officialMap, publisher: '' },
+          { ...officialMap, url: 'http://example.com/map.pdf' },
+          { ...officialMap, url: 'https://', kind: 'page' },
+          { ...officialMap, url: 'https://publisher.example@other.example/map.pdf' },
+          { ...officialMap, kind: 'image' },
+        ],
+      }),
+    } as unknown as AtlasClient;
+    const work = await new PilgrimageRepository({ client }).getSpotsByKey(row.key);
+    expect(work?.officialMaps).toEqual([officialMap]);
   });
 });
