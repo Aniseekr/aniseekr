@@ -2088,7 +2088,6 @@
     },
     "eventDetail": {
       "eventArtwork": "Event artwork · {title}",
-      "imageSource": "Image source",
       "venuePhoto": "Venue photo · {title}",
       "animeTie": "Anime connection",
       "collect": "Collect stamp",
