@@ -121,5 +121,9 @@ function markerKind(role: MappableRole): 'stamp' | 'shop' | 'festival' {
 }
 
 function isMappableRole(role: PlaceRole): role is MappableRole {
-  return role.kind === 'stamp_stop' || role.kind === 'shop' || role.kind === 'festival_venue';
+  return (
+    (role.kind === 'stamp_stop' && role.availability.kind !== 'unavailable') ||
+    role.kind === 'shop' ||
+    role.kind === 'festival_venue'
+  );
 }

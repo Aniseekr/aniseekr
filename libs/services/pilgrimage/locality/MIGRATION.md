@@ -132,6 +132,10 @@ The event `id`, `category`, `name`, `description`, `schedule`, `bangumiIds`,
 timezone, and provenance map directly to `LocalityEvent`. Existing ids remain
 stable. `placeRefs` and `areaRefs` are always explicit arrays.
 
+- Optional event images carry a title, image type, credit, source page, license
+  and verification date. Keep the metadata with the image when migrating old
+  snapshots. An alternate image URL points to the same asset. An event without
+  image metadata renders the existing event detail without a photo section.
 - A single exact `geo`/`venue` is resolved to a canonical Place. Festival
   venues also receive a `festival_venue` role, and the event references the
   Place by id.
@@ -154,12 +158,11 @@ For every one of the 201 nested stop memberships:
 5. Use a future explicit per-stop anime list when present. Today's shape has no
    stop-level evidence, so migrate `animeIds: []`; never inherit the parent
    event's list as if it were a verified per-stop fact.
-6. Today's stops also migrate with `availability: { kind: 'unconfirmed' }`.
-   Use `campaign_schedule`, an override, or a closure only when the official
-   stop source explicitly establishes it.
-7. Build role provenance from the stop `sourceUrl` plus the parent event's
-   verification date. P1b adds a reviewed display source name. Place
-   provenance contains every source used to choose its identity fields.
+6. Use `availability` from explicit stop evidence, or `unconfirmed` when it
+   is absent. Each campaign has its own role for a shared Place.
+7. Build role provenance from the stop `sourceUrl` and its own `verifiedAt`.
+   Older payloads without a stop date still inherit the parent verification
+   date. Place provenance includes the credits from its relationships.
 8. Add the Place id once to the campaign's `placeRefs`; never nest the Place in
    the event.
 
