@@ -22,6 +22,22 @@ Iterations: Codex's two full-width bordered buttons → a hairline list card →
 | Tap "看地圖" | PASS. Goes back to the 冰菓 map, and the chip now ends in ✓. | [official-maps-chips-saved.png](official-maps-chips-saved.png) |
 | Open it again | PASS. The PDF shows right away with no download spinner (read from disk). | — |
 
+## Managing saved maps and the spot list (icon-first)
+
+Kidney's notes: there should be a place to manage the PDFs, the viewer should show roughly where the spots are, and the UI should stay simple, using icons instead of most text. The viewer's bottom bar is now just "work name ✓", "≡ 50" (spots) and a map icon.
+
+| Case | Result | Evidence |
+|---|---|---|
+| Viewer bottom bar | PASS. "冰菓 ✓ · [≡ 50] · [map icon]", with no explanatory text. | [map-pdf-viewer.png](map-pdf-viewer.png) |
+| Tap ≡ 50 | PASS. A half sheet lists the 50 spots, grouped by city ("高山市 · 47"). Each row is name + "town · episode" (e.g. 一之宮町 · 第22話), sorted by town, then episode. | [map-pdf-spots.png](map-pdf-spots.png) |
+| Tap a spot in the list (臥龍桜) | PASS. Goes back to 冰菓's map with that spot's card open (第22話 · 一之宮町). | [map-pdf-spot-focused.png](map-pdf-spot-focused.png) |
+| Pilgrimage home | PASS. Once a map is saved, a document icon appears next to the calendar icon; with nothing saved it is hidden. | [hub-saved-maps-icon.png](hub-saved-maps-icon.png) |
+| 已存的地圖 page | PASS. "冰菓 · 高山市 · 3.4 MB" with a trash icon. Tapping a row opens the viewer, and the map icon there opens 冰菓's map. | [saved-maps.png](saved-maps.png) |
+| Delete | PASS. Confirm "刪除這份地圖？", then the empty state shows and Documents/official-maps is empty. The 高山市 PDF chip goes from ✓ back to ›. | — |
+| Re-download, then Settings → 快取 | PASS. Opening it again downloads and lists it. Settings shows "已存的地圖 · 3.4 MB" with a delete icon. | [settings-saved-maps.png](settings-saved-maps.png) |
+
+Bug found during this run and fixed: on detail pages keyed by a work key (`/pilgrimage/hyouka`), focusSpotId never took effect, because the focus check needed a numeric Bangumi id. The 「附近」 rows on the pilgrimage home hit the same bug. Focus is now keyed by the route animeId, with a regression test.
+
 ## Event photo
 
 | Case | Result | Evidence |
@@ -35,6 +51,7 @@ Iterations: Codex's two full-width bordered buttons → a hairline list card →
 - Opening with networking really off: the simulator shares the Mac's network. The saved file is read from disk, and the second open needed no download.
 - An offline trip pack download that also saves the PDFs (Pro)
 - A failed download (error state with retry / open original)
+- Spots sheet: when a spot is focused, the map camera does not visibly move to it (the card opens; the pan is the detail page's existing behavior)
 - Page badge: when both pages fit on screen it reads "2 / 2" (react-native-pdf reports the last visible page). Minor.
 - A work with three or more maps (wrap layout), and a work with only one map
 - Image fails to load (SpotImage fallback is unchanged), and event artwork with contain fit

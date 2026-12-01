@@ -243,7 +243,11 @@ class OfflinePackStore {
       // a publisher refusing the download must not fail the whole pack.
       for (const map of detail.officialMaps ?? []) {
         if (map.kind !== 'pdf') continue;
-        await saveOfficialMap(map.url).catch((error: unknown) =>
+        await saveOfficialMap(map.url, {
+          publisher: map.publisher,
+          workKey,
+          title: detail.titleJa,
+        }).catch((error: unknown) =>
           Logger.warn('[OfflinePack] official map not saved', map.url, String(error))
         );
       }

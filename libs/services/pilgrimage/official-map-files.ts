@@ -1,11 +1,28 @@
 // Official pilgrimage map PDFs kept on the phone. Opening one in the app saves
 // it, and an offline trip pack saves its work's PDFs too, so they open with no
 // signal. Files live under Documents/official-maps so "Clear cache" never
-// removes them; the name is a hash of the source URL.
-import { useSyncExternalStore } from 'react';
+// removes them; the name is a hash of the source URL. Which work and publisher
+// each file belongs to is kept in MMKV so the saved-maps list renders on frame 1.
+import { useMemo, useSyncExternalStore } from 'react';
 import { Directory, File, Paths } from 'expo-file-system';
+import { kvGet, kvSet } from '../storage/app-storage';
+import { OFFICIAL_MAPS_STORAGE_KEY } from '../storage/keys';
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
+
+export interface OfficialMapMeta {
+  publisher: string;
+  workKey: string;
+  title: string;
+}
+
+export interface SavedOfficialMap extends OfficialMapMeta {
+  url: string;
+  savedAt: number;
+  bytes: number;
+}
+
+type Records = Record<string, OfficialMapMeta & { savedAt: number }>;
 
 const inflight = new Map<string, Promise<File>>();
 const listeners = new Set<() => void>();
@@ -23,6 +40,19 @@ function fileFor(url: string): File {
     hash = Math.imul(hash, 0x01000193);
   }
   return new File(dir(), `${(hash >>> 0).toString(16)}-${url.length}.pdf`);
+}
+
+function readRecords(): Records {
+  try {
+    const raw = kvGet(OFFICIAL_MAPS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Records) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeRecords(records: Records) {
+  kvSet(OFFICIAL_MAPS_STORAGE_KEY, JSON.stringify(records));
 }
 
 function emit() {
@@ -46,13 +76,24 @@ function isPdf(file: File): boolean {
   }
 }
 
+function remember(url: string, meta: OfficialMapMeta) {
+  const records = readRecords();
+  if (records[url]) return;
+  records[url] = { ...meta, savedAt: Date.now() };
+  writeRecords(records);
+  emit();
+}
+
 /**
  * Downloads the PDF once and keeps it. Rejects (and keeps nothing) when the
  * server answers with something that is not a PDF, e.g. a 403 HTML page.
  */
-export function saveOfficialMap(url: string): Promise<File> {
+export function saveOfficialMap(url: string, meta: OfficialMapMeta): Promise<File> {
   const saved = savedOfficialMap(url);
-  if (saved) return Promise.resolve(saved);
+  if (saved) {
+    remember(url, meta);
+    return Promise.resolve(saved);
+  }
   const running = inflight.get(url);
   if (running) return running;
 
@@ -65,11 +106,31 @@ export function saveOfficialMap(url: string): Promise<File> {
       file.delete();
       throw new Error('not a PDF');
     }
+    remember(url, meta);
     emit();
     return file;
   })().finally(() => inflight.delete(url));
   inflight.set(url, run);
   return run;
+}
+
+export function deleteOfficialMap(url: string) {
+  const file = fileFor(url);
+  if (file.exists) file.delete();
+  const records = readRecords();
+  delete records[url];
+  writeRecords(records);
+  emit();
+}
+
+/** Saved maps, newest first. Records whose file is gone are skipped. */
+export function listSavedOfficialMaps(): SavedOfficialMap[] {
+  return Object.entries(readRecords())
+    .flatMap(([url, record]) => {
+      const file = savedOfficialMap(url);
+      return file ? [{ ...record, url, bytes: file.size ?? 0 }] : [];
+    })
+    .sort((a, b) => b.savedAt - a.savedAt);
 }
 
 function subscribe(listener: () => void) {
@@ -79,8 +140,16 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Re-renders when any map finishes saving; returns whether this one is saved. */
+const getVersion = () => version;
+
+/** Re-renders when any map is saved or deleted; returns whether this one is saved. */
 export function useOfficialMapSaved(url: string): boolean {
-  useSyncExternalStore(subscribe, () => version);
+  useSyncExternalStore(subscribe, getVersion);
   return savedOfficialMap(url) !== null;
+}
+
+export function useSavedOfficialMaps(): SavedOfficialMap[] {
+  const current = useSyncExternalStore(subscribe, getVersion);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version is the change signal
+  return useMemo(() => listSavedOfficialMaps(), [current]);
 }

@@ -1621,13 +1621,21 @@
     "openMapTripPlannerOnWeb": "在網頁開啟地圖與行程規劃",
     "officialMaps": "官方巡禮地圖",
     "officialMapOpenError": "無法開啟地圖",
+    "savedMaps": {
+      "title": "已存的地圖",
+      "empty": "打開過的官方地圖會存在這裡，離線也能看。",
+      "deleteTitle": "刪除這份地圖？"
+    },
     "mapPdf": {
       "openOriginal": "開啟原始頁面",
       "downloading": "下載地圖中…",
       "failed": "無法載入這份地圖",
       "retry": "再試一次",
       "saved": "已存到手機 · 離線可看",
-      "backToMap": "看地圖"
+      "backToMap": "看地圖",
+      "spots": "景點",
+      "spotsUnavailable": "無法載入景點",
+      "showOnMap": "在地圖上顯示"
     },
     "planner": {
       "title": "巡禮行程",
