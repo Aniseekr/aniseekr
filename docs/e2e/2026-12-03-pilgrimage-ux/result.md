@@ -22,11 +22,22 @@ iOS 模擬器 iPhone 18 Pro（iOS 27.2），Release 殼＋本 worktree 匯出的
 - `40-hub-with-new-atlas-events-testbundle.png` / `41-hub-running-count-fixed-testbundle.png`：用本機 Atlas build（8872887）同步進**測試 bundle**（沒 commit 進 App）：首屏出現新活動（推しの子 京都「剩 12 天」橘字＝即將結束樣式），入口顯示「22 個進行中」。第一次顯示 12 是 bug（數量取自 rail 前 12 筆），已修。
 - `30-work-header-events-88.png`：敗犬女主作品頁 header：JR 東海活動「剩 60 天」、豐橋街走集章「常設」、動畫聖地 88 · 2026 年版 · 愛知県豊橋市。點活動 → 活動頁正常開啟。
 
+## en 跑一輪（同一台模擬器，App 以 `-AppleLanguages (en)` 啟動，系統語言沒動）
+
+- `50-en-hub-official-picks.png`：首屏 Official picks（Events now 11 running / Anime Tourism 88 2026 edition / Official maps 114 works）、活動卡期間＋Source。發現「Anime Touris…」被截斷。
+- `51-en-yuru-camp-header-list.png`：Laid-Back Camp 頁頂活動「88 days left」「Ongoing」、列表實景縮圖。發現 88 chip 被一長串地區擠到沒有標題。
+- `52-en-spot-detail-photo.png`：Ra-maru 詳情「Real place nearby · 44 m」＋credit。
+- `53-en-commons-link-opened.png`：點 credit → Safari 開 Commons「File:Michinoeki KaikokuShimoda.JPG」。第一次點在第二行沒反應，第二次點第一行開啟（熱區偏小，可接受，記一筆）。
+- `54-en-anime88-link-opened.png`：點 88 chip → Safari 開アニメツーリズム協會「訪れてみたい日本のアニメ聖地88 2026年版」頁。
+- 修正後重跑：`55-en-hub-tiles-fixed.png`（入口標題可換兩行、三格等高）、`56-en-yuru-camp-88-chip-fixed.png`（88 chip 標題固定，地區列表截斷在右）。
+- 跑完把模擬器的 App 換回原本 Release 版並放掉 lease。
+
 ## 沒跑 / 沒驗證
 
 - Android 全部沒跑。
-- 深色以外的主題、en / ja 文案沒在畫面上看過（只有 zh-Hant）。
-- 88 chip 點開外部網頁、Commons credit 點開外部網頁：沒在模擬器點。
+- ja 文案、深色以外的主題沒在畫面上看過（zh-Hant 與 en 有）。
+- 活動地點名（例：神奈川近代文学館）與景點名在 en 仍是日文：資料只有 ja，非介面字串。
+- 街景卡在模擬器停在「Loading street view…」：Look Around／Mapillary 都沒在模擬器出圖，Mapillary 的攝影者標示（3262d03）只有單元測試。
 - 「即將結束」橘字只在測試 bundle（新 Atlas 活動）看到；目前 App 內建資料裡沒有 14 天內結束的活動，邏輯由 PILG-132 測試覆蓋。
 - atlas-api 的 `maps` 欄位沒部署；新增的 12 個 Atlas 活動沒發布到 R2，App 內建 bundle 也還沒含它們。
 
