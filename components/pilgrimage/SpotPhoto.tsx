@@ -6,7 +6,7 @@ import { memo, useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../context/ThemeContext';
-import { Radius, Spacing } from '../../constants/DesignSystem';
+import { Radius, Size, Spacing } from '../../constants/DesignSystem';
 import { useT } from '../../libs/i18n';
 import {
   peekSpotPhoto,
@@ -105,21 +105,25 @@ export const SpotPhotoThumb = memo(function SpotPhotoThumb({
 /** One credit line under a photo; tapping opens its Commons page (licence terms). */
 export function SpotPhotoCredit({ photo, name }: { photo: SpotPhoto; name: string }) {
   const t = useT();
+  const { theme } = useTheme();
+  // The whole block (both lines + arrow) is one ≥44 pt link (Rule 6).
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={t('pilgrimage.photo.openA11y', { name })}
-      hitSlop={8}
       onPress={() => void Linking.openURL(photo.pageUrl).catch(() => undefined)}
-      style={styles.credit}>
-      <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-        {t('pilgrimage.photo.nearby', { distance: formatDistanceKm(photo.distanceM / 1000) })}
-      </ThemedText>
-      <ThemedText variant="captionSmall" tone="tertiary" numberOfLines={1}>
-        {photo.author
-          ? t('pilgrimage.photo.credit', { author: photo.author, license: photo.license })
-          : t('pilgrimage.photo.creditNoAuthor', { license: photo.license })}
-      </ThemedText>
+      style={({ pressed }) => [styles.credit, pressed && styles.pressed]}>
+      <View style={styles.creditText}>
+        <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+          {t('pilgrimage.photo.nearby', { distance: formatDistanceKm(photo.distanceM / 1000) })}
+        </ThemedText>
+        <ThemedText variant="captionSmall" tone="tertiary" numberOfLines={1}>
+          {photo.author
+            ? t('pilgrimage.photo.credit', { author: photo.author, license: photo.license })
+            : t('pilgrimage.photo.creditNoAuthor', { license: photo.license })}
+        </ThemedText>
+      </View>
+      <Ionicons name="open-outline" size={14} color={theme.text.tertiary} />
     </Pressable>
   );
 }
@@ -136,5 +140,15 @@ export function spotPhotoEmptyKey(
 const styles = StyleSheet.create({
   thumb: { borderRadius: Radius.card, overflow: 'hidden' },
   empty: { alignItems: 'center', justifyContent: 'center' },
-  credit: { gap: 2, marginTop: -Spacing.xs, marginBottom: Spacing.md },
+  credit: {
+    minHeight: Size.minTouchTarget,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginTop: -Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  creditText: { flex: 1, minWidth: 0, gap: 2 },
+  pressed: { opacity: 0.6 },
 });
