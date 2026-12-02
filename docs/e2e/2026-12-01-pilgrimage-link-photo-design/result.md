@@ -115,3 +115,38 @@ untouched. App reinstalled clean before, and the shipped bundle put back after.
 Not run: Android; the live Atlas (mono map, titles and the two new 静岡 PDFs appear
 only after Atlas + atlas-api are committed and deployed); render-failure fallback; page
 image cleanup on delete.
+
+## ゆるキャン△ rings (2026-12-02)
+
+Same setup (Release build + bundle swap, iPhone 18 Pro). The two newer maps have no text
+layer and outlined numbers, so pins are found by colour (`markers` mode in
+`scripts/official-map-anchors.ts`) and each pin is cropped and read on its own.
+
+| Case | Result | Evidence |
+|---|---|---|
+| 富士山・伊豆半島モデル地Map page 2: 30 numbered pins ringed (34 spots, 4 pins carry two) | PASS | yuru-fuji-izu-pins.png |
+| Tap ring 25 → card 「石廊崎 · 第10話」 | PASS | yuru-fuji-izu-tap.png |
+| キャンプ地Map: rings on pins 1, 47, 64 only | PASS | yuru-camp-pins.png |
+
+Not ringed: the other キャンプ地Map pins. Caption circles share the pin colours, the
+map's "7" reads as "1", and several pins touch leader lines; only the three checked by
+eye were kept. モデル地Map (JP) is a 72 ppi raster in the PDF, so it stays as is.
+
+Not run: Android; the simulator no longer has the app installed (the Release build in
+ios/build/dd was cleaned) — a rebuild is needed before the next run.
+
+## モデル地Map in the reader's language (2026-12-02)
+
+Atlas map entries can now carry `translations: [{ lang, url }]`; the app opens the
+edition matching its UI language. ゆるキャン△'s モデル地Map (a 72 ppi scan in Japanese)
+lists the publisher's vector Traditional Chinese edition. Fresh Release build + bundle
+swap, Atlas from a local build (Atlas 1da3835, atlas-api c0b9719) on 127.0.0.1.
+
+| Case | Result | Evidence |
+|---|---|---|
+| zh-Hant UI → モデル地Map chip opens 「靜岡縣 取景地的地圖」 | PASS | model-map-zh-hant.png |
+| Pinch-zoom on it: small labels stay sharp (vector) | PASS | model-map-zh-hant-zoomed.png |
+| en UI → same chip opens the Japanese 「静岡県 モデル地マップ」 | PASS | model-map-en.png |
+
+Not run: Android; the offline trip pack saving the zh-Hant edition (same helper, not
+driven); the live Atlas (needs Atlas + atlas-api pushed and deployed).
