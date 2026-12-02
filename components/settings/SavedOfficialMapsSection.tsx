@@ -22,10 +22,18 @@ export function SavedOfficialMapsSection() {
 
   const total = maps.reduce((sum, map) => sum + map.bytes, 0);
   const confirmDelete = (map: SavedOfficialMap) =>
-    Alert.alert(t('pilgrimage.savedMaps.deleteTitle'), `${map.title} · ${map.publisher}`, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: () => deleteOfficialMap(map.url) },
-    ]);
+    Alert.alert(
+      t('pilgrimage.savedMaps.deleteTitle'),
+      `${map.title} · ${map.mapTitle ?? map.publisher}`,
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('common.delete'),
+          style: 'destructive',
+          onPress: () => deleteOfficialMap(map.url),
+        },
+      ]
+    );
 
   return (
     <SettingsSection title={`${t('pilgrimage.savedMaps.title')} · ${formatPackBytes(total)}`}>
@@ -34,14 +42,17 @@ export function SavedOfficialMapsSection() {
           key={map.url}
           style={[
             styles.row,
-            index > 0 && { borderTopColor: theme.glassBorder, borderTopWidth: StyleSheet.hairlineWidth },
+            index > 0 && {
+              borderTopColor: theme.glassBorder,
+              borderTopWidth: StyleSheet.hairlineWidth,
+            },
           ]}>
           <View style={styles.text}>
             <ThemedText variant="bodySmall" weight="700" numberOfLines={1}>
               {map.title}
             </ThemedText>
             <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-              {`${map.publisher} · ${formatPackBytes(map.bytes)}`}
+              {`${map.mapTitle ?? map.publisher} · ${formatPackBytes(map.bytes)}`}
             </ThemedText>
           </View>
           <ThemedIconButton
