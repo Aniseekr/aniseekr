@@ -23,6 +23,7 @@ import { useStampRallyRows } from '../rally/useStampRallyRows';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import animeTourism88 from '../../../libs/services/pilgrimage/anime-tourism-88.data.json';
 
+const RAIL_LIMIT = 12;
 const EDITION_YEAR = (animeTourism88 as { year: number }).year;
 
 export function OfficialPicksSection({ data }: { data: UsePilgrimageHubScreenData }) {
@@ -30,8 +31,9 @@ export function OfficialPicksSection({ data }: { data: UsePilgrimageHubScreenDat
   const t = useT();
   const { rows } = useStampRallyRows();
   // `rows` is re-derived when the day rolls over, so picks follow it.
-  const picks = useMemo(() => selectOfficialEventPicks(rows, new Date()), [rows]);
-  const runningCount = picks.filter((pick) => pick.startsInDays === null).length;
+  const allPicks = useMemo(() => selectOfficialEventPicks(rows, new Date(), Infinity), [rows]);
+  const picks = allPicks.slice(0, RAIL_LIMIT);
+  const runningCount = allPicks.filter((pick) => pick.startsInDays === null).length;
 
   return (
     <View style={styles.section}>
