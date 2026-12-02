@@ -8,6 +8,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { kvGet, kvSet } from '../storage/app-storage';
 import { OFFICIAL_MAPS_STORAGE_KEY } from '../storage/keys';
 import { deleteOfficialMapPages } from './official-map-pages';
+import type { LanguageId } from '../../i18n/types';
 import type { AtlasOfficialMap } from './atlas/types';
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
@@ -159,6 +160,21 @@ export function useSavedOfficialMaps(): SavedOfficialMap[] {
   const current = useSyncExternalStore(subscribe, getVersion);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- version is the change signal
   return useMemo(() => listSavedOfficialMaps(), [current]);
+}
+
+/**
+ * The maps as this app language should open them: a publisher's own edition
+ * in that language replaces the original link (ゆるキャン△'s モデル地Map is a
+ * blurry scan in Japanese but vector in Traditional Chinese).
+ */
+export function localizeOfficialMaps(
+  maps: readonly AtlasOfficialMap[],
+  language: LanguageId
+): AtlasOfficialMap[] {
+  return maps.map(({ translations, ...map }) => {
+    const url = translations?.find((edition) => edition.lang === language)?.url;
+    return url ? { ...map, url } : map;
+  });
 }
 
 /**
