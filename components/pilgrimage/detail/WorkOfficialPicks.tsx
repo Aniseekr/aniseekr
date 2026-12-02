@@ -97,13 +97,17 @@ function WorkOfficialPicksImpl({
           onPress={() => void Linking.openURL(TOURISM_88_SOURCE).catch(() => undefined)}
           style={({ pressed }) => [styles.chip, chipColors, pressed && styles.pressed]}>
           <Ionicons name="ribbon-outline" size={16} color={themeColor} />
-          <ThemedText variant="bodySmall" weight="700" numberOfLines={1} style={styles.label}>
+          <ThemedText variant="bodySmall" weight="700" numberOfLines={1} style={styles.fixedLabel}>
             {`${t('tabs.pilgrimageHome.tourism88Title')} · ${t(
               'tabs.pilgrimageHome.tourism88Edition',
               { year: get88EditionYear() }
             )}`}
           </ThemedText>
-          <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+          <ThemedText
+            variant="captionSmall"
+            tone="secondary"
+            numberOfLines={1}
+            style={styles.areas}>
             {areas.join('・')}
           </ThemedText>
         </Pressable>
@@ -126,5 +130,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   label: { flex: 1, minWidth: 0 },
+  fixedLabel: { flexShrink: 0 },
+  areas: { flex: 1, minWidth: 0, textAlign: 'right' },
   pressed: { opacity: 0.6 },
 });

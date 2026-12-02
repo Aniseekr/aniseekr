@@ -101,7 +101,7 @@ function EntryTile({
       style={({ pressed }) => [styles.tileWrap, { opacity: pressed ? 0.85 : 1 }]}>
       <ThemedSurface variant="card" style={styles.tile}>
         <Pictogram name={icon} size={24} ink={theme.text.primary} accent={theme.accent} />
-        <ThemedText variant="caption" weight="700" numberOfLines={1}>
+        <ThemedText variant="caption" weight="700" numberOfLines={2}>
           {title}
         </ThemedText>
         <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
@@ -215,6 +215,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: Spacing.xs },
   tileWrap: { flex: 1 },
   tile: {
+    flex: 1,
     minHeight: 88,
     padding: Spacing.sm,
     gap: Spacing.xxs,
