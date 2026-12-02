@@ -48,6 +48,7 @@ export const STATUS_MAP: Record<string, AnimeStatus> = {
   on_hold: 'on_hold',
   onhold: 'on_hold',
   paused: 'on_hold',
+  hold: 'on_hold',
   PAUSED: 'on_hold',
   ON_HOLD: 'on_hold',
 

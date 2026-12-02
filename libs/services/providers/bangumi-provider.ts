@@ -9,6 +9,7 @@ import { PlatformType, AnimeStatus, UniversalAnimeItem } from '../auth/types';
 import { authService } from '../auth/auth-service';
 
 const BANGUMI_API = 'https://api.bgm.tv';
+const BANGUMI_PAGE_SIZE = 50;
 
 interface BangumiCollection {
   subject_id: number;
@@ -61,12 +62,18 @@ export class BangumiProvider implements WritableAnimeProvider {
     const me = await this.request<{ username: string }>('/v0/me', token);
 
     type CollectionResponse = { data: BangumiCollection[]; total: number };
-    const collections = await this.request<CollectionResponse>(
-      `/v0/users/${me.username}/collections?subject_type=2&limit=100`,
-      token
-    );
-
-    return collections.data.map((item) => this.mapEntry(item));
+    // The collections endpoint caps `limit` at 50. A failed page rejects the
+    // whole read: a partial list would look like a complete one to the merge.
+    const items: UniversalAnimeItem[] = [];
+    for (let offset = 0; ; offset += BANGUMI_PAGE_SIZE) {
+      const page = await this.request<CollectionResponse>(
+        `/v0/users/${encodeURIComponent(me.username)}/collections?subject_type=2&limit=${BANGUMI_PAGE_SIZE}&offset=${offset}`,
+        token
+      );
+      items.push(...page.data.map((item) => this.mapEntry(item)));
+      if (page.data.length === 0 || offset + BANGUMI_PAGE_SIZE >= page.total) break;
+    }
+    return items;
   }
 
   async fetchUserProfile(token: string): Promise<ImportedUserProfile> {
