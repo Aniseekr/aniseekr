@@ -120,3 +120,15 @@ remain editable but do not contribute to distance, maps or directions.
 Optimization keeps the first located stop and visits the nearest remaining
 located stop at each step. Leg hints use great-circle distance and the same
 walking and local transit estimates as the web itinerary.
+
+## 10. Real-place photos near a spot
+
+Spot rows and the spot card show a freely licensed Wikimedia Commons photo
+taken near the spot, labelled as a nearby real-place photo with author,
+licence and distance — never as the anime scene. Area-precision and
+unlocated spots never look one up. The search radius follows precision
+(exact 60 m, address 80 m, landmark 120 m). Maps, logos, diagrams, SVGs,
+non-HTTPS thumbnails and files without a licence are skipped; the nearest
+remaining photo wins. Found and empty answers are cached for 30 days; request
+failures are not cached. With no photo the UI shows an explicit "no photo"
+tile.

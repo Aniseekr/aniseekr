@@ -1682,6 +1682,16 @@
       "dateline": "日期＋地點",
       "sealCaption": "巡禮",
       "a11y": "Aniseekr 標記：{label}"
+    },
+    "photo": {
+      "nearby": "附近實景 · {distance}",
+      "none": "沒有這裡的實景照",
+      "areaOnly": "只有大略區域，沒有實景照",
+      "failed": "實景照載入失敗",
+      "credit": "{author} · {license} · Wikimedia Commons",
+      "creditNoAuthor": "{license} · Wikimedia Commons",
+      "openA11y": "{name}附近的照片，開啟 Wikimedia Commons 頁面",
+      "yourScene": "你的場景截圖"
     }
   },
   "companion": {

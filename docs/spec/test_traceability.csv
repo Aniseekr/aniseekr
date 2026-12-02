@@ -288,3 +288,7 @@ ANIL-014,__tests__/unit/providers/anilist-data-source.test.ts,a GraphQL JSON 403
 REPO-066,__tests__/unit/repositories/anime-repository.test.ts,a failed seasonal page falls back to the kept copy without re-saving it as fresh,covered
 RL-008,__tests__/unit/rate-limiter.test.ts,a windowed channel waits for the oldest request to leave the window,covered
 PILG-126,__tests__/unit/pilgrimage/pilgrimage-repository-malformed-atlas.test.ts,keeps reviewed HTTPS map links and drops invalid destinations,covered
+PILG-127,__tests__/unit/pilgrimage/spot-photos.test.ts,never looks up area-precision or unlocated spots,covered
+PILG-128,__tests__/unit/pilgrimage/spot-photos.test.ts,picks the nearest credited photo and skips maps logos SVGs and unlicensed files,covered
+PILG-129,__tests__/unit/pilgrimage/spot-photos.test.ts,treats a malformed response or non-https thumbnail as no data,covered
+PILG-130,__tests__/unit/pilgrimage/spot-photos.test.ts,caches found and empty answers but not request failures,covered

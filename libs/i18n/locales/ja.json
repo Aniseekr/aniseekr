@@ -82,5 +82,17 @@
       "failed": "アイコンを変更できませんでした。もう一度お試しください。",
       "unsupported": "この端末ではアプリアイコンを変更できません。"
     }
+  },
+  "pilgrimage": {
+    "photo": {
+      "nearby": "近くの実景 · {distance}",
+      "none": "この場所の写真はありません",
+      "areaOnly": "おおよその地域のみ・写真なし",
+      "failed": "写真を読み込めませんでした",
+      "credit": "{author} · {license} · Wikimedia Commons",
+      "creditNoAuthor": "{license} · Wikimedia Commons",
+      "openA11y": "{name}付近の写真。Wikimedia Commons のページを開きます。",
+      "yourScene": "あなたのシーン画像"
+    }
   }
 }
