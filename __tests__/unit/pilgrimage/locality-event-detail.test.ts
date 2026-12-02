@@ -13,7 +13,7 @@ describe('canonical locality event detail', () => {
     const detail = getLocalityEventDetail('numazu-machiaruki-stamp' as EventId, localityRepository);
 
     expect(String(detail?.event.id)).toBe('numazu-machiaruki-stamp');
-    expect(detail?.stops).toHaveLength(136);
+    expect(detail?.stops).toHaveLength(139);
     expect(detail?.stops.every((stop) => stop.role.kind === 'stamp_stop')).toBe(true);
     expect(detail?.stops.every((stop) => stop.place.id === stop.role.placeId)).toBe(true);
     expect(detail?.stops.every((stop) => stop.provenance.length > 0)).toBe(true);
@@ -30,17 +30,17 @@ describe('canonical locality event detail', () => {
     expect(String(detail?.stops[0].place.id)).toBe('yuwaku-onsen');
   });
 
-  it('PILG-056 builds the integrated list from all canonical events and surfaces all 236 stops', () => {
+  it('PILG-056 builds the integrated list from all canonical events and surfaces all 315 stops', () => {
     const rows = getLocalityEventListRows(new Date('2026-07-18T00:00:00.000Z'), localityRepository);
 
-    expect(rows).toHaveLength(12);
+    expect(rows).toHaveLength(17);
     expect(
       rows.flatMap((row) => row.stops).filter((stop) => stop.role.kind === 'stamp_stop')
-    ).toHaveLength(236);
+    ).toHaveLength(315);
     expect(rows.at(-1)?.state.state).toBe('ended');
     const ongoing = rows.find((row) => row.event.id === 'numazu-machiaruki-stamp');
     expect(ongoing?.event.schedule.kind).toBe('ongoing');
-    expect(ongoing?.stopCount).toBe(136);
+    expect(ongoing?.stopCount).toBe(139);
     expect(ongoing?.primaryLocation).not.toBeNull();
   });
 
