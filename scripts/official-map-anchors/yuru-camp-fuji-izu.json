@@ -1,0 +1,162 @@
+{
+  "url": "https://yurucamp-shizuoka.com/wp-content/themes/Yurucamp/assets/images/map_fujisan_izuhantou.pdf",
+  "markers": {
+    "page": 2,
+    "area": [0.33, 0.1915, 0.7198, 0.6602],
+    "dpi": 600,
+    "colors": ["rgb(77,196,216)", "rgb(243,102,39)"],
+    "side": [70, 110]
+  },
+  "anchors": [
+    {
+      "spotIds": ["yuru-camp-michinoeki-asagiri"],
+      "page": 2,
+      "text": "1"
+    },
+    {
+      "spotIds": ["yuru-camp-fumotoppara"],
+      "page": 2,
+      "text": "2"
+    },
+    {
+      "spotIds": ["yuru-camp-fujisan-ymca"],
+      "page": 2,
+      "text": "3"
+    },
+    {
+      "spotIds": ["yuru-camp-makaino-farm"],
+      "page": 2,
+      "text": "4"
+    },
+    {
+      "spotIds": ["yuru-camp-okonomiyaki-ito"],
+      "page": 2,
+      "text": "5"
+    },
+    {
+      "spotIds": ["yuru-camp-nishi-fujinomiya-station"],
+      "page": 2,
+      "text": "6"
+    },
+    {
+      "spotIds": ["yuru-camp-nodayama-fujikawa-campground"],
+      "page": 2,
+      "text": "8"
+    },
+    {
+      "spotIds": ["yuru-camp-fujisan-hongu-sengen-taisha"],
+      "page": 2,
+      "text": "9"
+    },
+    {
+      "spotIds": ["yuru-camp-fujikawa-station"],
+      "page": 2,
+      "text": "11"
+    },
+    {
+      "spotIds": ["yuru-camp-osezaki", "yuru-camp-osezaki-kamiike"],
+      "page": 2,
+      "text": "12"
+    },
+    {
+      "spotIds": ["yuru-camp-izu-jozan"],
+      "page": 2,
+      "text": "13"
+    },
+    {
+      "spotIds": ["yuru-camp-darumayama-kogen-campground"],
+      "page": 2,
+      "text": "14"
+    },
+    {
+      "spotIds": ["yuru-camp-deai-misaki"],
+      "page": 2,
+      "text": "15"
+    },
+    {
+      "spotIds": ["yuru-camp-dogashima", "yuru-camp-dogashima-park"],
+      "page": 2,
+      "text": "16"
+    },
+    {
+      "spotIds": ["yuru-camp-michinoeki-amagigoe"],
+      "page": 2,
+      "text": "19"
+    },
+    {
+      "spotIds": ["yuru-camp-camp-koganezaki"],
+      "page": 2,
+      "text": "20"
+    },
+    {
+      "spotIds": ["yuru-camp-sawada-park"],
+      "page": 2,
+      "text": "21"
+    },
+    {
+      "spotIds": ["yuru-camp-jaishi-pass-road", "yuru-camp-jaishi-pass-9km-sign"],
+      "page": 2,
+      "text": "23"
+    },
+    {
+      "spotIds": ["yuru-camp-ise-ebi-slogan"],
+      "page": 2,
+      "text": "24"
+    },
+    {
+      "spotIds": ["yuru-camp-irozaki"],
+      "page": 2,
+      "text": "25"
+    },
+    {
+      "spotIds": ["yuru-camp-cafe-ra-maru"],
+      "page": 2,
+      "text": "27"
+    },
+    {
+      "spotIds": ["yuru-camp-ryugu-cave"],
+      "page": 2,
+      "text": "28"
+    },
+    {
+      "spotIds": ["yuru-camp-madogahama-seaside-park"],
+      "page": 2,
+      "text": "29"
+    },
+    {
+      "spotIds": ["yuru-camp-manpo-shoten"],
+      "page": 2,
+      "text": "30"
+    },
+    {
+      "spotIds": ["yuru-camp-maxvalu-izu-shimoda"],
+      "page": 2,
+      "text": "31"
+    },
+    {
+      "spotIds": ["yuru-camp-tsumekizaki"],
+      "page": 2,
+      "text": "32"
+    },
+    {
+      "spotIds": ["yuru-camp-inatori-hosono-kogen"],
+      "page": 2,
+      "text": "35"
+    },
+    {
+      "spotIds": ["yuru-camp-izu-shaboten-zoo"],
+      "page": 2,
+      "text": "36"
+    },
+    {
+      "spotIds": ["yuru-camp-omuroyama", "yuru-camp-omuroyama-lift"],
+      "page": 2,
+      "text": "37"
+    },
+    {
+      "spotIds": ["yuru-camp-hiroi-liquor-store"],
+      "page": 2,
+      "text": "39"
+    }
+  ]
+}
