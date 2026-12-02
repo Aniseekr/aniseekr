@@ -23,6 +23,7 @@ import {
   type PlatformCheckResult,
 } from '../../libs/services/sync/multi-platform-sync-service';
 import { offlineQueueService, type SyncJob } from '../../libs/services/sync/offline-queue-service';
+import { describeSyncFailure } from '../../libs/services/sync/sync-error';
 import {
   conflictResolutionService,
   type ConflictRecord,
@@ -462,11 +463,24 @@ export default function SyncHubScreen() {
                         {t('settings.syncHubScreen.jobUpdated', { date: date.toLocaleString() })}
                       </ThemedText>
                     )}
-                    <ThemedText variant="bodySmall" tone="secondary">
-                      {typeof job.lastError === 'string' && job.lastError.trim()
-                        ? job.lastError
-                        : t('settings.syncHubScreen.noErrorDetail')}
+                    <ThemedText
+                      variant="bodySmall"
+                      tone={job.state === 'dead' ? 'warning' : 'secondary'}>
+                      {t(
+                        `settings.syncHubScreen.failureReason.${describeSyncFailure(job.lastError)}`,
+                        {
+                          platform: platformName(
+                            job.platform,
+                            t('settings.syncHubScreen.unknownPlatform')
+                          ),
+                        }
+                      )}
                     </ThemedText>
+                    {typeof job.lastError === 'string' && job.lastError.trim() ? (
+                      <ThemedText variant="caption" tone="tertiary">
+                        {job.lastError}
+                      </ThemedText>
+                    ) : null}
                   </View>
                 </View>
               );

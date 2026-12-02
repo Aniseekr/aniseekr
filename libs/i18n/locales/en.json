@@ -640,9 +640,16 @@
       "jobAnimeId": "Item ID: {id}",
       "jobAttempts": "Attempts: {count}",
       "jobUpdated": "Last updated: {date}",
-      "noErrorDetail": "No error detail recorded.",
       "queueLimited": "Showing the latest {count} dead-letter jobs.",
-      "autoSync": "Sync when I open the app"
+      "autoSync": "Sync when I open the app",
+      "failureReason": {
+        "notFound": "{platform} doesn’t have this title",
+        "rejected": "{platform} refused this change",
+        "forbidden": "{platform} doesn’t allow this change for your account",
+        "unmapped": "Couldn’t find this title on {platform}",
+        "unavailable": "{platform} kept failing; try again later",
+        "other": "This edit couldn’t be sent to {platform}"
+      }
     },
     "termsScreen": {
       "effective": "Effective date: May 2026",
@@ -718,7 +725,8 @@
       "fetchFailed": "{platform}: couldn’t read the list this time",
       "skipped": "{count} titles skipped (removed here, or not safely matched)",
       "queued": "{platform}: your edits are still waiting to be sent",
-      "failed": "Sync failed. Try again."
+      "failed": "Sync failed. Try again.",
+      "rejected": "{platform}: some edits were refused — see Sync hub for why"
     }
   },
   "titleLanguage": {

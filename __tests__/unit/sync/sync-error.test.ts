@@ -1,0 +1,82 @@
+// Failure modes for deciding whether a failed remote edit is worth retrying:
+// - A 404/400/422 or a local validation error was retried 5 times over
+//   minutes before the user saw anything, and the reason was a raw string.
+// - Over-eager: treating a network drop, 5xx or 429 as permanent would lose
+//   edits made offline.
+// - 401 must stay retryable: the account is flagged for reconnect and its jobs
+//   wait for it instead of dying.
+import { afterEach, beforeEach, expect, it, mock, spyOn } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import type * as SQLite from 'expo-sqlite';
+import { LocalDB } from '../../../libs/db';
+import { offlineQueueService } from '../../../libs/services/sync/offline-queue-service';
+import { describeSyncFailure, isRetryableSyncError } from '../../../libs/services/sync/sync-error';
+
+it.each([
+  [new TypeError('Network request failed'), true],
+  [new Error('The request timed out.'), true],
+  [new Error('MAL API Error: 503'), true],
+  [new Error('Kitsu API Error: 429'), true],
+  [new Error('AniList API Error: 401'), true],
+  [new Error('GraphQL Error: [{"message":"Too Many Requests.","status":429}]'), true],
+  [new Error('Bangumi API Error: 404'), false],
+  [new Error('Shikimori API Error: 422'), false],
+  [new Error('AniList API Error: 400'), false],
+  [new Error('GraphQL Error: [{"message":"validation","status":400}]'), false],
+  [new Error('Cannot resolve myanimelist ID for local edit'), false],
+  [new Error('score job missing a valid score'), false],
+])('isRetryableSyncError(%p) = %p', (error, expected) => {
+  expect(isRetryableSyncError(error)).toBe(expected);
+});
+
+it('turns stored errors into a reason the user can read', () => {
+  expect(describeSyncFailure('Bangumi API Error: 404')).toBe('notFound');
+  expect(describeSyncFailure('MAL API Error: 400')).toBe('rejected');
+  expect(describeSyncFailure('Simkl API Error: 403')).toBe('forbidden');
+  expect(describeSyncFailure('Cannot resolve kitsu ID for local edit')).toBe('unmapped');
+  expect(describeSyncFailure('MAL API Error: 503')).toBe('unavailable');
+  expect(describeSyncFailure('something odd')).toBe('other');
+  expect(describeSyncFailure(null)).toBe('other');
+});
+
+let sqlite: Database;
+beforeEach(() => {
+  sqlite = new Database(':memory:');
+  sqlite.exec(
+    'CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_type TEXT, platform TEXT, payload TEXT, attempts INTEGER, next_attempt_at INTEGER, last_error TEXT, state TEXT, created_at INTEGER, updated_at INTEGER);'
+  );
+  const db = {
+    getAllAsync: async (sql: string, ...a: any[]) => sqlite.query(sql).all(...a),
+    getFirstAsync: async (sql: string, ...a: any[]) => sqlite.query(sql).get(...a),
+    runAsync: async (sql: string, ...a: any[]) => sqlite.query(sql).run(...a),
+    withExclusiveTransactionAsync: async (fn: (tx: unknown) => Promise<void>) => fn(db),
+  };
+  spyOn(LocalDB, 'getDatabase').mockResolvedValue(db as unknown as SQLite.SQLiteDatabase);
+});
+afterEach(() => {
+  mock.restore();
+  sqlite.close();
+});
+
+it('sends a permanently rejected edit to dead-letter on the first failure', async () => {
+  await offlineQueueService.enqueue('status', 'bangumi', { animeId: '1', status: 'watching' });
+  await offlineQueueService.drain(async () => {
+    throw new Error('Bangumi API Error: 404');
+  });
+  expect(sqlite.query('SELECT state, attempts, last_error FROM sync_jobs').get()).toEqual({
+    state: 'dead',
+    attempts: 1,
+    last_error: 'Bangumi API Error: 404',
+  });
+});
+
+it('keeps a network failure pending for a later retry', async () => {
+  await offlineQueueService.enqueue('status', 'anilist', { animeId: '1', status: 'watching' });
+  await offlineQueueService.drain(async () => {
+    throw new TypeError('Network request failed');
+  });
+  expect(sqlite.query('SELECT state, attempts FROM sync_jobs').get()).toEqual({
+    state: 'pending',
+    attempts: 1,
+  });
+});

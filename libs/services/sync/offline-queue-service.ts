@@ -2,6 +2,7 @@ import { LocalDB, LOCAL_DB_NAME } from '../../db';
 import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import type { PlatformType, AnimeStatus } from '../auth/types';
+import { isRetryableSyncError } from './sync-error';
 
 export type SyncJobType = 'progress' | 'status' | 'score' | 'score-clear' | 'add' | 'remove';
 
@@ -478,7 +479,9 @@ class OfflineQueueService {
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             const nextAttempts = job.attempts + 1;
-            if (nextAttempts >= MAX_ATTEMPTS) {
+            // A 404 or a validation error will fail the same way every time:
+            // stop now so the Sync hub can show why, instead of after 5 tries.
+            if (nextAttempts >= MAX_ATTEMPTS || !isRetryableSyncError(error)) {
               await this.markDead(job.id, nextAttempts, message);
               summary.dead += 1;
               summary.deadByPlatform[job.platform] =

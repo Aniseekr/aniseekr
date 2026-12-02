@@ -26,8 +26,9 @@ export interface MappingStats {
  * - `fetch`: the account's list could not be read this time.
  * - `item`: one pulled title was skipped to protect local data.
  * - `queue`: local edits are still waiting to be sent.
+ * - `rejected`: the platform refused some edits; Sync hub shows why.
  */
-export type SyncErrorKind = 'reauth' | 'fetch' | 'item' | 'queue';
+export type SyncErrorKind = 'reauth' | 'fetch' | 'item' | 'queue' | 'rejected';
 
 export interface SyncError {
   platform: PlatformType;
@@ -212,7 +213,7 @@ export class MultiPlatformSyncService {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.dead} sync jobs are in the dead-letter queue`,
-          kind: 'queue',
+          kind: 'rejected',
         });
       }
     }

@@ -207,7 +207,7 @@ describe('sync queue consistency', () => {
     ]);
   });
 
-  it('keeps an unparseable job for retry instead of reporting success', async () => {
+  it('dead-letters an unparseable job instead of reporting success', async () => {
     await offlineQueueService.enqueueBatch([job(1)]);
     sqlite.exec("UPDATE sync_jobs SET payload = 'not json'");
     const execute = (
@@ -215,9 +215,9 @@ describe('sync queue consistency', () => {
     ).executeJob.bind(multiPlatformSyncService);
     const result = await offlineQueueService.drain(execute);
     expect(result.succeeded).toBe(0);
-    expect(result.failed).toBe(1);
+    expect(result.dead).toBe(1);
     expect(sqlite.query('SELECT state, attempts FROM sync_jobs').get()).toEqual({
-      state: 'pending',
+      state: 'dead',
       attempts: 1,
     });
   });

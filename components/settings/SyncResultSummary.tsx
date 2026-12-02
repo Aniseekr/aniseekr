@@ -42,6 +42,7 @@ export function SyncResultSummary({
   const reauth = platformsOf('reauth');
   const fetchFailed = platformsOf('fetch');
   const queued = platformsOf('queue');
+  const rejected = platformsOf('rejected');
   const skipped = byKind('item').length;
   const conflicts = result.conflictIds.length;
 
@@ -78,6 +79,11 @@ export function SyncResultSummary({
       {queued.map((platform) => (
         <ThemedText key={`queue-${platform}`} variant="bodySmall" tone="secondary">
           {t('settings.syncResult.queued', { platform: displayName(platform) })}
+        </ThemedText>
+      ))}
+      {rejected.map((platform) => (
+        <ThemedText key={`rejected-${platform}`} variant="bodySmall" tone="warning">
+          {t('settings.syncResult.rejected', { platform: displayName(platform) })}
         </ThemedText>
       ))}
       {conflicts > 0 ? (
