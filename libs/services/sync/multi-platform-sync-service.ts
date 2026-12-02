@@ -7,6 +7,7 @@ import { conflictResolutionService } from './conflict-resolution-service';
 import { offlineQueueService, SyncJob } from './offline-queue-service';
 import { similarTitles } from './title-normalize';
 import { LocalDB } from '../../db';
+import { rekeyLocalAnime } from '../tracking/local-anime-key';
 import type * as SQLite from 'expo-sqlite';
 
 export type MergeMethod = 'id' | 'title' | 'no';
@@ -242,7 +243,11 @@ export class MultiPlatformSyncService {
           `SELECT anime_id FROM user_anime WHERE anime_id IN (${placeholders})`,
           ...ids
         );
-        if (existing.length > 1) {
+        // Screens key tracking by the raw AniList id, so that is the local key
+        // whenever the entry has one; older rows under other aliases are folded
+        // into it below rather than reported as ambiguous forever.
+        const anilistId = reliablePlatformId(item.platformIds.anilist);
+        if (existing.length > 1 && !anilistId) {
           errors.push({
             platform: item.source,
             error: `Ambiguous local matches for pulled item: ${item.title}`,
@@ -289,7 +294,10 @@ export class MultiPlatformSyncService {
           });
           continue;
         }
-        const localId = existing[0]?.anime_id ?? `${sourcePrefix}${sourceId}`;
+        if (anilistId) {
+          for (const row of existing) await rekeyLocalAnime(tx, row.anime_id, anilistId);
+        }
+        const localId = anilistId ?? existing[0]?.anime_id ?? `${sourcePrefix}${sourceId}`;
         const dirty = await tx.getAllAsync<{ field: string }>(
           'SELECT field FROM sync_dirty_records WHERE anime_id = ?',
           localId
