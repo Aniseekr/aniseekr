@@ -1,0 +1,153 @@
+// Failure modes for "who wins" on score/status:
+// - Every provider stamped `updatedAt = new Date()` at fetch time, so "last
+//   write wins" meant "last fetched wins": a stale platform fetched a few ms
+//   later overwrote a newer edit elsewhere.
+// - Status ignored time entirely (completed > watching by priority), so a
+//   rewatch started on one site was undone by the other.
+// - A pull overwrote a newer local edit that had no queued job (e.g. made
+//   before the account was connected) with an older remote value.
+// - Platforms that send no edit time must keep today's behaviour.
+import { afterEach, expect, it, mock, spyOn } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import type * as SQLite from 'expo-sqlite';
+import { LocalDB } from '../../../libs/db';
+import { parseRemoteTime } from '../../../libs/services/providers/base-provider';
+import { conflictResolutionService } from '../../../libs/services/sync/conflict-resolution-service';
+import { multiPlatformSyncService } from '../../../libs/services/sync/multi-platform-sync-service';
+import type { UniversalAnimeItem } from '../../../libs/services/auth/types';
+
+afterEach(() => mock.restore());
+
+it('parses platform edit times and rejects junk', () => {
+  expect(parseRemoteTime(1_700_000_000)?.getTime()).toBe(1_700_000_000_000); // AniList seconds
+  expect(parseRemoteTime('2026-11-01T10:00:00+09:00')?.toISOString()).toBe(
+    '2026-11-01T01:00:00.000Z'
+  );
+  expect(parseRemoteTime(0)).toBeUndefined();
+  expect(parseRemoteTime('not a date')).toBeUndefined();
+  expect(parseRemoteTime(null)).toBeUndefined();
+});
+
+const item = (over: Partial<UniversalAnimeItem>): UniversalAnimeItem => ({
+  id: 'anilist_1',
+  platformIds: { anilist: '1' },
+  title: 'T',
+  imageUrl: '',
+  status: 'watching',
+  progress: 3,
+  updatedAt: new Date(5_000),
+  source: 'anilist',
+  ...over,
+});
+
+function conflictsDb() {
+  spyOn(LocalDB, 'getDatabase').mockResolvedValue({
+    runAsync: async () => ({ lastInsertRowId: 1, changes: 1 }),
+  } as unknown as SQLite.SQLiteDatabase);
+}
+
+it('lets the newest real edit win score and status when every platform sends a time', async () => {
+  conflictsDb();
+  const { merged } = await conflictResolutionService.mergeGroup([
+    // Fetched later, but edited long ago.
+    item({
+      status: 'completed',
+      score: 9,
+      updatedAt: new Date(9_000),
+      remoteUpdatedAt: new Date(1_000),
+    }),
+    item({
+      source: 'myanimelist',
+      platformIds: { anilist: '1', myanimelist: '2' },
+      status: 'watching',
+      score: 6,
+      updatedAt: new Date(8_000),
+      remoteUpdatedAt: new Date(2_000),
+    }),
+  ]);
+  expect(merged.status).toBe('watching');
+  expect(merged.score).toBe(6);
+  expect(merged.remoteUpdatedAt?.getTime()).toBe(2_000);
+});
+
+it('keeps the old rules when one platform sends no edit time', async () => {
+  conflictsDb();
+  const { merged } = await conflictResolutionService.mergeGroup([
+    item({
+      status: 'completed',
+      score: 9,
+      updatedAt: new Date(9_000),
+      remoteUpdatedAt: new Date(1_000),
+    }),
+    item({
+      source: 'simkl',
+      platformIds: { anilist: '1', simkl: '2' },
+      status: 'watching',
+      score: 6,
+      updatedAt: new Date(8_000),
+    }),
+  ]);
+  expect(merged.status).toBe('completed'); // status priority
+  expect(merged.score).toBe(9); // later fetch
+  expect(merged.remoteUpdatedAt).toBeUndefined();
+});
+
+function pullDb() {
+  const sqlite = new Database(':memory:');
+  sqlite.exec(`CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT NOT NULL, score INTEGER, progress INTEGER, total_episodes INTEGER, started_at INTEGER, completed_at INTEGER, notes TEXT, rewatch_count INTEGER, updated_at INTEGER);
+    CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
+    CREATE TABLE collection_folder_items (folder_id TEXT, anime_id TEXT, added_at INTEGER);
+    CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER);
+    CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY, job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+  sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, score, progress, updated_at) VALUES ('1', 'dropped', 40, 3, 5000)"
+  );
+  const tx = {
+    getAllAsync: async (sql: string, ...a: any[]) => sqlite.query(sql).all(...a),
+    getFirstAsync: async (sql: string, ...a: any[]) => sqlite.query(sql).get(...a) ?? null,
+    runAsync: async (sql: string, ...a: any[]) => sqlite.query(sql).run(...a),
+  };
+  spyOn(LocalDB, 'getDatabase').mockResolvedValue({
+    ...tx,
+    withExclusiveTransactionAsync: async (fn: (t: typeof tx) => Promise<void>) => fn(tx),
+  } as unknown as SQLite.SQLiteDatabase);
+  return sqlite;
+}
+const persist = (items: UniversalAnimeItem[]) =>
+  (multiPlatformSyncService as any).persistPulledItems(items, [], 100, new Map());
+
+it('keeps a newer local edit over an older remote value', async () => {
+  const sqlite = pullDb();
+  await persist([item({ status: 'watching', score: 8, remoteUpdatedAt: new Date(4_000) })]);
+  expect(sqlite.query('SELECT status, score, progress FROM user_anime').get()).toEqual({
+    status: 'dropped',
+    score: 40,
+    progress: 3,
+  });
+});
+
+it('takes a newer remote edit and records its time, not the fetch time', async () => {
+  const sqlite = pullDb();
+  await persist([
+    item({
+      status: 'watching',
+      score: 8,
+      updatedAt: new Date(99_000),
+      remoteUpdatedAt: new Date(6_000),
+    }),
+  ]);
+  expect(sqlite.query('SELECT status, score, updated_at FROM user_anime').get()).toEqual({
+    status: 'watching',
+    score: 80,
+    updated_at: 6_000,
+  });
+});
+
+it('without a remote edit time, the pull applies as before', async () => {
+  const sqlite = pullDb();
+  await persist([item({ status: 'watching', score: 8, updatedAt: new Date(1_000) })]);
+  expect(sqlite.query('SELECT status, score FROM user_anime').get()).toEqual({
+    status: 'watching',
+    score: 80,
+  });
+});

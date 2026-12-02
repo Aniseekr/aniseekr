@@ -68,6 +68,15 @@ export function normalizeStatus(status: string): AnimeStatus {
   return normalized || 'watching';
 }
 
+/** Unix seconds (AniList) or an ISO string (MAL, Bangumi, Kitsu, Shikimori); junk → undefined. */
+export function parseRemoteTime(value: unknown): Date | undefined {
+  let ms: number;
+  if (typeof value === 'number') ms = value * 1000;
+  else if (typeof value === 'string' && value.trim()) ms = Date.parse(value);
+  else return undefined;
+  return Number.isFinite(ms) && ms > 0 ? new Date(ms) : undefined;
+}
+
 export function normalizeScore(score: number, maxScore: number): number {
   if (maxScore <= 0) return 0;
   if (maxScore === 10) return score;

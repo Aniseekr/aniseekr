@@ -3,6 +3,7 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem } from '../auth/types';
@@ -25,6 +26,7 @@ interface BangumiCollection {
   ep_status: number;
   private: boolean;
   comment?: string;
+  updated_at?: string;
 }
 
 export class BangumiProvider implements WritableAnimeProvider {
@@ -175,6 +177,7 @@ export class BangumiProvider implements WritableAnimeProvider {
       score: item.rate > 0 ? item.rate : undefined,
       notes: item.comment,
       updatedAt: new Date(),
+      remoteUpdatedAt: parseRemoteTime(item.updated_at),
       source: 'bangumi',
     };
   }

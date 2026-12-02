@@ -61,6 +61,13 @@ class ConflictResolutionService {
 
     const conflictIds: number[] = [];
     const animeId = this.composeAnimeId(group);
+    // Only when every platform says when the user last edited the entry can
+    // score and status be decided by that time. Otherwise `updatedAt` is just
+    // fetch time, and the old rules (status priority, later fetch) stay.
+    const editTimes = group.map((i) => i.remoteUpdatedAt?.getTime());
+    const allTimed = editTimes.every((t): t is number => t !== undefined);
+    const editTimeOf = (i: UniversalAnimeItem) =>
+      allTimed ? i.remoteUpdatedAt!.getTime() : i.updatedAt.getTime();
 
     const progress = await this.resolveField(
       animeId,
@@ -80,9 +87,9 @@ class ConflictResolutionService {
       group.map((i) => ({
         platform: i.source,
         value: i.status,
-        updatedAt: i.updatedAt.getTime(),
+        updatedAt: editTimeOf(i),
       })),
-      'manual',
+      allTimed ? 'last_write_wins' : 'manual',
       conflictIds
     );
 
@@ -91,7 +98,7 @@ class ConflictResolutionService {
       .map((i) => ({
         platform: i.source,
         value: i.score!,
-        updatedAt: i.updatedAt.getTime(),
+        updatedAt: editTimeOf(i),
       }));
     const score =
       scoreCandidates.length === 0
@@ -120,6 +127,7 @@ class ConflictResolutionService {
         progress: progress.value as number,
         status: status.value as AnimeStatus,
         score: score?.value as number | undefined,
+        remoteUpdatedAt: allTimed ? new Date(Math.max(...editTimes)) : undefined,
       },
       conflictIds,
       conflictFields: [

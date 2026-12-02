@@ -380,6 +380,19 @@ export class MultiPlatformSyncService {
           continue;
         }
         for (const field of conflictFields.get(item) ?? []) protectedFields.add(field);
+        // A local edit made after the platform's own last edit (e.g. before the
+        // account was connected, so nothing was queued) is newer: keep it.
+        const remoteEditAt = item.remoteUpdatedAt?.getTime();
+        if (remoteEditAt !== undefined && existing.length > 0) {
+          const local = await tx.getFirstAsync<{ updated_at: number | null }>(
+            'SELECT updated_at FROM user_anime WHERE anime_id = ?',
+            localId
+          );
+          if ((local?.updated_at ?? 0) > remoteEditAt) {
+            protectedFields.add('status');
+            protectedFields.add('score');
+          }
+        }
         const isProtected = (field: string) =>
           protectedFields.has('all') || protectedFields.has(field);
         const score =
@@ -407,7 +420,7 @@ export class MultiPlatformSyncService {
           item.progress,
           score,
           item.totalEpisodes ?? null,
-          item.updatedAt.getTime(),
+          (item.remoteUpdatedAt ?? item.updatedAt).getTime(),
           isProtected('status') ? 1 : 0,
           isProtected('progress') ? 1 : 0,
           isProtected('score') ? 1 : 0
