@@ -1,13 +1,14 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Radius, Size, Spacing } from '../../../constants/DesignSystem';
 import type { ThemePalette } from '../../../context/ThemeContext';
-import { useT } from '../../../libs/i18n';
+import { useT, useUiLanguage } from '../../../libs/i18n';
 import type { AtlasOfficialMap } from '../../../libs/services/pilgrimage/atlas/types';
 import {
+  localizeOfficialMaps,
   officialMapLabels,
   useOfficialMapSaved,
 } from '../../../libs/services/pilgrimage/official-map-files';
@@ -113,9 +114,11 @@ function OfficialMapLinksImpl({
   themeColor: string;
 }) {
   const t = useT();
+  const language = useUiLanguage();
   const label = t('pilgrimage.officialMaps');
-  const pdfs = maps.filter((map) => map.kind === 'pdf');
-  const pages = maps.filter((map) => map.kind === 'page');
+  const localized = useMemo(() => localizeOfficialMaps(maps, language), [maps, language]);
+  const pdfs = localized.filter((map) => map.kind === 'pdf');
+  const pages = localized.filter((map) => map.kind === 'page');
   const names = officialMapLabels(pdfs);
 
   return (

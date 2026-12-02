@@ -28,11 +28,12 @@ import {
 } from '../../../components/pilgrimage/OfficialMapSpotsSheet';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
-import { useT } from '../../../libs/i18n';
+import { useT, useUiLanguage } from '../../../libs/i18n';
 import type { AtlasOfficialMap } from '../../../libs/services/pilgrimage/atlas/types';
 import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pilgrimage-navigation';
 import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrimage-repository';
 import {
+  localizeOfficialMaps,
   officialMapLabels,
   saveOfficialMap,
   savedOfficialMap,
@@ -62,10 +63,11 @@ export default function OfficialMapPdfScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const t = useT();
+  const language = useUiLanguage();
   const saved = useOfficialMapSaved(url);
 
   const [spots, setSpots] = useState<SpotsState>({ kind: 'loading' });
-  const [pdfs, setPdfs] = useState<AtlasOfficialMap[]>([]);
+  const [workPdfs, setWorkPdfs] = useState<AtlasOfficialMap[]>([]);
   const [spotsOpen, setSpotsOpen] = useState(false);
 
   // Atlas is cached (or in the offline pack), so this resolves without signal.
@@ -77,7 +79,7 @@ export default function OfficialMapPdfScreen() {
       .then((work) => {
         if (!alive) return;
         setSpots(work ? { kind: 'ready', spots: work.spots } : { kind: 'error' });
-        setPdfs((work?.officialMaps ?? []).filter((map) => map.kind === 'pdf'));
+        setWorkPdfs((work?.officialMaps ?? []).filter((map) => map.kind === 'pdf'));
       })
       .catch(() => alive && setSpots({ kind: 'error' }));
     return () => {
@@ -85,6 +87,7 @@ export default function OfficialMapPdfScreen() {
     };
   }, [workKey]);
 
+  const pdfs = useMemo(() => localizeOfficialMaps(workPdfs, language), [workPdfs, language]);
   const labels = useMemo(() => officialMapLabels(pdfs), [pdfs]);
   const canvasSpots = useMemo(() => {
     const byId = new Map<string, CanvasSpot>();

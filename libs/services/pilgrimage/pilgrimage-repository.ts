@@ -202,21 +202,32 @@ export class PilgrimageRepository {
     detail: Awaited<ReturnType<AtlasClient['work']>>
   ): PilgrimageWork {
     if (!detail) throw new Error(`Atlas work missing: ${row.key}`);
-    const officialMaps = Array.isArray(detail.officialMaps) ? detail.officialMaps.filter((map) => {
-      if (typeof map?.publisher !== 'string' || !map.publisher.trim()) return false;
-      if ((map.kind !== 'page' && map.kind !== 'pdf') || typeof map.url !== 'string') return false;
+    const safeUrl = (value: unknown): value is string => {
+      if (typeof value !== 'string') return false;
       try {
-        const url = new URL(map.url);
+        const url = new URL(value);
         return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
       } catch {
         return false;
       }
-    }).map(({ publisher, url, kind, title }): AtlasOfficialMap => ({
-      publisher,
-      url,
-      kind,
-      ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
-    })) : [];
+    };
+    const officialMaps = Array.isArray(detail.officialMaps) ? detail.officialMaps.filter((map) => {
+      if (typeof map?.publisher !== 'string' || !map.publisher.trim()) return false;
+      return (map.kind === 'page' || map.kind === 'pdf') && safeUrl(map.url);
+    }).map(({ publisher, url, kind, title, translations }): AtlasOfficialMap => {
+      const editions = Array.isArray(translations)
+        ? translations
+            .filter((tr) => typeof tr?.lang === 'string' && safeUrl(tr.url))
+            .map(({ lang, url: trUrl }) => ({ lang, url: trUrl }))
+        : [];
+      return {
+        publisher,
+        url,
+        kind,
+        ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
+        ...(editions.length ? { translations: editions } : {}),
+      };
+    }) : [];
     return {
       ...row,
       dataVersion: detail.dataVersion,

@@ -23,7 +23,8 @@ import {
   type PackRuntime,
 } from './pack-manifest';
 import { downloadTiles } from './tile-download';
-import { saveOfficialMap } from '../official-map-files';
+import { getAppLanguageSync } from '../../../i18n/app-language';
+import { localizeOfficialMaps, saveOfficialMap } from '../official-map-files';
 import {
   buildOfflineStyle,
   offlineFontDir,
@@ -220,7 +221,7 @@ class OfflinePackStore {
 
       // Official map PDFs ride along so they open with no signal. Best effort:
       // a publisher refusing the download must not fail the whole pack.
-      for (const map of detail.officialMaps ?? []) {
+      for (const map of localizeOfficialMaps(detail.officialMaps ?? [], getAppLanguageSync())) {
         if (map.kind !== 'pdf') continue;
         await saveOfficialMap(map.url, {
           publisher: map.publisher,

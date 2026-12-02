@@ -41,6 +41,8 @@ export interface AtlasOfficialMap {
   kind: 'page' | 'pdf';
   /** The map's own name (キャンプ地Map), when one publisher has several. */
   title?: string;
+  /** The publisher's own editions in another app language, opened instead of `url`. */
+  translations?: { lang: string; url: string }[];
 }
 export interface AtlasWorkDetail {
   dataVersion: string;
