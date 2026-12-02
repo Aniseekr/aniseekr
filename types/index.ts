@@ -6,7 +6,8 @@ export interface CollectionFolder {
   isShared: boolean;
   isSystemFolder: boolean;
   isR18: boolean;
-  folderType: 'custom' | 'wishlist' | 'favorites' | 'watching' | 'completed' | 'dropped' | 'all';
+  folderType:
+    'custom' | 'wishlist' | 'favorites' | 'watching' | 'on_hold' | 'completed' | 'dropped' | 'all';
   createdAt: Date;
   animeCount: number;
   /** Dormant: always 0 (no share backend). Kept for schema/backup parity. */

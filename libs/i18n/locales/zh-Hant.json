@@ -817,6 +817,7 @@
         "watching": "在看",
         "wishlist": "想看",
         "completed": "看完",
+        "on_hold": "暫停",
         "favorites": "最愛",
         "dropped": "棄番",
         "custom": "我的清單"
@@ -827,7 +828,8 @@
         "completed": "還沒有看完的作品",
         "favorites": "還沒有最愛的作品",
         "dropped": "還沒有棄番的作品",
-        "custom": "還沒有自己的清單"
+        "custom": "還沒有自己的清單",
+        "on_hold": "沒有暫停中的作品"
       },
       "explore": "去探索",
       "episodeProgress": "{progress} / {total}",

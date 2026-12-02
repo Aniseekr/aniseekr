@@ -817,6 +817,7 @@
         "watching": "Watching",
         "wishlist": "Want to watch",
         "completed": "Completed",
+        "on_hold": "On hold",
         "favorites": "Favorites",
         "dropped": "Dropped",
         "custom": "My lists"
@@ -827,7 +828,8 @@
         "completed": "No completed titles yet",
         "favorites": "No favorites yet",
         "dropped": "No dropped titles yet",
-        "custom": "No lists yet"
+        "custom": "No lists yet",
+        "on_hold": "Nothing on hold"
       },
       "explore": "Explore",
       "episodeProgress": "{progress} / {total}",
