@@ -68,3 +68,17 @@ Codex 依 `atlas/.raw/internal/events-2026-12-03/BRIEF.md` 找了 14 筆；我�
 - 修後模擬器：Ra-maru、身延詳情的街景顯示 Look Around 即時預覽，不再卡 Loading（`60-*.png`、`61-*.png`）。
 - 照片 credit 整列（兩行字＋外連圖示）是一個 ≥44 pt 的連結（rule 6）。
 - 跑完模擬器 App 換回原本 Release 版、放掉 lease。
+
+## 合併後補驗（1.3.3 @ c72e302＋本次修正，2026-12-03，主 checkout）
+
+App 以 `-AppleLanguages (ja)` 啟動，JS 用 export:embed 換進 Release 殼，跑完換回原 bundle 並放掉 lease。
+
+| 檢查 | 結果 | 證據 |
+| --- | --- | --- |
+| ja 首屏官方推薦 | PASS。「公式のおすすめ」三格（開催中のイベント 11 件、アニメ聖地88 2026 年版、公式巡礼マップ 114 作品）、活動卡期間＋出典。搜尋框、Start a walk、Nearby 仍是英文（ja.json 本來就不完整，fallback 英文）。 | `70-ja-hub-official-picks.png` |
+| ja 作品頁頂端 | PASS。たまゆら：官方地圖＋「アニメ聖地88 · 2026年版 広島県竹原市」。「Official pilgrimage maps」標題缺 ja 字串。 | `71-ja-tamayura-work-header.png` |
+| 街景「沒有影像」 | PASS。竹原「桁下航路」：「この場所のストリートビューはありません」。 | `72-ja-streetview-no-imagery.png` |
+| **BUG：詳情大圖一直空白** | 修正前，同一個景點的大圖區一直是空的，沒有字也沒有骨架。原因：照片查詢最多同時 2 筆、先進先出、沒有逾時；作品頁 159 列縮圖排在前面，詳情要等全部排完，卡住的請求永遠佔著位子。修法：查詢 10 s 逾時（AbortController，失敗不快取）、打開的景點用 `priority: 'high'` 插隊、大圖載入中改顯示 shimmer。回歸測試 PILG-134、PILG-135。 | `72-ja-streetview-no-imagery.png`（修正前）· `73-ja-detail-no-photo-after-fix.png`（修正後：「この場所の写真はありません」） |
+| 照片／街景「載入失敗」 | PASS。只在匯出的 bundle 裡把兩個逾時改成 1 ms（原始碼沒動）：列表與卡片縮圖變成離線圖示，詳情顯示「写真を読み込めませんでした」與「ストリートビューを読み込めませんでした」。 | `74-ja-streetview-failed-injected.png` · `75-ja-photo-and-streetview-failed-injected.png` |
+
+仍沒驗證：Android；Mapillary 攝影者標示畫面（iOS 先走 Look Around）。
