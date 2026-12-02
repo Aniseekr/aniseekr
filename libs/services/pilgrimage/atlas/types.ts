@@ -6,6 +6,8 @@ export interface AtlasWork {
   mal: number[];
   bgm?: number[];
   n: number;
+  /** Official maps on the work page; absent in index builds before 2026-12-03. */
+  maps?: number;
   conf: { c: number; s: number; u: number };
   cities: string[];
 }
