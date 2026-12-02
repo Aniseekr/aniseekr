@@ -449,52 +449,18 @@
       "title": "瀏覽來源"
     },
     "importWizard": {
-      "mode": {
-        "merge": {
-          "desc": "保留既有評分,僅補上缺漏",
-          "label": "合併"
-        },
-        "overwrite": {
-          "desc": "以匯入檔覆蓋本機資料",
-          "label": "覆蓋"
-        },
-        "skip": {
-          "desc": "只匯入本機沒有的作品",
-          "label": "略過重複"
-        }
-      },
-      "note": "匯入會將檔案複製到本機快取、逐筆驗證,並透過收藏服務寫入新項目。中途取消不會影響你目前的資料庫。",
-      "source": {
-        "anilist": {
-          "desc": "請使用官方的「Export user data」下載檔",
-          "name": "AniList JSON"
-        },
-        "csv": {
-          "desc": "包含標題 / 評分 / 狀態欄位的通用 CSV",
-          "name": "CSV 檔"
-        },
-        "kitsu": {
-          "desc": "從 Kitsu 帳號設定匯出的 JSON",
-          "name": "Kitsu 資料庫"
-        },
-        "mal": {
-          "desc": "標準 MAL 匯出檔,包含評分與備註",
-          "name": "MyAnimeList XML"
-        }
-      },
-      "startCta": "開始匯入",
-      "step": {
-        "confirm": "確認",
-        "mode": "模式",
-        "source": "來源"
-      },
-      "subtitle": "把既有的資料庫帶進來",
-      "summary": {
-        "backup": "匯入前先備份",
-        "mode": "衝突模式",
-        "source": "來源"
-      },
-      "title": "匯入精靈"
+      "title": "匯入",
+      "subtitle": "把其他網站的清單帶進來",
+      "accountsTitle": "帳號",
+      "connected": "已連線",
+      "notConnected": "未連線",
+      "needsReconnect": "需要重新登入",
+      "importCta": "立即匯入",
+      "importing": "匯入中…",
+      "connectCta": "連線帳號",
+      "noAccounts": "先連線帳號，才能匯入它的清單。",
+      "note": "已經在收藏裡的作品會合併，不會重複；你在這裡做的修改會保留。",
+      "reviewConflicts": "到同步中心處理"
     },
     "notificationsScreen": {
       "achievementAlerts": "成就解鎖",
@@ -651,7 +617,6 @@
       "syncNow": "立即同步",
       "syncing": "同步中…",
       "syncDescription": "從已連結的平台更新本機收藏，並送出佇列中的本機變更。",
-      "syncFinished": "同步完成，需檢查的衝突：{count} 筆。",
       "wifiOnly": "僅限 Wi-Fi",
       "wifiOnlyDesc": "在行動網路下暫停同步",
       "connectedChecks": "已連結平台・遠端清單檢查",
@@ -743,7 +708,18 @@
       "manage": "管理",
       "upgrade": "升級"
     },
-    "adultContentAuthPrompt": "驗證身分以開啟成人內容"
+    "adultContentAuthPrompt": "驗證身分以開啟成人內容",
+    "syncResult": {
+      "updated": "已更新 {count} 部作品",
+      "upToDate": "已經是最新",
+      "conflicts": "{count} 部作品在不同網站的資料不一致",
+      "reauth": "{platform}：需要重新登入",
+      "reconnect": "重新連線",
+      "fetchFailed": "{platform}：這次讀不到清單",
+      "skipped": "略過 {count} 部（你在這裡移除過，或無法確定是同一部）",
+      "queued": "{platform}：還有修改等待送出",
+      "failed": "同步失敗，請再試一次。"
+    }
   },
   "titleLanguage": {
     "intro": "標題會以你優先順序最高、且該作品有提供的語言顯示。點箭頭可調整順序。",

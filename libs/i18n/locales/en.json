@@ -449,52 +449,18 @@
       "title": "Browse Source"
     },
     "importWizard": {
-      "mode": {
-        "merge": {
-          "desc": "Keep existing scores; add anything missing",
-          "label": "Merge"
-        },
-        "overwrite": {
-          "desc": "Replace local data with the imported file",
-          "label": "Overwrite"
-        },
-        "skip": {
-          "desc": "Only import series not already in your library",
-          "label": "Skip duplicates"
-        }
-      },
-      "note": "Importing copies the file into the local cache, validates each row, and writes new entries via the collection service. You can cancel mid-flight without affecting your current library.",
-      "source": {
-        "anilist": {
-          "desc": "Use the official \"Export user data\" download",
-          "name": "AniList JSON"
-        },
-        "csv": {
-          "desc": "Generic CSV with title / score / status columns",
-          "name": "CSV file"
-        },
-        "kitsu": {
-          "desc": "JSON export from your Kitsu account settings",
-          "name": "Kitsu library"
-        },
-        "mal": {
-          "desc": "Standard MAL export, includes scores and notes",
-          "name": "MyAnimeList XML"
-        }
-      },
-      "startCta": "Start import",
-      "step": {
-        "confirm": "Confirm",
-        "mode": "Mode",
-        "source": "Source"
-      },
-      "subtitle": "Bring your existing library across",
-      "summary": {
-        "backup": "Backup before import",
-        "mode": "Conflict mode",
-        "source": "Source"
-      },
-      "title": "Import wizard"
+      "title": "Import",
+      "subtitle": "Bring your lists in from other sites",
+      "accountsTitle": "Accounts",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "needsReconnect": "Sign in again",
+      "importCta": "Import now",
+      "importing": "Importing…",
+      "connectCta": "Connect an account",
+      "noAccounts": "Connect an account to import its list.",
+      "note": "Titles you already have are merged, not duplicated. Changes you made here are kept.",
+      "reviewConflicts": "Review in Sync hub"
     },
     "notificationsScreen": {
       "achievementAlerts": "Achievement unlocks",
@@ -651,7 +617,6 @@
       "syncNow": "Sync now",
       "syncing": "Syncing…",
       "syncDescription": "Update your library from connected platforms and send queued local changes.",
-      "syncFinished": "Sync finished. Conflicts requiring review: {count}.",
       "wifiOnly": "Wi-Fi only",
       "wifiOnlyDesc": "Pause syncing on cellular networks",
       "connectedChecks": "Connected platforms · remote list check",
@@ -743,7 +708,18 @@
       "manage": "Manage",
       "upgrade": "Upgrade"
     },
-    "adultContentAuthPrompt": "Authenticate to enable adult content"
+    "adultContentAuthPrompt": "Authenticate to enable adult content",
+    "syncResult": {
+      "updated": "Updated {count} titles",
+      "upToDate": "Everything is already up to date",
+      "conflicts": "{count} titles differ between sites",
+      "reauth": "{platform}: sign in again",
+      "reconnect": "Reconnect",
+      "fetchFailed": "{platform}: couldn’t read the list this time",
+      "skipped": "{count} titles skipped (removed here, or not safely matched)",
+      "queued": "{platform}: your edits are still waiting to be sent",
+      "failed": "Sync failed. Try again."
+    }
   },
   "titleLanguage": {
     "intro": "Titles will be shown in the highest-priority language available for each anime. Tap the arrows to reorder.",

@@ -21,11 +21,18 @@ export interface MappingStats {
   coverageMissByPlatform: Record<PlatformType, number>;
 }
 
+/**
+ * - `reauth`: the provider no longer accepts this account's login.
+ * - `fetch`: the account's list could not be read this time.
+ * - `item`: one pulled title was skipped to protect local data.
+ * - `queue`: local edits are still waiting to be sent.
+ */
+export type SyncErrorKind = 'reauth' | 'fetch' | 'item' | 'queue';
+
 export interface SyncError {
   platform: PlatformType;
   error: string;
-  /** The provider no longer accepts this account's login; reconnecting fixes it. */
-  reauth?: true;
+  kind: SyncErrorKind;
 }
 
 export interface SyncResult {
@@ -33,6 +40,8 @@ export interface SyncResult {
   errors: SyncError[];
   conflictIds: number[];
   queuedJobs: number;
+  /** Titles written into the local collection by this run. */
+  imported: number;
   mappingStats: MappingStats;
 }
 
@@ -139,7 +148,7 @@ export class MultiPlatformSyncService {
           const provider = getProvider(platform);
           const creds = await authService.getValidCredentials(platform);
           if (!creds) {
-            errors.push({ platform, error: 'Missing valid credentials', reauth: true });
+            errors.push({ platform, error: 'Missing valid credentials', kind: 'reauth' });
             return;
           }
 
@@ -149,9 +158,9 @@ export class MultiPlatformSyncService {
           console.error(`Failed to sync ${platform}:`, error);
           if (isUnauthorizedApiError(error)) {
             authService.markReauthRequired(platform);
-            errors.push({ platform, error: error.message, reauth: true });
+            errors.push({ platform, error: error.message, kind: 'reauth' });
           } else {
-            errors.push({ platform, error: error.message });
+            errors.push({ platform, error: error.message, kind: 'fetch' });
           }
         }
       })
@@ -164,9 +173,10 @@ export class MultiPlatformSyncService {
       errors.push({
         platform: item.source,
         error: `Cannot safely merge pulled item: ${item.title}`,
+        kind: 'item',
       });
     }
-    await this.persistPulledItems(
+    const imported = await this.persistPulledItems(
       mergeResult.safeToPersist,
       errors,
       snapshotStartedAt,
@@ -188,18 +198,21 @@ export class MultiPlatformSyncService {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.pending} sync jobs remain queued for retry`,
+          kind: 'queue',
         });
       }
       if (counts.running > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.running} sync jobs are still running`,
+          kind: 'queue',
         });
       }
       if (counts.dead > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.dead} sync jobs are in the dead-letter queue`,
+          kind: 'queue',
         });
       }
     }
@@ -212,7 +225,7 @@ export class MultiPlatformSyncService {
       coverageMissByPlatform: mergeResult.coverageMissByPlatform,
     };
 
-    return { items: merged, errors, conflictIds, queuedJobs, mappingStats };
+    return { items: merged, errors, conflictIds, queuedJobs, imported, mappingStats };
   }
 
   private async persistPulledItems(
@@ -220,8 +233,8 @@ export class MultiPlatformSyncService {
     errors: SyncResult['errors'],
     snapshotStartedAt: number,
     conflictFields: Map<UniversalAnimeItem, string[]>
-  ): Promise<void> {
-    if (items.length === 0) return;
+  ): Promise<number> {
+    if (items.length === 0) return 0;
     const prefixes: Partial<Record<PlatformType, string>> = {
       anilist: 'anilist_',
       myanimelist: 'mal_',
@@ -233,7 +246,7 @@ export class MultiPlatformSyncService {
       kavita: 'kavita_',
     };
     const db = await LocalDB.getDatabase();
-    let wroteItems = false;
+    let written = 0;
     await db.withExclusiveTransactionAsync(async (tx) => {
       for (const item of items) {
         const aliases = new Set<string>();
@@ -250,6 +263,7 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Cannot identify pulled item: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -267,6 +281,7 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Ambiguous local matches for pulled item: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -283,6 +298,7 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Local removal or unresolved identity prevents restoring: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -307,6 +323,7 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Pending local removal prevents restoring: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -357,6 +374,7 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Pending local change prevents restoring: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -393,13 +411,14 @@ export class MultiPlatformSyncService {
           isProtected('progress') ? 1 : 0,
           isProtected('score') ? 1 : 0
         );
-        wroteItems = true;
+        written += 1;
       }
     });
-    if (wroteItems) {
+    if (written > 0) {
       const { trackingService } = await import('../tracking/tracking-service');
       trackingService.invalidateTrackingCache();
     }
+    return written;
   }
 
   async syncLocalChanges(
