@@ -28,12 +28,17 @@ export interface IntelProvenance {
 }
 
 export interface StampSpot {
+  /** Canonical place ID. Older snapshots derive it from campaign and position. */
+  placeId?: string;
   name: LocalizedText;
   /** Official street address when the source lists one. Omitted for spots
    *  sourced from an official Google My Maps (coords only, no address). */
   address?: string;
   geo: [number, number] | null;
   sourceUrl: string;
+  /** Date this stop's own evidence was checked. */
+  verifiedAt?: string;
+  availability?: 'campaign_schedule' | 'unavailable';
 }
 
 interface LocalIntelEntryBase extends IntelProvenance {
@@ -86,12 +91,26 @@ export type EventSchedule =
       since?: string;
     };
 
+export interface LocalityEventImage {
+  kind: 'event_artwork' | 'venue_photo';
+  imageUrl: string;
+  /** Alternate URL for the same licensed image. */
+  fallbackUrl?: string;
+  title: LocalizedText;
+  credit: string;
+  sourceUrl: string;
+  license: string;
+  licenseUrl: string;
+  verifiedAt: string;
+}
+
 export interface LocalIntelEvent extends LocalIntelEntryBase {
   kind: 'event';
   category: EventCategory;
   schedule: EventSchedule;
   stampSpots?: StampSpot[];
   venue?: LocalizedText;
+  image?: LocalityEventImage;
 }
 
 export type ViewingHintKind =

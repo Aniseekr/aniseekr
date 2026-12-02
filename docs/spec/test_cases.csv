@@ -1,4 +1,8 @@
 case_id,domain,execution_group,priority,title,description,edge_class,status
+PPLAN-001,Pilgrimage,deterministic,P0,Decode itinerary,Reject unsupported layouts and recover a usable active day and unique assignments,parsing,active
+PPLAN-002,Pilgrimage,deterministic,P0,Reconcile planned intents,Keep assignments for existing intents and add newly planned stops to the active day,migration,active
+PPLAN-003,Pilgrimage,deterministic,P0,Edit day assignments,Move and reorder stops without duplicates and keep them when removing a day,state,active
+PPLAN-004,Pilgrimage,deterministic,P1,Estimate route,Keep the first stop and unlocated slots when optimizing and estimate legs from real coordinates,ordering,active
 UAI-001,UnifiedAnimeItem,deterministic,P0,Construct minimal item,Item built with only title has UUID id and null sourcePlatform,nullability,active
 UAI-002,UnifiedAnimeItem,deterministic,P0,Bangumi platformData wins id,When platformData has bangumi entry the item id equals bangumi id,mapping,active
 UAI-003,UnifiedAnimeItem,deterministic,P0,MAL second priority,When only myanimelist platformData provided id equals MAL id,mapping,active
@@ -200,7 +204,7 @@ E2E-002,EndToEnd,integration,P0,Browse switch invalidates cache,Switching browse
 E2E-003,EndToEnd,integration,P0,Detail to pilgrimage,Anime detail with bangumi id navigates to pilgrimage list,mapping,active
 E2E-004,EndToEnd,integration,P0,Cross-platform ID resolution,Detail by Bangumi id resolves staff via Jikan fallback,fallback,active
 PILG-061,Pilgrimage,deterministic,P0,Rally route derivation,Published stamp order and honest straight-line legs with missing geo handling,mapping,active
-PILG-062,Pilgrimage,deterministic,P0,Rally progress,Counts only collected route stops and handles an empty route,mapping,active
+PILG-062,Pilgrimage,deterministic,P0,Rally progress,Counts available route stops and preserves historical collection at retired stops,mapping,active
 PILG-063,Pilgrimage,deterministic,P0,Discover rally selection,Only active or upcoming stamp rallies retain input order and obey cap,mapping,active
 PILG-064,Pilgrimage,deterministic,P0,Stamp book derivation,Collected rally books preserve labels timestamps and order by completion recency and ended state,mapping,active
 PILG-065,Pilgrimage,deterministic,P0,Capture upsert by uri,Recording a capture whose uri already exists updates it in place and moving it between a spot and the free bucket leaves exactly one record,boundary,active
@@ -263,6 +267,7 @@ PILG-122,Pilgrimage,deterministic,P0,Track spot lookup,A recorded point finds ev
 PILG-123,Pilgrimage,deterministic,P1,Timeline days from walks and stamps,A journal day exists when it has only a recorded walk or an on-site stamp and its trip carries the walk totals,mapping,active
 PILG-124,Pilgrimage,deterministic,P1,Trip route source,A trip route is the recorded walk when one exists and otherwise the on-site stamps in visit order with no distance,mapping,active
 PILG-125,Pilgrimage,deterministic,P1,GPX export,A saved walk exports as GPX 1.1 with one segment per recorded stretch UTC times and XML-escaped names,parsing,active
+PILG-126,Pilgrimage,deterministic,P0,Official map links,Work detail exposes reviewed HTTPS map links and drops invalid destinations,parsing,active
 SHIK-006,Shikimori,deterministic,P0,Seasonal season param format,fetchSeasonalAnime sends season=<season>_<year> (e.g. fall_2026); year-first is rejected with 422,mapping,active
 SIMKL-007,Simkl,deterministic,P0,Premieres as one season page,Premieres read ids.simkl_id as the stable id; bare poster keys get _m.jpg; page>1 is empty; rows outside the requested JST broadcast cour are dropped,mapping,active
 REPO-063,Repository,deterministic,P0,Seasonal rows anchored to AniList,Non-AniList seasonal rows resolve their AniList id via ID mapping then AniList idMal and take nextAiringEpisode; rows with no AniList entry are dropped,mapping,active

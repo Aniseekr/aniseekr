@@ -43,7 +43,9 @@ export interface StampBook {
 
 /** The repository's published order is the route; coordinates never reorder it. */
 export function buildRallyRoute(detail: LocalityEventDetail): RallyRouteStop[] {
-  const stops = detail.stops.filter((stop) => stop.role.kind === 'stamp_stop');
+  const stops = detail.stops.filter(
+    (stop) => stop.role.kind === 'stamp_stop' && stop.role.availability.kind !== 'unavailable'
+  );
   return stops.map((stop, index) => {
     const next = stops[index + 1];
     return {
@@ -95,11 +97,12 @@ export function buildStampBooks(
 ): StampBook[] {
   const books = rows.flatMap<StampBook>((row) => {
     if (row.event.category !== 'stamp_rally') return [];
-    const stamps = buildRallyRoute(row).map<StampBookStamp>((stop) => ({
-      roleId: stop.id,
-      label: stop.name,
-      collectedAt: visitedAtFor(stop.id),
-    }));
+    const stamps = row.stops.flatMap<StampBookStamp>((stop) => {
+      if (stop.role.kind !== 'stamp_stop') return [];
+      const collectedAt = visitedAtFor(stop.id);
+      if (collectedAt === null && stop.role.availability.kind === 'unavailable') return [];
+      return [{ roleId: stop.id, label: stop.name, collectedAt }];
+    });
     const collectedTimes = stamps.flatMap((stamp) =>
       stamp.collectedAt === null ? [] : [stamp.collectedAt]
     );

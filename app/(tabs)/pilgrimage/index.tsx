@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ThemedButton, ThemedText } from '../../../components/themed';
+import { ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
 import { ExplorerMapView } from '../../../components/pilgrimage/home/ExplorerMapView';
 import { HubMapHero } from '../../../components/pilgrimage/home/HubMapHero';
 import {
@@ -26,6 +27,7 @@ import { TrackShortcut } from '../../../components/pilgrimage/track/TrackEntry';
 import { WALK_RECORDING_SUPPORTED } from '../../../libs/services/pilgrimage/track/track-recorder';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrimage-repository';
+import { useSavedOfficialMaps } from '../../../libs/services/pilgrimage/official-map-files';
 import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
@@ -52,6 +54,7 @@ function ExplorerHomeList({
   const { theme } = useTheme();
   const t = useT();
   const { visibleTabs } = useExperienceMode();
+  const hasSavedMaps = useSavedOfficialMaps().length > 0;
   const bottom = bottomPad(insets) + TabBar.height;
 
   const openAnime = (anime: PilgrimageWork) => {
@@ -86,9 +89,23 @@ function ExplorerHomeList({
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingBottom: bottom }]}>
-        <ThemedText variant="headlineLarge" weight="700">
-          {t('tabs.pilgrimage')}
-        </ThemedText>
+        <View style={styles.heading}>
+          <ThemedText variant="headlineLarge" weight="700" style={styles.headingTitle}>
+            {t('tabs.pilgrimage')}
+          </ThemedText>
+          {hasSavedMaps ? (
+            <ThemedIconButton
+              accessibilityLabel={t('pilgrimage.savedMaps.title')}
+              icon={(color) => <Ionicons name="document-text-outline" size={22} color={color} />}
+              onPress={() => router.push('/pilgrimage/maps')}
+            />
+          ) : null}
+          <ThemedIconButton
+            accessibilityLabel={t('pilgrimage.planner.title')}
+            icon={(color) => <Ionicons name="calendar-outline" size={22} color={color} />}
+            onPress={() => router.push('/pilgrimage/plan')}
+          />
+        </View>
         <HomeSearchField
           label={t('tabs.pilgrimageHome.search')}
           onPress={() => router.push({ pathname: '/search', params: { context: 'pilgrimage' } })}
@@ -222,6 +239,8 @@ function NearbyRow({
 }
 
 const styles = StyleSheet.create({
+  heading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  headingTitle: { flex: 1 },
   root: { flex: 1 },
   content: { paddingHorizontal: Spacing.screenPadding, paddingTop: Spacing.md, gap: Spacing.lg },
   shortcuts: { flexDirection: 'row', gap: Spacing.sm },

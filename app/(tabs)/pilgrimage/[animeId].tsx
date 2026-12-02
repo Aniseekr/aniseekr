@@ -411,7 +411,7 @@ export default function PilgrimageDetailScreen() {
     const focusedGroup = focusSpotId ? groupedSpotByPointId.get(focusSpotId) : null;
     const focusedSpot = focusedGroup;
     const resolved = resolvePilgrimageSpotFocus({
-      bangumiId,
+      workId: routeAnimeId,
       focusSpotId,
       spotIsAvailable: focusedSpot !== null,
       consumedKey: consumedSpotFocusRef.current,
@@ -424,7 +424,7 @@ export default function PilgrimageDetailScreen() {
       }
       selectSpot(focusedSpot);
     }
-  }, [bangumiId, focusSpotId, groupedSpotByPointId, filteredGroupedSpots, selectSpot, setView]);
+  }, [routeAnimeId, focusSpotId, groupedSpotByPointId, filteredGroupedSpots, selectSpot, setView]);
 
   const posterUri = useMemo(() => {
     if (chromeSeed.poster) return chromeSeed.poster;

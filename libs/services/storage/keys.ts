@@ -16,6 +16,8 @@ export const THEME_GRANDFATHERED_KEY = '@aniseekr/grandfatheredTheme';
 export const MAP_THEME_STORAGE_KEY = 'aniseekr.pilgrimage.mapTheme.v1';
 export const MAP_SOURCE_STYLE_OVERRIDE_KEY = 'aniseekr.pilgrimage.mapSource.styleOverride.v1';
 export const PILGRIMAGE_MAP_VIEW_MODE_STORAGE_KEY = 'aniseekr.pilgrimage.mapViewMode.v1';
+export const PILGRIMAGE_MAP_COLLECTION_ONLY_KEY = 'aniseekr.pilgrimage.map.collectionOnly';
+export const PILGRIMAGE_PLAN_STORAGE_KEY = 'aniseekr.pilgrimage.itinerary.days';
 export const VISITED_SPOTS_STORAGE_KEY = 'aniseekr.pilgrimage.visited.v1';
 export const VISITED_SPOTS_STORAGE_KEY_V2 = 'aniseekr.pilgrimage.visited.v2';
 export const VISITED_SPOTS_LEGACY_KEY = 'aniseekr.pilgrimage.visited.legacy';
@@ -31,6 +33,7 @@ export const CAPTURES_STORAGE_KEY_V2 = '@aniseekr/pilgrimage/captures/v2';
 export const CAMERA_SETTINGS_STORAGE_KEY = 'aniseekr:camera-settings:v4';
 export const SPOT_REFERENCES_STORAGE_KEY = 'aniseekr.pilgrimage.spot-references.v1';
 export const OFFLINE_PACKS_STORAGE_KEY = 'aniseekr.pilgrimage.offline-packs.v1';
+export const OFFICIAL_MAPS_STORAGE_KEY = 'aniseekr.pilgrimage.official-maps.v1';
 export const SCENE_ID_DISCLOSURE_STORAGE_KEY = 'aniseekr.pilgrimage.sceneId.disclosure.v1';
 export const NEWS_FOLLOWS_STORAGE_KEY = 'aniseekr.news.follows.v1';
 

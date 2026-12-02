@@ -23,6 +23,7 @@ import { SpotRow } from './SpotRow';
 import { SelectedSpotCard } from './SelectedSpotCard';
 import { OfflinePackBadge } from './OfflinePackRow';
 import { WorkActionRail } from './ActionRail';
+import { OfficialMapLinks } from './OfficialMapLinks';
 
 export interface PilgrimageDetailSheetProps {
   anime: PilgrimageWork | null;
@@ -217,6 +218,16 @@ function PilgrimageDetailSheetImpl({
           onPress={onSearchOpen}
         />
       </View>
+
+      {anime?.officialMaps?.length ? (
+        <OfficialMapLinks
+          maps={anime.officialMaps}
+          workKey={anime.key}
+          workTitle={animeTitles?.primary ?? fallbackTitle}
+          theme={theme}
+          themeColor={themeColor}
+        />
+      ) : null}
 
       <WorkActionRail
         anime={anime}

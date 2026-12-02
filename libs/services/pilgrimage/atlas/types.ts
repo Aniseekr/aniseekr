@@ -35,6 +35,15 @@ export interface AtlasSpot {
   scenes: AtlasScene[];
   sources: { id: string; url: string; title?: string; site?: string; type?: string }[];
 }
+export interface AtlasOfficialMap {
+  publisher: string;
+  url: string;
+  kind: 'page' | 'pdf';
+  /** The map's own name (キャンプ地Map), when one publisher has several. */
+  title?: string;
+  /** The publisher's own editions in another app language, opened instead of `url`. */
+  translations?: { lang: string; url: string }[];
+}
 export interface AtlasWorkDetail {
   dataVersion: string;
   franchiseKey: string;
@@ -44,6 +53,7 @@ export interface AtlasWorkDetail {
   malIds?: number[];
   bangumiIds?: number[];
   bgmIds?: number[];
+  officialMaps?: AtlasOfficialMap[];
   spots: AtlasSpot[];
 }
 export interface AtlasSpotsLite {

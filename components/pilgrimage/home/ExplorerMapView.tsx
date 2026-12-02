@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,7 +8,7 @@ import { LocateFab } from '../LocateFab';
 import { LocationPermissionSheet } from '../LocationPermissionSheet';
 import { MapOfflineOverlay } from '../MapOfflineOverlay';
 import { SpotImage } from '../SpotImage';
-import { ThemedIconButton, ThemedSurface, ThemedText } from '../../themed';
+import { ThemedButton, ThemedIconButton, ThemedSurface, ThemedText } from '../../themed';
 import { usePilgrimageHubData } from '../../../hooks/usePilgrimageHubData';
 import { useMapThemePref } from '../../../hooks/useMapThemePref';
 import { useTheme } from '../../../context/ThemeContext';
@@ -36,6 +36,10 @@ import {
 } from '../../../libs/services/pilgrimage/map-source-prefs';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
+import { kvGet, kvSet } from '../../../libs/services/storage/app-storage';
+import { PILGRIMAGE_MAP_COLLECTION_ONLY_KEY } from '../../../libs/services/storage/keys';
+import { addPlannedStop } from '../../../libs/services/pilgrimage/plan-storage';
+import { buildSpotIntentMeta } from '../../../libs/services/pilgrimage/spot-intents';
 
 export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
   const router = useRouter();
@@ -47,6 +51,9 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
   const mapPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { pref } = useMapThemePref();
   const [styleOverride] = useState(loadMapStyleOverrideSync);
+  const [collectionOnly, setCollectionOnly] = useState(
+    () => kvGet(PILGRIMAGE_MAP_COLLECTION_ONLY_KEY) === 'true'
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -61,25 +68,41 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
       ),
     onHeadingChange: (heading) => mapRef.current?.setHeading(heading),
   });
-  const { knownAnimes, collectionIds, visited, handleBoundsChange } = usePilgrimageHubData({
-    focusBangumiId: null,
-    userLocation: tracking.location,
-  });
+  const { knownAnimes, collectionIds, collectionStatus, visited, handleBoundsChange } =
+    usePilgrimageHubData({
+      focusBangumiId: null,
+      userLocation: tracking.location,
+    });
   const entries = useMemo(
     () => buildHomeMapAnimes(knownAnimes, tracking.location, visited, collectionIds),
     [knownAnimes, tracking.location, visited, collectionIds]
   );
+  const visibleEntries = useMemo(
+    () => (collectionOnly ? entries.filter((entry) => entry.fromCollection) : entries),
+    [collectionOnly, entries]
+  );
   const markers = useMemo(
-    () => buildHomeMapMarkers(entries, theme.accent),
-    [entries, theme.accent]
+    () => buildHomeMapMarkers(visibleEntries, theme.accent),
+    [visibleEntries, theme.accent]
   );
   const selected =
-    entries.find((entry) => `atlas:${entry.anime.key}:${entry.spot.id}` === selectedId) ?? null;
+    visibleEntries.find((entry) => `atlas:${entry.anime.key}:${entry.spot.id}` === selectedId) ??
+    null;
   const styleUrl = resolveMapStyleUrl(
     resolveMapModeWithClock(pref, effectiveMode, new Date().getHours()),
     styleOverride
   );
   const bottom = bottomPad(insets) + TabBar.height + Spacing.md;
+
+  useEffect(() => {
+    if (collectionOnly && selectedId && !selected) setSelectedId(null);
+  }, [collectionOnly, selectedId, selected]);
+
+  const toggleCollectionOnly = () => {
+    const next = !collectionOnly;
+    kvSet(PILGRIMAGE_MAP_COLLECTION_ONLY_KEY, String(next));
+    setCollectionOnly(next);
+  };
 
   useEffect(
     () => () => {
@@ -180,18 +203,69 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
           {t('tabs.pilgrimage')}
         </ThemedText>
         <ThemedIconButton
+          accessibilityLabel={t('pilgrimage.planner.title')}
+          icon={(color) => <Ionicons name="calendar-outline" size={22} color={color} />}
+          onPress={() => router.push('/pilgrimage/plan')}
+        />
+        <ThemedIconButton
+          accessibilityLabel={t(
+            collectionOnly
+              ? 'tabs.pilgrimageHome.showAllPins'
+              : 'tabs.pilgrimageHome.collectionOnly'
+          )}
+          icon={(color) => (
+            <Ionicons
+              name={collectionOnly ? 'bookmark' : 'bookmark-outline'}
+              size={22}
+              color={color}
+            />
+          )}
+          variant={collectionOnly ? 'solid' : 'glass'}
+          haptic="selection"
+          onPress={toggleCollectionOnly}
+        />
+        <ThemedIconButton
           accessibilityLabel={t('tabs.pilgrimageHome.showList')}
           icon={(color) => <Ionicons name="list" size={22} color={color} />}
           onPress={onShowList}
         />
       </ThemedSurface>
+      {collectionOnly && !mapFailed && visibleEntries.length === 0 ? (
+        <ThemedSurface
+          variant="card"
+          padded
+          style={[
+            styles.filterStatus,
+            { top: insets.top + Spacing.md + Size.minTouchTarget + Spacing.lg },
+          ]}>
+          {collectionStatus === 'loading' ? (
+            <ActivityIndicator color={theme.accent} />
+          ) : (
+            <>
+              <ThemedText variant="bodyMedium">
+                {t(
+                  collectionStatus === 'error'
+                    ? 'tabs.pilgrimageHome.collectionPinsUnavailable'
+                    : 'tabs.pilgrimageHome.noCollectionPins'
+                )}
+              </ThemedText>
+              <ThemedButton
+                label={t('tabs.pilgrimageHome.showAllPins')}
+                variant="ghost"
+                haptic="selection"
+                onPress={toggleCollectionOnly}
+              />
+            </>
+          )}
+        </ThemedSurface>
+      ) : null}
       {selected ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${selected.spot.name}, ${getPilgrimageAnimeTitles(selected.anime).primary}`}
-          onPress={openSelected}
-          style={[styles.cardPress, { bottom }]}>
-          <ThemedSurface variant="card" style={styles.card}>
+        <ThemedSurface variant="card" style={[styles.cardOverlay, styles.card, { bottom }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${selected.spot.name}, ${getPilgrimageAnimeTitles(selected.anime).primary}`}
+            onPress={openSelected}
+            style={styles.cardDetails}>
             {selected.anime.bgm?.[0] ? (
               <SpotImage
                 uri={bangumiSubjectImageUrl(selected.anime.bgm[0], 'common')}
@@ -211,8 +285,17 @@ export function ExplorerMapView({ onShowList }: { onShowList: () => void }) {
               </ThemedText>
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.text.tertiary} />
-          </ThemedSurface>
-        </Pressable>
+          </Pressable>
+          <ThemedIconButton
+            accessibilityLabel={t('pilgrimage.planner.addStop')}
+            icon={(color) => <Ionicons name="flag-outline" size={20} color={color} />}
+            haptic="selection"
+            onPress={() => {
+              addPlannedStop(selected.spot.id, buildSpotIntentMeta(selected.spot, selected.anime));
+              router.push('/pilgrimage/plan');
+            }}
+          />
+        </ThemedSurface>
       ) : null}
       <LocateFab
         state={tracking.state}
@@ -243,10 +326,24 @@ const styles = StyleSheet.create({
     ...Shadow.subtle,
   },
   title: { flex: 1 },
-  cardPress: {
+  filterStatus: {
     position: 'absolute',
     left: Spacing.screenPadding,
     right: Spacing.screenPadding,
+    gap: Spacing.xs,
+    alignItems: 'center',
+  },
+  cardOverlay: {
+    position: 'absolute',
+    left: Spacing.screenPadding,
+    right: Spacing.screenPadding,
+    minHeight: Size.minTouchTarget,
+  },
+  cardDetails: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
     minHeight: Size.minTouchTarget,
   },
   card: {

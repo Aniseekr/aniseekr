@@ -13,8 +13,10 @@ The client reads `https://atlas.aniseekr.moe/meta.json`, then resolves assets
 from its versioned `/v/<dataVersion>/` paths. The works index has rows with
 `key`, `ja`, `en`, localized `zh`, `mal`, optional `bgm`, `n`, `conf`, and
 `cities`. A work document has `spots`; each spot carries Japanese name and
-address, confidence, optional coordinates, scenes, and source records. The
-spots-lite document uses column names plus positional rows. `moved.json` maps
+address, confidence, optional coordinates, scenes, and source records. A work
+may include `officialMaps` with the publisher, HTTPS destination and format
+(`page` or `pdf`). The work screen opens these destinations externally.
+The spots-lite document uses column names plus positional rows. `moved.json` maps
 old spot ids to a replacement id or `null` when the spot was removed.
 
 The bundled works snapshot seeds the first frame. All network-backed payloads
@@ -101,3 +103,20 @@ update; when the latest version is unknown it claims neither. The map engine
 loads the pack's on-device style (local tiles, glyphs, sprite) while a probe of
 the Atlas host fails or when the user forces cached tiles. Size, update and
 delete are listed in Settings → Cache.
+
+## 9. Multi-day pilgrimage itinerary
+
+The local itinerary stores one to fourteen ordered days, the active day, and
+ordered stop IDs. Each planned intent provides its stop's immutable-at-add
+metadata snapshot. Existing and newly planned stops without a day join the
+active day. A stop can be assigned once, moved or reordered. Removing a day
+preserves its stops by moving them to the neighboring day. Removing a planned
+intent removes its itinerary assignment when the plan is read.
+
+Decoding rejects unsupported plan versions and invalid day lists, discards
+duplicate or invalid assignments, and falls back to the first valid day when
+the active day is unavailable. Stops with unavailable or legacy coordinates
+remain editable but do not contribute to distance, maps or directions.
+Optimization keeps the first located stop and visits the nearest remaining
+located stop at each step. Leg hints use great-circle distance and the same
+walking and local transit estimates as the web itinerary.

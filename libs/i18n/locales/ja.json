@@ -46,6 +46,12 @@
     "rate": "探す",
     "collection": "ライブラリ",
     "pilgrimage": "聖地巡礼",
+    "pilgrimageHome": {
+      "collectionOnly": "ライブラリの作品のみ",
+      "showAllPins": "すべてのスポットを表示",
+      "noCollectionPins": "ライブラリの作品に表示できる巡礼スポットがありません。",
+      "collectionPinsUnavailable": "ライブラリの巡礼スポットを読み込めませんでした。"
+    },
     "explorerCamera": "カメラ",
     "explorerJournal": "記録",
     "bangumi": "放送予定",

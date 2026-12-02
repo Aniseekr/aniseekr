@@ -821,6 +821,10 @@
     "pilgrimageHome": {
       "showMap": "顯示地圖",
       "showList": "顯示列表",
+      "collectionOnly": "只看收藏",
+      "showAllPins": "顯示所有景點",
+      "noCollectionPins": "你的收藏作品目前沒有可顯示的巡禮景點。",
+      "collectionPinsUnavailable": "無法載入收藏作品的巡禮景點。",
       "search": "搜尋作品或地點",
       "nearby": "附近",
       "within3km": "3 km 內 {count} 處",
@@ -1593,6 +1597,51 @@
       "official": "官方"
     },
     "openMapTripPlannerOnWeb": "在網頁開啟地圖與行程規劃",
+    "officialMaps": "官方巡禮地圖",
+    "officialMapOpenError": "無法開啟地圖",
+    "savedMaps": {
+      "title": "已存的地圖",
+      "empty": "打開過的官方地圖會存在這裡，離線也能看。",
+      "deleteTitle": "刪除這份地圖？"
+    },
+    "mapPdf": {
+      "openOriginal": "開啟原始頁面",
+      "downloading": "下載地圖中…",
+      "failed": "無法載入這份地圖",
+      "retry": "再試一次",
+      "saved": "已存到手機 · 離線可看",
+      "backToMap": "看地圖",
+      "spots": "景點",
+      "spotsUnavailable": "無法載入景點",
+      "showOnMap": "在地圖上顯示",
+      "showOnPdf": "在這份地圖上顯示",
+      "page": "第 {n} 頁"
+    },
+    "planner": {
+      "title": "巡禮行程",
+      "explore": "探索地圖",
+      "day": "第 {number} 天",
+      "addDay": "新增日期",
+      "dayOptions": "日期選項",
+      "renameDay": "重新命名日期",
+      "deleteDay": "刪除日期",
+      "deleteDayBody": "這一天的景點會移到相鄰日期。",
+      "emptyDay": "從地圖選擇景點，開始安排這一天。",
+      "addStop": "加入行程",
+      "unknownStop": "未識別的景點",
+      "noCoordinates": "沒有位置資料",
+      "moveUp": "上移景點",
+      "moveDown": "下移景點",
+      "stopOptions": "景點選項",
+      "moveToDay": "移到其他日期",
+      "removeStop": "移除景點",
+      "workTrip": "開啟本作品路線",
+      "optimize": "最佳化順序",
+      "walkEstimate": "直線 {distance}・步行約 {minutes} 分鐘",
+      "transitEstimate": "直線 {distance}・當地交通約 {minutes} 分鐘",
+      "routeSegment": "路線第 {number} 段",
+      "directionsUnavailable": "無法開啟導航。"
+    },
     "trip": {
       "nextStop": "下一站",
       "away": "距離 {distance}",
@@ -2034,6 +2083,8 @@
       "verifiedAt": "資訊驗證於 {date}"
     },
     "eventDetail": {
+      "eventArtwork": "活動圖片 · {title}",
+      "venuePhoto": "場地照片 · {title}",
       "animeTie": "動畫連結",
       "collect": "收集印章",
       "collected": "已收集",

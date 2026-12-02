@@ -224,9 +224,36 @@ function migrateEvent(entry: LocalIntelEvent, tables: MutableTables): void {
   }
 
   const stampSpots = Array.isArray(entry.stampSpots) ? entry.stampSpots : [];
+  const stopIds = new Set<PlaceId>();
   stampSpots.forEach((spot, index) => {
-    const placeId = resolveStampPlaceId(entry.id, index);
-    const stopProvenance = provenanceFor(spot.sourceUrl, entry.verifiedAt, entry.officialUrl);
+    if (
+      spot.placeId !== undefined &&
+      (typeof spot.placeId !== 'string' || !/^[a-z0-9][a-z0-9:-]*$/.test(spot.placeId))
+    ) {
+      throw new Error(`Invalid stamp place ID in ${entry.id}`);
+    }
+    const placeId =
+      spot.placeId === undefined ? resolveStampPlaceId(entry.id, index) : asPlaceId(spot.placeId);
+    if (stopIds.has(placeId)) throw new Error(`Duplicate stamp place ${placeId} in ${entry.id}`);
+    stopIds.add(placeId);
+    if (
+      spot.verifiedAt !== undefined &&
+      (typeof spot.verifiedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(spot.verifiedAt))
+    ) {
+      throw new Error(`Invalid stamp verification date in ${entry.id}`);
+    }
+    if (
+      spot.availability !== undefined &&
+      spot.availability !== 'campaign_schedule' &&
+      spot.availability !== 'unavailable'
+    ) {
+      throw new Error(`Invalid stamp availability in ${entry.id}`);
+    }
+    const stopProvenance = provenanceFor(
+      spot.sourceUrl,
+      spot.verifiedAt ?? entry.verifiedAt,
+      entry.officialUrl
+    );
     upsertPlace(tables, {
       id: placeId,
       name: spot.name,
@@ -247,7 +274,7 @@ function migrateEvent(entry: LocalIntelEvent, tables: MutableTables): void {
       provenance: stopProvenance,
       sourceLabel: spot.name,
       ...(spot.address ? { sourceAddress: { ja: spot.address } } : {}),
-      availability: { kind: 'unconfirmed' },
+      availability: { kind: spot.availability ?? 'unconfirmed' },
     };
     tables.roles[role.id] = role;
   });
@@ -263,6 +290,7 @@ function migrateEvent(entry: LocalIntelEvent, tables: MutableTables): void {
     animeIds: uniqueAnimeIds(entry.bangumiIds),
     provenance: eventProvenance,
     timezone: entry.timezone ?? DEFAULT_TIMEZONE,
+    ...(entry.image !== undefined ? { image: entry.image } : {}),
   };
   tables.events[event.id] = event;
 }

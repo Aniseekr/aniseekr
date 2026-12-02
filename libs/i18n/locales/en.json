@@ -821,6 +821,10 @@
     "pilgrimageHome": {
       "showMap": "Show map",
       "showList": "Show list",
+      "collectionOnly": "My collection only",
+      "showAllPins": "Show all pins",
+      "noCollectionPins": "There are no mapped spots for works in your collection.",
+      "collectionPinsUnavailable": "Couldn’t load your collection’s spots.",
       "search": "Search anime or places",
       "nearby": "Nearby",
       "within3km": "{count} within 3 km",
@@ -1593,6 +1597,51 @@
       "official": "Official"
     },
     "openMapTripPlannerOnWeb": "Open map & trip planner on the web",
+    "officialMaps": "Official pilgrimage maps",
+    "officialMapOpenError": "Couldn’t open the map",
+    "savedMaps": {
+      "title": "Saved maps",
+      "empty": "Official maps you open are kept here, ready offline.",
+      "deleteTitle": "Delete this map?"
+    },
+    "mapPdf": {
+      "openOriginal": "Open original page",
+      "downloading": "Downloading map…",
+      "failed": "Couldn’t load this map",
+      "retry": "Try again",
+      "saved": "Saved · works offline",
+      "backToMap": "Map",
+      "spots": "Spots",
+      "spotsUnavailable": "Couldn’t load the spots",
+      "showOnMap": "Show on the map",
+      "showOnPdf": "Show on this map",
+      "page": "Page {n}"
+    },
+    "planner": {
+      "title": "Itinerary",
+      "explore": "Explore map",
+      "day": "Day {number}",
+      "addDay": "Add day",
+      "dayOptions": "Day options",
+      "renameDay": "Rename day",
+      "deleteDay": "Delete day",
+      "deleteDayBody": "Its stops will move to the neighboring day.",
+      "emptyDay": "Choose a spot on the map to start this day.",
+      "addStop": "Add to itinerary",
+      "unknownStop": "Unidentified spot",
+      "noCoordinates": "Location unavailable",
+      "moveUp": "Move stop up",
+      "moveDown": "Move stop down",
+      "stopOptions": "Stop options",
+      "moveToDay": "Move to another day",
+      "removeStop": "Remove stop",
+      "workTrip": "Open this work’s route",
+      "optimize": "Optimize order",
+      "walkEstimate": "{distance} straight line · ~{minutes} min walk",
+      "transitEstimate": "{distance} straight line · ~{minutes} min local transit",
+      "routeSegment": "Route segment {number}",
+      "directionsUnavailable": "Couldn’t open directions."
+    },
     "trip": {
       "nextStop": "Next stop",
       "away": "{distance} away",
@@ -2034,6 +2083,8 @@
       "verifiedAt": "Verified {date}"
     },
     "eventDetail": {
+      "eventArtwork": "Event artwork · {title}",
+      "venuePhoto": "Venue photo · {title}",
       "animeTie": "Anime connection",
       "collect": "Collect stamp",
       "collected": "Collected",

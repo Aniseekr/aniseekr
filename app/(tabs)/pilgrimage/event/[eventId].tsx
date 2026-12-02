@@ -19,6 +19,7 @@ import {
   localityMarkerPalette,
 } from '../../../../components/pilgrimage/common/LocalityAesthetic';
 import { EventStateChip } from '../../../../components/pilgrimage/detail/IntelEventBanner';
+import { EventImage } from '../../../../components/pilgrimage/EventImage';
 import { LocalityMapLegend } from '../../../../components/pilgrimage/map/LocalityMapLegend';
 import {
   MapSurface,
@@ -172,7 +173,7 @@ function EventDetailContent({ detail }: { detail: LocalityEventDetail }) {
   const eventText = resolveLocalIntelText(event.name, language);
   const descriptionText = resolveLocalIntelText(event.description, language);
   const accent = localityEventAccent(eventState, event.category, theme);
-  const stampStops = stops.filter((stop) => stop.role.kind === 'stamp_stop');
+  const stampStops = route;
   const collectedCount = stampStops.filter((stop) => visitedStops[stop.id]).length;
   const visitedRoleIds = new Set(Object.keys(visitedStops));
   const markers = buildCanonicalLocalityMarkers(localityRepository, localityMarkerPalette(theme), {
@@ -221,7 +222,7 @@ function EventDetailContent({ detail }: { detail: LocalityEventDetail }) {
 
   const toggleCollected = useCallback(
     async (stop: LocalityEventStop) => {
-      if (stop.role.kind !== 'stamp_stop') return;
+      if (stop.role.kind !== 'stamp_stop' || stop.role.availability.kind === 'unavailable') return;
       const wasCollected = stop.id in collectedAt;
       // One timestamp for the UI and storage, so the stamp date shown is the one saved.
       const at = Date.now();
@@ -351,6 +352,7 @@ function EventDetailContent({ detail }: { detail: LocalityEventDetail }) {
                   variant="bodyMedium"
                   tone="secondary"
                 />
+                {event.image ? <EventImage image={event.image} /> : null}
                 {stampStops.length > 0 ? (
                   <View
                     style={styles.progress}
@@ -391,7 +393,9 @@ function EventDetailContent({ detail }: { detail: LocalityEventDetail }) {
                       router.push(
                         buildPilgrimageDetailRoute(primaryAnime.key, {
                           title: animeTitle,
-                          poster: primaryAnime.bgm?.[0] ? `https://api.bgm.tv/v0/subjects/${primaryAnime.bgm[0]}/image?type=common` : undefined,
+                          poster: primaryAnime.bgm?.[0]
+                            ? `https://api.bgm.tv/v0/subjects/${primaryAnime.bgm[0]}/image?type=common`
+                            : undefined,
                         })
                       )
                     }

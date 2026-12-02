@@ -28,6 +28,7 @@ import {
 } from '../../libs/services/cache/cache-manager';
 import { useT } from '../../libs/i18n';
 import { OfflinePacksSection } from '../../components/settings/OfflinePacksSection';
+import { SavedOfficialMapsSection } from '../../components/settings/SavedOfficialMapsSection';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -217,6 +218,8 @@ export default function CacheSettingsScreen() {
       </SettingsSection>
 
       <OfflinePacksSection />
+
+      <SavedOfficialMapsSection />
 
       <SettingsSection title={t('settings.cacheScreen.section.buckets')}>
         {snapshots.length === 0 && loading ? (
