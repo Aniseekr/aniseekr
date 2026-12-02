@@ -122,6 +122,25 @@ Boundary, null, and error conditions every implementation must handle correctly.
 - **Mapping JSON download fails** → keep existing mappings, log warning.
 - **Manual mapping conflicts with downloaded** → manual wins.
 
+## Sync conflicts (score / status)
+
+Edit time = when the user last changed the list entry on a platform
+(`UniversalAnimeItem.remoteUpdatedAt`). Sent by AniList (`MediaList.updatedAt`),
+MAL (`list_status.updated_at`), Bangumi (`updated_at`), Kitsu (`updatedAt`),
+Shikimori (`updated_at`). **Not sent by Simkl, Annict, Kavita.**
+
+- **Every platform in the merged group sends an edit time** → the newest edit wins score and status.
+- **Any platform lacks an edit time** → unchanged fallback: status by priority (completed > watching > on_hold > dropped > planned, ties by fetch order), score by the later fetch. A conflict record is kept either way.
+- **Progress** → still the highest value.
+- **Local row edited after the remote edit time** (e.g. edited before the account was connected, so nothing was queued) → local score and status are kept on pull. Without a remote edit time the pull applies as before.
+- **Pulled rows store the remote edit time** in `user_anime.updated_at` when known, never the fetch time.
+
+## Offline queue retries
+
+- **Network error, timeout, 408, 429, 5xx** → retry with backoff, up to 5 attempts.
+- **401** → retry; the account is flagged for reconnect and its jobs stay parked until it is back.
+- **Any other 4xx, unmapped id, invalid payload** → dead at once; Sync hub shows the reason.
+
 ## Pilgrimage Repository
 
 - **Anime has Bangumi platformData but no `id`** → call `idMappingService.translate(unifiedItem.id, source, 'bangumi')`.

@@ -11,6 +11,7 @@ import {
 } from '../../components/setting/SettingsScreenLayout';
 import { ThemedButton, ThemedSwitch, ThemedText } from '../../components/themed';
 import { ProBadge } from '../../components/subscription/ProBadge';
+import { SyncResultSummary, type SyncOutcome } from '../../components/settings/SyncResultSummary';
 import { PaywallSheet } from '../../components/subscription/PaywallSheet';
 import { useSubscription } from '../../context/SubscriptionContext';
 import { isAutoSyncEnabled, setAutoSyncEnabled } from '../../libs/services/sync/auto-sync';
@@ -22,6 +23,7 @@ import {
   type PlatformCheckResult,
 } from '../../libs/services/sync/multi-platform-sync-service';
 import { offlineQueueService, type SyncJob } from '../../libs/services/sync/offline-queue-service';
+import { describeSyncFailure } from '../../libs/services/sync/sync-error';
 import {
   conflictResolutionService,
   type ConflictRecord,
@@ -55,9 +57,7 @@ export default function SyncHubScreen() {
   const [autoSync, setAutoSync] = useState(isAutoSyncEnabled);
   const [paywallVisible, setPaywallVisible] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<{ errors: string[]; conflicts: number } | null>(
-    null
-  );
+  const [syncResult, setSyncResult] = useState<SyncOutcome | null>(null);
   const running = useRef(false);
   const refreshId = useRef(0);
 
@@ -136,18 +136,10 @@ export default function SyncHubScreen() {
     try {
       const result = await multiPlatformSyncService.syncAll();
       await refreshLocal();
-      setSyncResult({
-        errors: result.errors.map(
-          (error) =>
-            `${platformName(error.platform, t('settings.syncHubScreen.unknownPlatform'))}: ${error.error}`
-        ),
-        conflicts: result.conflictIds.length,
-      });
+      setSyncResult({ kind: 'done', result });
     } catch (error) {
-      setSyncResult({
-        errors: [error instanceof Error ? error.message : String(error)],
-        conflicts: 0,
-      });
+      console.error('[sync-hub] sync failed', error);
+      setSyncResult({ kind: 'failed' });
     } finally {
       running.current = false;
       setSyncing(false);
@@ -230,11 +222,10 @@ export default function SyncHubScreen() {
           fullWidth
         />
         {syncResult && (
-          <ThemedText variant="bodySmall" tone="secondary">
-            {syncResult.errors.length
-              ? syncResult.errors.join('\n')
-              : t('settings.syncHubScreen.syncFinished', { count: syncResult.conflicts })}
-          </ThemedText>
+          <SyncResultSummary
+            outcome={syncResult}
+            onReconnect={() => router.push('/(setting)/account')}
+          />
         )}
       </View>
       <SettingsSection>
@@ -472,11 +463,24 @@ export default function SyncHubScreen() {
                         {t('settings.syncHubScreen.jobUpdated', { date: date.toLocaleString() })}
                       </ThemedText>
                     )}
-                    <ThemedText variant="bodySmall" tone="secondary">
-                      {typeof job.lastError === 'string' && job.lastError.trim()
-                        ? job.lastError
-                        : t('settings.syncHubScreen.noErrorDetail')}
+                    <ThemedText
+                      variant="bodySmall"
+                      tone={job.state === 'dead' ? 'warning' : 'secondary'}>
+                      {t(
+                        `settings.syncHubScreen.failureReason.${describeSyncFailure(job.lastError)}`,
+                        {
+                          platform: platformName(
+                            job.platform,
+                            t('settings.syncHubScreen.unknownPlatform')
+                          ),
+                        }
+                      )}
                     </ThemedText>
+                    {typeof job.lastError === 'string' && job.lastError.trim() ? (
+                      <ThemedText variant="caption" tone="tertiary">
+                        {job.lastError}
+                      </ThemedText>
+                    ) : null}
                   </View>
                 </View>
               );

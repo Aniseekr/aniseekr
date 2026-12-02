@@ -3,6 +3,7 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem } from '../auth/types';
@@ -254,6 +255,7 @@ export class ShikimoriProvider implements WritableAnimeProvider {
       totalEpisodes: anime?.episodes,
       score: rate.score > 0 ? rate.score : undefined,
       updatedAt: rate.updated_at ? new Date(rate.updated_at) : new Date(),
+      remoteUpdatedAt: parseRemoteTime(rate.updated_at),
       source: 'shikimori',
     };
   }

@@ -25,6 +25,15 @@ const SYSTEM_FOLDERS: Omit<CollectionFolder, 'animeCount' | 'sharedBy' | 'create
     folderType: 'watching',
   },
   {
+    id: 'system_on_hold',
+    name: 'On Hold',
+    icon: 'pause-circle',
+    isShared: false,
+    isSystemFolder: true,
+    isR18: false,
+    folderType: 'on_hold',
+  },
+  {
     id: 'system_completed',
     name: 'Completed',
     icon: 'checkmark-circle',
@@ -267,6 +276,7 @@ class CollectionService {
             watching: 'watching',
             completed: 'completed',
             dropped: 'dropped',
+            on_hold: 'on_hold',
             wishlist: 'planned',
           };
           const status = statusMap[folder.folderType];

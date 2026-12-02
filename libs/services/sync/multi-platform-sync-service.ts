@@ -1,12 +1,14 @@
 import { PlatformType, UniversalAnimeItem, AnimeStatus, PLATFORM_CONFIGS } from '../auth/types';
 import { authService } from '../auth/auth-service';
 import { getProvider } from '../providers';
-import { isWritableProvider } from '../providers/base-provider';
+import { isWritableProvider, type WritableAnimeProvider } from '../providers/base-provider';
+import { isUnauthorizedApiError } from '../auth/auth-errors';
 import { idMappingService } from './id-mapping-service';
 import { conflictResolutionService } from './conflict-resolution-service';
 import { offlineQueueService, SyncJob } from './offline-queue-service';
 import { similarTitles } from './title-normalize';
 import { LocalDB } from '../../db';
+import { rekeyLocalAnime } from '../tracking/local-anime-key';
 import type * as SQLite from 'expo-sqlite';
 
 export type MergeMethod = 'id' | 'title' | 'no';
@@ -19,11 +21,28 @@ export interface MappingStats {
   coverageMissByPlatform: Record<PlatformType, number>;
 }
 
+/**
+ * - `reauth`: the provider no longer accepts this account's login.
+ * - `fetch`: the account's list could not be read this time.
+ * - `item`: one pulled title was skipped to protect local data.
+ * - `queue`: local edits are still waiting to be sent.
+ * - `rejected`: the platform refused some edits; Sync hub shows why.
+ */
+export type SyncErrorKind = 'reauth' | 'fetch' | 'item' | 'queue' | 'rejected';
+
+export interface SyncError {
+  platform: PlatformType;
+  error: string;
+  kind: SyncErrorKind;
+}
+
 export interface SyncResult {
   items: UniversalAnimeItem[];
-  errors: { platform: PlatformType; error: string }[];
+  errors: SyncError[];
   conflictIds: number[];
   queuedJobs: number;
+  /** Titles written into the local collection by this run. */
+  imported: number;
   mappingStats: MappingStats;
 }
 
@@ -120,7 +139,7 @@ export class MultiPlatformSyncService {
   private async runSyncAll(): Promise<SyncResult> {
     await authService.initialize();
     const platforms = authService.getConnectedPlatforms();
-    const errors: { platform: PlatformType; error: string }[] = [];
+    const errors: SyncError[] = [];
     const allItems: UniversalAnimeItem[] = [];
     const snapshotStartedAt = Date.now();
 
@@ -130,7 +149,7 @@ export class MultiPlatformSyncService {
           const provider = getProvider(platform);
           const creds = await authService.getValidCredentials(platform);
           if (!creds) {
-            errors.push({ platform, error: 'Missing valid credentials' });
+            errors.push({ platform, error: 'Missing valid credentials', kind: 'reauth' });
             return;
           }
 
@@ -138,7 +157,12 @@ export class MultiPlatformSyncService {
           allItems.push(...items);
         } catch (error: any) {
           console.error(`Failed to sync ${platform}:`, error);
-          errors.push({ platform, error: error.message });
+          if (isUnauthorizedApiError(error)) {
+            authService.markReauthRequired(platform);
+            errors.push({ platform, error: error.message, kind: 'reauth' });
+          } else {
+            errors.push({ platform, error: error.message, kind: 'fetch' });
+          }
         }
       })
     );
@@ -150,9 +174,10 @@ export class MultiPlatformSyncService {
       errors.push({
         platform: item.source,
         error: `Cannot safely merge pulled item: ${item.title}`,
+        kind: 'item',
       });
     }
-    await this.persistPulledItems(
+    const imported = await this.persistPulledItems(
       mergeResult.safeToPersist,
       errors,
       snapshotStartedAt,
@@ -165,24 +190,30 @@ export class MultiPlatformSyncService {
     const queuedJobs = 0;
     await this.drainOfflineQueue();
     const outstandingJobs = await offlineQueueService.getOutstandingByPlatform();
+    const writable = new Set(this.writablePlatforms());
     for (const [platform, counts] of Object.entries(outstandingJobs)) {
-      if (!counts) continue;
+      // Parked jobs of a disconnected account, or one already reported as
+      // needing reconnect, are not a new failure.
+      if (!counts || !writable.has(platform as PlatformType)) continue;
       if (counts.pending > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.pending} sync jobs remain queued for retry`,
+          kind: 'queue',
         });
       }
       if (counts.running > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.running} sync jobs are still running`,
+          kind: 'queue',
         });
       }
       if (counts.dead > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.dead} sync jobs are in the dead-letter queue`,
+          kind: 'rejected',
         });
       }
     }
@@ -195,7 +226,7 @@ export class MultiPlatformSyncService {
       coverageMissByPlatform: mergeResult.coverageMissByPlatform,
     };
 
-    return { items: merged, errors, conflictIds, queuedJobs, mappingStats };
+    return { items: merged, errors, conflictIds, queuedJobs, imported, mappingStats };
   }
 
   private async persistPulledItems(
@@ -203,8 +234,8 @@ export class MultiPlatformSyncService {
     errors: SyncResult['errors'],
     snapshotStartedAt: number,
     conflictFields: Map<UniversalAnimeItem, string[]>
-  ): Promise<void> {
-    if (items.length === 0) return;
+  ): Promise<number> {
+    if (items.length === 0) return 0;
     const prefixes: Partial<Record<PlatformType, string>> = {
       anilist: 'anilist_',
       myanimelist: 'mal_',
@@ -216,7 +247,7 @@ export class MultiPlatformSyncService {
       kavita: 'kavita_',
     };
     const db = await LocalDB.getDatabase();
-    let wroteItems = false;
+    let written = 0;
     await db.withExclusiveTransactionAsync(async (tx) => {
       for (const item of items) {
         const aliases = new Set<string>();
@@ -233,6 +264,7 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Cannot identify pulled item: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -242,10 +274,15 @@ export class MultiPlatformSyncService {
           `SELECT anime_id FROM user_anime WHERE anime_id IN (${placeholders})`,
           ...ids
         );
-        if (existing.length > 1) {
+        // Screens key tracking by the raw AniList id, so that is the local key
+        // whenever the entry has one; older rows under other aliases are folded
+        // into it below rather than reported as ambiguous forever.
+        const anilistId = reliablePlatformId(item.platformIds.anilist);
+        if (existing.length > 1 && !anilistId) {
           errors.push({
             platform: item.source,
             error: `Ambiguous local matches for pulled item: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -262,6 +299,7 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Local removal or unresolved identity prevents restoring: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
@@ -286,10 +324,14 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Pending local removal prevents restoring: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
-        const localId = existing[0]?.anime_id ?? `${sourcePrefix}${sourceId}`;
+        if (anilistId) {
+          for (const row of existing) await rekeyLocalAnime(tx, row.anime_id, anilistId);
+        }
+        const localId = anilistId ?? existing[0]?.anime_id ?? `${sourcePrefix}${sourceId}`;
         const dirty = await tx.getAllAsync<{ field: string }>(
           'SELECT field FROM sync_dirty_records WHERE anime_id = ?',
           localId
@@ -333,10 +375,24 @@ export class MultiPlatformSyncService {
           errors.push({
             platform: item.source,
             error: `Pending local change prevents restoring: ${item.title}`,
+            kind: 'item',
           });
           continue;
         }
         for (const field of conflictFields.get(item) ?? []) protectedFields.add(field);
+        // A local edit made after the platform's own last edit (e.g. before the
+        // account was connected, so nothing was queued) is newer: keep it.
+        const remoteEditAt = item.remoteUpdatedAt?.getTime();
+        if (remoteEditAt !== undefined && existing.length > 0) {
+          const local = await tx.getFirstAsync<{ updated_at: number | null }>(
+            'SELECT updated_at FROM user_anime WHERE anime_id = ?',
+            localId
+          );
+          if ((local?.updated_at ?? 0) > remoteEditAt) {
+            protectedFields.add('status');
+            protectedFields.add('score');
+          }
+        }
         const isProtected = (field: string) =>
           protectedFields.has('all') || protectedFields.has(field);
         const score =
@@ -364,18 +420,19 @@ export class MultiPlatformSyncService {
           item.progress,
           score,
           item.totalEpisodes ?? null,
-          item.updatedAt.getTime(),
+          (item.remoteUpdatedAt ?? item.updatedAt).getTime(),
           isProtected('status') ? 1 : 0,
           isProtected('progress') ? 1 : 0,
           isProtected('score') ? 1 : 0
         );
-        wroteItems = true;
+        written += 1;
       }
     });
-    if (wroteItems) {
+    if (written > 0) {
       const { trackingService } = await import('../tracking/tracking-service');
       trackingService.invalidateTrackingCache();
     }
+    return written;
   }
 
   async syncLocalChanges(
@@ -667,8 +724,20 @@ export class MultiPlatformSyncService {
     });
   }
 
+  /** Only accounts that can write now; the rest keep their jobs for when they are back. */
+  private writablePlatforms(): PlatformType[] {
+    return authService
+      .getConnectedPlatforms()
+      .filter((platform) => !authService.requiresReauth(platform));
+  }
+
   async drainOfflineQueue() {
-    return offlineQueueService.drain((job) => this.executeJob(job));
+    await authService.initialize();
+    return offlineQueueService.drain(
+      (job) => this.executeJob(job),
+      undefined,
+      this.writablePlatforms()
+    );
   }
 
   private async executeJob(job: SyncJob): Promise<void> {
@@ -701,9 +770,21 @@ export class MultiPlatformSyncService {
     if (!creds) {
       throw new Error(`Platform ${job.platform} is not connected`);
     }
+    try {
+      await this.runJob(job, provider, animeId, localState, creds.token.accessToken);
+    } catch (error) {
+      if (isUnauthorizedApiError(error)) authService.markReauthRequired(job.platform);
+      throw error;
+    }
+  }
 
-    const token = creds.token.accessToken;
-
+  private async runJob(
+    job: SyncJob,
+    provider: WritableAnimeProvider,
+    animeId: string,
+    localState: Awaited<ReturnType<MultiPlatformSyncService['getCurrentLocalAnime']>>,
+    token: string
+  ): Promise<void> {
     switch (job.jobType) {
       case 'progress': {
         if (provider.supportsProgressUpdates === false) return;

@@ -226,6 +226,12 @@ export interface UniversalAnimeItem {
   notes?: string;
   rewatchCount?: number;
   updatedAt: Date;
+  /**
+   * When the user last changed this entry on the platform, if the platform
+   * says. Absent when it doesn't (Simkl, Annict, Kavita): conflicts then fall
+   * back to fetch order / status priority.
+   */
+  remoteUpdatedAt?: Date;
   source: PlatformType;
 }
 

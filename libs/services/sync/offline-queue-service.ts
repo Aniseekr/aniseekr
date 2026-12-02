@@ -2,6 +2,7 @@ import { LocalDB, LOCAL_DB_NAME } from '../../db';
 import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import type { PlatformType, AnimeStatus } from '../auth/types';
+import { isRetryableSyncError } from './sync-error';
 
 export type SyncJobType = 'progress' | 'status' | 'score' | 'score-clear' | 'add' | 'remove';
 
@@ -289,7 +290,19 @@ class OfflineQueueService {
     }, cancelTargets);
   }
 
-  async listPending(now: number = Date.now(), limit = 50): Promise<SyncJob[]> {
+  /**
+   * `platforms` limits the batch to accounts that can run now; jobs for a
+   * disconnected or rejected login stay pending, untouched, until it is back.
+   */
+  async listPending(
+    now: number = Date.now(),
+    limit = 50,
+    platforms?: readonly PlatformType[]
+  ): Promise<SyncJob[]> {
+    if (platforms && platforms.length === 0) return [];
+    const platformFilter = platforms
+      ? `AND job.platform IN (${platforms.map(() => '?').join(', ')})`
+      : '';
     const db = await LocalDB.getDatabase();
     const rows = await db.getAllAsync<{
       id: number;
@@ -306,7 +319,7 @@ class OfflineQueueService {
       `SELECT id, job_type, platform, payload, attempts, next_attempt_at,
               last_error, state, created_at, updated_at
        FROM sync_jobs AS job
-       WHERE state = 'pending' AND next_attempt_at <= ?
+       WHERE state = 'pending' AND next_attempt_at <= ? ${platformFilter}
          AND NOT EXISTS (
            SELECT 1 FROM sync_jobs AS prior
            WHERE prior.platform = job.platform AND prior.id < job.id
@@ -326,6 +339,7 @@ class OfflineQueueService {
        ORDER BY next_attempt_at ASC, id ASC
        LIMIT ?`,
       now,
+      ...(platforms ?? []),
       limit
     );
 
@@ -423,7 +437,11 @@ class OfflineQueueService {
     return result.changes;
   }
 
-  async drain(executor: SyncJobExecutor, batchSize = 25): Promise<ProcessResult> {
+  async drain(
+    executor: SyncJobExecutor,
+    batchSize = 25,
+    platforms?: readonly PlatformType[]
+  ): Promise<ProcessResult> {
     if (this.running) {
       return {
         processed: 0,
@@ -447,7 +465,7 @@ class OfflineQueueService {
     try {
       await this.recoverInterruptedJobs();
       while (true) {
-        const batch = await this.listPending(Date.now(), batchSize);
+        const batch = await this.listPending(Date.now(), batchSize, platforms);
         if (batch.length === 0) break;
 
         for (const candidate of batch) {
@@ -461,7 +479,9 @@ class OfflineQueueService {
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             const nextAttempts = job.attempts + 1;
-            if (nextAttempts >= MAX_ATTEMPTS) {
+            // A 404 or a validation error will fail the same way every time:
+            // stop now so the Sync hub can show why, instead of after 5 tries.
+            if (nextAttempts >= MAX_ATTEMPTS || !isRetryableSyncError(error)) {
               await this.markDead(job.id, nextAttempts, message);
               summary.dead += 1;
               summary.deadByPlatform[job.platform] =

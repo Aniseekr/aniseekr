@@ -11,9 +11,12 @@ export const LIBRARY_STATUSES = [
   'watching',
   'wishlist',
   'completed',
+  'on_hold',
   'favorites',
   'dropped',
 ] as const;
+/** Shown in the rail only once something is in them. */
+export const LIBRARY_OPTIONAL_STATUSES: readonly LibrarySelection[] = ['on_hold', 'dropped'];
 export type LibrarySelection = (typeof LIBRARY_STATUSES)[number] | 'custom';
 
 type Snapshot = {

@@ -3,6 +3,7 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem } from '../auth/types';
@@ -27,6 +28,7 @@ interface KitsuLibraryEntryAttributes {
   notes: string | null;
   reconsuming: boolean;
   reconsumeCount: number;
+  updatedAt?: string;
 }
 
 interface JSONAPIResource<T> {
@@ -270,6 +272,7 @@ export class KitsuProvider implements WritableAnimeProvider {
       notes: attrs.notes || undefined,
       rewatchCount: attrs.reconsumeCount,
       updatedAt: new Date(),
+      remoteUpdatedAt: parseRemoteTime(attrs.updatedAt),
       source: 'kitsu',
     };
   }

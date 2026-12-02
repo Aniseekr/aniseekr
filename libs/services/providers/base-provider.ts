@@ -48,6 +48,7 @@ export const STATUS_MAP: Record<string, AnimeStatus> = {
   on_hold: 'on_hold',
   onhold: 'on_hold',
   paused: 'on_hold',
+  hold: 'on_hold',
   PAUSED: 'on_hold',
   ON_HOLD: 'on_hold',
 
@@ -65,6 +66,15 @@ export const STATUS_MAP: Record<string, AnimeStatus> = {
 export function normalizeStatus(status: string): AnimeStatus {
   const normalized = STATUS_MAP[status.toLowerCase()] || STATUS_MAP[status];
   return normalized || 'watching';
+}
+
+/** Unix seconds (AniList) or an ISO string (MAL, Bangumi, Kitsu, Shikimori); junk → undefined. */
+export function parseRemoteTime(value: unknown): Date | undefined {
+  let ms: number;
+  if (typeof value === 'number') ms = value * 1000;
+  else if (typeof value === 'string' && value.trim()) ms = Date.parse(value);
+  else return undefined;
+  return Number.isFinite(ms) && ms > 0 ? new Date(ms) : undefined;
 }
 
 export function normalizeScore(score: number, maxScore: number): number {

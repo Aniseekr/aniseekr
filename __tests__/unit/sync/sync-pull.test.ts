@@ -251,7 +251,7 @@ it('keeps tombstoned and unidentifiable remote items out while allowing distinct
   const errors: { platform: string; error: string }[] = [];
   await (multiPlatformSyncService as any).persistPulledItems(items, errors, 100, new Map());
   expect(sqlite.query('SELECT anime_id FROM user_anime ORDER BY anime_id').all()).toEqual([
-    { anime_id: 'anilist_456' },
+    { anime_id: '456' },
     { anime_id: 'mal_42' },
   ]);
   expect(errors).toHaveLength(3);

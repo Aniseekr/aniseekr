@@ -130,7 +130,8 @@ export function CollectionSearchModal({ visible, onClose, folders }: CollectionS
           watching: 'system_watching',
           completed: 'system_completed',
           dropped: 'system_dropped',
-          plan_to_watch: 'system_plan_to_watch',
+          on_hold: 'system_on_hold',
+          planned: 'system_plan_to_watch',
         };
 
         const entries: AnimeIndexEntry[] = [];

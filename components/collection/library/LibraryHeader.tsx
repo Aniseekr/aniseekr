@@ -4,7 +4,7 @@ import { ThemedButton, ThemedIconButton, ThemedText } from '../../themed';
 import { Spacing } from '../../../constants/DesignSystem';
 import { useT } from '../../../libs/i18n';
 import type { CollectionFolder } from '../../../types';
-import { LIBRARY_STATUSES, type LibrarySelection } from './useLibrary';
+import { LIBRARY_OPTIONAL_STATUSES, LIBRARY_STATUSES, type LibrarySelection } from './useLibrary';
 
 export function LibraryHeader({
   folders,
@@ -27,7 +27,10 @@ export function LibraryHeader({
       .map((folder) => [folder.folderType, folder.animeCount]) ?? []
   );
   const statuses = [
-    ...LIBRARY_STATUSES.filter((status) => status !== 'dropped' || counts.dropped > 0),
+    ...LIBRARY_STATUSES.filter(
+      (status) =>
+        !LIBRARY_OPTIONAL_STATUSES.includes(status) || counts[status] > 0 || status === selected
+    ),
     'custom',
   ] as LibrarySelection[];
   return (

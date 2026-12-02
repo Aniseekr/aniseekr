@@ -73,6 +73,14 @@ class AuthService {
   private currentUser: User | null = null;
   private credentials: Map<PlatformType, PlatformCredentials> = new Map();
   private initialized = false;
+  /** One refresh per platform at a time: rotating refresh tokens are single-use. */
+  private refreshInFlight = new Map<PlatformType, Promise<PlatformCredentials | null>>();
+  /**
+   * Accounts whose login the provider no longer accepts (refresh rejected,
+   * expired with no refresh token, or an API 401). They stay connected so the
+   * user can see which one to reconnect; `getValidCredentials` returns null.
+   */
+  private reauthRequired = new Set<PlatformType>();
 
   private constructor() {}
 
@@ -239,6 +247,7 @@ class AuthService {
 
   async disconnectPlatform(platform: PlatformType): Promise<void> {
     this.credentials.delete(platform);
+    this.reauthRequired.delete(platform);
     await SecureStore.deleteItemAsync(`${TOKEN_PREFIX}${platform}`);
     await this.persistCredentials();
   }
@@ -266,16 +275,23 @@ class AuthService {
   }
 
   async getToken(platform: PlatformType): Promise<string | null> {
-    await this.initialize();
-    const refreshed = await this.refreshTokenIfNeeded(platform);
-    const creds = refreshed ?? this.credentials.get(platform);
+    const creds = await this.getValidCredentials(platform);
     return creds?.token.accessToken ?? null;
   }
 
   async getValidCredentials(platform: PlatformType): Promise<PlatformCredentials | null> {
     await this.initialize();
-    const refreshed = await this.refreshTokenIfNeeded(platform);
-    return refreshed ?? this.credentials.get(platform) ?? null;
+    if (this.reauthRequired.has(platform)) return null;
+    return this.refreshTokenIfNeeded(platform);
+  }
+
+  requiresReauth(platform: PlatformType): boolean {
+    return this.reauthRequired.has(platform);
+  }
+
+  /** Called when a provider answers 401 for a token we still thought valid. */
+  markReauthRequired(platform: PlatformType): void {
+    if (this.credentials.has(platform)) this.reauthRequired.add(platform);
   }
 
   isPlatformAuthenticated(platform: PlatformType): boolean {
@@ -292,27 +308,51 @@ class AuthService {
     if (expiry - Date.now() > REFRESH_SKEW_MS) return creds;
 
     const refreshToken = creds.token.refreshToken;
-    if (!refreshToken) return creds;
-
     const config = PLATFORM_CONFIGS[platform];
-    if (!config?.oauth.tokenEndpoint) return creds;
+    if (!refreshToken || !config?.oauth.tokenEndpoint) {
+      // Inside the skew window the token still works; past expiry it is dead.
+      if (expiry > Date.now()) return creds;
+      this.reauthRequired.add(platform);
+      return null;
+    }
 
+    const pending = this.refreshInFlight.get(platform);
+    if (pending) return pending;
+    const run = this.refreshToken(platform, creds, refreshToken, config.oauth).finally(() => {
+      this.refreshInFlight.delete(platform);
+    });
+    this.refreshInFlight.set(platform, run);
+    return run;
+  }
+
+  private async refreshToken(
+    platform: PlatformType,
+    creds: PlatformCredentials,
+    refreshToken: string,
+    config: (typeof PLATFORM_CONFIGS)[PlatformType]['oauth']
+  ): Promise<PlatformCredentials | null> {
     try {
       const params = new URLSearchParams({
         grant_type: 'refresh_token',
         refresh_token: refreshToken,
       });
-      if (config.oauth.clientId) params.append('client_id', config.oauth.clientId);
-      if (config.oauth.clientSecret) params.append('client_secret', config.oauth.clientSecret);
+      if (config.clientId) params.append('client_id', config.clientId);
+      if (config.clientSecret) params.append('client_secret', config.clientSecret);
 
-      const response = await fetch(config.oauth.tokenEndpoint, {
+      const response = await fetch(config.tokenEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params.toString(),
       });
+      if (response.status === 400 || response.status === 401) {
+        // invalid_grant: the refresh token was revoked or already rotated.
+        this.reauthRequired.add(platform);
+        return null;
+      }
       if (!response.ok) return creds;
 
       const data = await response.json();
+      if (typeof data?.access_token !== 'string' || !data.access_token) return creds;
       const next: PlatformCredentials = {
         ...creds,
         token: {
@@ -336,6 +376,7 @@ class AuthService {
   private async signOutAll(): Promise<void> {
     this.currentUser = null;
     this.credentials.clear();
+    this.reauthRequired.clear();
     await SecureStore.deleteItemAsync(USER_KEY);
     await SecureStore.deleteItemAsync(CREDENTIALS_KEY);
 
@@ -531,6 +572,7 @@ class AuthService {
   private async saveCredentials(platform: PlatformType, creds: PlatformCredentials): Promise<void> {
     const isNew = !this.credentials.has(platform);
     this.credentials.set(platform, creds);
+    this.reauthRequired.delete(platform);
     await SecureStore.setItemAsync(`${TOKEN_PREFIX}${platform}`, JSON.stringify(creds.token));
     await this.persistCredentials();
     if (isNew) {
