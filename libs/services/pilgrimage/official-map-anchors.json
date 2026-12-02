@@ -1,0 +1,722 @@
+{
+  "https://navi.city.chichibu.lg.jp/wp/wp-content/themes/chichibunavi/images/cycling/chichibutabi/rent-a-cycle_chichibutabi_03.pdf": {
+    "pages": [
+      {
+        "width": 728.504,
+        "height": 515.906
+      }
+    ],
+    "anchors": [
+      {
+        "spotId": "sora-ao-tomoe-river-bridge",
+        "page": 1,
+        "x": 0.6601,
+        "y": 0.8488,
+        "label": "❶巴川橋"
+      },
+      {
+        "spotId": "sora-ao-sakura-bridge",
+        "page": 1,
+        "x": 0.7693,
+        "y": 0.5679,
+        "label": "❷佐久良橋"
+      },
+      {
+        "spotId": "anohana-kyu-chichibu-bridge",
+        "page": 1,
+        "x": 0.9535,
+        "y": 0.103,
+        "label": "❹秩父橋"
+      },
+      {
+        "spotId": "anohana-chichibu-bridge-riverside",
+        "page": 1,
+        "x": 0.9535,
+        "y": 0.103,
+        "label": "❹秩父橋"
+      },
+      {
+        "spotId": "her-blue-sky-old-chichibu-bridge",
+        "page": 1,
+        "x": 0.9535,
+        "y": 0.103,
+        "label": "❹秩父橋"
+      },
+      {
+        "spotId": "sora-no-aosa-o-shiru-hito-yo-秩父橋-新",
+        "page": 1,
+        "x": 0.9535,
+        "y": 0.103,
+        "label": "❹秩父橋"
+      },
+      {
+        "spotId": "sora-ao-chichibu-hospital-front",
+        "page": 1,
+        "x": 0.8226,
+        "y": 0.4703,
+        "label": "市立病院入口"
+      },
+      {
+        "spotId": "anohana-seibu-chichibu-station",
+        "page": 1,
+        "x": 0.8449,
+        "y": 0.7167,
+        "label": "西武秩父"
+      },
+      {
+        "spotId": "her-blue-sky-seibu-chichibu-station",
+        "page": 1,
+        "x": 0.8449,
+        "y": 0.7167,
+        "label": "西武秩父"
+      },
+      {
+        "spotId": "anohana-御花畑駅",
+        "page": 1,
+        "x": 0.9141,
+        "y": 0.6464,
+        "label": "御花畑"
+      }
+    ]
+  },
+  "https://www.oarai-info.jp/wp/wp-content/uploads/2024/04/garupan04_01.pdf": {
+    "pages": [
+      {
+        "width": 1190.52,
+        "height": 842.04
+      }
+    ],
+    "anchors": [
+      {
+        "spotId": "girls-und-panzer-at-10-38",
+        "page": 1,
+        "x": 0.4469,
+        "y": 0.4276,
+        "label": "ゆっくら健康館北"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-10",
+        "page": 1,
+        "x": 0.212,
+        "y": 0.9222,
+        "label": "マリンタワー南"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-7",
+        "page": 1,
+        "x": 0.8626,
+        "y": 0.2897,
+        "label": "居下"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-39",
+        "page": 1,
+        "x": 0.6718,
+        "y": 0.488,
+        "label": "文化センター前"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-2",
+        "page": 1,
+        "x": 0.3572,
+        "y": 0.2661,
+        "label": "若見屋"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-22",
+        "page": 1,
+        "x": 0.5041,
+        "y": 0.2179,
+        "label": "福本楼"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-8",
+        "page": 1,
+        "x": 0.4435,
+        "y": 0.6642,
+        "label": "大洗マリンタワー"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-4",
+        "page": 1,
+        "x": 0.4435,
+        "y": 0.6642,
+        "label": "大洗マリンタワー"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-5",
+        "page": 1,
+        "x": 0.3298,
+        "y": 0.8282,
+        "label": "大洗リゾートアウトレット"
+      },
+      {
+        "spotId": "girls-und-panzer-src-iza-yoi-036",
+        "page": 1,
+        "x": 0.3298,
+        "y": 0.8282,
+        "label": "大洗リゾートアウトレット"
+      },
+      {
+        "spotId": "girls-und-panzer-iso-sakijinja",
+        "page": 1,
+        "x": 0.8607,
+        "y": 0.2358,
+        "label": "大洗磯前神社"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-20",
+        "page": 1,
+        "x": 0.693,
+        "y": 0.1322,
+        "label": "肴屋本店"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-19",
+        "page": 1,
+        "x": 0.6176,
+        "y": 0.137,
+        "label": "加藤豆腐店"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-1",
+        "page": 1,
+        "x": 0.4755,
+        "y": 0.1483,
+        "label": "ムライ"
+      },
+      {
+        "spotId": "girls-und-panzer-at-10-13",
+        "page": 1,
+        "x": 0.2059,
+        "y": 0.5668,
+        "label": "酒井屋"
+      },
+      {
+        "spotId": "girls-und-panzer-oarai-hotel",
+        "page": 1,
+        "x": 0.9231,
+        "y": 0.3093,
+        "label": "洗ホテル"
+      }
+    ]
+  },
+  "https://www.hidatakayama.or.jp/lsc/upfile/pamphlet/0000/0020/20_1_file.pdf": {
+    "pages": [
+      {
+        "width": 1190.55,
+        "height": 841.89
+      },
+      {
+        "width": 1190.55,
+        "height": 841.89
+      }
+    ],
+    "anchors": [
+      {
+        "spotId": "hyouka-minashi-jinja",
+        "page": 1,
+        "x": 0.0926,
+        "y": 0.259,
+        "label": "飛騨一宮水無神社"
+      },
+      {
+        "spotId": "hyouka-garyuzakura",
+        "page": 1,
+        "x": 0.0565,
+        "y": 0.1909,
+        "label": "C"
+      },
+      {
+        "spotId": "hyouka-at-19-29",
+        "page": 1,
+        "x": 0.44,
+        "y": 0.31,
+        "label": "E"
+      },
+      {
+        "spotId": "hyouka-hirayu-bus-terminal",
+        "page": 1,
+        "x": 0.44,
+        "y": 0.31,
+        "label": "E"
+      },
+      {
+        "spotId": "hyouka-at-19-30",
+        "page": 1,
+        "x": 0.4684,
+        "y": 0.2554,
+        "label": "青山荘【7話】"
+      },
+      {
+        "spotId": "hyouka-kami-sannomachi-old-town",
+        "page": 2,
+        "x": 0.6175,
+        "y": 0.4069,
+        "label": "1"
+      },
+      {
+        "spotId": "hyouka-kanshokan-library",
+        "page": 2,
+        "x": 0.4915,
+        "y": 0.3006,
+        "label": "2"
+      },
+      {
+        "spotId": "hyouka-sky-park",
+        "page": 2,
+        "x": 0.442,
+        "y": 0.8251,
+        "label": "3"
+      },
+      {
+        "spotId": "hyouka-at-19-60",
+        "page": 2,
+        "x": 0.442,
+        "y": 0.8251,
+        "label": "3"
+      },
+      {
+        "spotId": "hyouka-miyagawa-morning-market",
+        "page": 2,
+        "x": 0.4795,
+        "y": 0.463,
+        "label": "4"
+      },
+      {
+        "spotId": "hyouka-at-19-3",
+        "page": 2,
+        "x": 0.5074,
+        "y": 0.4538,
+        "label": "5"
+      },
+      {
+        "spotId": "hyouka-hie-jinja",
+        "page": 2,
+        "x": 0.802,
+        "y": 0.3839,
+        "label": "6"
+      },
+      {
+        "spotId": "hyouka-koai-hospital",
+        "page": 2,
+        "x": 0.2129,
+        "y": 0.5043,
+        "label": "7"
+      },
+      {
+        "spotId": "hyouka-fudobashi",
+        "page": 2,
+        "x": 0.3185,
+        "y": 0.5068,
+        "label": "8"
+      },
+      {
+        "spotId": "hyouka-at-19-55",
+        "page": 2,
+        "x": 0.3185,
+        "y": 0.5068,
+        "label": "8"
+      },
+      {
+        "spotId": "hyouka-yayoibashi-bridge",
+        "page": 2,
+        "x": 0.427,
+        "y": 0.4875,
+        "label": "10"
+      },
+      {
+        "spotId": "hyouka-honmachi-4-postbox",
+        "page": 2,
+        "x": 0.4449,
+        "y": 0.4996,
+        "label": "12"
+      },
+      {
+        "spotId": "hyouka-miyagawa-riverside-park",
+        "page": 2,
+        "x": 0.4542,
+        "y": 0.4778,
+        "label": "13"
+      },
+      {
+        "spotId": "hyouka-kajibashi-parking",
+        "page": 2,
+        "x": 0.4847,
+        "y": 0.4778,
+        "label": "14"
+      },
+      {
+        "spotId": "hyouka-kajiyabashi-intersection",
+        "page": 2,
+        "x": 0.5082,
+        "y": 0.4779,
+        "label": "15"
+      },
+      {
+        "spotId": "hyouka-at-19-6",
+        "page": 2,
+        "x": 0.5357,
+        "y": 0.4604,
+        "label": "17"
+      },
+      {
+        "spotId": "hyouka-at-19-39",
+        "page": 2,
+        "x": 0.5458,
+        "y": 0.4649,
+        "label": "18"
+      },
+      {
+        "spotId": "hyouka-kissako-katsute",
+        "page": 2,
+        "x": 0.5736,
+        "y": 0.4055,
+        "label": "19"
+      },
+      {
+        "spotId": "hyouka-bagpipe",
+        "page": 2,
+        "x": 0.5921,
+        "y": 0.42,
+        "label": "20"
+      },
+      {
+        "spotId": "hyouka-src-iza-yoi-041",
+        "page": 2,
+        "x": 0.5921,
+        "y": 0.42,
+        "label": "20"
+      },
+      {
+        "spotId": "hyouka-hakkenmachi-street",
+        "page": 2,
+        "x": 0.6901,
+        "y": 0.5184,
+        "label": "21"
+      },
+      {
+        "spotId": "hyouka-ipp-sugi-hakusan-jinja",
+        "page": 2,
+        "x": 0.7087,
+        "y": 0.5343,
+        "label": "22"
+      },
+      {
+        "spotId": "hyouka-at-19-66",
+        "page": 2,
+        "x": 0.6891,
+        "y": 0.6617,
+        "label": "23"
+      },
+      {
+        "spotId": "hyouka-hanasato-overpass",
+        "page": 2,
+        "x": 0.6891,
+        "y": 0.6617,
+        "label": "23"
+      },
+      {
+        "spotId": "hyouka-enako-return-route",
+        "page": 2,
+        "x": 0.5667,
+        "y": 0.1766,
+        "label": "24"
+      },
+      {
+        "spotId": "hyouka-hida-high-school",
+        "page": 2,
+        "x": 0.1684,
+        "y": 0.4911,
+        "label": "25"
+      },
+      {
+        "spotId": "hyouka-hida-takayama-convention-association",
+        "page": 2,
+        "x": 0.6824,
+        "y": 0.4632,
+        "label": "中橋観光案内所"
+      }
+    ]
+  },
+  "https://kennounetyamanashi-mono-map.com/wp-content/uploads/2025/12/seiti-map2512.pdf": {
+    "pages": [
+      {
+        "width": 2383.94,
+        "height": 1683.78
+      },
+      {
+        "width": 2383.94,
+        "height": 1683.78
+      }
+    ],
+    "anchors": [
+      {
+        "spotId": "mono-sunmeadows-kiyosato",
+        "page": 2,
+        "x": 0.5256,
+        "y": 0.0342,
+        "label": "サンメドウズ"
+      },
+      {
+        "spotId": "mono-higashizawa-ohashi",
+        "page": 2,
+        "x": 0.5158,
+        "y": 0.0664,
+        "label": "東沢大橋"
+      },
+      {
+        "spotId": "mono-makiba-park",
+        "page": 2,
+        "x": 0.502,
+        "y": 0.1111,
+        "label": "まきば公園"
+      },
+      {
+        "spotId": "mono-yatsugatake-kogen-bridge",
+        "page": 2,
+        "x": 0.5179,
+        "y": 0.1553,
+        "label": "岳高原大橋"
+      },
+      {
+        "spotId": "mono-kiyosato-ham",
+        "page": 2,
+        "x": 0.5477,
+        "y": 0.1699,
+        "label": "清里ハム"
+      },
+      {
+        "spotId": "mono-yatsugatake-pa-down",
+        "page": 2,
+        "x": 0.5476,
+        "y": 0.2701,
+        "label": "エリア）下り"
+      },
+      {
+        "spotId": "mono-kuramoto-hachiyoshi-hakushu",
+        "page": 2,
+        "x": 0.4126,
+        "y": 0.2434,
+        "label": "蔵元八義"
+      },
+      {
+        "spotId": "mono-amariyama",
+        "page": 2,
+        "x": 0.4991,
+        "y": 0.4394,
+        "label": "甘利山"
+      },
+      {
+        "spotId": "mono-nirasaki-peace-kannon",
+        "page": 2,
+        "x": 0.5266,
+        "y": 0.4007,
+        "label": "韮崎平和観音"
+      },
+      {
+        "spotId": "mono-midai-minami-park",
+        "page": 2,
+        "x": 0.5143,
+        "y": 0.4845,
+        "label": "南公園"
+      },
+      {
+        "spotId": "mono-nanpusu-kakigori-shop",
+        "page": 2,
+        "x": 0.547,
+        "y": 0.501,
+        "label": "かき氷やさん"
+      },
+      {
+        "spotId": "mono-miyoshido",
+        "page": 2,
+        "x": 0.5685,
+        "y": 0.5458,
+        "label": "三好堂"
+      },
+      {
+        "spotId": "mono-bremen",
+        "page": 2,
+        "x": 0.6403,
+        "y": 0.3081,
+        "label": "ブレーメン"
+      },
+      {
+        "spotId": "mono-oshokuji-bonchi",
+        "page": 2,
+        "x": 0.6402,
+        "y": 0.3237,
+        "label": "ぼんち"
+      },
+      {
+        "spotId": "mono-ryuoh-station",
+        "page": 2,
+        "x": 0.6406,
+        "y": 0.3396,
+        "label": "竜王駅"
+      },
+      {
+        "spotId": "mono-yamagata-daini-statue",
+        "page": 2,
+        "x": 0.6401,
+        "y": 0.3509,
+        "label": "竜王駅南口駅前広場"
+      },
+      {
+        "spotId": "mono-harayama-shrine",
+        "page": 2,
+        "x": 0.6384,
+        "y": 0.0955,
+        "label": "原山神社"
+      },
+      {
+        "spotId": "mono-midorigaoka-sports-park",
+        "page": 2,
+        "x": 0.6753,
+        "y": 0.0587,
+        "label": "緑が丘スポーツ公園"
+      },
+      {
+        "spotId": "mono-hinata",
+        "page": 2,
+        "x": 0.7113,
+        "y": 0.084,
+        "label": "コーヒーとラン"
+      },
+      {
+        "spotId": "mono-yamanashi-science-museum",
+        "page": 2,
+        "x": 0.7211,
+        "y": 0.1094,
+        "label": "山梨県立科"
+      },
+      {
+        "spotId": "mono-kofu-station",
+        "page": 2,
+        "x": 0.6625,
+        "y": 0.1758,
+        "label": "甲府駅"
+      },
+      {
+        "spotId": "mono-indo-kitchen",
+        "page": 2,
+        "x": 0.6384,
+        "y": 0.2386,
+        "label": "印度キッチン"
+      },
+      {
+        "spotId": "mono-maizuru-castle-park",
+        "page": 2,
+        "x": 0.7262,
+        "y": 0.1675,
+        "label": "舞鶴城公"
+      },
+      {
+        "spotId": "mono-oodarumitouge",
+        "page": 2,
+        "x": 0.7961,
+        "y": 0.2023,
+        "label": "大弛峠"
+      },
+      {
+        "spotId": "mono-hottarakashi-onsen",
+        "page": 2,
+        "x": 0.7655,
+        "y": 0.36,
+        "label": "ほったらかし温泉"
+      },
+      {
+        "spotId": "mono-fuefukigawa-fruit-park",
+        "page": 2,
+        "x": 0.7653,
+        "y": 0.3775,
+        "label": "笛吹川フルーツ公園"
+      },
+      {
+        "spotId": "mono-yamanashi-naito-farm",
+        "page": 2,
+        "x": 0.7648,
+        "y": 0.4272,
+        "label": "PESCA"
+      },
+      {
+        "spotId": "mono-isawa-onsen-station",
+        "page": 2,
+        "x": 0.7864,
+        "y": 0.4885,
+        "label": "石和温泉駅"
+      },
+      {
+        "spotId": "mono-tsuchiya-koshu-castella",
+        "page": 2,
+        "x": 0.7862,
+        "y": 0.504,
+        "label": "槌や"
+      },
+      {
+        "spotId": "mono-kikyouya-factory-themepark",
+        "page": 2,
+        "x": 0.795,
+        "y": 0.5217,
+        "label": "信玄餅工場"
+      },
+      {
+        "spotId": "mono-yamanashi-prefectural-museum",
+        "page": 2,
+        "x": 0.7904,
+        "y": 0.5655,
+        "label": "山梨県立博物館"
+      },
+      {
+        "spotId": "mono-ichigo-cafe",
+        "page": 2,
+        "x": 0.7402,
+        "y": 0.5872,
+        "label": "土方洋蘭"
+      },
+      {
+        "spotId": "mono-budo-kobo-wine-glass-kan",
+        "page": 2,
+        "x": 0.8461,
+        "y": 0.3889,
+        "label": "ワイングラス館"
+      },
+      {
+        "spotId": "mono-katsunuma-budounooka",
+        "page": 2,
+        "x": 0.8845,
+        "y": 0.434,
+        "label": "甲州市勝沼"
+      },
+      {
+        "spotId": "mono-tenku-no-yu",
+        "page": 2,
+        "x": 0.8841,
+        "y": 0.4551,
+        "label": "甲州市勝沼ぶどう"
+      },
+      {
+        "spotId": "mono-katsunuma-tunnel-wine-cave",
+        "page": 2,
+        "x": 0.8848,
+        "y": 0.5066,
+        "label": "勝沼トンネル"
+      },
+      {
+        "spotId": "mono-aeon-mall-kofu-showa",
+        "page": 2,
+        "x": 0.6004,
+        "y": 0.6022,
+        "label": "イオンモール"
+      },
+      {
+        "spotId": "mono-fu-no-okadaya",
+        "page": 2,
+        "x": 0.6789,
+        "y": 0.6109,
+        "label": "岡田屋"
+      }
+    ]
+  }
+}

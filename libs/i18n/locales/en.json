@@ -1635,7 +1635,9 @@
       "backToMap": "Map",
       "spots": "Spots",
       "spotsUnavailable": "Couldn’t load the spots",
-      "showOnMap": "Show on the map"
+      "showOnMap": "Show on the map",
+      "showOnPdf": "Show on this map",
+      "page": "Page {n}"
     },
     "planner": {
       "title": "Itinerary",

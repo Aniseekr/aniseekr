@@ -1,0 +1,238 @@
+{
+  "url": "https://kennounetyamanashi-mono-map.com/wp-content/uploads/2025/12/seiti-map2512.pdf",
+  "ocr": true,
+  "pinBeforeLabel": true,
+  "anchors": [
+    {
+      "spotIds": ["mono-sunmeadows-kiyosato"],
+      "page": 2,
+      "text": "サンメドウズ",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-higashizawa-ohashi"],
+      "page": 2,
+      "text": "東沢大橋",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-makiba-park"],
+      "page": 2,
+      "text": "まきば公園",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-yatsugatake-kogen-bridge"],
+      "page": 2,
+      "text": "岳高原大橋",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-kiyosato-ham"],
+      "page": 2,
+      "text": "清里ハム",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-yatsugatake-pa-down"],
+      "page": 2,
+      "text": "エリア）下り",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-kuramoto-hachiyoshi-hakushu"],
+      "page": 2,
+      "text": "蔵元八義",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-amariyama"],
+      "page": 2,
+      "text": "甘利山",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-nirasaki-peace-kannon"],
+      "page": 2,
+      "text": "韮崎平和観音",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-midai-minami-park"],
+      "page": 2,
+      "text": "南公園",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-nanpusu-kakigori-shop"],
+      "page": 2,
+      "text": "かき氷やさん",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-miyoshido"],
+      "page": 2,
+      "text": "三好堂",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-bremen"],
+      "page": 2,
+      "text": "ブレーメン",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-oshokuji-bonchi"],
+      "page": 2,
+      "text": "ぼんち",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-ryuoh-station"],
+      "page": 2,
+      "text": "竜王駅",
+      "region": [1490, 545, 1610, 580],
+      "exact": true
+    },
+    {
+      "spotIds": ["mono-yamagata-daini-statue"],
+      "page": 2,
+      "text": "竜王駅南口駅前広場",
+      "region": [1500, 570, 1650, 592]
+    },
+    {
+      "spotIds": ["mono-harayama-shrine"],
+      "page": 2,
+      "text": "原山神社",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-midorigaoka-sports-park"],
+      "page": 2,
+      "text": "緑が丘スポーツ公園",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-hinata"],
+      "page": 2,
+      "text": "コーヒーとラン",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-yamanashi-science-museum"],
+      "page": 2,
+      "text": "山梨県立科",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-kofu-station"],
+      "page": 2,
+      "text": "甲府駅",
+      "region": [1520, 265, 1625, 305],
+      "exact": true
+    },
+    {
+      "spotIds": ["mono-indo-kitchen"],
+      "page": 2,
+      "text": "印度キッチン",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-maizuru-castle-park"],
+      "page": 2,
+      "text": "舞鶴城公",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-oodarumitouge"],
+      "page": 2,
+      "text": "大弛峠",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-hottarakashi-onsen"],
+      "page": 2,
+      "text": "ほったらかし温泉",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-fuefukigawa-fruit-park"],
+      "page": 2,
+      "text": "笛吹川フルーツ公園",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-yamanashi-naito-farm"],
+      "page": 2,
+      "text": "PESCA",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-isawa-onsen-station"],
+      "page": 2,
+      "text": "石和温泉駅",
+      "region": [1830, 790, 1915, 830]
+    },
+    {
+      "spotIds": ["mono-tsuchiya-koshu-castella"],
+      "page": 2,
+      "text": "槌や",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-kikyouya-factory-themepark"],
+      "page": 2,
+      "text": "信玄餅工場",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-yamanashi-prefectural-museum"],
+      "page": 2,
+      "text": "山梨県立博物館",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-ichigo-cafe"],
+      "page": 2,
+      "text": "土方洋蘭",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-budo-kobo-wine-glass-kan"],
+      "page": 2,
+      "text": "ワイングラス館",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-katsunuma-budounooka"],
+      "page": 2,
+      "text": "甲州市勝沼",
+      "region": [834, 0, 2289, 1212],
+      "exact": true
+    },
+    {
+      "spotIds": ["mono-tenku-no-yu"],
+      "page": 2,
+      "text": "甲州市勝沼ぶどう",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-katsunuma-tunnel-wine-cave"],
+      "page": 2,
+      "text": "勝沼トンネル",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-aeon-mall-kofu-showa"],
+      "page": 2,
+      "text": "イオンモール",
+      "region": [834, 0, 2289, 1212]
+    },
+    {
+      "spotIds": ["mono-fu-no-okadaya"],
+      "page": 2,
+      "text": "岡田屋",
+      "region": [834, 0, 2289, 1212]
+    }
+  ]
+}

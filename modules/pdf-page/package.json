@@ -1,0 +1,9 @@
+{
+  "name": "aniseekr-pdf-page",
+  "version": "0.1.0",
+  "description": "AniSeekr: render a PDF page to a JPEG so the app can draw on top of it",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "src/index.ts",
+  "react-native": "src/index.ts"
+}
