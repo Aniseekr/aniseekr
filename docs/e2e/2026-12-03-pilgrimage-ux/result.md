@@ -27,7 +27,7 @@ iOS 模擬器 iPhone 18 Pro（iOS 27.2），Release 殼＋本 worktree 匯出的
 - Android 全部沒跑。
 - 深色以外的主題、en / ja 文案沒在畫面上看過（只有 zh-Hant）。
 - 88 chip 點開外部網頁、Commons credit 點開外部網頁：沒在模擬器點。
-- 活動「即將結束」紅字（剩 ≤14 天）在畫面上沒有實例（今天沒有 14 天內結束的活動）；邏輯由 PILG-132 測試覆蓋。
+- 「即將結束」橘字只在測試 bundle（新 Atlas 活動）看到；目前 App 內建資料裡沒有 14 天內結束的活動，邏輯由 PILG-132 測試覆蓋。
 - atlas-api 的 `maps` 欄位沒部署；新增的 12 個 Atlas 活動沒發布到 R2，App 內建 bundle 也還沒含它們。
 
 ## Atlas 活動補充（aniseekr-atlas 8872887，未發布）
