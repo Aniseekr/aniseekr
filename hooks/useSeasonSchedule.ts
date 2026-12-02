@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import type { Anime } from '../components/rate/types';
 import { AnimeRepository, unifiedToLegacyAnime } from '../libs/repositories/anime-repository';
 import { dataSourceConfig } from '../libs/services/data-source-config';
+import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
 import { dedupeById } from '../libs/services/bangumi/schedule';
 import type { Season } from '../libs/utils/season-utils';
 
@@ -91,6 +92,17 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
       const currentKey = snapshotKey(season, year, dataSourceConfig.browseSource, adult);
       if (lastLoadedKey.current !== currentKey) void fetchSeason(false);
     }, [season, year, adult, fetchSeason])
+  );
+  // The source can now change in place (calendar options sheet), with no focus
+  // change to trigger the check above.
+  useEffect(
+    () =>
+      dataSourceSwitchingCoordinator.subscribe((switching) => {
+        if (switching.kind !== 'completed') return;
+        const currentKey = snapshotKey(season, year, switching.source, adult);
+        if (lastLoadedKey.current !== currentKey) void fetchSeason(false);
+      }),
+    [season, year, adult, fetchSeason]
   );
   return { ...visible, refresh: () => fetchSeason(true) };
 }

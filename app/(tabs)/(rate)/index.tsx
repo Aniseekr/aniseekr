@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { Skeleton, ThemedButton, ThemedText } from '../../../components/themed';
 import { HomeSearchField } from '../../../components/common/HomeSearchField';
@@ -18,6 +19,9 @@ import { pushAnimeDetail } from '../../../libs/utils/navigate-to-anime';
 import { getBroadcastSeason } from '../../../libs/utils/season-utils';
 import { useT } from '../../../libs/i18n';
 import { useExperienceMode } from '../../../hooks/useExperienceMode';
+import { PLATFORM_CONFIGS } from '../../../libs/services/auth/types';
+import { QuickPrefSheet } from '../../../components/settings/QuickPrefSheet';
+import { useBrowseSource } from '../../../components/settings/useBrowseSource';
 
 const SEASON_KEYS = {
   WINTER: 'rate.winter',
@@ -35,6 +39,16 @@ export default function DiscoverHome() {
   const t = useT();
   const { visibleTabs } = useExperienceMode();
   const [showPick, setShowPick] = useState(false);
+  const [sourceSheet, setSourceSheet] = useState(false);
+  const { source: browseSource } = useBrowseSource();
+  // Switching source from the header chip reloads the source-backed rails in place.
+  const shownSource = useRef(browseSource);
+  useEffect(() => {
+    if (shownSource.current === browseSource) return;
+    shownSource.current = browseSource;
+    void actions.loadSeasonal(true);
+    void actions.loadWeeklyTrend(true);
+  }, [actions, browseSource]);
   const [allGenres, setAllGenres] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const refreshInFlight = useRef(false);
@@ -101,9 +115,22 @@ export default function DiscoverHome() {
             colors={[theme.accent]}
           />
         }>
-        <ThemedText variant="headlineLarge" weight="700">
-          {t('tabs.rate')}
-        </ThemedText>
+        <View style={styles.header}>
+          <ThemedText variant="headlineLarge" weight="700" style={styles.headerTitle}>
+            {t('tabs.rate')}
+          </ThemedText>
+          <ThemedButton
+            variant="secondary"
+            size="sm"
+            haptic="tap"
+            label={PLATFORM_CONFIGS[browseSource].displayName}
+            accessibilityLabel={t('tabs.discoverHome.changeSourceA11y', {
+              source: PLATFORM_CONFIGS[browseSource].displayName,
+            })}
+            icon={<MaterialIcons name="swap-horiz" size={16} color={theme.text.secondary} />}
+            onPress={() => setSourceSheet(true)}
+          />
+        </View>
         <HomeSearchField
           label={t('tabs.discoverHome.search')}
           onPress={() => router.push('/search')}
@@ -228,6 +255,10 @@ export default function DiscoverHome() {
           </View>
         ) : null}
       </ScrollView>
+      <QuickPrefSheet
+        pref={sourceSheet ? 'browseSource' : null}
+        onClose={() => setSourceSheet(false)}
+      />
       <PersonalizedPickSheet
         visible={showPick}
         data={state.personalizedPick}

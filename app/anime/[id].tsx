@@ -42,6 +42,7 @@ import { PlatformLogo } from '../../components/streaming/PlatformLogo';
 import { AnimePilgrimageCard } from '../../components/pilgrimage/AnimePilgrimageCard';
 import type { PilgrimageWork } from '../../libs/services/pilgrimage/types';
 import { AddToCollectionSheet } from '../../components/collection/AddToCollectionSheet';
+import { QuickPrefSheet } from '../../components/settings/QuickPrefSheet';
 import { InlineNativeAd, type InlineNativeAdRef } from '../../components/ads/InlineNativeAd';
 import { trackingService } from '../../libs/services/tracking/tracking-service';
 import { collectionService } from '../../libs/services/collection/collection-service';
@@ -232,6 +233,7 @@ export default function AnimeDetailScreen() {
   const [favorite, setFavorite] = useState(false);
   const [inCollection, setInCollection] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [platformSheet, setPlatformSheet] = useState(false);
   // Seed streaming prefs synchronously from MMKV so the "Watch on" rail
   // renders the user's chosen primary on frame 1, instead of flashing
   // through `DEFAULT_STREAMING_PREFS` (empty list, no CTA) first.
@@ -742,7 +744,7 @@ export default function AnimeDetailScreen() {
                 <WatchOptionsSection
                   items={watchOptions}
                   onOpen={(opt) => void openOption(opt)}
-                  onConfigure={() => router.push('/(setting)/watch-platforms')}
+                  onConfigure={() => setPlatformSheet(true)}
                 />
               ) : null}
 
@@ -811,6 +813,10 @@ export default function AnimeDetailScreen() {
         </View>
       </ScrollView>
 
+      <QuickPrefSheet
+        pref={platformSheet ? 'watchPlatforms' : null}
+        onClose={() => setPlatformSheet(false)}
+      />
       <AddToCollectionSheet
         visible={sheetOpen}
         anime={anime ? { id: anime.id, title: anime.title, image: anime.image } : null}

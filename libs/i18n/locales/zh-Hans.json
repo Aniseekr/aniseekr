@@ -53,11 +53,8 @@
     "vocabLanguageDesc": "默认跟随应用语言。可在此处覆盖为混合语言。",
     "vocabAuto": "自动（跟随应用语言）",
     "autotranslateSynopsis": "自动翻译简介",
-    "autotranslateSynopsisDesc": "缺少官方翻译时，使用设备本地翻译生成简介",
     "showOriginal": "始终显示原文",
-    "showOriginalDesc": "在译文下方显示原文。长按任意译文也可临时切换。",
-    "helpTranslateTitle": "帮助翻译 Aniseekr",
-    "helpTranslateBody": "Aniseekr 是开源项目，翻译由社区贡献。请参考 CONTRIBUTING.md 了解如何新增或改进语言。"
+    "helpTranslateTitle": "帮助翻译 Aniseekr"
   },
   "onboarding": {
     "skip": "跳过",
@@ -81,20 +78,13 @@
       "asking": "请求中…"
     },
     "adult": {
-      "title": "显示 R18 内容吗？",
-      "body": "关闭时，成人分级条目会在列表和搜索中隐藏。之后可在「设置」中切换。",
-      "toggleTitle": "显示成人内容",
-      "toggleSubtitle": "默认：关闭",
-      "cta": "继续"
+      "toggleTitle": "显示成人内容"
     },
     "mode": {
       "title": "你想怎么用 Aniseekr？",
-      "mixMyOwn": "自己配",
-      "cta": "继续"
+      "mixMyOwn": "自己配"
     },
     "done": {
-      "title": "一切就绪",
-      "body": "开始评分、收藏、探索吧。",
       "cta": "开始使用",
       "busy": "加载中…"
     }
@@ -137,13 +127,10 @@
       "allowR18": "允许 R18 内容",
       "allowR18Desc": "在季番和搜索中显示 18+ 条目",
       "includeGames": "包含游戏",
-      "includeGamesDesc": "在 Bangumi 日历显示视频游戏",
-      "showScore": "突出评分",
-      "showScoreDesc": "在卡片标题栏显示评分"
+      "showScore": "突出评分"
     }
   },
   "titleLanguage": {
-    "intro": "标题将以你优先级最高、且该作品提供的语言显示。点击箭头可调整顺序。",
     "english": "English",
     "romaji": "Romaji",
     "japanese": "日本語",

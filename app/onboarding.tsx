@@ -42,22 +42,24 @@ import { ThemedSwitch } from '../components/themed/ThemedSwitch';
 import { AniseekrLogo } from '../components/brand/AniseekrLogo';
 import { FocusLines, ScreentoneDisc } from '../components/brand/MangaFx';
 import { SeekrPose } from '../components/brand/SeekrPose';
+import { WatchPlatformPicker } from '../components/settings/WatchPlatformPicker';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const STEP_GRADIENTS: ([string, string, ...string[]] | 'theme')[] = [
   'theme',
   ['#2C1810', '#7A3B1F', '#2C1810'],
-  ['#04101A', '#0A1F30', '#04101A'],
   ['#0B1F1A', '#13452F', '#0B1F1A'],
+  ['#04101A', '#0A1F30', '#04101A'],
   'theme',
-  ['#180A06', '#FF9F0A22', '#180A06'],
 ];
 
+// Upper bound for one page transition; touches are re-enabled on scroll end.
+const PAGING_LOCK_MS = 600;
 const HERO_POSE = 220;
 const HERO_TONE = 260;
 
-const STEPS = ['welcome', 'browseSource', 'notifications', 'adultContent', 'mode', 'done'] as const;
+const STEPS = ['welcome', 'browseSource', 'watchPlatforms', 'notifications', 'mode'] as const;
 
 const BROWSE_OPTIONS: PlatformType[] = ['anilist', 'myanimelist', 'bangumi', 'kitsu'];
 
@@ -75,19 +77,44 @@ export default function OnboardingScreen() {
   const [selectedMode, setSelectedMode] = useState<ExperienceMode | null>(null);
   const [completing, setCompleting] = useState(false);
 
-  const goToStep = useCallback((idx: number) => {
-    scrollRef.current?.scrollTo({ x: idx * SCREEN_WIDTH, animated: true });
+  // While the pager animates, the outgoing page is still under the finger: a
+  // quick tap on the next page's button could land on the previous page
+  // instead (seen in E2E: "Maybe later" ticked a platform tile). Ignore touches
+  // until the scroll settles; the timer is the fallback if no end event fires.
+  const [paging, setPaging] = useState(false);
+  const pagingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endPaging = useCallback(() => {
+    if (pagingTimer.current) clearTimeout(pagingTimer.current);
+    pagingTimer.current = null;
+    setPaging(false);
   }, []);
+  useEffect(
+    () => () => {
+      if (pagingTimer.current) clearTimeout(pagingTimer.current);
+    },
+    []
+  );
+
+  const goToStep = useCallback(
+    (idx: number) => {
+      setPaging(true);
+      if (pagingTimer.current) clearTimeout(pagingTimer.current);
+      pagingTimer.current = setTimeout(endPaging, PAGING_LOCK_MS);
+      scrollRef.current?.scrollTo({ x: idx * SCREEN_WIDTH, animated: true });
+    },
+    [endPaging]
+  );
 
   const onMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      endPaging();
       const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
       if (idx !== stepIndex) {
         setStepIndex(idx);
         hapticsBridge.tap();
       }
     },
-    [stepIndex]
+    [endPaging, stepIndex]
   );
 
   const handleSelectBrowseSource = useCallback((platform: PlatformType) => {
@@ -115,10 +142,6 @@ export default function OnboardingScreen() {
     goToStep(stepIndex + 1);
   }, [goToStep, stepIndex]);
 
-  const handleToggleAdult = useCallback((value: boolean) => {
-    setAllowAdult(value);
-  }, []);
-
   const handleSelectMode = useCallback((mode: ExperienceMode) => {
     hapticsBridge.selection();
     setSelectedMode(mode);
@@ -141,11 +164,11 @@ export default function OnboardingScreen() {
     }
   }, [allowAdult, browseSource, completing, router, selectedMode]);
 
-  const skipToLast = useCallback(() => {
+  // Skip keeps the defaults (and anything already picked) and enters the app.
+  const handleSkip = useCallback(() => {
     hapticsBridge.tap();
-    setSelectedMode(null);
-    goToStep(STEPS.length - 1);
-  }, [goToStep]);
+    void handleFinish();
+  }, [handleFinish]);
 
   useEffect(() => {
     void dataSourceConfig.init();
@@ -160,7 +183,7 @@ export default function OnboardingScreen() {
         <LinearGradient colors={currentGradient} style={StyleSheet.absoluteFill} />
       </Animated.View>
 
-      {stepIndex === 0 || stepIndex === STEPS.length - 1 ? (
+      {stepIndex === 0 ? (
         <Reanimated.View
           key={stepIndex}
           entering={FadeIn.duration(260)}
@@ -175,7 +198,8 @@ export default function OnboardingScreen() {
         <View style={styles.topBar}>
           {stepIndex < STEPS.length - 1 ? (
             <Pressable
-              onPress={skipToLast}
+              onPress={handleSkip}
+              disabled={completing}
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel={t('onboarding.skipA11y')}>
@@ -188,6 +212,7 @@ export default function OnboardingScreen() {
 
         <Animated.ScrollView
           ref={scrollRef}
+          pointerEvents={paging ? 'none' : 'auto'}
           horizontal
           pagingEnabled
           scrollEnabled={false}
@@ -203,9 +228,13 @@ export default function OnboardingScreen() {
           <BrowseSourceStep
             selected={browseSource}
             onSelect={handleSelectBrowseSource}
-            onContinue={() => goToStep(STEPS.indexOf('notifications'))}
+            allowAdult={allowAdult}
+            onToggleAdult={setAllowAdult}
+            accent={theme.accent}
+            onContinue={() => goToStep(STEPS.indexOf('watchPlatforms'))}
             t={t}
           />
+          <WatchPlatformsStep onContinue={() => goToStep(STEPS.indexOf('notifications'))} t={t} />
           <NotificationsStep
             granted={notifGranted}
             busy={notifBusy}
@@ -213,20 +242,13 @@ export default function OnboardingScreen() {
             onSkip={handleSkipNotifications}
             t={t}
           />
-          <AdultContentStep
-            value={allowAdult}
-            onToggle={handleToggleAdult}
-            onContinue={() => goToStep(STEPS.indexOf('mode'))}
-            accent={theme.accent}
-            t={t}
-          />
           <ModeStep
             selected={selectedMode}
             onSelect={handleSelectMode}
-            onContinue={() => goToStep(STEPS.indexOf('done'))}
+            onFinish={handleFinish}
+            busy={completing}
             t={t}
           />
-          <DoneStep onFinish={handleFinish} busy={completing} t={t} />
         </Animated.ScrollView>
 
         <DotIndicator count={STEPS.length} active={stepIndex} accent={theme.accent} />
@@ -262,17 +284,23 @@ function WelcomeStep({ onContinue, t }: { onContinue: () => void; t: T }) {
 function BrowseSourceStep({
   selected,
   onSelect,
+  allowAdult,
+  onToggleAdult,
+  accent,
   onContinue,
   t,
 }: {
   selected: PlatformType;
   onSelect: (p: PlatformType) => void;
+  allowAdult: boolean;
+  onToggleAdult: (v: boolean) => void;
+  accent: string;
   onContinue: () => void;
   t: T;
 }) {
   return (
     <View style={styles.page}>
-      <MaterialIcons name="travel-explore" size={96} color="#FFFFFF" />
+      <MaterialIcons name="travel-explore" size={72} color="#FFFFFF" />
       <Text style={styles.title}>{t('onboarding.browseSource.title')}</Text>
       <Text style={styles.body}>{t('onboarding.browseSource.body')}</Text>
       <View style={styles.cardGrid}>
@@ -305,6 +333,17 @@ function BrowseSourceStep({
             </Pressable>
           );
         })}
+      </View>
+      <View style={styles.toggleRow}>
+        <Text style={[styles.toggleTitle, styles.toggleCopy]}>
+          {t('onboarding.adult.toggleTitle')}
+        </Text>
+        <ThemedSwitch
+          accessibilityLabel={t('onboarding.adult.toggleTitle')}
+          value={allowAdult}
+          onValueChange={onToggleAdult}
+          accent={accent}
+        />
       </View>
       <ThemedButton
         label={t('onboarding.browseSource.cta')}
@@ -367,32 +406,20 @@ function NotificationsStep({
   );
 }
 
-function AdultContentStep({
-  value,
-  onToggle,
-  onContinue,
-  accent,
-  t,
-}: {
-  value: boolean;
-  onToggle: (v: boolean) => void;
-  onContinue: () => void;
-  accent: string;
-  t: T;
-}) {
+function WatchPlatformsStep({ onContinue, t }: { onContinue: () => void; t: T }) {
   return (
-    <View style={styles.page}>
-      <MaterialIcons name="explicit" size={96} color="#FFFFFF" />
-      <Text style={styles.title}>{t('onboarding.adult.title')}</Text>
-      <Text style={styles.body}>{t('onboarding.adult.body')}</Text>
-      <View style={styles.toggleRow}>
-        <View style={styles.toggleCopy}>
-          <Text style={styles.toggleTitle}>{t('onboarding.adult.toggleTitle')}</Text>
-          <Text style={styles.toggleSubtitle}>{t('onboarding.adult.toggleSubtitle')}</Text>
-        </View>
-        <ThemedSwitch value={value} onValueChange={onToggle} accent={accent} />
-      </View>
-      <ThemedButton label={t('onboarding.adult.cta')} onPress={onContinue} size="lg" fullWidth />
+    <View style={[styles.page, styles.platformsPage]}>
+      <Text style={styles.title}>{t('onboarding.watchPlatforms.title')}</Text>
+      <Text style={styles.body}>{t('onboarding.watchPlatforms.body')}</Text>
+      <ScrollView style={styles.platformsScroll} showsVerticalScrollIndicator={false}>
+        <WatchPlatformPicker variant="grid" />
+      </ScrollView>
+      <ThemedButton
+        label={t('onboarding.watchPlatforms.cta')}
+        onPress={onContinue}
+        size="lg"
+        fullWidth
+      />
     </View>
   );
 }
@@ -400,12 +427,14 @@ function AdultContentStep({
 function ModeStep({
   selected,
   onSelect,
-  onContinue,
+  onFinish,
+  busy,
   t,
 }: {
   selected: ExperienceMode | null;
   onSelect: (mode: ExperienceMode) => void;
-  onContinue: () => void;
+  onFinish: () => void;
+  busy: boolean;
   t: T;
 }) {
   const { theme } = useTheme();
@@ -467,29 +496,9 @@ function ModeStep({
         })}
       </View>
       <ThemedButton
-        label={t('onboarding.mode.cta')}
-        onPress={onContinue}
-        disabled={selected === null}
-        size="lg"
-        fullWidth
-      />
-    </View>
-  );
-}
-
-function DoneStep({ onFinish, busy, t }: { onFinish: () => void; busy: boolean; t: T }) {
-  const { theme } = useTheme();
-  return (
-    <View style={styles.page}>
-      <View style={styles.hero}>
-        <ScreentoneDisc size={HERO_TONE} color={theme.accent} style={styles.heroTone} />
-        <SeekrPose pose="point" height={HERO_POSE} />
-      </View>
-      <Text style={styles.title}>{t('onboarding.done.title')}</Text>
-      <Text style={styles.body}>{t('onboarding.done.body')}</Text>
-      <ThemedButton
         label={busy ? t('onboarding.done.busy') : t('onboarding.done.cta')}
         onPress={onFinish}
+        disabled={selected === null}
         loading={busy}
         size="lg"
         fullWidth
@@ -562,6 +571,13 @@ const styles = StyleSheet.create({
   },
   modePage: {
     gap: Spacing.md,
+  },
+  platformsPage: {
+    gap: Spacing.md,
+  },
+  platformsScroll: {
+    flexGrow: 0,
+    width: '100%',
   },
   modeCards: {
     width: '100%',
@@ -648,11 +664,6 @@ const styles = StyleSheet.create({
   toggleTitle: {
     ...Typography.titleLarge,
     color: '#FFFFFF',
-  },
-  toggleSubtitle: {
-    ...Typography.bodySmall,
-    color: 'rgba(255,255,255,0.5)',
-    marginTop: 2,
   },
   statusPill: {
     flexDirection: 'row',

@@ -55,11 +55,11 @@
     "vocabLanguageDesc": "Defaults to App language. Override to mix languages.",
     "vocabAuto": "Auto (follow App language)",
     "autotranslateSynopsis": "Auto-translate synopsis",
-    "autotranslateSynopsisDesc": "Translate descriptions on device when no localized version exists",
+    "autotranslateSynopsisDesc": "On-device translation when no localized synopsis exists",
     "showOriginal": "Always show original",
-    "showOriginalDesc": "Display original text below the translation. Long-press any translated string to toggle on the fly.",
+    "showOriginalDesc": "Original text under translations. Long-press any translation to toggle.",
     "helpTranslateTitle": "Help translate Aniseekr",
-    "helpTranslateBody": "Aniseekr is open source — translations are community contributions. See CONTRIBUTING.md for how to add or improve a language."
+    "helpTranslateBody": "Translations come from the community. See CONTRIBUTING.md to help."
   },
   "news": {
     "title": "Pilgrimage intel",
@@ -156,35 +156,33 @@
       "cta": "Continue"
     },
     "browseSource": {
-      "title": "Pick your browse source",
-      "body": "Aniseekr pulls top, seasonal, and search results from the platform you choose. You can change this later in Settings.",
+      "title": "Pick a browse source",
+      "body": "Powers Discover, seasons and search. Switch any time from Discover.",
       "cta": "Continue"
     },
     "notifications": {
       "title": "Get airing reminders?",
-      "body": "We can ping you a few minutes before tracked shows go live. Stays local — no third party involved.",
+      "body": "A heads-up a few minutes before tracked shows air.",
       "allowed": "Notifications allowed",
       "maybeLater": "Maybe later",
       "allow": "Allow",
       "asking": "Asking…"
     },
     "adult": {
-      "title": "Show R18 entries?",
-      "body": "When off, adult-rated entries are hidden across lists and search. You can flip this any time from Settings.",
-      "toggleTitle": "Show adult content",
-      "toggleSubtitle": "Default: off",
-      "cta": "Continue"
+      "toggleTitle": "Show adult content"
     },
     "mode": {
       "title": "How will you use Aniseekr?",
-      "mixMyOwn": "Mix my own",
-      "cta": "Continue"
+      "mixMyOwn": "Mix my own"
     },
     "done": {
-      "title": "You're ready",
-      "body": "Start rating, collecting, and exploring.",
       "cta": "Get started",
       "busy": "Loading…"
+    },
+    "watchPlatforms": {
+      "title": "Where do you watch?",
+      "body": "Picked platforms show first on every anime.",
+      "cta": "Continue"
     }
   },
   "settings": {
@@ -229,10 +227,8 @@
       "enableR18": "Enable",
       "allowR18": "Allow R18 content",
       "allowR18Desc": "Show 18+ entries in seasonal lists and search",
-      "includeGames": "Include games",
-      "includeGamesDesc": "Show video games in Bangumi calendar",
-      "showScore": "Show score prominently",
-      "showScoreDesc": "Display rating in card header"
+      "includeGames": "Games in calendar",
+      "showScore": "Score on cards"
     },
     "accentColor": {
       "apply": "Apply",
@@ -249,12 +245,12 @@
       "connected": "Connected",
       "disconnect": "Disconnect",
       "disconnectAll": "Disconnect everything from this device",
-      "disconnectAllDesc": "Signs out of every platform and erases all stored OAuth tokens locally",
+      "disconnectAllDesc": "Sign out everywhere and erase stored tokens",
       "apiKeyRequired": "API key is required",
       "serverUrlRequired": "Server URL is required",
       "usernamePasswordRequired": "Username and password are required",
-      "footnote": "Aniseekr has no server-side account — your library lives only on this device. Disconnecting a platform removes its OAuth token and the cached library it pulled. To fully delete data on each platform, revoke access in that platform's account settings. To erase every local cache, screenshot, preference and SQLite store as well, delete the app from your device.",
-      "intro": "Connect platforms to sync your library, ratings and progress across Aniseekr and other clients.",
+      "footnote": "Your library lives only on this device. Disconnecting removes that platform's token and cached list; revoke access on the platform to delete data there.",
+      "intro": "Connect a platform to sync your list, ratings and progress.",
       "notConnected": "Not connected",
       "refreshTokens": "Refresh tokens",
       "refreshTokensDesc": "Re-pull authentication state from secure storage",
@@ -344,7 +340,7 @@
       "autoBackupDesc": "Run automatically every {hours}h when the app goes to background",
       "backupNow": "Backup now",
       "cloudkitPull": "Pull from CloudKit",
-      "cloudkitPullDesc": "Only pulls folders the old app explicitly shared. For full restore, use the section above.",
+      "cloudkitPullDesc": "Only folders the old app shared. Use the section above for a full restore.",
       "cloudkitPush": "Push current data to CloudKit",
       "cloudkitPushDesc": "So the old SwiftUI app on another device sees the same data",
       "cloudkitUnavailable": "Not available — rebuild dev client with the bridge",
@@ -363,7 +359,7 @@
       "icloudDesc": "Native to iPhone — no sign-in needed",
       "legacy": {
         "detected": "Legacy aniseeker migration data detected ({total} items).",
-        "explainer": "This is the minimal ratings / watch progress data left by the old SwiftUI app. The import previews the diff first; once imported this section will not appear again.",
+        "explainer": "Ratings and progress left by the old app. You'll see a preview before anything is written.",
         "importCta": "Import and overwrite rows with the same id",
         "processing": "Processing…",
         "title": "Import from legacy aniseeker"
@@ -418,7 +414,7 @@
       "offlinePacksEmpty": "No offline packs yet. Download one from a work’s pilgrimage page.",
       "offlinePacksTotal": "Offline packs on device",
       "pruneExpired": "Prune expired entries",
-      "pruneExpiredDesc": "Only clears TTL-based cache entries that are already expired",
+      "pruneExpiredDesc": "Only expired entries",
       "recalculate": "Recalculate usage",
       "section": {
         "actions": "Actions",
@@ -442,10 +438,7 @@
       "title": "Custom Color"
     },
     "dataSourceScreen": {
-      "active": "Active source",
-      "description": "Select the platform used to power discovery and seasonal browsing. This does not change which platforms sync your library.",
       "switchFailed": "Switch failed: {message}",
-      "tapToUse": "Tap to use",
       "title": "Browse Source"
     },
     "importWizard": {
@@ -465,7 +458,7 @@
     "notificationsScreen": {
       "achievementAlerts": "Achievement unlocks",
       "achievementAlertsDesc": "Local pings when you earn a badge",
-      "androidFootnote": "Android schedules reminders via the local AlarmManager. They run even if the app is closed, but battery optimisations may delay them by a few minutes on some devices.",
+      "androidFootnote": "Reminders run even when the app is closed; battery savers may delay them a few minutes.",
       "banner": {
         "allow": "Allow",
         "body": "Allow notifications so we can remind you when episodes drop.",
@@ -563,12 +556,12 @@
       "conflictsError": "Could not load conflicts.",
       "conflictsEmpty": "No unresolved conflicts.",
       "conflictAnime": "Title IDs: {id}",
-      "conflictChoose": "Choose which platform’s value to keep. The choice will be saved and queued for connected platforms.",
+      "conflictChoose": "Pick the value to keep. It syncs to connected platforms.",
       "conflictOption": "Use {platform}: {value}",
       "resolveError": "Could not resolve this conflict. Please try again.",
       "checkError": "Unable to check platforms. Please try again.",
       "checkTitle": "Platform connection check",
-      "checkDescription": "Check whether connected platforms can return your list. This does not update your library or sync changes between platforms.",
+      "checkDescription": "Test that each platform returns your list. Nothing is changed.",
       "checkNow": "Check platforms",
       "checking": "Checking…",
       "checkResults": "Check results",
@@ -616,7 +609,7 @@
       "subtitle": "Sync diagnostics and conflicts",
       "syncNow": "Sync now",
       "syncing": "Syncing…",
-      "syncDescription": "Update your library from connected platforms and send queued local changes.",
+      "syncDescription": "Pull from connected platforms and send local changes.",
       "wifiOnly": "Wi-Fi only",
       "wifiOnlyDesc": "Pause syncing on cellular networks",
       "connectedChecks": "Connected platforms · remote list check",
@@ -625,7 +618,7 @@
       "queuePending": "Pending: {count}",
       "queueRunning": "Running: {count}",
       "queueDead": "Dead-letter: {count}",
-      "queueDescription": "Running jobs may remain after an interrupted sync. Pending includes jobs waiting for their next attempt. Dead-letter jobs are shown below.",
+      "queueDescription": "Jobs left by an interrupted sync. Failed jobs are listed below.",
       "queueLoading": "Loading local queue…",
       "queueError": "Unable to read the local queue. Pull to refresh.",
       "unknownPlatform": "Unknown platform",
@@ -687,24 +680,10 @@
       "subtitle": "Ground rules for using Aniseekr"
     },
     "watchPlatformsScreen": {
-      "footnote": "Your picks live on this device only — there's no Aniseekr server holding them.",
-      "intro": "Pick where you actually watch — those platforms show up first on every anime, and we'll deep-link straight into the app when it's installed.",
       "openInApp": "Open in app when installed",
-      "openInAppDesc": "Try the platform's app via deep-link before falling back to the web URL.",
-      "section": {
-        "platforms": "Platforms",
-        "preferences": "Preferences"
-      },
-      "streamingService": "Streaming service",
-      "subtitle": {
-        "count": "{count} enabled",
-        "none": "No platforms picked yet",
-        "withPrimary": "{count} enabled · Primary: {primary}"
-      }
+      "makePrimaryA11y": "Make {platform} primary"
     },
     "appearanceTitle": "Appearance",
-    "watchPlatformsSummary": "{count} enabled · primary: {primary}",
-    "watchPlatformsNoPrimary": "none",
     "backupHint": "iCloud · Google Drive",
     "connectedNone": "None",
     "premium": {
@@ -730,7 +709,7 @@
     }
   },
   "titleLanguage": {
-    "intro": "Titles will be shown in the highest-priority language available for each anime. Tap the arrows to reorder.",
+    "intro": "Titles use the highest language available. Reorder with the arrows.",
     "english": "English",
     "romaji": "Romaji",
     "japanese": "日本語",
@@ -964,7 +943,8 @@
       "unavailable": "Unable to load. Please try again.",
       "browseGenres": "Browse by genre",
       "allGenres": "All {count} genres",
-      "fewerGenres": "Show fewer"
+      "fewerGenres": "Show fewer",
+      "changeSourceA11y": "Browse source: {source}. Tap to change"
     },
     "genrePage": {
       "start": "Start swiping",
@@ -2399,7 +2379,8 @@
       "a11yLongPressToReplace": "{label}. Long-press to replace.",
       "a11yEmptySlot": "Empty shortcut slot",
       "a11yEdit": "Edit shortcuts",
-      "a11yFinishEdit": "Finish editing shortcuts"
+      "a11yFinishEdit": "Finish editing shortcuts",
+      "platforms": "Platforms"
     }
   },
   "rate": {
