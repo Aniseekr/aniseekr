@@ -30,6 +30,7 @@ import { UnifiedAnimeItem } from '../../../libs/models/unified-anime-item';
 import { queryClient } from '../../../libs/services/query-client';
 import { IDMappingService, idMappingService } from '../../../libs/services/sync/id-mapping-service';
 import { BangumiClient } from '../../../libs/clients/bangumi-client';
+import { getBroadcastSeason } from '../../../libs/utils/season-utils';
 import { titleLocalizationService } from '../../../libs/services/title-localization-service';
 import type { PlatformType } from '../../../libs/services/auth/types';
 
@@ -476,6 +477,55 @@ describe('AnimeRepository', () => {
     expect(legacy.map((a) => a.title)).toEqual(['Kitsu 10', 'Kitsu 11']);
     expect(legacy[0].nextAiringEpisode).toEqual(airing);
     expect(aniListLookup.byMalIds).toHaveBeenCalledWith([77, 88]);
+  });
+
+  it('REPO-067 the Explore season rail reads back the page the browse source wrote, not the AniList one', async () => {
+    const rows = new Map<string, unknown>();
+    const cacheService = {
+      getWithMeta: mock(async () => null),
+      getSyncWithMeta: mock((key: string) =>
+        rows.has(key) ? { value: rows.get(key), age: 0, isStale: false } : null
+      ),
+      set: mock(async (key: string, value: unknown) => {
+        rows.set(key, value);
+      }),
+    } as unknown as typeof CacheService;
+    const bangumiItem = new UnifiedAnimeItem({
+      title: 'Bangumi row',
+      platformData: { bangumi: { id: '42' }, anilist: { id: '900' } },
+    });
+    spyOn(idMappingService, 'translate').mockImplementation(async () => null);
+    const aniListLookup = {
+      byIds: mock(async (ids: number[]) =>
+        ids.map((id) => ({ id, coverImage: {}, genres: [], tags: [] }) as unknown as AniListAnime)
+      ),
+      byMalIds: mock(async () => []),
+    };
+    const repo = new AnimeRepository(
+      {
+        anilist: buildMockSource({ type: 'anilist' }),
+        bangumi: buildMockSource({
+          type: 'bangumi',
+          fetchSeasonalAnime: mock(async (page?: number) => (page === 1 ? [bangumiItem] : [])),
+        }),
+      },
+      { cacheService, aniListLookup }
+    );
+
+    await dataSourceConfig.setBrowseSource('bangumi');
+    expect(repo.getBrowseSeasonalSync()).toBeNull();
+    const current = getBroadcastSeason();
+    await repo.fetchSeasonalAnimeBatched(current.season, current.year, {
+      perPage: 50,
+      maxItems: 50,
+    });
+
+    expect(repo.browseSeasonalFirstPageKey()).toContain('_bangumi_');
+    const painted = repo.getBrowseSeasonalSync();
+    expect(painted?.map(unifiedToLegacyAnime).map((a) => a.id)).toEqual(['900']);
+
+    await dataSourceConfig.setBrowseSource('anilist');
+    expect(repo.getBrowseSeasonalSync()).toBeNull();
   });
 
   it('REPO-065 detail media for an AniList id queries AniList even when browsing another source', async () => {

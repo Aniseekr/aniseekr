@@ -298,3 +298,5 @@ PILG-132,__tests__/unit/pilgrimage/official-picks.test.ts,counts days left to th
 PILG-133,__tests__/unit/pilgrimage/official-picks.test.ts,recommends works with official maps and keeps bundled counts when the live index lacks them,covered
 PILG-134,__tests__/unit/pilgrimage/spot-photos.test.ts,ends a lookup that never answers in error and frees its slot,covered
 PILG-135,__tests__/unit/pilgrimage/spot-photos.test.ts,runs the open spot's photo before queued thumbnails,covered
+REPO-067,__tests__/unit/repositories/anime-repository.test.ts,the Explore season rail reads back the page the browse source wrote,covered
+KITSU-007,__tests__/unit/providers/kitsu-data-source.test.ts,seasonal lists filter by year and keep titles that start inside the season,covered

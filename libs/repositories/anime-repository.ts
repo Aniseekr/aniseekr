@@ -109,6 +109,20 @@ function seasonalPageCacheKey(
   return `seasonal_${season}_${year}_p${page}_pp${perPage}_r${r18Flag}`;
 }
 
+function seasonalBatchedPageCacheKey(
+  platform: PlatformType,
+  season: string,
+  year: number,
+  page: number,
+  perPage: number,
+  r18Flag: string
+): string {
+  return `seasonalpage_v3_${platform}_${season}_${year}_p${page}_pp${perPage}_r${r18Flag}`;
+}
+
+/** Explore's season rail reads one page of this size. */
+const BROWSE_SEASONAL_PER_PAGE = 50;
+
 /**
  * Thrown when an in-flight `fetchSeasonalAnime` discovers the user has
  * switched browseSource mid-flight. UI catches and re-fetches with the new
@@ -482,7 +496,14 @@ export class AnimeRepository {
         );
       }
 
-      const cacheKey = `seasonalpage_v3_${requestPlatform}_${season}_${year}_p${currentPage}_pp${perPage}_r${r18Flag}`;
+      const cacheKey = seasonalBatchedPageCacheKey(
+        requestPlatform,
+        season,
+        year,
+        currentPage,
+        perPage,
+        r18Flag
+      );
       const queryKey = makeKey('seasonalAnimeBatched', {
         source: requestPlatform,
         page: currentPage,
@@ -732,6 +753,28 @@ export class AnimeRepository {
   private applyAdultFilter(items: UnifiedAnimeItem[]): UnifiedAnimeItem[] {
     if (this.config.allowR18Content) return items;
     return filterSFWContent(items);
+  }
+
+  /** Cache key of the first season page for the current browse source. */
+  browseSeasonalFirstPageKey(): string {
+    const current = getBroadcastSeason();
+    return seasonalBatchedPageCacheKey(
+      this.resolveSource().type,
+      current.season,
+      current.year,
+      1,
+      BROWSE_SEASONAL_PER_PAGE,
+      this.config.allowR18Content ? '1' : '0'
+    );
+  }
+
+  /** First season page for the current browse source from the in-memory cache, or null. */
+  getBrowseSeasonalSync(): UnifiedAnimeItem[] | null {
+    const cached = this.cacheServiceImpl.getSyncWithMeta<SeasonalBatchedPageEntry>(
+      this.browseSeasonalFirstPageKey(),
+      SEASONAL_PAGE_GRACE_MS
+    );
+    return cached ? this.applyAdultFilter(cached.value.items) : null;
   }
 
   async fetchAnimeGenres(preferredSource?: PlatformType): Promise<AnimeGenre[]> {
@@ -1050,15 +1093,49 @@ export class AnimeRepository {
   }
 
   /**
+   * Explore's season rail. AniList keeps its own path (it carries the airing
+   * slot); any other browse source comes from that source, AniList-keyed like
+   * the season calendar.
+   */
+  static getBrowseSeasonalSync(): Anime[] | null {
+    if (dataSourceConfig.browseSource === 'anilist') return AnimeRepository.getSeasonalAnimeSync();
+    const items = AnimeRepository.defaultInstance().getBrowseSeasonalSync();
+    return items ? dedupeLegacyById(items.map(unifiedToLegacyAnime)) : null;
+  }
+
+  static async getBrowseSeasonal(forceRefresh = false): Promise<Anime[]> {
+    if (dataSourceConfig.browseSource === 'anilist') {
+      return AnimeRepository.getSeasonalAnime(undefined, undefined, 1, { forceRefresh });
+    }
+    const current = getBroadcastSeason();
+    const items = await AnimeRepository.defaultInstance().fetchSeasonalAnimeBatched(
+      current.season,
+      current.year,
+      { perPage: BROWSE_SEASONAL_PER_PAGE, maxItems: BROWSE_SEASONAL_PER_PAGE, forceRefresh }
+    );
+    return dedupeLegacyById(items.map(unifiedToLegacyAnime));
+  }
+
+  /**
    * Keys the first launched tab reads synchronously on frame 1 (the rate tab's
    * genres / seasonal / weekly rows). Seeded by CacheService.warmSync at boot.
    */
   static firstPaintCacheKeys(): string[] {
     const r18 = r18CacheFlag();
     const current = getBroadcastSeason();
+    const browse = dataSourceConfig.browseSource;
     return [
       `genres_list_v3_r${r18}`,
-      seasonalPageCacheKey(current.season, current.year, 1, 50),
+      browse === 'anilist'
+        ? seasonalPageCacheKey(current.season, current.year, 1, 50)
+        : seasonalBatchedPageCacheKey(
+            browse,
+            current.season,
+            current.year,
+            1,
+            BROWSE_SEASONAL_PER_PAGE,
+            r18
+          ),
       `trending_anime_1_pp20_r${r18}`,
     ];
   }
@@ -1662,3 +1739,12 @@ function inferSeasonalHasNextPage(itemCount: number, requestedPerPage: number): 
 // Re-exports kept for callers that imported `PlatformImageData` via the
 // repository module historically (none currently — guard against churn).
 export type { PlatformImageData };
+
+function dedupeLegacyById(list: Anime[]): Anime[] {
+  const seen = new Set<string>();
+  return list.filter((anime) => {
+    if (seen.has(anime.id)) return false;
+    seen.add(anime.id);
+    return true;
+  });
+}

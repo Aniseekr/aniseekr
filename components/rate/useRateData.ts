@@ -42,11 +42,10 @@ function useResource<T>(readSync: () => T[] | null, fetchData: (force: boolean) 
 }
 
 const readGenres = () => AnimeRepository.getGenresSync();
-const readSeasonal = () => AnimeRepository.getSeasonalAnimeSync();
+const readSeasonal = () => AnimeRepository.getBrowseSeasonalSync();
 const readWeekly = () => AnimeRepository.getTrendingAnimeSync();
 const fetchGenres = (force: boolean) => AnimeRepository.getGenres(force);
-const fetchSeasonal = (force: boolean) =>
-  AnimeRepository.getSeasonalAnime(undefined, undefined, 1, { forceRefresh: force });
+const fetchSeasonal = (force: boolean) => AnimeRepository.getBrowseSeasonal(force);
 const fetchWeekly = (force: boolean) => AnimeRepository.getTrendingAnime(1, 20, force);
 
 export function useRateData() {
