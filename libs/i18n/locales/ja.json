@@ -50,7 +50,23 @@
       "collectionOnly": "ライブラリの作品のみ",
       "showAllPins": "すべてのスポットを表示",
       "noCollectionPins": "ライブラリの作品に表示できる巡礼スポットがありません。",
-      "collectionPinsUnavailable": "ライブラリの巡礼スポットを読み込めませんでした。"
+      "collectionPinsUnavailable": "ライブラリの巡礼スポットを読み込めませんでした。",
+      "officialPicks": "公式のおすすめ",
+      "eventsNow": "開催中のイベント",
+      "eventsCount": "{count} 件開催中",
+      "tourism88Title": "アニメ聖地88",
+      "tourism88Edition": "{year}年版",
+      "officialMaps": "公式巡礼マップ",
+      "officialMapsCount": "{count} 作品",
+      "mapCount": "公式マップ {count} 件",
+      "noOfficialMaps": "公式マップのある作品はまだありません",
+      "eventEndsToday": "本日まで",
+      "eventDaysLeft": "残り {days} 日",
+      "eventStartsIn": "{days} 日後に開始",
+      "eventOngoingShort": "常設",
+      "eventSource": "出典：{host}",
+      "tourism88Source": "アニメツーリズム協会 · {year}年版",
+      "noEventsNow": "開催中の公式イベントはありません"
     },
     "explorerCamera": "カメラ",
     "explorerJournal": "記録",
@@ -81,6 +97,22 @@
       "cancel": "キャンセル",
       "failed": "アイコンを変更できませんでした。もう一度お試しください。",
       "unsupported": "この端末ではアプリアイコンを変更できません。"
+    }
+  },
+  "pilgrimage": {
+    "photo": {
+      "nearby": "近くの実景 · {distance}",
+      "none": "この場所の写真はありません",
+      "areaOnly": "おおよその地域のみ・写真なし",
+      "failed": "写真を読み込めませんでした",
+      "credit": "{author} · {license} · Wikimedia Commons",
+      "creditNoAuthor": "{license} · Wikimedia Commons",
+      "openA11y": "{name}付近の写真。Wikimedia Commons のページを開きます。",
+      "yourScene": "あなたのシーン画像"
+    },
+    "streetView": {
+      "none": "この場所のストリートビューはありません",
+      "failed": "ストリートビューを読み込めませんでした"
     }
   }
 }

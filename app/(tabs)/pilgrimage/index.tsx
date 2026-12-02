@@ -22,6 +22,7 @@ import {
   NearbySpotRow,
 } from '../../../components/pilgrimage/home/ExplorerHomeRows';
 import { ExplorerDiscoverSection } from '../../../components/pilgrimage/home/ExplorerDiscoverSection';
+import { OfficialPicksSection } from '../../../components/pilgrimage/home/OfficialPicksSection';
 import { HomeSearchField } from '../../../components/common/HomeSearchField';
 import { TrackShortcut } from '../../../components/pilgrimage/track/TrackEntry';
 import { WALK_RECORDING_SUPPORTED } from '../../../libs/services/pilgrimage/track/track-recorder';
@@ -133,6 +134,7 @@ function ExplorerHomeList({
             ) : null}
           </View>
         ) : null}
+        <OfficialPicksSection data={data} />
         <View style={styles.section}>
           {/* The map is the entry: real nearby pins, or Japan plus one
               "enable location" action when we don't know where the user is. */}

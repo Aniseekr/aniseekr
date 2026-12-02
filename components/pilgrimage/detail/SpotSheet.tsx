@@ -33,6 +33,9 @@ import {
   type CardinalKey,
 } from './_helpers';
 import { StreetViewCard } from '../street-view/StreetViewCard';
+import { SpotImage } from '../SpotImage';
+import { SpotPhotoCredit, spotPhotoEmptyKey, useSpotPhoto } from '../SpotPhoto';
+import { getRememberedSpotReference } from '../../../libs/services/pilgrimage/spot-reference-memory';
 import { BestTimeCard } from './BestTimeCard';
 import { IntelEventBanner } from './IntelEventBanner';
 import { IntelShopsSection } from './IntelShopsSection';
@@ -115,12 +118,14 @@ function SpotSheetImpl({
   const styles = useMemo(() => makeSheetStyles(theme), [theme]);
   const sheetRef = useRef<BottomSheet>(null);
   const sheetIndexRef = useRef(-1);
-  const streetViewGateKey =
-    spot ? `${spot.id}:${spot.lat}:${spot.lon}` : null;
+  const streetViewGateKey = spot ? `${spot.id}:${spot.lat}:${spot.lon}` : null;
   const [streetViewEnabledKey, setStreetViewEnabledKey] = useState<string | null>(null);
   const streetViewEnabled = streetViewEnabledKey === streetViewGateKey;
   const streetView = useStreetView(spot, { enabled: streetViewEnabled });
   const snapPoints = useMemo(() => ['62%', '92%'], []);
+  const photo = useSpotPhoto(spot);
+  // The user's own scene screenshot for this spot (Atlas carries no scene images).
+  const sceneShot = spot ? getRememberedSpotReference(spot.id) : null;
 
   // Open / close the sheet imperatively when `spot` flips. The parent owns the
   // active-spot state; we mirror it into snap-point control so the sheet
@@ -231,7 +236,25 @@ function SpotSheetImpl({
         ) : (
           <>
             <View style={styles.hero}>
-              <View style={[styles.cover, { backgroundColor: theme.background.tertiary }]} />
+              {photo.status === 'ready' ? (
+                <SpotImage uri={photo.photo.thumbUrl} style={styles.cover} />
+              ) : (
+                <View style={[styles.cover, styles.coverEmpty]}>
+                  {photo.status === 'loading' ? null : (
+                    <ThemedText variant="captionSmall" tone="tertiary">
+                      {t(spotPhotoEmptyKey(spot, photo))}
+                    </ThemedText>
+                  )}
+                </View>
+              )}
+              {sceneShot ? (
+                <View
+                  style={styles.sceneInset}
+                  accessible
+                  accessibilityLabel={t('pilgrimage.photo.yourScene')}>
+                  <SpotImage uri={sceneShot.uri} style={styles.sceneInsetImage} />
+                </View>
+              ) : null}
               <LinearGradient
                 colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.76)']}
                 style={styles.sheetHeroGradient}
@@ -265,6 +288,9 @@ function SpotSheetImpl({
                 <Ionicons name="close" size={18} color={ON_DARK} />
               </Pressable>
             </View>
+            {photo.status === 'ready' ? (
+              <SpotPhotoCredit photo={photo.photo} name={titles.primary} />
+            ) : null}
 
             <View style={styles.sceneRail}>
               {sceneStack.map((scene, index) => (
@@ -343,7 +369,6 @@ function SpotSheetImpl({
             {intel && intel.shopRows.length > 0 ? (
               <IntelShopsSection rows={intel.shopRows} theme={theme} onOpenShop={handleOpenShop} />
             ) : null}
-
 
             <View style={styles.intentActions}>
               <Pressable
@@ -536,7 +561,7 @@ function makeSheetStyles(theme: ThemePalette) {
       paddingBottom: Spacing.lg,
     },
     hero: {
-      height: 140,
+      height: 200,
       borderRadius: Radius.lg,
       overflow: 'hidden',
       marginBottom: Spacing.md,
@@ -547,6 +572,19 @@ function makeSheetStyles(theme: ThemePalette) {
       height: '100%',
       backgroundColor: theme.background.tertiary,
     },
+    coverEmpty: { alignItems: 'center', justifyContent: 'flex-start', paddingTop: Spacing.md },
+    sceneInset: {
+      position: 'absolute',
+      top: Spacing.sm,
+      left: Spacing.sm,
+      width: 96,
+      height: 64,
+      borderRadius: Radius.card,
+      borderWidth: 1,
+      borderColor: theme.glassBorder,
+      overflow: 'hidden',
+    },
+    sceneInsetImage: { width: '100%', height: '100%' },
     sheetHeroGradient: {
       ...StyleSheet.absoluteFill,
     },

@@ -21,6 +21,7 @@ const SAMPLE_IMAGE: MapillaryImage = {
   isPano: true,
   qualityScore: 0.8,
   capturedAt: '2024-01-01T00:00:00Z',
+  creatorUsername: 'walker',
   distanceMeters: 7,
 };
 
@@ -175,6 +176,28 @@ describe('resolveStreetView', () => {
     expect(errorCache.sets).toHaveLength(0);
     expect(failingMapillary.calls).toBe(2);
   });
+
+  it('PILG-027 caches only image ids for found coverage and fetches a fresh URL on every open', async () => {
+    const cache = new MemoryStreetViewCache();
+    const mapillary = mapillaryClient([SAMPLE_IMAGE]);
+
+    const first = await resolveStreetView(35.658, 139.701, {
+      platform: 'android',
+      mapillaryClient: mapillary,
+      cache,
+    });
+    const second = await resolveStreetView(35.658, 139.701, {
+      platform: 'android',
+      mapillaryClient: mapillary,
+      cache,
+    });
+
+    expect(first?.kind).toBe('mapillary');
+    expect(second?.kind).toBe('mapillary');
+    expect(mapillary.calls).toBe(2);
+    expect(cache.sets[0]).toMatchObject({ value: ['mapillary-1'], ttlMs: MAPILLARY_CACHE_TTL_MS });
+    expect(JSON.stringify([...cache.values.values()])).not.toContain('https://');
+  });
 });
 
 describe('peekStreetView', () => {
@@ -206,11 +229,12 @@ describe('peekStreetView', () => {
       mapillaryClient: mapillaryClient([SAMPLE_IMAGE]),
       cache: androidCache,
     });
+    // Known Mapillary coverage still needs fresh URLs, so it is not a warm hit.
     const peeked = peekStreetView(35.658, 139.701, {
       platform: 'android',
       cacheSync: androidCache,
     });
-    expect(peeked?.kind).toBe('mapillary');
+    expect(peeked).toBeUndefined();
 
     // Cached "known none" (lookaround false + empty mapillary) peeks as null.
     const missCache = new MemoryStreetViewCache();
@@ -258,6 +282,6 @@ describe('markLookAroundUnavailable', () => {
 
     expect(after?.kind).toBe('mapillary');
     expect(lookAround.calls).toBe(1);
-    expect(cache.sets.at(-1)?.key.startsWith('street-view:mapillary:')).toBe(true);
+    expect(cache.sets.at(-1)?.key.startsWith('street-view:mapillary-ids:')).toBe(true);
   });
 });

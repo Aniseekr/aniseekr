@@ -15,6 +15,10 @@ import { resolveHomeNearbySpots } from '../libs/services/pilgrimage/home-nearby-
 import type { PilgrimageWork } from '../libs/services/pilgrimage/types';
 import { useT } from '../libs/i18n';
 import { getUnique88AnimeByPopularity } from '../libs/services/pilgrimage/anime88-repository';
+import {
+  carryOfficialMapCounts,
+  selectOfficialMapWorks,
+} from '../libs/services/pilgrimage/official-picks';
 
 const atlasIndex = worksSnapshot as AtlasWorkIndex;
 const featuredIds = FEATURED_PILGRIMAGE_ANIME.map(({ bangumiId }) => bangumiId);
@@ -38,6 +42,8 @@ export interface UsePilgrimageHubScreenData {
   popularList: PilgrimageWork[];
   allWorks: PilgrimageWork[];
   tourism88Entries: ReturnType<typeof getUnique88AnimeByPopularity>;
+  /** Works whose page offers official pilgrimage maps, most maps first. */
+  officialMapWorks: PilgrimageWork[];
 }
 
 export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
@@ -88,7 +94,12 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     void pilgrimageRepository
       .getWorksIndex()
       .then((works) => {
-        if (!cancelled) setAllWorks(works.map((row) => seedWork(row, atlasIndex.dataVersion)));
+        if (!cancelled)
+          setAllWorks(
+            carryOfficialMapCounts(works, atlasIndex.works).map((row) =>
+              seedWork(row, atlasIndex.dataVersion)
+            )
+          );
       })
       .catch(() => undefined);
     return () => {
@@ -192,6 +203,7 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     }, [refreshCollection])
   );
 
+  const officialMapWorks = useMemo(() => selectOfficialMapWorks(allWorks), [allWorks]);
   const currentNearby = locationKey && nearby?.key === locationKey ? nearby : null;
   const resolvedNearby = useMemo(
     () =>
@@ -233,6 +245,7 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     collectionWithSpots: collectionAnimes.filter((work) => work.n > 0),
     popularList: allWorks.filter((work) => work.n > 0).sort((a, b) => b.n - a.n),
     allWorks,
+    officialMapWorks,
     tourism88Entries: getUnique88AnimeByPopularity(),
   };
 }

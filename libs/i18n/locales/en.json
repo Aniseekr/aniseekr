@@ -864,7 +864,23 @@
         "kyushu_okinawa": "Kyushu & Okinawa"
       },
       "spotCount": "{count} spots",
-      "visitedProgress": "{visited} / {total} visited"
+      "visitedProgress": "{visited} / {total} visited",
+      "officialPicks": "Official picks",
+      "eventsNow": "Events now",
+      "eventsCount": "{count} running",
+      "tourism88Title": "Anime Tourism 88",
+      "tourism88Edition": "{year} edition",
+      "officialMaps": "Official maps",
+      "officialMapsCount": "{count} works",
+      "mapCount": "{count} official maps",
+      "noOfficialMaps": "No works with official maps yet",
+      "eventEndsToday": "Ends today",
+      "eventDaysLeft": "{days} days left",
+      "eventStartsIn": "Starts in {days} days",
+      "eventOngoingShort": "Ongoing",
+      "eventSource": "Source: {host}",
+      "tourism88Source": "Anime Tourism Association · {year} edition",
+      "noEventsNow": "No official events running right now"
     },
     "pilgrimageScreen": {
       "errorLoadFailed": "Failed to load"
@@ -1574,7 +1590,9 @@
       "loading": "Loading street view…",
       "openInGoogleMaps": "Open in Google Maps Street View",
       "openLookAround": "Open Look Around",
-      "title": "Street View"
+      "title": "Street View",
+      "none": "No street view here",
+      "failed": "Couldn't load street view"
     },
     "map": {
       "locateIdleA11y": "Show my location",
@@ -1668,6 +1686,16 @@
       "dateline": "Date + place",
       "sealCaption": "SEEKR",
       "a11y": "Aniseekr mark: {label}"
+    },
+    "photo": {
+      "nearby": "Real place nearby · {distance}",
+      "none": "No photo of this place",
+      "areaOnly": "Area only — no photo",
+      "failed": "Couldn't load the photo",
+      "credit": "{author} · {license} · Wikimedia Commons",
+      "creditNoAuthor": "{license} · Wikimedia Commons",
+      "openA11y": "Photo near {name}. Opens the photo page on Wikimedia Commons.",
+      "yourScene": "Your scene"
     }
   },
   "companion": {

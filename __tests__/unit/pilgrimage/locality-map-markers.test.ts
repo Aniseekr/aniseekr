@@ -33,7 +33,8 @@ describe('canonical locality map markers', () => {
       language: 'en',
     });
 
-    expect(markers).toHaveLength(136);
+    // 139 stops minus 11 retired offerings and 3 without a pin.
+    expect(markers).toHaveLength(125);
     expect(markers.every((marker) => marker.kind === 'stamp')).toBe(true);
     expect(markers.every((marker) => marker.eventId === 'numazu-machiaruki-stamp')).toBe(true);
     expect(markers.every((marker) => marker.precision === 'exact')).toBe(true);

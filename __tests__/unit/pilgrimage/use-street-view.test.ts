@@ -4,7 +4,9 @@ import type { StreetViewResult } from '../../../libs/services/pilgrimage/street-
 import {
   initialStreetViewState,
   reduceStreetViewState,
+  runStreetViewResolve,
   shouldStartStreetViewResolve,
+  type StreetViewAction,
 } from '../../../hooks/useStreetView';
 
 const LOOK_AROUND_RESULT: StreetViewResult = {
@@ -112,5 +114,47 @@ describe('useStreetView state machine', () => {
     expect(
       reduceStreetViewState(mapillaryReady, { type: 'lookAroundUnavailable', targetKey })
     ).toBe(mapillaryReady);
+  });
+
+  // Regression 2026-12-03: the card stayed on "Loading street view…" forever
+  // because the effect cancelled its own lookup. Every lookup must now end.
+  it('ends every lookup: no imagery, failure, timeout, and drops stale answers', async () => {
+    const key = 'spot-a:35.658000:139.701000';
+    const resolving = reduceStreetViewState(
+      reduceStreetViewState(initialStreetViewState, { type: 'spotChanged', targetKey: key }),
+      { type: 'resolveStarted', targetKey: key }
+    );
+    const run = async (lookup: () => Promise<StreetViewResult | null>, current = true) => {
+      const actions: StreetViewAction[] = [];
+      await runStreetViewResolve(
+        key,
+        lookup,
+        (a) => actions.push(a),
+        () => current,
+        20
+      );
+      return actions.reduce(reduceStreetViewState, resolving);
+    };
+
+    // No token / empty answer: the service resolves null → a readable "none".
+    expect(await run(async () => null)).toEqual({ status: 'ready', result: null, targetKey: key });
+    expect(await run(async () => LOOK_AROUND_RESULT)).toEqual({
+      status: 'ready',
+      result: LOOK_AROUND_RESULT,
+      targetKey: key,
+    });
+    expect(await run(() => Promise.reject(new Error('offline')))).toEqual({
+      status: 'failed',
+      result: null,
+      targetKey: key,
+    });
+    // A native check that never answers times out instead of spinning.
+    expect(await run(() => new Promise<never>(() => undefined))).toEqual({
+      status: 'failed',
+      result: null,
+      targetKey: key,
+    });
+    // A newer lookup (or an unmounted sheet) owns the state now.
+    expect(await run(async () => LOOK_AROUND_RESULT, false)).toEqual(resolving);
   });
 });

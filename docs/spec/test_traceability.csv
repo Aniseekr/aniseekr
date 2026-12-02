@@ -151,10 +151,11 @@ LOC-004,__tests__/unit/anime-localization-service.test.ts,search keywords includ
 PILG-020,__tests__/unit/pilgrimage/street-view-service.test.ts,resolves Look Around first on iOS and falls back to Mapillary,covered
 PILG-021,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,missing token returns null without fetch,covered
 PILG-022,__tests__/unit/pilgrimage/street-view-service.test.ts,reuses cached Look Around availability without provider call,covered
-PILG-023,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,falls back from radius to bbox and sorts parsed images,covered
+PILG-023,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,searches only within 50 m credits the photographer and sorts parsed images,covered
 PILG-024,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,returns null for rate limit network and malformed payloads,covered
 PILG-026,__tests__/unit/pilgrimage/street-view-service.test.ts,peeks cached verdicts synchronously for warm opens,covered
 PILG-027,__tests__/unit/pilgrimage/street-view-service.test.ts,caches successful empty Mapillary answers but never errors,covered
+PILG-027,__tests__/unit/pilgrimage/street-view-service.test.ts,caches only image ids for found coverage and fetches a fresh URL on every open,covered
 PILG-028,__tests__/unit/pilgrimage/use-street-view.test.ts,scene unavailable corrects the verdict and re-resolves,covered
 PILG-029,__tests__/unit/pilgrimage/scene-id-trace-moe-client.test.ts,decodes valid results and rejects low similarity,covered
 PILG-030,__tests__/unit/pilgrimage/scene-id-trace-moe-client.test.ts,serializes requests and maps shared service limits,covered
@@ -288,3 +289,10 @@ ANIL-014,__tests__/unit/providers/anilist-data-source.test.ts,a GraphQL JSON 403
 REPO-066,__tests__/unit/repositories/anime-repository.test.ts,a failed seasonal page falls back to the kept copy without re-saving it as fresh,covered
 RL-008,__tests__/unit/rate-limiter.test.ts,a windowed channel waits for the oldest request to leave the window,covered
 PILG-126,__tests__/unit/pilgrimage/pilgrimage-repository-malformed-atlas.test.ts,keeps reviewed HTTPS map links and drops invalid destinations,covered
+PILG-127,__tests__/unit/pilgrimage/spot-photos.test.ts,never looks up area-precision or unlocated spots,covered
+PILG-128,__tests__/unit/pilgrimage/spot-photos.test.ts,picks the nearest credited photo and skips maps logos SVGs and unlicensed files,covered
+PILG-129,__tests__/unit/pilgrimage/spot-photos.test.ts,treats a malformed response or non-https thumbnail as no data,covered
+PILG-130,__tests__/unit/pilgrimage/spot-photos.test.ts,caches found and empty answers but not request failures,covered
+PILG-131,__tests__/unit/pilgrimage/official-picks.test.ts,picks running and soon-starting events ending soonest first never ended or far ones,covered
+PILG-132,__tests__/unit/pilgrimage/official-picks.test.ts,counts days left to the end of the last JST day and flags the last two weeks,covered
+PILG-133,__tests__/unit/pilgrimage/official-picks.test.ts,recommends works with official maps and keeps bundled counts when the live index lacks them,covered

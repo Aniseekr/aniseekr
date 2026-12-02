@@ -6,13 +6,14 @@ import { IconSize, Radius, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import type { StreetViewResult } from '../../../libs/services/pilgrimage/street-view/street-view-service';
+import type { StreetViewStatus } from '../../../hooks/useStreetView';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { LookAroundPreviewView } from '../../../modules/lookaround/src/LookAroundPreviewView';
 import { Skeleton, ThemedSurface, ThemedText } from '../../themed';
 import { MapillaryKenBurnsCard } from './MapillaryKenBurnsCard';
 
 export interface StreetViewCardProps {
-  status: 'idle' | 'resolving' | 'ready';
+  status: StreetViewStatus;
   result: StreetViewResult | null;
   /**
    * Invoked when the Look Around preview can't actually load its scene
@@ -54,7 +55,28 @@ function StreetViewCardComponent({
       });
   }, [collapse, result]);
 
-  if (collapsed || status === 'idle' || (status === 'ready' && !result)) return null;
+  if (status === 'idle') return null;
+
+  // Every lookup ends in an answer the user can read (Rule 8): imagery, "none
+  // here", or "couldn't load" — never an endless loading card.
+  if (status === 'failed' || collapsed || (status === 'ready' && !result)) {
+    const failed = status === 'failed' || collapsed;
+    return (
+      <View style={[styles.section, style]}>
+        <SectionHeader title={t('pilgrimage.streetView.title')} />
+        <ThemedSurface variant="card" radius={Radius.lg} style={styles.emptyCard}>
+          <Ionicons
+            name={failed ? 'cloud-offline-outline' : 'eye-off-outline'}
+            size={IconSize.md}
+            color={theme.text.tertiary}
+          />
+          <ThemedText variant="caption" tone="secondary" weight="700">
+            {t(failed ? 'pilgrimage.streetView.failed' : 'pilgrimage.streetView.none')}
+          </ThemedText>
+        </ThemedSurface>
+      </View>
+    );
+  }
 
   if (status === 'resolving') {
     return (
@@ -151,6 +173,13 @@ function makeStyles() {
     skeletonCard: {
       height: 116,
       justifyContent: 'flex-end',
+    },
+    emptyCard: {
+      minHeight: 72,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      paddingHorizontal: Spacing.md,
     },
     loadingLabel: {
       position: 'absolute',

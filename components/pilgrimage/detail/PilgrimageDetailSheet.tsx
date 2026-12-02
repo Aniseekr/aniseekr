@@ -16,7 +16,13 @@ import type { VisitedMap } from '../../../libs/services/pilgrimage/visited-prefs
 import type { StampDetailMap } from '../../../libs/services/pilgrimage/stamp-details';
 import type { SpotIntentKind } from '../../../libs/services/pilgrimage/spot-intents';
 import type { PilgrimageSpotFilter } from '../../../libs/services/pilgrimage/pilgrimage-detail-filter';
-import { Pictogram, ThemedBottomSheet, ThemedButton, ThemedIconButton, ThemedText } from '../../themed';
+import {
+  Pictogram,
+  ThemedBottomSheet,
+  ThemedButton,
+  ThemedIconButton,
+  ThemedText,
+} from '../../themed';
 import { IntelEventsList } from './IntelEventsList';
 import { PilgrimageDetailControls } from './PilgrimageDetailControls';
 import { SpotRow } from './SpotRow';
@@ -24,6 +30,7 @@ import { SelectedSpotCard } from './SelectedSpotCard';
 import { OfflinePackBadge } from './OfflinePackRow';
 import { WorkActionRail } from './ActionRail';
 import { OfficialMapLinks } from './OfficialMapLinks';
+import { WorkOfficialPicks } from './WorkOfficialPicks';
 
 export interface PilgrimageDetailSheetProps {
   anime: PilgrimageWork | null;
@@ -229,6 +236,10 @@ function PilgrimageDetailSheetImpl({
         />
       ) : null}
 
+      {anime?.bgm?.length ? (
+        <WorkOfficialPicks bangumiIds={anime.bgm} theme={theme} themeColor={themeColor} />
+      ) : null}
+
       <WorkActionRail
         anime={anime}
         themeColor={themeColor}
@@ -273,54 +284,54 @@ function PilgrimageDetailSheetImpl({
   return (
     <>
       {hidden ? null : (
-      <BottomSheet
-        ref={sheetRef}
-        index={0}
-        snapPoints={snapPoints}
-        enableDynamicSizing={false}
-        enableContentPanningGesture
-        animatedPosition={animatedPosition}
-        backgroundStyle={[styles.sheetBg, { backgroundColor: theme.background.primary }]}
-        handleIndicatorStyle={[styles.sheetHandle, { backgroundColor: theme.glassBorder }]}>
-        {selectedSpot ? (
-          <SelectedSpotCard
-            spot={representativeForGroup(selectedSpot)}
-            distanceKm={distanceForGroup(selectedSpot)}
-            themeColor={themeColor}
-            theme={theme}
-            onClose={onClearSelection}
-            onStartGuide={onStartGuide}
-            onStartCamera={onStartCamera}
-            saved={hasIntentForGroup(selectedSpot, 'saved')}
-            onToggleSaved={() => onToggleSaved(selectedSpot)}
-            onFrameShot={() => onFrameShot(selectedSpot)}
-            onIdentifyScene={() => onIdentifyScene(selectedSpot)}
-            onOpenDetails={() => onOpenDetails(selectedSpot)}
+        <BottomSheet
+          ref={sheetRef}
+          index={0}
+          snapPoints={snapPoints}
+          enableDynamicSizing={false}
+          enableContentPanningGesture
+          animatedPosition={animatedPosition}
+          backgroundStyle={[styles.sheetBg, { backgroundColor: theme.background.primary }]}
+          handleIndicatorStyle={[styles.sheetHandle, { backgroundColor: theme.glassBorder }]}>
+          {selectedSpot ? (
+            <SelectedSpotCard
+              spot={representativeForGroup(selectedSpot)}
+              distanceKm={distanceForGroup(selectedSpot)}
+              themeColor={themeColor}
+              theme={theme}
+              onClose={onClearSelection}
+              onStartGuide={onStartGuide}
+              onStartCamera={onStartCamera}
+              saved={hasIntentForGroup(selectedSpot, 'saved')}
+              onToggleSaved={() => onToggleSaved(selectedSpot)}
+              onFrameShot={() => onFrameShot(selectedSpot)}
+              onIdentifyScene={() => onIdentifyScene(selectedSpot)}
+              onOpenDetails={() => onOpenDetails(selectedSpot)}
+            />
+          ) : null}
+          <BottomSheetFlatList
+            data={filteredGroupedSpots as PilgrimageSpot[]}
+            keyExtractor={(item: PilgrimageSpot) => item.id}
+            renderItem={renderRow}
+            // One header at a time: a picked spot's card replaces the work header
+            // and filters until it is closed.
+            ListHeaderComponent={selectedSpot ? undefined : headerNode}
+            ListEmptyComponent={
+              <View style={styles.emptyCard}>
+                <MaterialIcons name="explore-off" size={30} color={theme.text.tertiary} />
+                <ThemedText variant="bodyMedium" tone="secondary" align="center">
+                  {emptyMessage}
+                </ThemedText>
+              </View>
+            }
+            ListFooterComponent={footerNode}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.sheetContent,
+              { paddingBottom: Spacing.xxl + bottomInset },
+            ]}
           />
-        ) : null}
-        <BottomSheetFlatList
-          data={filteredGroupedSpots as PilgrimageSpot[]}
-          keyExtractor={(item: PilgrimageSpot) => item.id}
-          renderItem={renderRow}
-          // One header at a time: a picked spot's card replaces the work header
-          // and filters until it is closed.
-          ListHeaderComponent={selectedSpot ? undefined : headerNode}
-          ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <MaterialIcons name="explore-off" size={30} color={theme.text.tertiary} />
-              <ThemedText variant="bodyMedium" tone="secondary" align="center">
-                {emptyMessage}
-              </ThemedText>
-            </View>
-          }
-          ListFooterComponent={footerNode}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.sheetContent,
-            { paddingBottom: Spacing.xxl + bottomInset },
-          ]}
-        />
-      </BottomSheet>
+        </BottomSheet>
       )}
 
       <ThemedBottomSheet visible={menuSpot !== null} onClose={onMenuClose} maxHeightPct={0.55}>
@@ -358,7 +369,9 @@ function PilgrimageDetailSheetImpl({
           <ThemedButton
             variant="secondary"
             fullWidth
-            icon={<Ionicons name="information-circle-outline" size={18} color={theme.text.primary} />}
+            icon={
+              <Ionicons name="information-circle-outline" size={18} color={theme.text.primary} />
+            }
             label={t('pilgrimage.detail.sceneDetails')}
             onPress={() => runMenuAction(onOpenDetails)}
           />
@@ -385,7 +398,13 @@ function makeStyles(theme: ThemePalette) {
       backgroundColor: theme.background.tertiary,
     },
     poster: { width: '100%', height: '100%' },
-    titleColumn: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+    titleColumn: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+    },
     title: { flexShrink: 1 },
     stampBookRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
     pressed: { opacity: 0.7 },

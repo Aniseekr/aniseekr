@@ -122,7 +122,8 @@ function MapillaryKenBurnsCardComponent({
             source={{ uri: image.thumb1024Url }}
             style={styles.image}
             contentFit="cover"
-            cachePolicy="memory-disk"
+            // Mapillary thumbnail URLs are short-lived; never keep them on disk.
+            cachePolicy="memory"
             transition={180}
             onError={onUnavailable}
           />
@@ -135,8 +136,11 @@ function MapillaryKenBurnsCardComponent({
               borderColor: theme.glassBorder,
             },
           ]}>
+          {/* CC BY-SA: name the photographer as well as Mapillary. */}
           <ThemedText variant="captionSmall" weight="700" numberOfLines={1}>
-            {result.attribution}
+            {image.creatorUsername
+              ? `© ${image.creatorUsername} · ${result.attribution.replace('© ', '')}`
+              : result.attribution}
           </ThemedText>
         </View>
         <View

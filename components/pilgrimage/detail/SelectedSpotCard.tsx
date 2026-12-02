@@ -8,8 +8,15 @@ import type { ThemePalette } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import { getPilgrimageSpotTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
-import { Pictogram, readableTextOn, ThemedButton, ThemedIconButton, ThemedText } from '../../themed';
+import {
+  Pictogram,
+  readableTextOn,
+  ThemedButton,
+  ThemedIconButton,
+  ThemedText,
+} from '../../themed';
 import { ActionRail } from './ActionRail';
+import { SpotPhotoThumb } from '../SpotPhoto';
 import { formatDistanceKm, getSpotConfidenceLabel, getSpotGeo } from './_helpers';
 
 const CONFIDENCE_ICONS: Record<PilgrimageSpot['confidence'], keyof typeof Ionicons.glyphMap> = {
@@ -71,6 +78,7 @@ function SelectedSpotCardImpl({
       exiting={FadeOut.duration(120)}
       style={[styles.card, { borderBottomColor: theme.glassBorder }]}>
       <View style={styles.titleRow}>
+        <SpotPhotoThumb target={spot} size={64} />
         <View style={styles.titleCol}>
           <ThemedText variant="titleMedium" weight="700" numberOfLines={1}>
             {titles.primary}
@@ -182,7 +190,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   titleCol: { flex: 1, minWidth: 0, gap: 2 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   actionFlex: { flex: 1 },

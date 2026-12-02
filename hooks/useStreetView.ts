@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { Platform } from 'react-native';
 
 import type { PilgrimageSpot } from '../libs/services/pilgrimage/types';
@@ -14,7 +14,11 @@ import {
   type StreetViewResult,
 } from '../libs/services/pilgrimage/street-view/street-view-service';
 
-export type StreetViewStatus = 'idle' | 'resolving' | 'ready';
+/** `failed` = the lookup errored or timed out; `ready` with a null result = no imagery here. */
+export type StreetViewStatus = 'idle' | 'resolving' | 'ready' | 'failed';
+
+/** Look Around's native check and Mapillary each answer well inside this. */
+export const STREET_VIEW_TIMEOUT_MS = 15_000;
 
 export interface StreetViewState {
   status: StreetViewStatus;
@@ -31,6 +35,7 @@ export type StreetViewAction =
     }
   | { type: 'resolveStarted'; targetKey: string }
   | { type: 'resolveFinished'; targetKey: string; result: StreetViewResult | null }
+  | { type: 'resolveFailed'; targetKey: string }
   | { type: 'lookAroundUnavailable'; targetKey: string };
 
 export interface StreetViewTarget {
@@ -92,7 +97,40 @@ export function reduceStreetViewState(
   }
 
   if (state.targetKey !== action.targetKey) return state;
+  if (action.type === 'resolveFailed') {
+    return { status: 'failed', result: null, targetKey: action.targetKey };
+  }
   return { status: 'ready', result: action.result, targetKey: action.targetKey };
+}
+
+/**
+ * Runs one lookup and always ends it: `resolveFinished` with the result (null =
+ * no imagery), or `resolveFailed` when it throws or takes longer than
+ * `timeoutMs`. `isCurrent` drops answers for a spot the sheet has left.
+ */
+export function runStreetViewResolve(
+  targetKey: string,
+  lookup: () => Promise<StreetViewResult | null>,
+  dispatch: (action: StreetViewAction) => void,
+  isCurrent: () => boolean,
+  timeoutMs = STREET_VIEW_TIMEOUT_MS
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), timeoutMs);
+  });
+  return Promise.race([lookup(), timeout])
+    .then(
+      (outcome) => {
+        if (!isCurrent()) return;
+        if (outcome === 'timeout') dispatch({ type: 'resolveFailed', targetKey });
+        else dispatch({ type: 'resolveFinished', targetKey, result: outcome });
+      },
+      () => {
+        if (isCurrent()) dispatch({ type: 'resolveFailed', targetKey });
+      }
+    )
+    .finally(() => clearTimeout(timer));
 }
 
 export function shouldStartStreetViewResolve(
@@ -161,35 +199,37 @@ export function useStreetView(
       });
   }, [markUnavailable, target]);
 
+  // Each lookup gets a number; only the latest one may write its answer. The
+  // effect must not cancel on its own `resolveStarted` dispatch: it depends on
+  // `state`, so a cleanup-based cancel threw away every answer and the card
+  // spun on "Loading street view…" forever.
+  const requestRef = useRef(0);
+  useEffect(() => {
+    const requests = requestRef;
+    return () => {
+      requests.current += 1;
+    };
+  }, []);
+
   useEffect(() => {
     if (!target || !shouldStartStreetViewResolve(enabled, target.key, state)) return;
 
-    let cancelled = false;
+    const request = ++requestRef.current;
     dispatch({ type: 'resolveStarted', targetKey: target.key });
-
-    getDefaultLookAroundProvider(platform, lookAroundProvider)
-      .then((provider) =>
-        resolver(target.latitude, target.longitude, {
-          platform,
-          lookAroundProvider: provider,
-          mapillaryClient,
-          cache,
-        })
-      )
-      .then((result) => {
-        if (!cancelled) {
-          dispatch({ type: 'resolveFinished', targetKey: target.key, result });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          dispatch({ type: 'resolveFinished', targetKey: target.key, result: null });
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    void runStreetViewResolve(
+      target.key,
+      () =>
+        getDefaultLookAroundProvider(platform, lookAroundProvider).then((provider) =>
+          resolver(target.latitude, target.longitude, {
+            platform,
+            lookAroundProvider: provider,
+            mapillaryClient,
+            cache,
+          })
+        ),
+      dispatch,
+      () => requestRef.current === request
+    );
   }, [cache, enabled, lookAroundProvider, mapillaryClient, platform, resolver, state, target]);
 
   if (state.targetKey !== targetKey) {

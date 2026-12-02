@@ -151,10 +151,10 @@ LOC-004,Localization,deterministic,P1,Search includes synonyms,searchKeywords in
 PILG-020,Pilgrimage,deterministic,P0,Street view provider chain,iOS uses Look Around first and falls back to Mapillary while Android starts with Mapillary,fallback,active
 PILG-021,Pilgrimage,deterministic,P0,Mapillary token missing disables quietly,Missing EXPO_PUBLIC_MAPILLARY_TOKEN returns null without network I/O,nullability,active
 PILG-022,Pilgrimage,deterministic,P0,Look Around availability cache hit,Resolver reuses cached Look Around availability by rounded coordinate without rechecking native provider,timing,active
-PILG-023,Pilgrimage,deterministic,P0,Mapillary radius then bbox parsing,Mapillary client tries 50m radius then bbox fallback and orders parsed images by distance quality and panorama preference,mapping,active
+PILG-023,Pilgrimage,deterministic,P0,Mapillary 50m search parsing,Mapillary client searches only Mapillary's 50m radius (no wider fallback) keeps the photographer username for CC BY-SA credit and orders images by distance quality and panorama preference,mapping,active
 PILG-024,Pilgrimage,deterministic,P0,Mapillary errors are null,HTTP 429 network failures and malformed Mapillary payloads return null,error-handling,active
-PILG-026,Pilgrimage,deterministic,P0,Warm street view peek is synchronous,peekStreetView returns cached verdicts from the sync mirror so warm opens never show a skeleton,timing,active
-PILG-027,Pilgrimage,deterministic,P0,Mapillary empty answers cached errors not,Successful empty Mapillary results are cached for the TTL while null errors are never cached,error-handling,active
+PILG-026,Pilgrimage,deterministic,P0,Warm street view peek is synchronous,peekStreetView returns cached Look Around and no-coverage verdicts from the sync mirror; known Mapillary coverage stays unknown because its URLs must be fetched fresh,timing,active
+PILG-027,Pilgrimage,deterministic,P0,Mapillary caches coverage not URLs,Only image ids are cached for the TTL (empty = no coverage); short-lived thumbnail URLs are never cached and are fetched fresh on every open; null errors are never cached,error-handling,active
 PILG-028,Pilgrimage,deterministic,P0,Scene unavailable corrects stale verdict,Look Around scene-unavailable overwrites the cached availability to false and the resolver re-resolves to Mapillary,fallback,active
 PILG-029,Pilgrimage,deterministic,P0,Trace result decoding,Valid trace results normalize episode and timestamp while similarity below 0.9 is rejected,mapping,active
 PILG-030,Pilgrimage,deterministic,P0,Trace rate limit boundaries,Trace requests serialize and HTTP 402 or 429 returns a limited state without automatic retry,timing,active
@@ -279,3 +279,10 @@ ANIL-013,AniList,deterministic,P0,Edge 403 cools down and fails fast,A non-JSON 
 ANIL-014,AniList,deterministic,P1,GraphQL 403 is not an IP block,A JSON GraphQL 403 does not register a cooldown,error-handling,active
 REPO-066,Repository,deterministic,P0,Seasonal page kept copy on failure,A failed seasonal page serves the cached copy within STALE_RETENTION_MS without re-saving it; with no copy the error propagates,fallback,active
 RL-008,RateLimiter,deterministic,P0,Rolling window cap,A channel with maxPerWindow waits until the oldest request in the window ages out,timing,active
+PILG-127,Pilgrimage,deterministic,P1,Spot photo eligibility,Area-precision and unlocated spots never query Commons,boundary,active
+PILG-128,Pilgrimage,deterministic,P1,Spot photo selection,Nearest credited raster place photo within radius; skip maps logos SVG unlicensed,parsing,active
+PILG-129,Pilgrimage,deterministic,P1,Spot photo malformed response,Malformed Commons response or non-https thumbnail yields no data,parsing,active
+PILG-130,Pilgrimage,deterministic,P1,Spot photo cache,Cache found and empty answers 30 days; never cache request failures,fallback,active
+PILG-131,Pilgrimage,deterministic,P1,Official event picks,Running events ending soonest first then ongoing then upcoming within 45 days; never ended unannounced or far,timing,active
+PILG-132,Pilgrimage,deterministic,P1,Event days left,Days left counted to end of last JST day; last 14 days flagged ending soon,boundary,active
+PILG-133,Pilgrimage,deterministic,P1,Official map works,Works with official maps ordered by map count; bundled counts kept when live index lacks maps,fallback,active
