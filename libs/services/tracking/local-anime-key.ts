@@ -26,8 +26,10 @@ interface UserAnimeRow {
 
 /**
  * Move every local trace of `fromId` onto `toId`. When `toId` already exists
- * (a duplicate the old keying created) its values win and only its empty
- * fields are filled from the alias row, then the alias row is dropped.
+ * (a duplicate the old keying created) the two rows are merged field by field:
+ * a field with a pending local edit (dirty record) keeps that row's value;
+ * otherwise status and score come from the more recently updated row and
+ * progress is the larger one. Other empty fields are filled from the alias.
  */
 export async function rekeyLocalAnime(tx: Tx, fromId: string, toId: string): Promise<void> {
   if (fromId === toId) return;
@@ -41,12 +43,36 @@ export async function rekeyLocalAnime(tx: Tx, fromId: string, toId: string): Pro
     toId
   );
   if (to) {
+    const dirtyOf = async (id: string) =>
+      new Set(
+        (
+          await tx.getAllAsync<{ field: string }>(
+            'SELECT field FROM sync_dirty_records WHERE anime_id = ?',
+            id
+          )
+        ).map((r) => r.field)
+      );
+    const [fromDirty, toDirty] = await Promise.all([dirtyOf(fromId), dirtyOf(toId)]);
+    const fromNewer = (from.updated_at ?? 0) > (to.updated_at ?? 0);
+    const pick = <T>(field: string, fromValue: T, toValue: T, auto: () => T): T =>
+      toDirty.has(field) ? toValue : fromDirty.has(field) ? fromValue : auto();
+    const hasScore = (v: number | null) => v !== null && v > 0;
+    const status = pick('status', from.status, to.status, () =>
+      fromNewer ? from.status : to.status
+    );
+    const score = pick('score', from.score, to.score, () =>
+      (fromNewer && hasScore(from.score)) || !hasScore(to.score) ? from.score : to.score
+    );
+    const progress = pick('progress', from.progress, to.progress, () =>
+      Math.max(from.progress ?? 0, to.progress ?? 0)
+    );
     await tx.runAsync(
       `UPDATE user_anime SET
+         status = ?,
+         score = ?,
+         progress = ?,
          title = COALESCE(NULLIF(title, ''), ?),
          image_url = COALESCE(NULLIF(image_url, ''), ?),
-         score = CASE WHEN score IS NULL OR score <= 0 THEN ? ELSE score END,
-         progress = COALESCE(progress, ?),
          total_episodes = COALESCE(total_episodes, ?),
          started_at = COALESCE(started_at, ?),
          completed_at = COALESCE(completed_at, ?),
@@ -54,10 +80,11 @@ export async function rekeyLocalAnime(tx: Tx, fromId: string, toId: string): Pro
          rewatch_count = MAX(COALESCE(rewatch_count, 0), ?),
          updated_at = MAX(COALESCE(updated_at, 0), ?)
        WHERE anime_id = ?`,
+      status,
+      score,
+      progress,
       from.title,
       from.image_url,
-      from.score,
-      from.progress,
       from.total_episodes,
       from.started_at,
       from.completed_at,
@@ -73,6 +100,14 @@ export async function rekeyLocalAnime(tx: Tx, fromId: string, toId: string): Pro
 
   await moveRows(tx, 'collection_folder_items', fromId, toId);
   await moveRows(tx, 'sync_dirty_records', fromId, toId);
+  await moveRows(tx, 'tracking_tombstones', fromId, toId);
+  // Airing reminders are keyed by anime id so they can be cancelled; other
+  // kinds use `ref_id` for unrelated ids (events, achievements).
+  await tx.runAsync(
+    `UPDATE scheduled_notifications SET ref_id = ? WHERE kind = 'episode_reminder' AND ref_id = ?`,
+    toId,
+    fromId
+  );
 
   // Queued remote edits read the current local row by `localAnimeId`; a job
   // that can no longer find its row is treated as "removed" and skipped.

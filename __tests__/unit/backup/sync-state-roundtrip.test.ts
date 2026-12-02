@@ -24,7 +24,8 @@ const DDL = `
   CREATE TABLE collection_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT, type TEXT NOT NULL, is_shared INTEGER DEFAULT 0, is_r18 INTEGER DEFAULT 0, created_at INTEGER);
   CREATE TABLE collection_folder_items (folder_id TEXT NOT NULL, anime_id TEXT NOT NULL, added_at INTEGER, PRIMARY KEY (folder_id, anime_id));
   CREATE TABLE sync_dirty_records (anime_id TEXT NOT NULL, platform TEXT NOT NULL, field TEXT NOT NULL, marked_at INTEGER NOT NULL, PRIMARY KEY (anime_id, platform, field));
-  CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_type TEXT NOT NULL, platform TEXT NOT NULL, payload TEXT NOT NULL, attempts INTEGER DEFAULT 0, next_attempt_at INTEGER NOT NULL, last_error TEXT, state TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);`;
+  CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_type TEXT NOT NULL, platform TEXT NOT NULL, payload TEXT NOT NULL, attempts INTEGER DEFAULT 0, next_attempt_at INTEGER NOT NULL, last_error TEXT, state TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+  CREATE TABLE scheduled_notifications (id TEXT PRIMARY KEY, kind TEXT NOT NULL, ref_id TEXT, title TEXT NOT NULL, body TEXT, scheduled_at INTEGER NOT NULL, created_at INTEGER NOT NULL);`;
 
 function device() {
   const sqlite = new Database(':memory:');

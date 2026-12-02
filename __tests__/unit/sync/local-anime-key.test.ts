@@ -7,7 +7,10 @@ import { expect, it, spyOn } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { LocalDB } from '../../../libs/db';
 import { multiPlatformSyncService } from '../../../libs/services/sync/multi-platform-sync-service';
-import { canonicalizeLegacyAniListKeys } from '../../../libs/services/tracking/local-anime-key';
+import {
+  canonicalizeLegacyAniListKeys,
+  rekeyLocalAnime,
+} from '../../../libs/services/tracking/local-anime-key';
 import type * as SQLite from 'expo-sqlite';
 
 function freshDb() {
@@ -16,7 +19,8 @@ function freshDb() {
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE collection_folder_items (folder_id TEXT NOT NULL, anime_id TEXT NOT NULL, added_at INTEGER, PRIMARY KEY (folder_id, anime_id));
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER, PRIMARY KEY (anime_id, platform, field));
-    CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+    CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);
+    CREATE TABLE scheduled_notifications (id TEXT PRIMARY KEY, kind TEXT NOT NULL, ref_id TEXT, title TEXT NOT NULL, body TEXT, scheduled_at INTEGER NOT NULL, created_at INTEGER NOT NULL);`);
   const tx = {
     getAllAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).all(...args),
     getFirstAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).get(...args) ?? null,
@@ -145,4 +149,56 @@ it('rekeys legacy anilist_N rows at startup without needing a sync', async () =>
     { anime_id: 'mal_9' },
   ]);
   sqlite.close();
+});
+
+it('moves the tombstone and airing reminder with the row', async () => {
+  const { sqlite, tx } = freshDb();
+  sqlite.run("INSERT INTO user_anime (anime_id, status) VALUES ('mal_42', 'watching')");
+  sqlite.run(`INSERT INTO tracking_tombstones VALUES ('mal_42', '{"myanimelist":"42"}', 1)`);
+  sqlite.run(
+    "INSERT INTO scheduled_notifications VALUES ('n1', 'episode_reminder', 'mal_42', 'T', NULL, 1, 1)"
+  );
+  sqlite.run(
+    "INSERT INTO scheduled_notifications VALUES ('n2', 'pilgrimage_event', 'mal_42', 'T', NULL, 1, 1)"
+  );
+  await rekeyLocalAnime(tx as unknown as SQLite.SQLiteDatabase, 'mal_42', '789');
+  expect(sqlite.query('SELECT anime_id FROM tracking_tombstones').all()).toEqual([
+    { anime_id: '789' },
+  ]);
+  expect(sqlite.query('SELECT id, ref_id FROM scheduled_notifications ORDER BY id').all()).toEqual([
+    { id: 'n1', ref_id: '789' },
+    { id: 'n2', ref_id: 'mal_42' },
+  ]);
+});
+
+it('merges a duplicate field by field: newer status/score, larger progress', async () => {
+  const { sqlite, tx } = freshDb();
+  sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, score, progress, updated_at) VALUES ('5', 'watching', 60, 5, 1000)"
+  );
+  sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, score, progress, updated_at) VALUES ('anilist_5', 'completed', 80, 12, 2000)"
+  );
+  await rekeyLocalAnime(tx as unknown as SQLite.SQLiteDatabase, 'anilist_5', '5');
+  expect(
+    sqlite.query('SELECT anime_id, status, score, progress, updated_at FROM user_anime').all()
+  ).toEqual([{ anime_id: '5', status: 'completed', score: 80, progress: 12, updated_at: 2000 }]);
+});
+
+it('a pending local edit (dirty field) wins over the newer row', async () => {
+  const { sqlite, tx } = freshDb();
+  sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, score, progress, updated_at) VALUES ('5', 'dropped', 30, 2, 1000)"
+  );
+  sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, score, progress, updated_at) VALUES ('anilist_5', 'completed', 80, 12, 2000)"
+  );
+  sqlite.run("INSERT INTO sync_dirty_records VALUES ('5', 'anilist', 'status', 1)");
+  sqlite.run("INSERT INTO sync_dirty_records VALUES ('5', 'anilist', 'progress', 1)");
+  await rekeyLocalAnime(tx as unknown as SQLite.SQLiteDatabase, 'anilist_5', '5');
+  expect(sqlite.query('SELECT status, score, progress FROM user_anime').get()).toEqual({
+    status: 'dropped',
+    score: 80,
+    progress: 2,
+  });
 });
