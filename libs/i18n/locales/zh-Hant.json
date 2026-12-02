@@ -1512,7 +1512,9 @@
       "backToMap": "看地圖",
       "spots": "景點",
       "spotsUnavailable": "無法載入景點",
-      "showOnMap": "在地圖上顯示"
+      "showOnMap": "在地圖上顯示",
+      "showOnPdf": "在這份地圖上顯示",
+      "page": "第 {n} 頁"
     },
     "planner": {
       "title": "巡禮行程",

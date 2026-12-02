@@ -1,7 +1,7 @@
 import { IDMappingService } from '../sync/id-mapping-service';
 import { atlasClient, AtlasClient } from './atlas/atlas-client';
 import { resolveAtlasWork } from './atlas/atlas-resolver';
-import type { AtlasWork, AtlasWorkDetail } from './atlas/types';
+import type { AtlasOfficialMap, AtlasWork, AtlasWorkDetail } from './atlas/types';
 import { LocationService, locationService, type LatLng } from './location-service';
 import type { PilgrimageSpot, PilgrimageWork } from './types';
 
@@ -211,7 +211,12 @@ export class PilgrimageRepository {
       } catch {
         return false;
       }
-    }) : [];
+    }).map(({ publisher, url, kind, title }): AtlasOfficialMap => ({
+      publisher,
+      url,
+      kind,
+      ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
+    })) : [];
     return {
       ...row,
       dataVersion: detail.dataVersion,

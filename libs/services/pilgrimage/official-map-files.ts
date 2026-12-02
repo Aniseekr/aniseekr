@@ -7,13 +7,18 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { Directory, File, Paths } from 'expo-file-system';
 import { kvGet, kvSet } from '../storage/app-storage';
 import { OFFICIAL_MAPS_STORAGE_KEY } from '../storage/keys';
+import { deleteOfficialMapPages } from './official-map-pages';
+import type { AtlasOfficialMap } from './atlas/types';
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 
 export interface OfficialMapMeta {
   publisher: string;
   workKey: string;
+  /** The work's title. */
   title: string;
+  /** The map's own name, when Atlas has one. */
+  mapTitle?: string;
 }
 
 export interface SavedOfficialMap extends OfficialMapMeta {
@@ -78,8 +83,9 @@ function isPdf(file: File): boolean {
 
 function remember(url: string, meta: OfficialMapMeta) {
   const records = readRecords();
-  if (records[url]) return;
-  records[url] = { ...meta, savedAt: Date.now() };
+  const known = records[url];
+  if (known && (known.mapTitle ?? '') === (meta.mapTitle ?? '')) return;
+  records[url] = { ...meta, savedAt: known?.savedAt ?? Date.now() };
   writeRecords(records);
   emit();
 }
@@ -116,6 +122,7 @@ export function saveOfficialMap(url: string, meta: OfficialMapMeta): Promise<Fil
 
 export function deleteOfficialMap(url: string) {
   const file = fileFor(url);
+  deleteOfficialMapPages(file.uri);
   if (file.exists) file.delete();
   const records = readRecords();
   delete records[url];
@@ -152,4 +159,19 @@ export function useSavedOfficialMaps(): SavedOfficialMap[] {
   const current = useSyncExternalStore(subscribe, getVersion);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- version is the change signal
   return useMemo(() => listSavedOfficialMaps(), [current]);
+}
+
+/**
+ * What each PDF is called on a chip or tab: its own name, else the publisher.
+ * Same-name PDFs (one publisher, no titles) are numbered so they stay apart.
+ */
+export function officialMapLabels(maps: readonly AtlasOfficialMap[]): Map<string, string> {
+  const base = maps.map((map) => map.title ?? map.publisher);
+  return new Map(
+    maps.map((map, i) => {
+      const twins = base.filter((name) => name === base[i]).length;
+      const nth = base.slice(0, i + 1).filter((name) => name === base[i]).length;
+      return [map.url, twins > 1 ? `${base[i]} ${nth}` : base[i]];
+    })
+  );
 }
