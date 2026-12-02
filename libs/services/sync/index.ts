@@ -20,13 +20,4 @@ export {
   type ConflictValueEntry,
   type MergeResult,
 } from './conflict-resolution-service';
-export {
-  platformMigrationService,
-  PlatformMigrationService,
-  type MigrationProgressUpdate,
-  type MigrationProgressListener,
-  type MigrationResult,
-  type MigrationRecord,
-  type MigrationState,
-} from './platform-migration-service';
 export { idMappingService, IDMappingService } from './id-mapping-service';
