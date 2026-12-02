@@ -283,3 +283,6 @@ PILG-127,Pilgrimage,deterministic,P1,Spot photo eligibility,Area-precision and u
 PILG-128,Pilgrimage,deterministic,P1,Spot photo selection,Nearest credited raster place photo within radius; skip maps logos SVG unlicensed,parsing,active
 PILG-129,Pilgrimage,deterministic,P1,Spot photo malformed response,Malformed Commons response or non-https thumbnail yields no data,parsing,active
 PILG-130,Pilgrimage,deterministic,P1,Spot photo cache,Cache found and empty answers 30 days; never cache request failures,fallback,active
+PILG-131,Pilgrimage,deterministic,P1,Official event picks,Running events ending soonest first then ongoing then upcoming within 45 days; never ended unannounced or far,timing,active
+PILG-132,Pilgrimage,deterministic,P1,Event days left,Days left counted to end of last JST day; last 14 days flagged ending soon,boundary,active
+PILG-133,Pilgrimage,deterministic,P1,Official map works,Works with official maps ordered by map count; bundled counts kept when live index lacks maps,fallback,active

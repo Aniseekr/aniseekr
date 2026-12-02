@@ -878,7 +878,23 @@
         "kyushu_okinawa": "九州・沖繩"
       },
       "spotCount": "{count} 個場景",
-      "visitedProgress": "{visited} / {total} 已去"
+      "visitedProgress": "{visited} / {total} 已去",
+      "officialPicks": "官方推薦",
+      "eventsNow": "進行中活動",
+      "eventsCount": "{count} 個進行中",
+      "tourism88Title": "動畫聖地 88",
+      "tourism88Edition": "{year} 年版",
+      "officialMaps": "官方巡禮地圖",
+      "officialMapsCount": "{count} 部作品",
+      "mapCount": "{count} 份官方地圖",
+      "noOfficialMaps": "目前沒有附官方地圖的作品",
+      "eventEndsToday": "今天結束",
+      "eventDaysLeft": "剩 {days} 天",
+      "eventStartsIn": "{days} 天後開始",
+      "eventOngoingShort": "常設",
+      "eventSource": "來源：{host}",
+      "tourism88Source": "アニメツーリズム協會 · {year} 年版",
+      "noEventsNow": "目前沒有進行中的官方活動"
     },
     "pilgrimageScreen": {
       "errorLoadFailed": "載入失敗"

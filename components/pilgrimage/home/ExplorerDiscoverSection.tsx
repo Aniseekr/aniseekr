@@ -1,18 +1,11 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ThemedButton, ThemedText } from '../../themed';
-import { useStampRallyRows } from '../rally/useStampRallyRows';
 import { PosterRailCard } from './PosterRailCard';
-import { RallyDiscoverCard } from './RallyDiscoverCard';
 import { Spacing } from '../../../constants/DesignSystem';
 import { useI18n, useT } from '../../../libs/i18n';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
-import {
-  buildPilgrimageDetailRoute,
-  buildPilgrimageEventDetailRoute,
-} from '../../../libs/services/pilgrimage/pilgrimage-navigation';
-import { selectDiscoverRallies } from '../../../libs/services/pilgrimage/locality/stamp-rally';
-import { resolveLocalIntelText } from '../../../libs/services/pilgrimage/local-intel/local-intel-localization';
+import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pilgrimage-navigation';
 import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrimage-repository';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
@@ -25,8 +18,6 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
   const router = useRouter();
   const t = useT();
   const { language } = useI18n();
-  const { rows } = useStampRallyRows();
-  const rallies = selectDiscoverRallies(rows);
 
   const openWork = (work: PilgrimageWork) => {
     hapticsBridge.tap();
@@ -84,7 +75,7 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
       {data.tourism88Entries.length ? (
         <View style={styles.category}>
           <SectionHeader
-            title={t('tabs.pilgrimageHome.tourism88')}
+            title={t('tabs.pilgrimageHome.tourism88Title')}
             onAll={() => router.push('/pilgrimage/list/tourism88')}
           />
           <ScrollView
@@ -144,38 +135,6 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
                       })
                       .catch(() => undefined)
                   }
-                />
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      {rallies.length ? (
-        <View style={styles.category}>
-          <SectionHeader
-            title={t('tabs.pilgrimageHome.rallies')}
-            onAll={() => router.push('/pilgrimage/news')}
-          />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.rail}>
-            {rallies.slice(0, RAIL_LIMIT).map((row) => {
-              return (
-                <RallyDiscoverCard
-                  key={row.event.id}
-                  row={row}
-                  works={data.allWorks}
-                  onPress={() => {
-                    hapticsBridge.tap();
-                    const name = resolveLocalIntelText(row.event.name, language).value;
-                    router.push(
-                      buildPilgrimageEventDetailRoute(row.event.id, {
-                        name,
-                      })
-                    );
-                  }}
                 />
               );
             })}

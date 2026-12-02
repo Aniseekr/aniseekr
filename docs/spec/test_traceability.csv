@@ -292,3 +292,6 @@ PILG-127,__tests__/unit/pilgrimage/spot-photos.test.ts,never looks up area-preci
 PILG-128,__tests__/unit/pilgrimage/spot-photos.test.ts,picks the nearest credited photo and skips maps logos SVGs and unlicensed files,covered
 PILG-129,__tests__/unit/pilgrimage/spot-photos.test.ts,treats a malformed response or non-https thumbnail as no data,covered
 PILG-130,__tests__/unit/pilgrimage/spot-photos.test.ts,caches found and empty answers but not request failures,covered
+PILG-131,__tests__/unit/pilgrimage/official-picks.test.ts,picks running and soon-starting events ending soonest first never ended or far ones,covered
+PILG-132,__tests__/unit/pilgrimage/official-picks.test.ts,counts days left to the end of the last JST day and flags the last two weeks,covered
+PILG-133,__tests__/unit/pilgrimage/official-picks.test.ts,recommends works with official maps and keeps bundled counts when the live index lacks them,covered

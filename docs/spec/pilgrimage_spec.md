@@ -132,3 +132,17 @@ non-HTTPS thumbnails and files without a licence are skipped; the nearest
 remaining photo wins. Found and empty answers are cached for 30 days; request
 failures are not cached. With no photo the UI shows an explicit "no photo"
 tile.
+
+## 11. Official picks on the hub
+
+The hub's first screen recommends official material: dated events that are
+running or start within 45 days, the Anime Tourism 88 selection, and works
+whose page offers official pilgrimage maps. Running events with an end date
+come first, ending soonest at the front, then ongoing campaigns, then
+upcoming events by start. Days left count to the end of the last day in the
+event timezone; the last 14 days are flagged as ending soon. Ended,
+unannounced and far-off events are never shown, so an event drops off on the
+day after it ends without a data change. Each event shows its period and
+the official source host. Official-map works are ordered by map count, then
+spot count. When the live works index predates the `maps` field the bundled
+snapshot's counts are kept.
