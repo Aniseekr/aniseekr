@@ -26,19 +26,17 @@ describe('MapillaryClient', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('PILG-023 falls back from radius to bbox and sorts parsed images', async () => {
+  it('PILG-023 searches only within 50 m, credits the photographer and sorts parsed images', async () => {
     const requestedUrls: string[] = [];
     fetchSpy.mockImplementation(async (input: URL | RequestInfo) => {
       requestedUrls.push(String(input));
-      if (requestedUrls.length === 1) {
-        return jsonResponse(200, { data: [{ id: 'unusable-no-thumbnail' }] });
-      }
       return jsonResponse(200, {
         data: [
+          { id: 'unusable-no-thumbnail' },
           {
             id: 'far-pano',
             thumb_1024_url: 'https://images.mapillary.com/far.jpg',
-            geometry: { type: 'Point', coordinates: [139.702, 35.659] },
+            geometry: { type: 'Point', coordinates: [139.7012, 35.6582] },
             compass_angle: 270,
             is_pano: true,
             quality_score: 1,
@@ -70,6 +68,7 @@ describe('MapillaryClient', () => {
             is_pano: true,
             quality_score: 0.8,
             captured_at: '2024-01-01T00:00:00Z',
+            creator: { username: 'walker', id: '42' },
           },
         ],
       });
@@ -79,18 +78,15 @@ describe('MapillaryClient', () => {
       token: 'test-token',
     });
 
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     const radiusUrl = new URL(requestedUrls[0]);
     expect(radiusUrl.hostname).toBe('graph.mapillary.com');
     expect(radiusUrl.pathname).toBe('/images');
     expect(radiusUrl.searchParams.get('lat')).toBe('35.658');
     expect(radiusUrl.searchParams.get('lng')).toBe('139.701');
     expect(radiusUrl.searchParams.get('radius')).toBe('50');
+    expect(radiusUrl.searchParams.get('fields')).toContain('creator');
     expect(radiusUrl.searchParams.get('access_token')).toBe('test-token');
-
-    const bboxUrl = new URL(requestedUrls[1]);
-    expect(bboxUrl.searchParams.get('bbox')).toBe('139.6985,35.6555,139.7035,35.6605');
-    expect(bboxUrl.searchParams.get('radius')).toBeNull();
 
     expect(images?.map((image) => image.id)).toEqual([
       'near-high-pano',
@@ -107,8 +103,17 @@ describe('MapillaryClient', () => {
       isPano: true,
       qualityScore: 0.8,
       capturedAt: '2024-01-01T00:00:00Z',
+      creatorUsername: 'walker',
     });
+    expect(images?.[1].creatorUsername).toBeNull();
     expect(images?.[0].distanceMeters).toBeGreaterThan(0);
+
+    // An empty 50 m answer stays empty: no wider second search.
+    fetchSpy.mockImplementation(async () => jsonResponse(200, { data: [] }));
+    await expect(
+      MapillaryClient.findNearbyImages(35.658, 139.701, { token: 'test-token' })
+    ).resolves.toEqual([]);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   it('PILG-024 returns null for rate limit network and malformed payloads', async () => {

@@ -151,10 +151,10 @@ LOC-004,Localization,deterministic,P1,Search includes synonyms,searchKeywords in
 PILG-020,Pilgrimage,deterministic,P0,Street view provider chain,iOS uses Look Around first and falls back to Mapillary while Android starts with Mapillary,fallback,active
 PILG-021,Pilgrimage,deterministic,P0,Mapillary token missing disables quietly,Missing EXPO_PUBLIC_MAPILLARY_TOKEN returns null without network I/O,nullability,active
 PILG-022,Pilgrimage,deterministic,P0,Look Around availability cache hit,Resolver reuses cached Look Around availability by rounded coordinate without rechecking native provider,timing,active
-PILG-023,Pilgrimage,deterministic,P0,Mapillary radius then bbox parsing,Mapillary client tries 50m radius then bbox fallback and orders parsed images by distance quality and panorama preference,mapping,active
+PILG-023,Pilgrimage,deterministic,P0,Mapillary 50m search parsing,Mapillary client searches only Mapillary's 50m radius (no wider fallback) keeps the photographer username for CC BY-SA credit and orders images by distance quality and panorama preference,mapping,active
 PILG-024,Pilgrimage,deterministic,P0,Mapillary errors are null,HTTP 429 network failures and malformed Mapillary payloads return null,error-handling,active
-PILG-026,Pilgrimage,deterministic,P0,Warm street view peek is synchronous,peekStreetView returns cached verdicts from the sync mirror so warm opens never show a skeleton,timing,active
-PILG-027,Pilgrimage,deterministic,P0,Mapillary empty answers cached errors not,Successful empty Mapillary results are cached for the TTL while null errors are never cached,error-handling,active
+PILG-026,Pilgrimage,deterministic,P0,Warm street view peek is synchronous,peekStreetView returns cached Look Around and no-coverage verdicts from the sync mirror; known Mapillary coverage stays unknown because its URLs must be fetched fresh,timing,active
+PILG-027,Pilgrimage,deterministic,P0,Mapillary caches coverage not URLs,Only image ids are cached for the TTL (empty = no coverage); short-lived thumbnail URLs are never cached and are fetched fresh on every open; null errors are never cached,error-handling,active
 PILG-028,Pilgrimage,deterministic,P0,Scene unavailable corrects stale verdict,Look Around scene-unavailable overwrites the cached availability to false and the resolver re-resolves to Mapillary,fallback,active
 PILG-029,Pilgrimage,deterministic,P0,Trace result decoding,Valid trace results normalize episode and timestamp while similarity below 0.9 is rejected,mapping,active
 PILG-030,Pilgrimage,deterministic,P0,Trace rate limit boundaries,Trace requests serialize and HTTP 402 or 429 returns a limited state without automatic retry,timing,active

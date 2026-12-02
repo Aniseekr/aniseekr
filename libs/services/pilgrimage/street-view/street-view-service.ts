@@ -115,12 +115,11 @@ export function peekStreetView(
     if (hasLookAround !== false) return undefined;
   }
 
-  const cached = safeCacheGetSync<MapillaryImage[]>(
-    cacheSync,
-    mapillaryCacheKey(latitude, longitude)
-  );
-  if (!Array.isArray(cached)) return undefined;
-  return cached.length > 0 ? toMapillaryResult(latitude, longitude, cached) : null;
+  // Only coverage is cached (image ids), never Mapillary's short-lived URLs:
+  // a cached "nothing here" answers now, known coverage still needs a fresh fetch.
+  const cachedIds = safeCacheGetSync<string[]>(cacheSync, mapillaryCacheKey(latitude, longitude));
+  if (!Array.isArray(cachedIds)) return undefined;
+  return cachedIds.length === 0 ? null : undefined;
 }
 
 /**
@@ -170,11 +169,10 @@ async function resolveMapillary(
   cache: StreetViewCache
 ): Promise<StreetViewResult | null> {
   const cacheKey = mapillaryCacheKey(latitude, longitude);
-  const cached = await safeCacheGet<MapillaryImage[]>(cache, cacheKey);
-  if (Array.isArray(cached)) {
-    return cached.length > 0 ? toMapillaryResult(latitude, longitude, cached) : null;
-  }
+  const cachedIds = await safeCacheGet<string[]>(cache, cacheKey);
+  if (Array.isArray(cachedIds) && cachedIds.length === 0) return null;
 
+  // Known or unknown coverage: always fetch, so the thumbnail URL is fresh.
   let images: MapillaryImage[] | null;
   try {
     images = await mapillaryClient.findNearbyImages(latitude, longitude);
@@ -183,10 +181,15 @@ async function resolveMapillary(
   }
   // null = token missing or request error: don't cache, retry next open.
   // [] = the API answered and genuinely has nothing here: cache the miss so
-  // no-coverage spots don't refire radius+bbox on every sheet open.
+  // no-coverage spots don't refire on every sheet open.
   if (!images) return null;
 
-  await safeCacheSet(cache, cacheKey, images, MAPILLARY_CACHE_TTL_MS);
+  await safeCacheSet(
+    cache,
+    cacheKey,
+    images.map((image) => image.id),
+    MAPILLARY_CACHE_TTL_MS
+  );
   return images.length > 0 ? toMapillaryResult(latitude, longitude, images) : null;
 }
 
@@ -239,7 +242,7 @@ function lookAroundCacheKey(latitude: number, longitude: number): string {
 }
 
 function mapillaryCacheKey(latitude: number, longitude: number): string {
-  return `street-view:mapillary:${coordinateCacheKey(latitude, longitude)}`;
+  return `street-view:mapillary-ids:${coordinateCacheKey(latitude, longitude)}`;
 }
 
 function coordinateCacheKey(latitude: number, longitude: number): string {
