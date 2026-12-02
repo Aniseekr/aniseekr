@@ -179,8 +179,11 @@ export class MultiPlatformSyncService {
     const queuedJobs = 0;
     await this.drainOfflineQueue();
     const outstandingJobs = await offlineQueueService.getOutstandingByPlatform();
+    const writable = new Set(this.writablePlatforms());
     for (const [platform, counts] of Object.entries(outstandingJobs)) {
-      if (!counts) continue;
+      // Parked jobs of a disconnected account, or one already reported as
+      // needing reconnect, are not a new failure.
+      if (!counts || !writable.has(platform as PlatformType)) continue;
       if (counts.pending > 0) {
         errors.push({
           platform: platform as PlatformType,
@@ -688,8 +691,20 @@ export class MultiPlatformSyncService {
     });
   }
 
+  /** Only accounts that can write now; the rest keep their jobs for when they are back. */
+  private writablePlatforms(): PlatformType[] {
+    return authService
+      .getConnectedPlatforms()
+      .filter((platform) => !authService.requiresReauth(platform));
+  }
+
   async drainOfflineQueue() {
-    return offlineQueueService.drain((job) => this.executeJob(job));
+    await authService.initialize();
+    return offlineQueueService.drain(
+      (job) => this.executeJob(job),
+      undefined,
+      this.writablePlatforms()
+    );
   }
 
   private async executeJob(job: SyncJob): Promise<void> {

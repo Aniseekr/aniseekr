@@ -348,3 +348,19 @@ describe('sync queue consistency', () => {
     expect(seen).toEqual(['1:1', '2:2']);
   });
 });
+
+// Regression: going back from several accounts to AniList only left the
+// removed account's jobs failing until they hit the dead-letter queue, and
+// every later sync reported them as errors.
+it('parks jobs of an account that is disconnected or needs reconnect', async () => {
+  await offlineQueueService.enqueue('progress', 'myanimelist', { animeId: '9', progress: 2 });
+  spyOn(authService, 'initialize').mockResolvedValue(undefined);
+  spyOn(authService, 'getConnectedPlatforms').mockReturnValue(['anilist', 'myanimelist']);
+  spyOn(authService, 'requiresReauth').mockImplementation((p) => p === 'myanimelist');
+  const result = await multiPlatformSyncService.drainOfflineQueue();
+  expect(result.processed).toBe(0);
+  expect(sqlite.query('SELECT state, attempts FROM sync_jobs').get()).toEqual({
+    state: 'pending',
+    attempts: 0,
+  });
+});
