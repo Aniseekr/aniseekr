@@ -31,6 +31,9 @@ import {
 } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 import { buildJournalPreviewParams } from '../../../libs/services/pilgrimage/preview-capture';
 import { SpotImage } from '../../../components/pilgrimage/SpotImage';
+import { useStamps } from '../../../hooks/useStamps';
+import { useTrackIndex } from '../../../hooks/useTrackRecording';
+import { FootprintMap } from '../../../components/pilgrimage/journal/FootprintMap';
 import { StampBookSection } from '../../../components/pilgrimage/journal/StampBookSection';
 import { JournalTimeline } from '../../../components/pilgrimage/journal/JournalTimeline';
 import { ImportResultCard } from '../../../components/pilgrimage/journal/ImportResultCard';
@@ -43,8 +46,14 @@ import { usePhotoImport } from '../../../hooks/usePhotoImport';
 import { PaywallSheet } from '../../../components/subscription/PaywallSheet';
 
 type AlbumEntry = PilgrimageAlbumEntry;
-type JournalSegment = 'timeline' | 'works' | 'stamps';
-const SEGMENTS: readonly JournalSegment[] = ['timeline', 'works', 'stamps'];
+type JournalSegment = 'timeline' | 'works' | 'stamps' | 'map';
+const SEGMENTS: readonly JournalSegment[] = ['timeline', 'works', 'stamps', 'map'];
+const SEGMENT_LABEL = {
+  timeline: 'pilgrimage.album.segmentTimeline',
+  works: 'pilgrimage.album.segmentWorks',
+  stamps: 'pilgrimage.album.segmentStamps',
+  map: 'pilgrimage.album.segmentMap',
+} as const;
 
 function folderTitle(folder: JournalFolder, t: ReturnType<typeof useT>): string {
   return folder.key === 'free' ? t('pilgrimage.album.freeCapturesFolder') : folder.title;
@@ -67,14 +76,32 @@ export default function PilgrimageJournalScreen({ tabRoot = false }: { tabRoot?:
   const [selectedAnimeId, setSelectedAnimeId] = useState<string | null>(animeIdParam ?? null);
   const [segment, setSegment] = useState<JournalSegment>('timeline');
   const { entries, folders, stats, deleteEntry, reload } = usePilgrimageJournalData();
-  const trips = useMemo(() => buildTimeline(entries), [entries]);
+  const walks = useTrackIndex();
+  const stamps = useStamps();
+  const trips = useMemo(
+    () =>
+      buildTimeline(entries, {
+        walks,
+        stamps: stamps.flatMap((stamp) =>
+          stamp.onsiteAt === null
+            ? []
+            : [{ spotId: stamp.spotId, name: stamp.meta?.name ?? '', at: stamp.onsiteAt }]
+        ),
+      }),
+    [entries, walks, stamps]
+  );
   const [importSummary, setImportSummary] = useState<PhotoImportSummary | null>(null);
   // A work matched by an import loads in the background; keep its folder open
   // while it does instead of bouncing back to the journal root.
   const awaitingFolderRef = useRef(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const selectedFolder = useMemo(
-    () => folders.find((folder) => folder.key === selectedAnimeId || folder.anime?.bgm?.some((id) => String(id) === selectedAnimeId)) ?? null,
+    () =>
+      folders.find(
+        (folder) =>
+          folder.key === selectedAnimeId ||
+          folder.anime?.bgm?.some((id) => String(id) === selectedAnimeId)
+      ) ?? null,
     [folders, selectedAnimeId]
   );
   useEffect(() => {
@@ -123,6 +150,14 @@ export default function PilgrimageJournalScreen({ tabRoot = false }: { tabRoot?:
         pathname: '/pilgrimage/journey',
         params: { from: String(trip.from), to: String(trip.to) },
       });
+    },
+    [router]
+  );
+
+  const openWalk = useCallback(
+    (id: string) => {
+      hapticsBridge.tap();
+      router.push({ pathname: '/pilgrimage/track', params: { id } });
     },
     [router]
   );
@@ -180,7 +215,9 @@ export default function PilgrimageJournalScreen({ tabRoot = false }: { tabRoot?:
             <ThemedIconButton
               onPress={importPhotos}
               disabled={importing}
-              accessibilityLabel={t(importing ? 'pilgrimage.album.importing' : 'pilgrimage.album.importPhotos')}
+              accessibilityLabel={t(
+                importing ? 'pilgrimage.album.importing' : 'pilgrimage.album.importPhotos'
+              )}
               haptic="none"
               icon={(color) =>
                 importing ? (
@@ -243,30 +280,29 @@ export default function PilgrimageJournalScreen({ tabRoot = false }: { tabRoot?:
                 {SEGMENTS.map((value) => (
                   <ThemedButton
                     key={value}
-                    label={t(
-                      value === 'timeline'
-                        ? 'pilgrimage.album.segmentTimeline'
-                        : value === 'works'
-                          ? 'pilgrimage.album.segmentWorks'
-                          : 'pilgrimage.album.segmentStamps'
-                    )}
+                    label={t(SEGMENT_LABEL[value])}
                     variant={segment === value ? 'primary' : 'ghost'}
                     size="md"
                     onPress={() => setSegment(value)}
                     style={styles.segmentButton}
+                    // Four segments share one row: the dense label size keeps them whole.
+                    textStyle={Typography.caption}
                   />
                 ))}
               </View>
               {segment === 'stamps' ? (
                 <StampBookSection onBrowseRallies={() => router.push('/pilgrimage/news')} />
-              ) : folders.length && segment === 'timeline' ? (
+              ) : segment === 'map' ? (
+                <FootprintMap />
+              ) : segment === 'timeline' && trips.length ? (
                 <JournalTimeline
                   trips={trips}
                   onOpenEntry={openEntry}
                   onDeleteEntry={deleteEntry}
                   onMakeAlbum={makeAlbum}
+                  onOpenWalk={openWalk}
                 />
-              ) : folders.length ? (
+              ) : segment === 'works' && folders.length ? (
                 <View style={styles.folderGrid}>
                   {folders.map((folder) => (
                     <FolderCard
@@ -422,7 +458,11 @@ function CompareCard({
         {entry.isFree && entry.capture.referenceUri ? (
           <>
             <View style={[styles.compareHalf, { height: animeH }]}>
-              <SpotImage uri={entry.capture.referenceUri} style={styles.compareImgFill} contentFit="cover" />
+              <SpotImage
+                uri={entry.capture.referenceUri}
+                style={styles.compareImgFill}
+                contentFit="cover"
+              />
               <View style={styles.cornerTag}>
                 <ThemedText variant="badge" style={{ color: ON_DARK }}>
                   {t('pilgrimageUi.referencePicker.tagReference')}

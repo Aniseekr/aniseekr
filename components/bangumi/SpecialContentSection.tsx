@@ -1,241 +1,97 @@
 import { memo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AnimeTitleText, ThemedText } from '../themed';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Anime } from '../rate/types';
-import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
-import { IconSize, Radius, Spacing, Typography } from '../../constants/DesignSystem';
-import { useTheme, type ThemePalette } from '../../context/ThemeContext';
+import { AnimeTitleText, ThemedText } from '../themed';
+import type { Anime } from '../rate/types';
 import { ProgressiveImage } from '../common/ProgressiveImage';
+import { TYPE_FILTER_LABELS } from './BangumiSettingsSheet';
+import { prefetchAnimeDetail, pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
+import { Radius, Spacing, Typography } from '../../constants/DesignSystem';
+import { useTheme } from '../../context/ThemeContext';
+import { useT, type TranslationKey } from '../../libs/i18n';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import { useT } from '../../libs/i18n';
-import { formatReleaseDate } from '../../libs/utils/release-date';
 
-interface SpecialContentSectionProps {
-  title: string;
-  subtitle?: string;
-  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
-  anime: Anime[];
-  onSeeAll?: () => void;
-}
+const CARD_WIDTH = 116;
+const FORMAT_KEYS: Partial<Record<string, TranslationKey>> = {
+  MOVIE: TYPE_FILTER_LABELS.movie,
+  OVA: TYPE_FILTER_LABELS.ova,
+  SPECIAL: TYPE_FILTER_LABELS.special,
+};
 
-function SpecialContentSectionComponent({
-  title,
-  subtitle,
-  icon = 'movie-creation',
-  anime,
-  onSeeAll,
-}: SpecialContentSectionProps) {
-  const router = useRouter();
-  const { theme } = useTheme();
-  const t = useT();
-
-  if (!anime || anime.length === 0) return null;
-
-  const handlePress = (item: Anime) => {
-    hapticsBridge.tap();
-    pushAnimeDetail(router, item);
-  };
-
+/** Movies / OVAs / specials of the season as a quiet poster rail. */
+function SpecialContentSectionComponent({ title, anime }: { title: string; anime: Anime[] }) {
+  if (anime.length === 0) return null;
   return (
     <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <MaterialIcons name={icon} size={20} color={theme.accent} />
-          <View>
-            <Text style={[styles.title, { color: theme.text.primary }]}>
-              {title}
-              <Text style={[styles.count, { color: theme.text.tertiary }]}>
-                {'  '}
-                {anime.length}
-              </Text>
-            </Text>
-            {subtitle ? (
-              <Text style={[styles.subtitle, { color: theme.text.secondary }]}>{subtitle}</Text>
-            ) : null}
-          </View>
-        </View>
-        {onSeeAll ? (
-          <Pressable
-            onPress={() => {
-              hapticsBridge.selection();
-              onSeeAll();
-            }}
-            hitSlop={8}>
-            <Text style={[styles.seeAll, { color: theme.accent }]}>{t('commonUi.seeAll')}</Text>
-          </Pressable>
-        ) : null}
+      <View style={styles.header}>
+        <ThemedText variant="titleMedium" weight="700">
+          {title}
+        </ThemedText>
+        <ThemedText variant="caption" tone="tertiary">
+          {anime.length}
+        </ThemedText>
       </View>
-
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.bleed}
         contentContainerStyle={styles.scroll}>
-        {anime.map((item) => {
-          const releaseDate = formatReleaseDate(item.startDate);
-          return (
-            <SpecialContentCard
-              key={item.id}
-              item={item}
-              theme={theme}
-              releaseDate={releaseDate}
-              releaseDateLabel={
-                releaseDate ? t('tabs.bangumiScreen.releaseDate', { date: releaseDate }) : null
-              }
-              onPress={() => handlePress(item)}
-            />
-          );
-        })}
+        {anime.map((item) => (
+          <SpecialCard key={item.id} anime={item} />
+        ))}
       </ScrollView>
     </View>
   );
 }
 
-function SpecialContentCard({
-  item,
-  theme,
-  releaseDate,
-  releaseDateLabel,
-  onPress,
-}: {
-  item: Anime;
-  theme: ThemePalette;
-  releaseDate: string | null;
-  releaseDateLabel: string | null;
-  onPress: () => void;
-}) {
+function SpecialCard({ anime }: { anime: Anime }) {
+  const router = useRouter();
+  const { theme } = useTheme();
+  const t = useT();
+  const formatKey = anime.format ? FORMAT_KEYS[anime.format.toUpperCase()] : undefined;
+  const format = formatKey ? t(formatKey) : anime.format;
+  const start = anime.startDate;
+  // Only show a day the source actually gave; month-only dates are left out.
+  const date = start?.month && start.day ? `${start.month}/${start.day}` : null;
+  const meta = [format, date].filter(Boolean).join(' · ');
   return (
     <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: theme.background.secondary,
-          borderColor: theme.glassBorder,
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}>
+      accessibilityRole="button"
+      accessibilityLabel={anime.title}
+      onPressIn={() => prefetchAnimeDetail(anime)}
+      onPress={() => {
+        hapticsBridge.tap();
+        pushAnimeDetail(router, anime);
+      }}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <ProgressiveImage
-        source={{ uri: item.image }}
-        containerStyle={styles.cardImage}
-        borderRadius={Radius.card}
+        source={{ uri: anime.image }}
+        containerStyle={styles.poster}
+        borderRadius={Radius.sm}
       />
-      {releaseDate && releaseDateLabel ? (
-        <View
-          style={[
-            styles.releaseDateBanner,
-            { backgroundColor: `${theme.accent}18`, borderColor: `${theme.accent}42` },
-          ]}
-          accessibilityLabel={releaseDateLabel}>
-          <MaterialIcons name="event" size={IconSize.sm} color={theme.accent} />
-          <ThemedText
-            variant="titleSmall"
-            weight="700"
-            style={[styles.releaseDateText, { color: theme.accent }]}
-            numberOfLines={1}>
-            {releaseDate}
-          </ThemedText>
-        </View>
+      <AnimeTitleText
+        anime={anime}
+        numberOfLines={2}
+        style={[Typography.caption, { color: theme.text.primary }]}
+      />
+      {meta ? (
+        <ThemedText variant="captionSmall" tone="tertiary" numberOfLines={1}>
+          {meta}
+        </ThemedText>
       ) : null}
-      <View style={styles.cardBody}>
-        <AnimeTitleText
-          anime={item}
-          style={[styles.cardTitle, { color: theme.text.primary }]}
-          numberOfLines={2}
-        />
-        {item.format ? (
-          <View style={styles.metaRow}>
-            <View style={[styles.formatBadge, { backgroundColor: theme.accent + '24' }]}>
-              <Text style={[styles.formatLabel, { color: theme.accent }]}>{item.format}</Text>
-            </View>
-          </View>
-        ) : null}
-      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  section: {
-    marginVertical: Spacing.sm,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.xs + 2,
-  },
-  title: {
-    ...Typography.titleLarge,
-  },
-  count: {
-    ...Typography.bodySmall,
-  },
-  subtitle: {
-    ...Typography.bodySmall,
-    marginTop: 2,
-  },
-  seeAll: {
-    ...Typography.titleSmall,
-    fontWeight: '600',
-  },
-  scroll: {
-    paddingHorizontal: Spacing.md,
-    gap: Spacing.sm,
-  },
-  card: {
-    width: 130,
-    borderRadius: Radius.card,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  cardImage: {
-    width: 130,
-    height: 180,
-  },
-  cardBody: {
-    padding: Spacing.xs + 2,
-    gap: 4,
-  },
-  cardTitle: {
-    ...Typography.titleSmall,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  releaseDateBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xxs,
-    minHeight: 28,
-    paddingHorizontal: Spacing.xs,
-    borderRadius: Radius.sm,
-    borderWidth: 1,
-  },
-  releaseDateText: {
-    fontVariant: ['tabular-nums'],
-  },
-  formatBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: Radius.sm,
-  },
-  formatLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
+  section: { gap: Spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.xs },
+  // Let the rail run to the screen edges instead of clipping at the padding.
+  bleed: { marginHorizontal: -Spacing.screenPadding },
+  scroll: { paddingHorizontal: Spacing.screenPadding, gap: Spacing.sm },
+  card: { width: CARD_WIDTH, gap: Spacing.xxs },
+  pressed: { opacity: 0.85 },
+  poster: { width: CARD_WIDTH, height: Math.round(CARD_WIDTH * 1.42) },
 });
 
 export const SpecialContentSection = memo(SpecialContentSectionComponent);

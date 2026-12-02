@@ -219,9 +219,14 @@
       "contentSync": "內容與同步",
       "appearance": "外觀",
       "preferences": "偏好",
-      "notificationsAbout": "通知與關於"
+      "notificationsAbout": "通知與關於",
+      "accountSync": "帳號與同步",
+      "content": "內容",
+      "notificationsStorage": "通知與儲存",
+      "about": "關於"
     },
     "prefs": {
+      "enableR18": "啟用",
       "allowR18": "允許 R18 內容",
       "allowR18Desc": "在季番與搜尋中顯示 18+ 作品",
       "includeGames": "包含遊戲",
@@ -267,9 +272,10 @@
       "otakuDnaDesc": "從你的資料庫衍生的洞察",
       "section": {
         "diagnostics": "診斷",
+        "developer": "開發工具",
         "sync": "同步"
       },
-      "subtitle": "Beta 與診斷功能",
+      "subtitle": "診斷與開發工具",
       "syncHubDesc": "跨平台同步偏好設定",
       "title": "進階"
     },
@@ -528,7 +534,8 @@
         "granted": "已開啟",
         "denied": "已關閉",
         "undetermined": "尚未設定"
-      }
+      },
+      "autoEpisodeReminders": "在看的番自動提醒"
     },
     "otakuDna": {
       "title": "御宅 DNA"
@@ -669,7 +676,8 @@
       "jobAttempts": "嘗試次數：{count}",
       "jobUpdated": "最後更新：{date}",
       "noErrorDetail": "沒有記錄錯誤詳情。",
-      "queueLimited": "顯示最近 {count} 筆失敗工作。"
+      "queueLimited": "顯示最近 {count} 筆失敗工作。",
+      "autoSync": "開啟 App 時自動同步"
     },
     "termsScreen": {
       "effective": "生效日期:2026 年 5 月",
@@ -734,7 +742,8 @@
       "pitch": "旅行工具＋你的風格",
       "manage": "管理",
       "upgrade": "升級"
-    }
+    },
+    "adultContentAuthPrompt": "驗證身分以開啟成人內容"
   },
   "titleLanguage": {
     "intro": "標題會以你優先順序最高、且該作品有提供的語言顯示。點箭頭可調整順序。",
@@ -761,7 +770,6 @@
     "bangumiScreen": {
       "errorLoadFailed": "本季載入失敗。下拉重新整理。",
       "movieAndSpecialsTitle": "電影與特別篇",
-      "releaseDate": "上映 {date}",
       "snackbar": {
         "addedToWishlist": "已將「{title}」加入想看清單",
         "couldntAddToWishlist": "無法加入想看清單",
@@ -884,9 +892,10 @@
         "seeker": "Seeker",
         "seekerDescription": "自由組合 Explorer 與 Collector 的頁面。",
         "tabsSubtitle": "選擇要顯示在下方導覽列的頁面。",
-        "tabsLimit": "最多選擇四個頁面，個人頁面會固定保留。",
+        "tabsLimit": "最多 {count} 個頁面，另加個人頁面。",
         "tabsTitle": "Seeker 頁面",
-        "tabsSeparator": "、"
+        "tabsSeparator": "、",
+        "tabsUnlockMore": "第 5 個頁面 · Premium"
       },
       "settings": "設定",
       "statLabel": {
@@ -1002,7 +1011,16 @@
         "minutes": "{count} 分鐘後",
         "hours": "{count} 小時後",
         "days": "{count} 天後"
-      }
+      },
+      "onPlatform": "{time} · {platform}",
+      "jpBroadcast": "日本首播 {time}",
+      "sort": {
+        "popular": "人氣",
+        "score": "評分",
+        "start": "開播日"
+      },
+      "modeSeason": "看整季",
+      "modeWeek": "看週幾"
     }
   },
   "anime": {
@@ -1046,6 +1064,13 @@
         "onHold": "暫停",
         "planToWatch": "想看清單",
         "watching": "觀看中"
+      },
+      "airingStatus": {
+        "cancelled": "已取消",
+        "finished": "已完結",
+        "hiatus": "暫停播出",
+        "notYetReleased": "尚未播出",
+        "releasing": "播出中"
       },
       "statusDistribution": "狀態分佈",
       "statusUnknown": "未知",
@@ -1188,7 +1213,16 @@
       "statShows": "作品",
       "title": "年度回顧",
       "topAnimeBadge": "#1 年度最佳",
-      "untitled": "未命名"
+      "untitled": "未命名",
+      "vsYear": "比 {year} 年 · {shows} 部 · {hours} 小時"
+    },
+    "share": {
+      "cta": "分享圖片",
+      "failed": "無法分享圖片"
+    },
+    "scoreSpread": {
+      "title": "評分分佈",
+      "locked": "評分分佈 · Premium"
     }
   },
   "pilgrimage": {
@@ -1254,6 +1288,7 @@
       "emptyJournal": "拍下第一張照片後，足跡會出現在這裡。",
       "segmentPhotos": "照片",
       "segmentStamps": "集章冊",
+      "segmentMap": "地圖",
       "statVisitedScenes": "去過的場景",
       "statPhotoCount": "張照片",
       "statStamps": "枚集章",
@@ -1329,9 +1364,72 @@
       "mountDismiss": "留在自由拍攝",
       "entryA11y": "自由拍攝相機"
     },
+    "footprint": {
+      "summary": "{prefs} 個都道府縣・{cities} 個市區町村",
+      "empty": "還沒有足跡",
+      "unplaced": "{count} 個還沒歸類"
+    },
+    "track": {
+      "title": "巡禮記錄",
+      "entry": "開始巡禮",
+      "openA11y": "開啟巡禮記錄",
+      "start": "開始記錄",
+      "disclosure": "會一直記錄到你按結束，鎖屏時也會繼續。路線只存在這台裝置。",
+      "recording": "記錄中",
+      "paused": "已暫停",
+      "pause": "暫停",
+      "resume": "繼續",
+      "finish": "結束",
+      "distance": "距離",
+      "time": "時間",
+      "movingTime": "移動時間",
+      "locating": "正在定位…",
+      "lowAccuracy": "定位精度不足",
+      "noAutoStamp": "這次不會自動蓋章",
+      "deniedTitle": "定位沒有開啟",
+      "deniedBody": "到「設定」允許 AniSeekr 使用定位，才能記錄路線。",
+      "startFailed": "無法開始記錄",
+      "noRoute": "這次沒有記錄到路線",
+      "notFound": "這台裝置上已經沒有這段記錄",
+      "passed": "你也路過了",
+      "stampIt": "蓋章",
+      "pastWalks": "走過的路",
+      "delete": "刪除記錄",
+      "deleteTitle": "要刪除這段記錄嗎？",
+      "deleteMessage": "蓋到的章會保留。",
+      "locate": "跟隨我的位置",
+      "serviceTitle": "正在記錄巡禮路線",
+      "serviceBody": "打開 AniSeekr 可以暫停或結束。",
+      "idleTitle": "還在巡禮嗎？",
+      "idleBody": "已經一小時沒有移動，記錄還在進行。",
+      "visitOrder": "到訪順序",
+      "exportGpx": "匯出 GPX",
+      "exportFailed": "無法匯出這段記錄",
+      "walkA11y": "開啟這段記錄，{summary}"
+    },
+    "stamps": {
+      "book": "集章帳",
+      "openBookA11y": "開啟集章帳，{progress}",
+      "progress": "{collected} / {total}",
+      "onsite": "現地章",
+      "manual": "補記",
+      "onsiteCount": "現地 {count}",
+      "manualCount": "補記 {count}",
+      "complete": "制霸",
+      "stampHere": "蓋這裡的 {count} 個章",
+      "stamped": "蓋了現地章",
+      "stampedMany": "蓋了 {count} 個現地章",
+      "upgraded": "升級成現地章",
+      "removeOnsiteTitle": "要移除這個章嗎？",
+      "removeOnsiteMessage": "這是 {date} 在現場蓋的。",
+      "remove": "移除",
+      "empty": "還沒有章",
+      "loadFailed": "無法載入這部作品的景點",
+      "workBooks": "作品",
+      "openWork": "開啟地圖"
+    },
     "offlinePack": {
       "title": "離線行程包",
-      "pitch": "景點、地址與周邊地圖，約 {size}。沒有訊號也能用。",
       "download": "下載離線使用",
       "confirmTitle": "下載離線使用？",
       "confirmMessage": "約 {size}：{spots} 個景點與周邊地圖。之後可在「設定 → 快取」隨時刪除。",
@@ -1365,7 +1463,15 @@
       "browseFallback": "瀏覽",
       "clearSearchA11y": "清除搜尋",
       "cameraCompare": "拍照比對",
-      "directions": "導航",
+      "directions": "Google 地圖",
+      "getThere": "前往",
+      "guideSummary": "直線 {distance} · 往{direction}",
+      "guideWalkShort": "{distance} · {minutes} 分",
+      "guideArrived": "已抵達",
+      "guideLocating": "正在取得你的位置…",
+      "guideNoLocation": "開啟定位才能顯示距離。",
+      "guideEnableLocation": "開啟定位",
+      "guideEnd": "結束指引",
       "distanceAway": "距離 {distance}",
       "emptyFilter": "沒有符合此篩選的場景。",
       "emptyNoData": "這部動畫尚無巡禮資料。",
@@ -1384,6 +1490,23 @@
       "openAlbumA11y": "開啟巡禮相簿",
       "openSpotA11y": "開啟{title}",
       "openToolsA11y": "開啟地圖工具",
+      "rail": {
+        "album": "相簿",
+        "track": "記錄",
+        "trackRecording": "記錄中",
+        "pack": "離線",
+        "packReady": "已離線",
+        "packUpdate": "更新",
+        "packRetry": "重試",
+        "share": "分享",
+        "save": "收藏",
+        "saved": "已收藏",
+        "frame": "構圖",
+        "identify": "辨識",
+        "maps": "地圖",
+        "more": "更多",
+        "details": "詳情"
+      },
       "toolsTitle": "地圖工具",
       "markNotVisitedA11y": "標記為未造訪",
       "markVisitedA11y": "標記為已造訪",
@@ -1642,7 +1765,18 @@
     "notInterestedA11y": "不想看 — 本季不再顯示",
     "restoreSkipped": "還原 {count} 部已略過",
     "scheduling": "排程中…",
-    "notificationSettings": "提醒時間與通知設定"
+    "notificationSettings": "提醒時間與通知設定",
+    "reminderPush": {
+      "title": "《{title}》{minutes} 分鐘後開播",
+      "body": "打開 Aniseekr 準備收看。"
+    },
+    "widget": {
+      "heading": "接下來",
+      "locked": "升級 Aniseekr Pro 後，這裡會顯示你追的下一集。",
+      "empty": "在看的番近期沒有新集數。",
+      "stale": "打開 Aniseekr 更新。",
+      "itemDetail": "第 {episode} 集 · {when}"
+    }
   },
   "collectionUi": {
     "addAnime": "新增動畫",
@@ -1713,6 +1847,8 @@
     "useTheRateShortcutOn": "使用浮動列上的評分捷徑清空待評清單。",
     "watchHoursEst": "觀看時數(估計)",
     "yearInReview": "年度回顧",
+    "yourAllTimeFavorites": "你心中的最愛",
+    "unlocked": "已解鎖",
     "yearlyBest": "年度最佳",
     "yourWatchingYearRecapped": "回顧你這一年的觀影",
     "editFolder": "編輯資料夾",
@@ -1976,7 +2112,7 @@
     "openArCamera2": "開啟 AR 相機",
     "openDetail": "開啟詳情",
     "openFramingGuide": "開啟取景指南",
-    "openInMaps": "在地圖中開啟",
+    "openInMaps": "在 Google Maps 開啟",
     "openRecentCapture": "開啟最近拍攝",
     "overlay": "疊層",
     "overlayModeA11y": "疊層模式 {mode}",
@@ -2193,6 +2329,7 @@
       "tokens": "設計參數",
       "empty": "空位",
       "swapHint": "與其他位置交換",
+      "unlockMore": "再多 4 格 · Premium",
       "a11yTapToReplace": "{label}。點一下以更換。",
       "a11yLongPressToReplace": "{label}。長按以更換。",
       "a11yEmptySlot": "空的捷徑位置",
@@ -2347,7 +2484,6 @@
     "light": "淺色",
     "livePreview": "即時預覽",
     "managePlatforms": "管理平台",
-    "manageSubscription": "管理訂閱",
     "manufacturerModel": "製造商 / 型號",
     "migrationComplete": "遷移完成",
     "migrationFailed": "遷移失敗",
@@ -2404,6 +2540,8 @@
     "batchImport": "一次匯入整趟旅程的照片",
     "aniseekrPro": "Aniseekr Pro",
     "noAds": "無廣告",
+    "unlockedTitle": "已升級 Pro",
+    "unlockedCta": "開始使用",
     "offlineTripPack": "離線行程包，在日本沒訊號也能用",
     "privacyPolicy": "隱私權政策",
     "purchaseFailed": "購買失敗",
@@ -2425,7 +2563,23 @@
     "offeringsUnavailable": "目前無法載入訂閱方案。",
     "retry": "重試",
     "proBadge": "Pro",
-    "proExport": "原圖畫質分享圖，可去浮水印"
+    "proExport": "原圖畫質分享圖，可去浮水印",
+    "screen": {
+      "title": "訂閱",
+      "status": "狀態",
+      "active": "使用中",
+      "inactive": "未訂閱",
+      "plan": "方案",
+      "renewsOn": "下次續訂",
+      "expiresOn": "到期日",
+      "validity": "有效期限",
+      "noExpiry": "永久有效",
+      "included": "包含權益",
+      "manageInStore": "在商店變更或取消",
+      "manageHint": "變更方案與取消訂閱由 App Store 或 Google Play 處理。"
+    },
+    "moreLayout": "版面更大：捷徑 12 格、Seeker 頁面 5 個",
+    "trackingExtras": "主畫面小工具、自動提醒、自動同步、深度統計"
   },
   "explorer": {
     "rally": {

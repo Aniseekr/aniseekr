@@ -50,6 +50,8 @@ interface DetailRouteOptions extends PilgrimageDetailChromeSeed {
   returnQuery?: string | null;
   albumAnimeId?: string | number | null;
   focusSpotId?: string | null;
+  /** Open straight into guide mode for `focusSpotId` (the hub's 出發). */
+  guide?: boolean;
   titleJa?: string | null;
   titleEn?: string | null;
   malId?: number | null;
@@ -67,6 +69,7 @@ export function buildPilgrimageDetailRoute(
   if (options.returnQuery) params.returnQuery = options.returnQuery;
   if (options.albumAnimeId != null) params.albumAnimeId = String(options.albumAnimeId);
   if (options.focusSpotId) params.focusSpotId = options.focusSpotId;
+  if (options.guide && options.focusSpotId) params.guide = '1';
   if (options.title) params.title = options.title;
   if (options.titleSecondary) params.titleSecondary = options.titleSecondary;
   if (options.poster) params.poster = options.poster;

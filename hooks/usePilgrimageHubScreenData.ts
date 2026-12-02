@@ -206,6 +206,14 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
         : { nearestSpot: null, nearbySpots: [], nearbyCount: 0, coverage: 'unknown' as const },
     [userLocation, collectionAnimes, featuredAnimes, currentNearby, indexCount]
   );
+  const nearbySpots = useMemo(() => {
+    const collectionKeys = new Set(collectionAnimes.map((work) => work.key));
+    return [...resolvedNearby.nearbySpots].sort(
+      (a, b) =>
+        Number(collectionKeys.has(b.workKey)) - Number(collectionKeys.has(a.workKey)) ||
+        a.distanceKm - b.distanceKm
+    );
+  }, [collectionAnimes, resolvedNearby.nearbySpots]);
 
   return {
     collectionAnimes,
@@ -214,7 +222,7 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     visited,
     userLocation,
     nearestSpot: resolvedNearby.nearestSpot,
-    nearbySpots: resolvedNearby.nearbySpots,
+    nearbySpots,
     nearbyCount: resolvedNearby.nearbyCount,
     nearbyPending: Boolean(userLocation && !currentNearby),
     nearbyError: currentNearby?.error ?? false,

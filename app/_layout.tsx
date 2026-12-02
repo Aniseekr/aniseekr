@@ -12,14 +12,18 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import * as Notifications from 'expo-notifications';
 import { ThemeProvider } from '../context/ThemeContext';
 import { SubscriptionProvider } from '../context/SubscriptionContext';
+import { ProForegroundTasks } from '../components/subscription/ProForegroundTasks';
 import { I18nProvider } from '../libs/i18n';
 import { notificationService } from '../libs/services/notifications/notification-service';
+// Importing the recorder defines its background location task before the OS can wake the app.
+import { recoverRecording } from '../libs/services/pilgrimage/track/track-recorder';
 import { routeForNotificationResponse } from '../libs/services/streaming/streaming-notification-route';
 import { initClarity } from '../libs/services/analytics/clarity';
 import { authService } from '../libs/services/auth/auth-service';
 import { isOnboardingCompleteSync } from '../libs/services/onboarding-service';
 import { loadUserPrefs } from '../libs/services/user-prefs';
 import { idMappingService } from '../libs/services/sync/id-mapping-service';
+import { ensureBangumiData } from '../libs/services/streaming/bangumi-data';
 import { localityRepository } from '../libs/services/pilgrimage/locality/locality-repository';
 import { titleLocalizationService } from '../libs/services/title-localization-service';
 import { atlasClient } from '../libs/services/pilgrimage/atlas/atlas-client';
@@ -88,6 +92,11 @@ export default function RootLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootNavigationReady]);
 
+  // A walk left recording when the app was quit: carry on if the OS still runs it, else close it.
+  useEffect(() => {
+    void recoverRecording();
+  }, []);
+
   useEffect(() => {
     // `dataSourceConfig` is already seeded synchronously from MMKV in its
     // constructor, and `loadUserPrefsSync` is what screens use directly.
@@ -117,6 +126,8 @@ export default function RootLayout() {
         })
         .catch((e) => console.warn('[updateMappings]', e));
       void atlasClient.works().catch((e) => console.warn('[hydrateAtlas]', e));
+      // Official watch pages (巴哈 etc.) + per-platform release slots.
+      void ensureBangumiData();
       // Events / stamp rallies / Anime Tourism 88 from R2; screens re-render via subscribe.
       void localityRepository.refresh().catch((e) => console.warn('[locality.refresh]', e));
       void migrateLegacyPilgrimageRecords().catch((e) =>
@@ -218,6 +229,7 @@ export default function RootLayout() {
           <ThemeProvider>
             <I18nProvider>
               <SubscriptionProvider>
+                <ProForegroundTasks />
                 <StatusBar style="light" />
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="(tabs)" />

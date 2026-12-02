@@ -102,7 +102,22 @@ export class MultiPlatformSyncService {
     );
   }
 
-  async syncAll(): Promise<SyncResult> {
+  private syncInFlight: Promise<SyncResult> | null = null;
+
+  /**
+   * One full sync at a time: the Sync hub button and the Pro auto-sync can
+   * ask at the same moment, and both then get the same run.
+   */
+  syncAll(): Promise<SyncResult> {
+    if (!this.syncInFlight) {
+      this.syncInFlight = this.runSyncAll().finally(() => {
+        this.syncInFlight = null;
+      });
+    }
+    return this.syncInFlight;
+  }
+
+  private async runSyncAll(): Promise<SyncResult> {
     await authService.initialize();
     const platforms = authService.getConnectedPlatforms();
     const errors: { platform: PlatformType; error: string }[] = [];
@@ -457,7 +472,11 @@ export class MultiPlatformSyncService {
       for (const [targetPlatform, rawTargetId] of Object.entries(stored)) {
         const targetId = reliablePlatformId(rawTargetId);
         if (!targetId) continue;
-        if (sourcePlatform === targetPlatform && sourceId === targetId) return true;
+        if (sourcePlatform === targetPlatform) {
+          // Same platform: ids are authoritative, never fall through to the mapper.
+          if (sourceId === targetId) return true;
+          continue;
+        }
         const mapped = reliablePlatformId(
           await idMappingService.mapID(sourcePlatform, sourceId, targetPlatform as PlatformType)
         );

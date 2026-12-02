@@ -16,7 +16,7 @@ import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index
 import type { LatLng } from '../../../libs/services/pilgrimage/location-service';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { MapSurface } from '../map/MapSurface';
-import { Skeleton, ThemedButton, ThemedText } from '../../themed';
+import { Pictogram, Skeleton, ThemedButton, ThemedText } from '../../themed';
 
 /** Whole-Japan overview when we do not know where the user is. */
 const JAPAN_CENTER = { lat: 36.5, lng: 138.0 };
@@ -125,16 +125,12 @@ function HubMapHeroImpl({
         <View
           style={[styles.label, { backgroundColor: theme.background.primary }]}
           pointerEvents="none">
-          <Ionicons name="map" size={16} color={theme.accent} />
+          <Pictogram name="map" size={20} ink={theme.text.primary} accent={theme.accent} />
+          {/* One line: the count says "nearby" by itself; the title shows until it lands. */}
           <View style={styles.labelText}>
             <ThemedText variant="titleSmall" weight="700" numberOfLines={1}>
-              {t('tabs.pilgrimageHome.nearby')}
+              {caption ?? t('tabs.pilgrimageHome.nearby')}
             </ThemedText>
-            {caption ? (
-              <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                {caption}
-              </ThemedText>
-            ) : null}
           </View>
           <Ionicons name="chevron-forward" size={16} color={theme.text.tertiary} />
         </View>

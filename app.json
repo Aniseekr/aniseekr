@@ -2,7 +2,7 @@
   "expo": {
     "name": "AniSeekr",
     "slug": "aniseekr",
-    "version": "1.3.0",
+    "version": "1.3.2",
     "scheme": "aniseeker",
     "web": {
       "favicon": "./assets/favicon.png"
@@ -37,11 +37,12 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AniSeekr uses your location to surface nearby anime pilgrimage spots.",
+          "locationWhenInUsePermission": "AniSeekr uses your location to surface nearby anime pilgrimage spots and, while you record a pilgrimage walk, to draw your route.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "isIosBackgroundLocationEnabled": false,
-          "isAndroidBackgroundLocationEnabled": false
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
@@ -317,7 +318,23 @@
       "expo-router",
       "expo-secure-store",
       "expo-sharing",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "AiringWidget",
+              "displayName": "Aniseekr",
+              "description": "Next episodes of the shows you're watching",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "widgets/AiringWidget.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -328,7 +345,9 @@
       "bundleIdentifier": "kidneyweakx.aniseeker",
       "infoPlist": {
         "LSApplicationQueriesSchemes": ["instagram", "instagram-stories", "line"],
-        "NSLocationWhenInUseUsageDescription": "AniSeekr uses your location to surface nearby anime pilgrimage spots.",
+        "UIViewControllerBasedStatusBarAppearance": false,
+        "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+        "NSLocationWhenInUseUsageDescription": "AniSeekr uses your location to surface nearby anime pilgrimage spots and, while you record a pilgrimage walk, to draw your route.",
         "NSPhotoLibraryUsageDescription": "AniSeekr opens your photos so you can import a pilgrimage shot or a reference image to compare against, or pick a profile picture.",
         "NSPhotoLibraryAddUsageDescription": "AniSeekr saves pilgrimage comparison photos to your library so you can share them later.",
         "NSCameraUsageDescription": "AniSeekr uses the camera so you can frame and capture a pilgrimage scene next to its anime reference.",
@@ -416,6 +435,12 @@
       "eas": {
         "projectId": "f1a05e03-8db4-4188-94bf-11d0cc39bf9a"
       }
+    },
+    "locales": {
+      "zh-Hant": "./locales/ios/zh-Hant.json",
+      "zh-Hans": "./locales/ios/zh-Hans.json",
+      "ja": "./locales/ios/ja.json",
+      "ko": "./locales/ios/ko.json"
     }
   }
 }

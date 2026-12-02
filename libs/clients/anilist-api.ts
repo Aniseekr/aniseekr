@@ -5,6 +5,8 @@
  * This replaces mock data with actual API calls to AniList's GraphQL API.
  */
 
+import { acquireAniListSlot, registerAniListBlock } from './anilist-client';
+
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 const ANILIST_USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
 
@@ -27,12 +29,20 @@ export interface AniListUser {
   };
 }
 
+export interface AniListFuzzyDate {
+  year: number | null;
+  month: number | null;
+  day: number | null;
+}
+
 export interface AniListMediaListEntry {
   id: number;
   mediaId: number;
   status: string;
   progress: number;
   score: number;
+  startedAt: AniListFuzzyDate | null;
+  completedAt: AniListFuzzyDate | null;
   media: {
     id: number;
     title: {
@@ -83,11 +93,13 @@ export class AniListAPI {
       headers['Authorization'] = `Bearer ${this.accessToken}`;
     }
 
+    await acquireAniListSlot();
     const response = await fetch(ANILIST_ENDPOINT, {
       method: 'POST',
       headers,
       body: JSON.stringify({ query, variables }),
     });
+    registerAniListBlock(response);
 
     if (!response.ok) {
       throw new Error(`AniList API Error: ${response.status} ${response.statusText}`);
@@ -165,6 +177,8 @@ export class AniListAPI {
               status
               progress
               score
+              startedAt { year month day }
+              completedAt { year month day }
               media {
                 id
                 title {

@@ -20,6 +20,8 @@ export interface SpotRowProps {
   themeColor: string;
   distanceKm: number | null;
   visited: boolean;
+  /** Visited and proven on site (現地章); false = manual note or not visited. */
+  onsite: boolean;
   theme: ThemePalette;
   onPress: (group: PilgrimageSpot) => void;
   onToggleVisited: (group: PilgrimageSpot) => void;
@@ -33,6 +35,7 @@ function SpotRowImpl({
   themeColor,
   distanceKm,
   visited,
+  onsite,
   theme,
   onPress,
   onToggleVisited,
@@ -42,13 +45,10 @@ function SpotRowImpl({
   const titles = getPilgrimageSpotTitles(spot);
   // Episode and distance only — the address, source confidence and actions live
   // on the selected-spot card, so a long list stays scannable.
-  const subtitle = [
-    getSpotEpisode(spot),
-    getSpotGeo(spot) ? null : t('pilgrimage.detail.unverified'),
-    distanceKm === null ? null : formatDistanceKm(distanceKm),
-  ]
+  const subtitle = [getSpotEpisode(spot), distanceKm === null ? null : formatDistanceKm(distanceKm)]
     .filter(Boolean)
     .join(' · ');
+  const located = getSpotGeo(spot) !== null;
 
   return (
     <Animated.View
@@ -59,7 +59,12 @@ function SpotRowImpl({
           onPress={() => onPress(group)}
           accessibilityRole="button"
           accessibilityState={{ selected }}
-          accessibilityLabel={t('pilgrimage.detail.openSpotA11y', { title: titles.primary })}
+          accessibilityLabel={[
+            t('pilgrimage.detail.openSpotA11y', { title: titles.primary }),
+            located ? null : t('pilgrimage.detail.unverified'),
+          ]
+            .filter(Boolean)
+            .join(', ')}
           style={styles.rowBody}>
           <ThemedText
             variant="bodyMedium"
@@ -68,10 +73,18 @@ function SpotRowImpl({
             style={selected ? { color: themeColor } : undefined}>
             {titles.primary}
           </ThemedText>
-          {subtitle ? (
-            <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-              {subtitle}
-            </ThemedText>
+          {subtitle || !located ? (
+            <View style={styles.subtitle}>
+              {/* No coordinates yet: a question mark instead of a sentence. */}
+              {located ? null : (
+                <Ionicons name="help-circle-outline" size={13} color={theme.text.tertiary} />
+              )}
+              {subtitle ? (
+                <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+                  {subtitle}
+                </ThemedText>
+              ) : null}
+            </View>
           ) : null}
         </Pressable>
         <ThemedIconButton
@@ -79,7 +92,9 @@ function SpotRowImpl({
           haptic="none"
           icon={() => (
             <Ionicons
-              name={visited ? 'checkmark-circle' : 'ellipse-outline'}
+              name={
+                onsite ? 'ribbon' : visited ? 'checkmark-circle' : 'ellipse-outline'
+              }
               size={25}
               color={visited ? themeColor : theme.text.tertiary}
             />
@@ -107,5 +122,6 @@ function makeStyles(theme: ThemePalette) {
     },
     row: { flexDirection: 'row', alignItems: 'center' },
     rowBody: { flex: 1, minWidth: 0, minHeight: 56, justifyContent: 'center', gap: 2 },
+    subtitle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   });
 }

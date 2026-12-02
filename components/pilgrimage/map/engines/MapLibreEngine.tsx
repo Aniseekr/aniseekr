@@ -33,6 +33,7 @@ import {
 import type {
   BBox,
   MapMarker,
+  MapPadding,
   MapSurfaceHandle,
   MapSurfaceProps,
 } from '../../../../libs/services/pilgrimage/map-engine/types';
@@ -171,8 +172,11 @@ export function MapLibreEngine({
     debounceRef.current = setTimeout(() => void refreshViewport(), BOUNDS_DEBOUNCE_MS);
   }, [refreshViewport]);
 
-  const fitBox = useCallback((box: BBox, animate: boolean) => {
-    cameraRef.current?.fitBounds(bboxToBounds(box), { duration: animate ? 400 : 0 });
+  const fitBox = useCallback((box: BBox, animate: boolean, padding?: MapPadding) => {
+    cameraRef.current?.fitBounds(bboxToBounds(box), {
+      duration: animate ? 400 : 0,
+      ...(padding ? { padding } : {}),
+    });
   }, []);
 
   useImperativeHandle(
@@ -191,7 +195,7 @@ export function MapLibreEngine({
           zoom: target.zoom,
           ...(target.bottomInset ? { padding: { bottom: target.bottomInset } } : {}),
         }),
-      fitBounds: (box, opts) => fitBox(box, opts?.animate !== false),
+      fitBounds: (box, opts) => fitBox(box, opts?.animate !== false, opts?.padding),
       updateVisited: (ids) => setVisitedOverride(ids),
     }),
     [fitBox]
@@ -245,12 +249,21 @@ export function MapLibreEngine({
               <Layer
                 id={`route-line-${r.id}`}
                 type="line"
-                paint={{
-                  'line-color': r.color ?? DEFAULT_ROUTE_COLOR,
-                  'line-width': 3,
-                  'line-opacity': 0.8,
-                }}
-                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={
+                  r.dashed
+                    ? {
+                        'line-color': r.color ?? DEFAULT_ROUTE_COLOR,
+                        'line-width': 4,
+                        'line-opacity': 0.95,
+                        'line-dasharray': [1.5, 1.5],
+                      }
+                    : {
+                        'line-color': r.color ?? DEFAULT_ROUTE_COLOR,
+                        'line-width': 3,
+                        'line-opacity': 0.8,
+                      }
+                }
+                layout={{ 'line-cap': r.dashed ? 'butt' : 'round', 'line-join': 'round' }}
               />
             </GeoJSONSource>
           );
@@ -299,7 +312,7 @@ export function MapLibreEngine({
           );
         })}
         {user ? (
-          <Marker lngLat={[user.lng, user.lat]} anchor="center">
+          <Marker lngLat={[user.lng, user.lat]} anchor="center" style={styles.userMarker}>
             <UserPuck heading={heading} />
           </Marker>
         ) : null}
@@ -307,3 +320,8 @@ export function MapLibreEngine({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // The user puck stays above spot balloons that sit on the same place.
+  userMarker: { zIndex: 100000 },
+});

@@ -1,0 +1,149 @@
+// A row of labelled actions (pictogram + one word), so nothing common hides
+// behind a menu and no icon has to be guessed. Used under the work header
+// (album, walk, offline, share) and on the picked spot's card (save, frame,
+// identify, details).
+import { memo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Spacing } from '../../../constants/DesignSystem';
+import type { ThemePalette } from '../../../context/ThemeContext';
+import { useActiveTrack } from '../../../hooks/useTrackRecording';
+import { useT } from '../../../libs/i18n';
+import { WALK_RECORDING_SUPPORTED } from '../../../libs/services/pilgrimage/track/track-recorder';
+import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
+import { Pictogram, ThemedButton, ThemedText, type PictogramName } from '../../themed';
+import { PaywallSheet } from '../../subscription/PaywallSheet';
+import { useOfflinePackItem } from './OfflinePackRow';
+
+export interface RailAction {
+  key: string;
+  icon: PictogramName;
+  /** One word under/next to the icon. */
+  label: string;
+  /** Full sentence for screen readers when the word is not enough. */
+  a11y?: string;
+  /** The action is on (saved, recording): ink takes the accent. */
+  active?: boolean;
+  /** Small "Pro" tag after the word. */
+  pro?: boolean;
+  onPress: () => void;
+}
+
+interface ActionRailProps {
+  actions: readonly RailAction[];
+  themeColor: string;
+  theme: ThemePalette;
+}
+
+function ActionRailImpl({ actions, themeColor, theme }: ActionRailProps) {
+  const t = useT();
+  const proLabel = t('pilgrimage.offlinePack.proBadge');
+  return (
+    <View style={styles.rail}>
+      {actions.map((action) => (
+        <View key={action.key} style={styles.item}>
+          <ThemedButton
+            variant="ghost"
+            size="sm"
+            fullWidth
+            haptic="selection"
+            label={action.label}
+            accessibilityLabel={action.a11y ?? action.label}
+            icon={
+              <Pictogram
+                name={action.icon}
+                size={22}
+                ink={action.active ? themeColor : theme.text.primary}
+                accent={themeColor}
+              />
+            }
+            iconRight={
+              action.pro ? (
+                <ThemedText variant="captionSmall" weight="800" style={{ color: themeColor }}>
+                  {proLabel}
+                </ThemedText>
+              ) : undefined
+            }
+            textStyle={{ color: action.active ? themeColor : theme.text.primary }}
+            onPress={action.onPress}
+            style={styles.button}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export const ActionRail = memo(ActionRailImpl);
+
+/** The work's own actions under its header: album, walk recording, offline pack, share. */
+export function WorkActionRail({
+  anime,
+  themeColor,
+  theme,
+  onOpenAlbum,
+  onShare,
+}: {
+  anime: PilgrimageWork | null;
+  themeColor: string;
+  theme: ThemePalette;
+  onOpenAlbum: () => void;
+  onShare: () => void;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const activeTrack = useActiveTrack();
+  const [paywallVisible, setPaywallVisible] = useState(false);
+  const pack = useOfflinePackItem(anime, () => setPaywallVisible(true));
+
+  const actions: RailAction[] = [
+    {
+      key: 'album',
+      icon: 'album',
+      label: t('pilgrimage.detail.rail.album'),
+      a11y: t('pilgrimage.detail.openAlbumA11y'),
+      onPress: onOpenAlbum,
+    },
+  ];
+  if (WALK_RECORDING_SUPPORTED) {
+    actions.push({
+      key: 'track',
+      icon: 'track',
+      label: t(activeTrack ? 'pilgrimage.detail.rail.trackRecording' : 'pilgrimage.detail.rail.track'),
+      a11y: t('pilgrimage.track.openA11y'),
+      active: activeTrack !== null,
+      onPress: () => router.push('/pilgrimage/track'),
+    });
+  }
+  if (pack) {
+    actions.push({
+      key: 'pack',
+      icon: 'pack',
+      label: pack.short,
+      a11y: [pack.label, pack.detail].filter(Boolean).join(', '),
+      active: pack.saved,
+      pro: pack.pro,
+      onPress: pack.onPress ?? (() => undefined),
+    });
+  }
+  actions.push({
+    key: 'share',
+    icon: 'share',
+    label: t('pilgrimage.detail.rail.share'),
+    a11y: t('pilgrimage.detail.shareA11y'),
+    onPress: onShare,
+  });
+
+  return (
+    <>
+      <ActionRail actions={actions} themeColor={themeColor} theme={theme} />
+      <PaywallSheet visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  rail: { flexDirection: 'row', gap: Spacing.xxs },
+  item: { flex: 1, minWidth: 0 },
+  button: { paddingHorizontal: 2 },
+});

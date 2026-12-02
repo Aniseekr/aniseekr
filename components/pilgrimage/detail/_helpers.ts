@@ -4,7 +4,6 @@
 // lets the leaf components import once instead of routing back through the
 // 3.8k-line root.
 
-import { Platform } from 'react-native';
 import type { PlatformType } from '../../../libs/services/auth/types';
 import type { PilgrimageSpot, PilgrimageSpotConfidence } from '../../../libs/services/pilgrimage/types';
 import type { useT } from '../../../libs/i18n';
@@ -22,13 +21,8 @@ export function getSpotConfidenceLabel(t: Translate, confidence: PilgrimageSpotC
   }
 }
 
-export function buildMapsURL(lat: number, lng: number, name?: string): string {
-  const encoded = name ? encodeURIComponent(name) : '';
-  if (Platform.OS === 'ios') {
-    const q = encoded ? `&q=${encoded}` : '';
-    return `https://maps.apple.com/?ll=${lat},${lng}${q}`;
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+export function buildMapsURL(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }
 
 export function hasValidGeo(geo: readonly [number, number] | null | undefined): boolean {

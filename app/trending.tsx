@@ -22,12 +22,17 @@ import { FontFamily, Radius, Spacing, Typography } from '../constants/DesignSyst
 import { useTheme, type ThemePalette } from '../context/ThemeContext';
 import { useT } from '../libs/i18n';
 import { useAnimeDisplayTitle } from '../libs/i18n/use-display-title';
+import { useTranslatedGenre } from '../libs/i18n/use-translated-genre';
 import { listItemEnter } from '../libs/animations/presets';
 import { formatScore } from '../libs/utils/format-score';
+import { InlineNativeAd } from '../components/ads/InlineNativeAd';
 
 type TrendRange = 'week' | 'all';
 
 const PER_PAGE = 50;
+// One ad row in the list, after this many ranks. Spaced like the row separator.
+const AD_AFTER_RANK = 5;
+const AD_ROW_STYLE = { marginTop: 10 };
 
 function parseRange(value: string | undefined): TrendRange {
   return value === 'all' ? 'all' : 'week';
@@ -117,7 +122,15 @@ export default function TrendingScreen() {
       const row = (
         <TrendingListRow anime={item} rank={index + 1} onPress={() => handleAnimePress(item)} />
       );
-      return index < 8 ? <Animated.View entering={listItemEnter(index)}>{row}</Animated.View> : row;
+      const entry =
+        index < 8 ? <Animated.View entering={listItemEnter(index)}>{row}</Animated.View> : row;
+      if (index !== AD_AFTER_RANK - 1) return entry;
+      return (
+        <>
+          {entry}
+          <InlineNativeAd variant="row" style={AD_ROW_STYLE} />
+        </>
+      );
     },
     [handleAnimePress]
   );
@@ -240,6 +253,8 @@ function TrendingListRow({ anime, rank, onPress }: TrendingListRowProps) {
   const t = useT();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const displayTitle = useAnimeDisplayTitle(anime);
+  // curated genre dictionary ('Action' → '動作'); unknown tags fall through unchanged
+  const genre = useTranslatedGenre(anime.tags?.[0] ?? '').value;
   const score = formatScore(anime.score);
   const isTop3 = rank <= 3;
   return (
@@ -265,7 +280,7 @@ function TrendingListRow({ anime, rank, onPress }: TrendingListRowProps) {
         </Text>
         <View style={styles.metaRow}>
           {anime.tags?.[0] ? (
-            <Text style={styles.tag}>{anime.tags[0]}</Text>
+            <Text style={styles.tag}>{genre}</Text>
           ) : anime.type ? (
             <Text style={styles.tag}>{anime.type}</Text>
           ) : null}

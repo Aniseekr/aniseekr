@@ -14,7 +14,6 @@ import { useTheme } from '../../../context/ThemeContext';
 import { bottomPad, Spacing, TabBar } from '../../../constants/DesignSystem';
 import { useT } from '../../../libs/i18n';
 import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pilgrimage-navigation';
-import { buildMapsURL } from '../../../components/pilgrimage/detail';
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import {
@@ -23,6 +22,8 @@ import {
 } from '../../../components/pilgrimage/home/ExplorerHomeRows';
 import { ExplorerDiscoverSection } from '../../../components/pilgrimage/home/ExplorerDiscoverSection';
 import { HomeSearchField } from '../../../components/common/HomeSearchField';
+import { TrackShortcut } from '../../../components/pilgrimage/track/TrackEntry';
+import { WALK_RECORDING_SUPPORTED } from '../../../libs/services/pilgrimage/track/track-recorder';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrimage-repository';
 import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index';
@@ -51,12 +52,6 @@ function ExplorerHomeList({
   const { theme } = useTheme();
   const t = useT();
   const { visibleTabs } = useExperienceMode();
-  const nearEmpty =
-    data.locationStatus === 'granted' &&
-    !data.nearbyPending &&
-    !data.nearbyError &&
-    data.nearbyCoverage === 'known' &&
-    data.nearbyCount === 0;
   const bottom = bottomPad(insets) + TabBar.height;
 
   const openAnime = (anime: PilgrimageWork) => {
@@ -65,6 +60,21 @@ function ExplorerHomeList({
         returnTo: 'hub',
         title: getPilgrimageAnimeTitles(anime).primary,
         poster: anime.bgm?.[0] ? bangumiSubjectImageUrl(anime.bgm[0], 'common') : undefined,
+      })
+    );
+  };
+
+  // Row tap opens the spot; 出發 opens it straight into guide mode on the map.
+  const openNearby = (hit: NearbySpotHit, guide: boolean) => {
+    hapticsBridge.tap();
+    const work = data.allWorks.find((item) => item.key === hit.workKey);
+    router.push(
+      buildPilgrimageDetailRoute(hit.workKey, {
+        returnTo: 'hub',
+        focusSpotId: hit.spotId,
+        guide,
+        title: work ? getPilgrimageAnimeTitles(work).primary : undefined,
+        poster: work?.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : undefined,
       })
     );
   };
@@ -83,8 +93,11 @@ function ExplorerHomeList({
           label={t('tabs.pilgrimageHome.search')}
           onPress={() => router.push({ pathname: '/search', params: { context: 'pilgrimage' } })}
         />
-        {!visibleTabs.includes('explorerCamera') || !visibleTabs.includes('explorerJournal') ? (
+        {WALK_RECORDING_SUPPORTED ||
+        !visibleTabs.includes('explorerCamera') ||
+        !visibleTabs.includes('explorerJournal') ? (
           <View style={styles.shortcuts}>
+            <TrackShortcut />
             {!visibleTabs.includes('explorerCamera') ? (
               <ThemedButton
                 size="sm"
@@ -120,26 +133,13 @@ function ExplorerHomeList({
           />
           {data.locationStatus === 'granted' && data.nearbySpots.length ? (
             <View style={styles.nearbyRows}>
-
               {data.nearbySpots.slice(0, 3).map((hit) => (
                 <NearbyRow
                   key={`${hit.workKey}:${hit.spotId}`}
                   hit={hit}
                   works={data.allWorks}
-                  onPress={() => {
-                    hapticsBridge.tap();
-                    const work = data.allWorks.find((item) => item.key === hit.workKey);
-                    router.push(
-                      buildPilgrimageDetailRoute(hit.workKey, {
-                        returnTo: 'hub',
-                        focusSpotId: hit.spotId,
-                        title: work ? getPilgrimageAnimeTitles(work).primary : undefined,
-                        poster: work?.bgm?.[0]
-                          ? bangumiSubjectImageUrl(work.bgm[0], 'common')
-                          : undefined,
-                      })
-                    );
-                  }}
+                  onPress={() => openNearby(hit, false)}
+                  onDepart={() => openNearby(hit, true)}
                   onPrefetch={() =>
                     void pilgrimageRepository.getSpotsByKey(hit.workKey).catch(() => undefined)
                   }
@@ -161,7 +161,6 @@ function ExplorerHomeList({
             </ThemedText>
           ) : null}
         </View>
-        {nearEmpty ? <ExplorerDiscoverSection data={data} /> : null}
         {data.collectionWithSpots.length ? (
           <View style={styles.section}>
             <ThemedText variant="titleLarge" weight="700">
@@ -182,7 +181,7 @@ function ExplorerHomeList({
             </ScrollView>
           </View>
         ) : null}
-        {!nearEmpty ? <ExplorerDiscoverSection data={data} /> : null}
+        <ExplorerDiscoverSection data={data} />
         {data.error ? (
           <ThemedText variant="bodyMedium" tone="secondary">
             {data.error}
@@ -197,11 +196,13 @@ function NearbyRow({
   hit,
   works,
   onPress,
+  onDepart,
   onPrefetch,
 }: {
   hit: NearbySpotHit;
   works: PilgrimageWork[];
   onPress: () => void;
+  onDepart: () => void;
   onPrefetch: () => void;
 }) {
   const t = useT();
@@ -215,7 +216,7 @@ function NearbyRow({
       departLabel={t('tabs.pilgrimageHome.depart')}
       onPress={onPress}
       onPressIn={onPrefetch}
-      onDepart={() => void Linking.openURL(buildMapsURL(hit.lat, hit.lon, hit.name))}
+      onDepart={onDepart}
     />
   );
 }
@@ -223,12 +224,8 @@ function NearbyRow({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: Spacing.screenPadding, paddingTop: Spacing.md, gap: Spacing.lg },
-  flex: { flex: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   shortcuts: { flexDirection: 'row', gap: Spacing.sm },
   section: { gap: Spacing.sm },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  permission: { gap: Spacing.md },
   nearbyRows: { gap: Spacing.xs },
   rail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },
 });

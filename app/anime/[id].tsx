@@ -33,6 +33,7 @@ import {
   ThemedButton,
   ThemedIconButton,
   ThemedText,
+  TranslatedText,
   readableTextOn,
   withAlpha,
 } from '../../components/themed';
@@ -41,6 +42,7 @@ import { PlatformLogo } from '../../components/streaming/PlatformLogo';
 import { AnimePilgrimageCard } from '../../components/pilgrimage/AnimePilgrimageCard';
 import type { PilgrimageWork } from '../../libs/services/pilgrimage/types';
 import { AddToCollectionSheet } from '../../components/collection/AddToCollectionSheet';
+import { InlineNativeAd, type InlineNativeAdRef } from '../../components/ads/InlineNativeAd';
 import { trackingService } from '../../libs/services/tracking/tracking-service';
 import { collectionService } from '../../libs/services/collection/collection-service';
 import {
@@ -54,11 +56,15 @@ import {
   type WatchOption,
 } from '../../libs/services/streaming/streaming-resolver';
 import { openWatchOption } from '../../libs/services/streaming/streaming-linker';
+import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
+import { useBangumiDataVersion } from '../../hooks/useBangumiData';
 import {
   animeNotificationService,
   useIsAnimeScheduled,
 } from '../../modules/notifications/animeNotificationService';
 import { useT } from '../../libs/i18n';
+import { airingStatusLabel } from '../../libs/utils/airing-status';
+import { useTranslatedGenre } from '../../libs/i18n/use-translated-genre';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
 import { Ink, Radius, Size, Spacing } from '../../constants/DesignSystem';
 
@@ -248,14 +254,18 @@ export default function AnimeDetailScreen() {
     };
   }, []);
 
+  const bangumiDataVersion = useBangumiDataVersion();
   const watchOptions: WatchOption[] = useMemo(
     () =>
       resolveWatchOptions({
         animeTitle: anime?.titleEnglish || anime?.title || '',
         anilistStreaming: streaming,
+        platformSites: getPlatformSites(detailAniListId),
         prefs: streamingPrefs,
       }),
-    [anime, streaming, streamingPrefs]
+    // bangumiDataVersion: re-resolve once the on-disk index finishes loading.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [anime, streaming, streamingPrefs, detailAniListId, bangumiDataVersion]
   );
   const primaryOption = watchOptions[0] ?? null;
 
@@ -414,6 +424,8 @@ export default function AnimeDetailScreen() {
   // back to something other than '1' we reset the latch so a second
   // notification arriving while the page is still mounted still works.
   const openWatchFiredRef = useRef(false);
+  // The ad sits mid-page; it is only requested once the user starts scrolling.
+  const inlineAdRef = useRef<InlineNativeAdRef>(null);
   useEffect(() => {
     if (openWatch !== '1') {
       openWatchFiredRef.current = false;
@@ -544,7 +556,10 @@ export default function AnimeDetailScreen() {
     <View className="flex-1 bg-black">
       <Stack.Screen options={{ headerShown: false }} />
 
-      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 120 }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: 120 }}
+        onScrollBeginDrag={() => inlineAdRef.current?.load()}>
         <View className="relative h-64 w-full">
           <Image
             source={{ uri: anime.bannerImage || anime.image }}
@@ -605,7 +620,7 @@ export default function AnimeDetailScreen() {
                 ) : null}
                 <GlassCard intensity={20} className="rounded px-2 py-1">
                   <Text className="text-xs font-bold text-white/90">
-                    {anime.status || t('anime.detail.statusUnknown')}
+                    {anime.status ? airingStatusLabel(anime.status, t) : t('anime.detail.statusUnknown')}
                   </Text>
                 </GlassCard>
               </View>
@@ -717,9 +732,7 @@ export default function AnimeDetailScreen() {
                   </Text>
                   <View className="flex-row flex-wrap gap-2">
                     {anime.tags.map((tag) => (
-                      <View key={tag} style={[styles.tag, actionTileColors]}>
-                        <Text className="text-sm text-zinc-300">{tag}</Text>
-                      </View>
+                      <TagChip key={tag} tag={tag} style={[styles.tag, actionTileColors]} />
                     ))}
                   </View>
                 </View>
@@ -744,6 +757,8 @@ export default function AnimeDetailScreen() {
                   />
                 </View>
               ) : null}
+
+              <InlineNativeAd ref={inlineAdRef} variant="card" deferred style={styles.inlineAd} />
 
               {relations.length > 0 ? <RelationsSection items={relations} /> : null}
 
@@ -780,7 +795,7 @@ export default function AnimeDetailScreen() {
                       mins: anime.durationMinutes || '?',
                     })}
                   />
-                  <InfoItem label={t('anime.detail.info.status')} value={anime.status || '?'} />
+                  <InfoItem label={t('anime.detail.info.status')} value={anime.status ? airingStatusLabel(anime.status, t) : '?'} />
                   <InfoItem
                     label={t('anime.detail.info.startDate')}
                     value={anime.startDate?.year ? String(anime.startDate.year) : '?'}
@@ -857,6 +872,21 @@ function AnimeDetailMediaSkeleton() {
       <Skeleton.Block width={140} height={18} borderRadius={Radius.sm} />
       <Skeleton.Block width="100%" height={84} borderRadius={Radius.card} />
       <Skeleton.Block width="100%" height={84} borderRadius={Radius.card} />
+    </View>
+  );
+}
+
+function TagChip({ tag, style }: { tag: string; style: React.ComponentProps<typeof View>['style'] }) {
+  const label = useTranslatedGenre(tag);
+  return (
+    <View style={style}>
+      <TranslatedText
+        original={tag}
+        translated={label.value}
+        source={label.source}
+        variant="bodySmall"
+        tone="secondary"
+      />
     </View>
   );
 }
@@ -1325,6 +1355,9 @@ function PlatformRatingCard({
 }
 
 const styles = StyleSheet.create({
+  inlineAd: {
+    marginTop: Spacing.xxl,
+  },
   actionTile: {
     width: Size.minTouchTarget,
     height: Size.minTouchTarget,

@@ -7,6 +7,7 @@ import {
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem, PLATFORM_CONFIGS } from '../auth/types';
 import { authService } from '../auth/auth-service';
+import { acquireAniListSlot, registerAniListBlock } from '../../clients/anilist-client';
 
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 const ANILIST_USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
@@ -52,11 +53,13 @@ export class AniListProvider implements WritableAnimeProvider {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
+    await acquireAniListSlot();
     const response = await fetch(ANILIST_ENDPOINT, {
       method: 'POST',
       headers,
       body: JSON.stringify({ query, variables }),
     });
+    registerAniListBlock(response);
 
     if (!response.ok) {
       throw new Error(`AniList API Error: ${response.status}`);

@@ -17,6 +17,50 @@ import { Logger } from '../utils/logger';
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 const ANILIST_USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
 
+/** AniList's own timeout after a 429 when it sends no Retry-After. */
+const RATE_LIMIT_COOLDOWN_MS = 60_000;
+/**
+ * A 403 that is not a GraphQL JSON body comes from the edge (Cloudflare)
+ * blocking this IP, not from the API. Retrying inside the block extends it.
+ */
+const EDGE_BLOCK_COOLDOWN_MS = 10 * 60_000;
+/** Cooldowns longer than this fail fast instead of parking the request. */
+const FAIL_FAST_COOLDOWN_MS = 3_000;
+
+/**
+ * Wait for an AniList slot. Every AniList request — the data client, the
+ * account sync API and the import provider — goes through this one gate,
+ * because AniList limits per IP, not per call site. During a server-imposed
+ * cooldown it throws RATE_LIMITED at once so callers can show cached data
+ * instead of hanging on a spinner for a minute.
+ */
+export async function acquireAniListSlot(): Promise<void> {
+  const remaining = rateLimiter.getCooldownRemaining('anilist');
+  if (remaining > FAIL_FAST_COOLDOWN_MS) {
+    throw new DataSourceError({
+      code: 'RATE_LIMITED',
+      platform: 'anilist',
+      message: `AniList cooling down for ${Math.ceil(remaining / 1000)}s`,
+    });
+  }
+  await rateLimiter.waitForAvailability('anilist');
+}
+
+/** Register the cooldown a 429 or an edge 403 asks for. Returns true if one applied. */
+export function registerAniListBlock(response: Response): boolean {
+  if (response.status === 429) {
+    const retryAfter = parseRetryAfter(response.headers.get('Retry-After'));
+    rateLimiter.registerCooldown('anilist', retryAfter ?? RATE_LIMIT_COOLDOWN_MS);
+    return true;
+  }
+  const contentType = response.headers.get('Content-Type') ?? '';
+  if (response.status === 403 && !contentType.includes('json')) {
+    rateLimiter.registerCooldown('anilist', EDGE_BLOCK_COOLDOWN_MS);
+    return true;
+  }
+  return false;
+}
+
 /**
  * Shape of every AniList GraphQL response. The server always returns either
  * `data` (success) or `errors` (server-side validation/runtime). Both can
@@ -228,7 +272,7 @@ export class AniListClient {
 
     let response: Response | null = null;
     for (let attempt = 0; attempt < this.maxAttempts; attempt++) {
-      await rateLimiter.waitForAvailability('anilist');
+      await acquireAniListSlot();
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
       const timer =
@@ -267,9 +311,8 @@ export class AniListClient {
       );
     }
 
+    registerAniListBlock(response);
     if (response.status === 429) {
-      const retryAfter = parseRetryAfter(response.headers.get('Retry-After'));
-      rateLimiter.registerCooldown('anilist', retryAfter ?? 60_000);
       throw DataSourceError.fromHttpStatus(429, {
         platform: 'anilist',
         message: 'AniList rate limited',

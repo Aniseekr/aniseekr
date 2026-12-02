@@ -19,6 +19,11 @@ export const PILGRIMAGE_MAP_VIEW_MODE_STORAGE_KEY = 'aniseekr.pilgrimage.mapView
 export const VISITED_SPOTS_STORAGE_KEY = 'aniseekr.pilgrimage.visited.v1';
 export const VISITED_SPOTS_STORAGE_KEY_V2 = 'aniseekr.pilgrimage.visited.v2';
 export const VISITED_SPOTS_LEGACY_KEY = 'aniseekr.pilgrimage.visited.legacy';
+export const STAMP_DETAILS_STORAGE_KEY = 'aniseekr.pilgrimage.stamp-details.v1';
+export const TRACK_ACTIVE_STORAGE_KEY = 'aniseekr.pilgrimage.track.active.v1';
+/** Prefix for the recording's point chunks (`…chunk.${n}`). */
+export const TRACK_ACTIVE_CHUNK_KEY_PREFIX = 'aniseekr.pilgrimage.track.active.chunk.';
+export const TRACK_INDEX_STORAGE_KEY = 'aniseekr.pilgrimage.track.index.v1';
 export const SPOT_INTENTS_STORAGE_KEY = 'aniseekr.pilgrimage.spot-intents.v1';
 export const SPOT_INTENTS_STORAGE_KEY_V2 = 'aniseekr.pilgrimage.spot-intents.v2';
 export const CAPTURES_STORAGE_KEY = '@aniseekr/pilgrimage/captures/v1';
@@ -66,7 +71,6 @@ export const ANIME_AUTOTRANSLATE_KEY = '@aniseekr/anime/autotranslate-synopsis';
 /** Whether to render original text alongside every translation. */
 export const ANIME_SHOW_ORIGINAL_KEY = '@aniseekr/anime/show-original';
 export const GACHA_USER_DATA_KEY = '@gacha_user_data';
-export const RATE_NATIVE_AD_SUPPRESS_UNTIL_KEY = '@aniseekr/ads/rate-native/suppressUntil';
 /** Prefix for one-shot collection tip-dismissal flags (`@aniseekr/${tip}`). */
 export const COLLECTION_TIP_KEY_PREFIX = '@aniseekr/';
 /** Prefix for swipe-action tip-dismissal flags (`@aniseekr/tip/${id}`). */

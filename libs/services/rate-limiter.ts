@@ -9,6 +9,8 @@
  * `registerCooldown(channel, 30_000)` keeps the longer 30 s value.
  */
 
+import { kvGet, kvRemove, kvSet } from './storage/app-storage';
+
 export type RateLimiterChannel =
   | 'anilist'
   | 'jikan'
@@ -22,10 +24,16 @@ export type RateLimiterChannel =
 
 export interface RateLimiterChannelConfig {
   minIntervalMs: number;
+  /** Optional rolling cap: at most `maxPerWindow` requests per `windowMs`. */
+  maxPerWindow?: number;
+  windowMs?: number;
 }
 
 const DEFAULT_CHANNELS: Record<RateLimiterChannel, RateLimiterChannelConfig> = {
-  anilist: { minIntervalMs: 666 },
+  // AniList documents 90/min but runs degraded at 30/min per IP. The 666 ms
+  // gap keeps a detail screen's 5-query burst quick; the window cap keeps a
+  // sustained run under 30/min with headroom for another device on the IP.
+  anilist: { minIntervalMs: 666, maxPerWindow: 25, windowMs: 60_000 },
   jikan: { minIntervalMs: 350 },
   bangumi: { minIntervalMs: 333 },
   annict: { minIntervalMs: 500 },
@@ -39,6 +47,35 @@ const DEFAULT_CHANNELS: Record<RateLimiterChannel, RateLimiterChannelConfig> = {
 interface ChannelState {
   /** Earliest wall-clock time at which the next request may proceed. */
   nextAvailableAt: number;
+  /** End of the last server-imposed cooldown (429 / edge block), or 0. */
+  cooldownUntil: number;
+  /** Start times inside the rolling window, oldest first (windowed channels). */
+  recent?: number[];
+}
+
+const COOLDOWN_KEY_PREFIX = 'ratelimit_cooldown_';
+const CHANNELS = Object.keys(DEFAULT_CHANNELS) as RateLimiterChannel[];
+
+/**
+ * Cooldowns survive an app relaunch / JS reload. Without this a restart
+ * forgets a 429 and the app hits the upstream again while it is still
+ * blocking this IP, which is how a one-minute timeout grows into a longer ban.
+ */
+function loadPersistedCooldown(channel: RateLimiterChannel): number {
+  try {
+    const until = Number(kvGet(COOLDOWN_KEY_PREFIX + channel));
+    return Number.isFinite(until) && until > Date.now() ? until : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function persistCooldown(channel: RateLimiterChannel, until: number): void {
+  try {
+    kvSet(COOLDOWN_KEY_PREFIX + channel, String(until));
+  } catch {
+    // Persistence is best-effort; the in-memory cooldown still applies.
+  }
 }
 
 export class RateLimiter {
@@ -74,10 +111,15 @@ export class RateLimiter {
    */
   static __resetForTests(): void {
     RateLimiter.instance = null;
+    for (const channel of CHANNELS) kvRemove(COOLDOWN_KEY_PREFIX + channel);
   }
 
   constructor(configs: Record<RateLimiterChannel, RateLimiterChannelConfig>) {
     this.configs = configs;
+    for (const channel of CHANNELS) {
+      const until = loadPersistedCooldown(channel);
+      if (until > 0) this.state.set(channel, { nextAvailableAt: until, cooldownUntil: until });
+    }
   }
 
   /**
@@ -128,7 +170,14 @@ export class RateLimiter {
   ): Promise<number> {
     const startedAt = this.nowFn();
     const state = this.state.get(channel);
-    const target = state?.nextAvailableAt ?? 0;
+    let target = state?.nextAvailableAt ?? 0;
+    const { maxPerWindow, windowMs } = config;
+    const recent = (state?.recent ?? []).filter(
+      (t) => windowMs === undefined || t > startedAt - windowMs
+    );
+    if (maxPerWindow !== undefined && windowMs !== undefined && recent.length >= maxPerWindow) {
+      target = Math.max(target, recent[recent.length - maxPerWindow] + windowMs);
+    }
 
     let waited = 0;
     if (target > startedAt) {
@@ -138,8 +187,12 @@ export class RateLimiter {
 
     // Record this request — next call must wait `minIntervalMs` from now.
     const completedAt = this.nowFn();
+    const latest = this.state.get(channel);
     this.state.set(channel, {
       nextAvailableAt: completedAt + config.minIntervalMs,
+      cooldownUntil: latest?.cooldownUntil ?? 0,
+      recent:
+        maxPerWindow !== undefined ? [...recent, completedAt].slice(-maxPerWindow) : undefined,
     });
     return waited;
   }
@@ -161,8 +214,18 @@ export class RateLimiter {
     const state = this.state.get(channel);
     const existing = state?.nextAvailableAt ?? 0;
     if (candidate > existing) {
-      this.state.set(channel, { nextAvailableAt: candidate });
+      this.state.set(channel, { ...state, nextAvailableAt: candidate, cooldownUntil: candidate });
+      persistCooldown(channel, candidate);
     }
+  }
+
+  /**
+   * Milliseconds left on a server-imposed cooldown (not the min-interval).
+   * Callers use it to fail fast instead of parking a request for minutes.
+   */
+  getCooldownRemaining(channel: RateLimiterChannel): number {
+    const until = this.state.get(channel)?.cooldownUntil ?? 0;
+    return Math.max(0, until - this.nowFn());
   }
 
   /**
@@ -178,6 +241,7 @@ export class RateLimiter {
   reset(): void {
     this.state.clear();
     this.queues.clear();
+    for (const channel of CHANNELS) kvRemove(COOLDOWN_KEY_PREFIX + channel);
   }
 }
 

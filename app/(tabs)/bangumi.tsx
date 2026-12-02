@@ -28,12 +28,15 @@ import { useSeasonSchedule } from '../../hooks/useSeasonSchedule';
 import { useSchedulePreferences } from '../../hooks/useSchedulePreferences';
 import { useScheduleActions } from '../../hooks/useScheduleActions';
 import {
+  applyPlatformAiring,
   groupAnimeByWeekday,
   matchesTypeFilter,
   splitSpecialAnime,
 } from '../../libs/services/bangumi/schedule';
+import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
+import { useBangumiDataVersion, useWatchPlatformOrder } from '../../hooks/useBangumiData';
+import { SeasonGrid, type SeasonSort } from '../../components/bangumi/schedule/SeasonGrid';
 import { getBroadcastSeason, getSeasonPhase } from '../../libs/utils/season-utils';
-import { SeasonRankRow } from '../../components/bangumi/schedule/SeasonRankRow';
 import { UpNextRail } from '../../components/bangumi/schedule/UpNextRail';
 import { animeNotificationService } from '../../modules/notifications/animeNotificationService';
 import { bottomPad, Spacing, TabBar } from '../../constants/DesignSystem';
@@ -70,30 +73,31 @@ export default function BangumiScreen() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [deckAnime, setDeckAnime] = useState<Anime[] | null>(null);
   const [sharing, setSharing] = useState(false);
-  const [listMode, setListMode] = useState<'week' | 'rank'>('week');
+  const [listMode, setListMode] = useState<'week' | 'season'>('week');
+  const [seasonSort, setSeasonSort] = useState<SeasonSort | null>(null);
   const menuTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shareRef = useRef<ViewInstance>(null);
   const deckOpen = deckAnime !== null;
-  const {
-    prefs,
-    adult,
-    trackedIds,
-    trackingReady,
-    trackingError,
-    retryTracking,
-    setPrefs,
-  } = useSchedulePreferences();
+  const { prefs, adult, trackedIds, trackingReady, trackingError, retryTracking, setPrefs } =
+    useSchedulePreferences();
   const schedule = useSeasonSchedule(selection.season, selection.year, adult);
-  const actions = useScheduleActions(
-    selection.season,
-    selection.year,
-    () => setSheet('notifications')
+  const platformOrder = useWatchPlatformOrder();
+  const bangumiDataVersion = useBangumiDataVersion();
+  // Times on the user's watch platform (e.g. 巴哈), JP broadcast otherwise.
+  const allAnime = useMemo(
+    () => applyPlatformAiring(schedule.rawAnime, platformOrder, getPlatformSites),
+    // bangumiDataVersion: recompute once the platform index loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [schedule.rawAnime, platformOrder, bangumiDataVersion]
+  );
+  const actions = useScheduleActions(selection.season, selection.year, () =>
+    setSheet('notifications')
   );
   const seasonAnime = useMemo(
-    () => schedule.rawAnime.filter((anime) => matchesTypeFilter(anime, prefs.typeFilter)),
-    [schedule.rawAnime, prefs.typeFilter]
+    () => allAnime.filter((anime) => matchesTypeFilter(anime, prefs.typeFilter)),
+    [allAnime, prefs.typeFilter]
   );
-  const trackedCount = schedule.rawAnime.filter((anime) => trackedIds.has(anime.id)).length;
+  const trackedCount = allAnime.filter((anime) => trackedIds.has(anime.id)).length;
   const segmentPending =
     segmentChoice === null && !trackingReady && params.segment !== 'season' && !trackingError;
   const segment =
@@ -116,19 +120,14 @@ export default function BangumiScreen() {
         ? seasonAnime
             .filter((anime) => trackedIds.has(anime.id) && anime.nextAiringEpisode)
             .sort(
-              (a, b) =>
-                (a.nextAiringEpisode?.airingAt ?? 0) - (b.nextAiringEpisode?.airingAt ?? 0)
+              (a, b) => (a.nextAiringEpisode?.airingAt ?? 0) - (b.nextAiringEpisode?.airingAt ?? 0)
             )
             .slice(0, 10)
         : [],
     [phase, seasonAnime, trackedIds]
   );
-  const mode = phase === 'current' ? listMode : 'rank';
-  const ranked = useMemo(() => {
-    const metric = (anime: Anime) =>
-      (phase === 'past' ? anime.score : anime.anilistListCount) ?? null;
-    return [...visibleAnime].sort((a, b) => (metric(b) ?? -1) - (metric(a) ?? -1));
-  }, [visibleAnime, phase]);
+  const mode = phase === 'current' ? listMode : 'season';
+  const sort: SeasonSort = seasonSort ?? (phase === 'past' ? 'score' : 'popular');
   const untriaged = seasonAnime.filter(
     (anime) => !trackedIds.has(anime.id) && !actions.skips.has(anime.id)
   );
@@ -180,7 +179,8 @@ export default function BangumiScreen() {
   const openTool = (tool: ScheduleTool) => {
     setSheet(null);
     menuTimer.current = setTimeout(() => {
-      if (tool === 'deck') openDeck();
+      if (tool === 'view') setListMode((value) => (value === 'week' ? 'season' : 'week'));
+      else if (tool === 'deck') openDeck();
       else if (tool === 'share') void handleShare();
       else setSheet(tool);
     }, 280);
@@ -220,26 +220,11 @@ export default function BangumiScreen() {
       />
     ));
 
-  const renderRanked = () => {
-    let rank = 0;
-    return ranked.map((anime) => {
-      const metric = phase === 'past' ? anime.score : anime.anilistListCount;
-      return (
-        <SeasonRankRow
-          key={anime.id}
-          anime={anime}
-          rank={metric ? ++rank : null}
-          phase={phase}
-          picked={trackedIds.has(anime.id)}
-          onTogglePick={(target, picked) => {
-            if (picked) void actions.handleUnpick(target, (a) => setSheet({ anime: a }));
-            else actions.handleWant(target);
-          }}
-          onLongPress={(target) => setSheet({ anime: target })}
-        />
-      );
-    });
+  const togglePick = (target: Anime, picked: boolean) => {
+    if (picked) void actions.handleUnpick(target, (a) => setSheet({ anime: a }));
+    else actions.handleWant(target);
   };
+  const isEmpty = visibleAnime.length === 0;
 
   return (
     <SafeAreaView
@@ -274,44 +259,29 @@ export default function BangumiScreen() {
               colors={[theme.accent]}
             />
           }>
-          <View style={styles.header}>
-            <ThemedText variant="headlineLarge" weight="700" style={styles.grow}>
-              {t('tabs.bangumi')}
-            </ThemedText>
-            <ThemedButton
-              size="sm"
-              variant="secondary"
-              label={seasonLabel}
-              iconRight={
-                <MaterialIcons name="keyboard-arrow-down" size={14} color={theme.text.primary} />
-              }
-              onPress={() => setSheet('season')}
-            />
-            {phase === 'current' ? (
+          <View style={styles.top}>
+            <View style={styles.header}>
+              <ThemedText variant="headlineLarge" weight="700" style={styles.grow}>
+                {t('tabs.bangumi')}
+              </ThemedText>
+              <ThemedButton
+                size="sm"
+                variant="secondary"
+                label={seasonLabel}
+                iconRight={
+                  <MaterialIcons name="keyboard-arrow-down" size={14} color={theme.text.primary} />
+                }
+                onPress={() => setSheet('season')}
+              />
               <ThemedIconButton
                 variant="ghost"
-                haptic="selection"
-                accessibilityLabel={t(
-                  listMode === 'week' ? 'tabs.schedule.mode.rank' : 'tabs.schedule.mode.week'
-                )}
-                onPress={() => setListMode((value) => (value === 'week' ? 'rank' : 'week'))}
-                icon={(color) => (
-                  <MaterialIcons
-                    name={listMode === 'week' ? 'leaderboard' : 'calendar-view-week'}
-                    size={22}
-                    color={color}
-                  />
-                )}
+                accessibilityLabel={t('tabs.schedule.options')}
+                onPress={() => setSheet('menu')}
+                icon={(color) => <MaterialIcons name="more-horiz" size={24} color={color} />}
               />
-            ) : null}
-            <ThemedIconButton
-              variant="ghost"
-              accessibilityLabel={t('tabs.schedule.options')}
-              onPress={() => setSheet('menu')}
-              icon={(color) => <MaterialIcons name="more-horiz" size={24} color={color} />}
-            />
+            </View>
+            <UpNextRail anime={upNext} />
           </View>
-          <UpNextRail anime={upNext} />
           <View style={styles.section}>
             {mode === 'week' ? <WeekStrip selected={day} onSelect={setDay} /> : null}
             <ScheduleSegments
@@ -344,15 +314,22 @@ export default function BangumiScreen() {
             (schedule.status === 'loading' && schedule.rawAnime.length === 0) ||
             (!trackingReady && !trackingError && segment === 'tracking') ? (
               <Skeleton.ListRow count={5} avatarSize={56} avatarShape="square" />
-            ) : mode === 'rank' && ranked.length ? (
-              renderRanked()
             ) : mode === 'week' && dayAnime.length ? (
               renderRows(dayAnime)
+            ) : mode === 'season' && !isEmpty ? (
+              <SeasonGrid
+                anime={visibleAnime}
+                sort={sort}
+                onSortChange={setSeasonSort}
+                pickedIds={trackedIds}
+                onTogglePick={togglePick}
+                onLongPress={(target) => setSheet({ anime: target })}
+              />
             ) : schedule.status === 'error' || trackingError ? null : (
               <View style={styles.section}>
                 <ThemedText tone="secondary">
                   {t(
-                    mode === 'rank'
+                    mode === 'season'
                       ? segment === 'tracking'
                         ? 'tabs.schedule.rank.emptyPicks'
                         : 'tabs.schedule.rank.empty'
@@ -408,6 +385,7 @@ export default function BangumiScreen() {
         <ScheduleMenu
           onClose={() => setSheet(null)}
           onSelect={openTool}
+          viewMode={phase === 'current' ? listMode : null}
           deckEnabled={trackingReady && schedule.status === 'ready'}
           shareEnabled={!sharing && schedule.status === 'ready'}
         />
@@ -469,5 +447,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.screenPadding, paddingTop: Spacing.md, gap: Spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   section: { gap: Spacing.sm },
+  top: { gap: Spacing.lg },
   offscreen: { position: 'absolute', left: -10000, top: 0 },
 });

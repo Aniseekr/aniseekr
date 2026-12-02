@@ -70,6 +70,7 @@ QC-003,__tests__/unit/query-client.test.ts,cache hit within stale time,covered
 QC-004,__tests__/unit/query-client.test.ts,refresh after stale,covered
 QC-005,__tests__/unit/query-client.test.ts,failed fetch removes inflight,covered
 QC-006,__tests__/unit/query-client.test.ts,invalidate by platform,covered
+QC-007,__tests__/unit/query-client.test.ts,late fetch after platform invalidate,covered
 CACHE-001,__tests__/unit/cache-service.test.ts,set then get returns value,covered
 CACHE-002,__tests__/unit/cache-service.test.ts,get returns null after TTL,covered
 CACHE-003,__tests__/unit/cache-service.test.ts,get returns null for unknown key,covered
@@ -257,9 +258,26 @@ PILG-111,__tests__/unit/pilgrimage/offline-pack.test.ts,rewrites every remote re
 PILG-112,__tests__/unit/pilgrimage/offline-pack.test.ts,serves the stored pack labelled with its download date when Atlas is unreachable,covered
 PILG-112,__tests__/unit/pilgrimage/offline-pack.test.ts,never labels live Atlas data as an offline copy,covered
 PILG-113,__tests__/unit/pilgrimage/offline-pack.test.ts,without a pack an unreachable Atlas stays an error,covered
+PILG-114,__tests__/unit/pilgrimage/offline-pack.test.ts,re-points a stored style when the app container has moved,covered
+PILG-115,__tests__/unit/pilgrimage/stamps.test.ts,on-site needs a recent accurate fix inside the spot radius,covered
+PILG-116,__tests__/unit/pilgrimage/stamps.test.ts,an on-site proof upgrades a manual note and is never downgraded or re-dated,covered
+PILG-117,__tests__/unit/pilgrimage/stamps.test.ts,restoring a backup keeps every stamp the earlier time and the on-site proof,covered
+PILG-118,__tests__/unit/pilgrimage/stamps.test.ts,old check-ins get their spot snapshot from Atlas and unknown ones stay unknown,covered
+PILG-119,__tests__/unit/pilgrimage/stamps.test.ts,a photo proves a spot only with its own coordinates near the spot,covered
+PILG-120,__tests__/unit/pilgrimage/stamps.test.ts,the footprint groups stamps by prefecture and city and never guesses a place,covered
+PILG-121,__tests__/unit/pilgrimage/track.test.ts,keeps only trustworthy points and measures the walk without counting stops or pauses,covered
+PILG-122,__tests__/unit/pilgrimage/track.test.ts,finds the spots a recorded point is standing at,covered
+PILG-123,__tests__/unit/pilgrimage/track.test.ts,a day with only a walk or an on-site stamp still appears in the timeline,covered
+PILG-124,__tests__/unit/pilgrimage/track.test.ts,a trip route is the recorded walk else the stamps in visit order with no distance,covered
+PILG-125,__tests__/unit/pilgrimage/track.test.ts,a walk exports as GPX 1.1 with one segment per recorded stretch and escaped names,covered
 SHIK-006,__tests__/unit/providers/shikimori-data-source.test.ts,seasonal sends season as <season>_<year>,covered
 SIMKL-007,__tests__/unit/providers/simkl-data-source.test.ts,premieres simkl_id stable id poster suffix one page season filter,covered
 REPO-063,__tests__/unit/repositories/anime-repository.test.ts,non-AniList seasonal rows anchored to AniList; unmatched dropped,covered
 REPO-064,__tests__/unit/repositories/anime-repository.test.ts,legacy mapping keys rows by AniList id,covered
 REPO-065,__tests__/unit/repositories/anime-repository.test.ts,detail media for an AniList id queries AniList even when browsing another source,covered
 ANIL-012,__tests__/unit/providers/anilist-data-source.test.ts,relations are keyed by AniList id,covered
+RL-007,__tests__/unit/rate-limiter.test.ts,a registered cooldown survives an app relaunch,covered
+ANIL-013,__tests__/unit/providers/anilist-data-source.test.ts,an edge 403 cools AniList down and the next request fails fast without fetching,covered
+ANIL-014,__tests__/unit/providers/anilist-data-source.test.ts,a GraphQL JSON 403 is an API error not an IP block,covered
+REPO-066,__tests__/unit/repositories/anime-repository.test.ts,a failed seasonal page falls back to the kept copy without re-saving it as fresh,covered
+RL-008,__tests__/unit/rate-limiter.test.ts,a windowed channel waits for the oldest request to leave the window,covered

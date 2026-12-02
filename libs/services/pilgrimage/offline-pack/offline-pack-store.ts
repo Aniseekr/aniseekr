@@ -12,6 +12,7 @@ import * as Application from 'expo-application';
 import { kvGet, kvRemove, kvSet } from '../../storage/app-storage';
 import { OFFLINE_PACKS_STORAGE_KEY } from '../../storage/keys';
 import { Logger } from '../../../utils/logger';
+import { prefetchWalkCells } from '../walk-route/walk-route';
 import { atlasClient } from '../atlas/atlas-client';
 import type { AtlasWork, AtlasWorkDetail } from '../atlas/types';
 import { DEFAULT_MAP_STYLE_URLS } from '../map-source-prefs';
@@ -27,6 +28,7 @@ import {
   buildOfflineStyle,
   offlineFontDir,
   OFFLINE_GLYPH_RANGES,
+  rehomeOfflineStyle,
   spriteName,
   styleFonts,
   type StyleLike,
@@ -132,8 +134,17 @@ class OfflinePackStore {
     if (this.styleCache.has(mode)) return this.styleCache.get(mode) ?? null;
     let uri: string | null = null;
     try {
-      const file = new File(rootDir(), 'styles', `${mode}.json`);
-      if (file.exists) uri = file.uri;
+      const root = rootDir();
+      const file = new File(root, 'styles', `${mode}.json`);
+      if (file.exists) {
+        // The container path changes on iOS app updates; re-point the style once per launch.
+        const moved = rehomeOfflineStyle(
+          JSON.parse(file.textSync()) as StyleLike,
+          root.uri.replace(/\/$/, '')
+        );
+        if (moved) file.write(JSON.stringify(moved));
+        uri = file.uri;
+      }
     } catch (error) {
       Logger.warn('[OfflinePack] style lookup failed', error);
     }
@@ -216,6 +227,16 @@ class OfflinePackStore {
       });
       if (result.kind === 'failed') throw new Error(result.error);
       if (result.kind === 'cancelled') throw new Error('cancelled');
+
+      // Walking-route extracts for the guide, so it routes with no signal too. Shared
+      // across works and kept on removal (small, and other packs may use them).
+      await prefetchWalkCells(
+        detail.spots.flatMap((spot) =>
+          spot.location?.lat != null && spot.location?.lon != null
+            ? [{ lat: spot.location.lat, lng: spot.location.lon }]
+            : []
+        )
+      ).catch((e: unknown) => Logger.warn('[OfflinePack] walk routes skipped', e));
 
       const manifest: PackManifest = {
         v: PACK_MANIFEST_VERSION,

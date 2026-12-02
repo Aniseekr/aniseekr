@@ -78,15 +78,26 @@ export interface UserPuck {
   heading?: number | null;
 }
 
-export type MapRouteKind = 'gpx' | 'tour';
+/** `guide` = the straight line from the user to the spot being guided to. */
+export type MapRouteKind = 'gpx' | 'tour' | 'guide';
 
-/** A polyline (GPX track / 導覽 leg). Reserved for spec P5/P6; engines may ignore. */
+/** A polyline (GPX track / 導覽 leg / guide line). */
 export interface MapRoute {
   /** Unique within a route set — source/layer ids derive from it. */
   id: string;
   coords: readonly LatLng[];
   kind: MapRouteKind;
   color?: string;
+  /** Dashed = not a walkable path, just the direction (the straight-line guide). */
+  dashed?: boolean;
+}
+
+/** Screen-edge insets (points) the camera keeps clear when fitting. */
+export interface MapPadding {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
 }
 
 /** An ordered 導覽 waypoint. Reserved for spec P6. */
@@ -108,7 +119,7 @@ export interface MapSurfaceHandle {
   setHeading: (deg: number | null) => void;
   /** `bottomInset` keeps the target clear of a sheet covering the map's bottom edge. */
   focus?: (target: { lat: number; lng: number; zoom?: number; bottomInset?: number }) => void;
-  fitBounds?: (box: BBox, opts?: { animate?: boolean }) => void;
+  fitBounds?: (box: BBox, opts?: { animate?: boolean; padding?: MapPadding }) => void;
   updateVisited?: (ids: readonly string[]) => void;
 }
 

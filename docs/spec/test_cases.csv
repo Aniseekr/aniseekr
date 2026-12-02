@@ -70,6 +70,7 @@ QC-003,QueryClient,deterministic,P0,Cache hit within stale time,Second sequentia
 QC-004,QueryClient,deterministic,P0,Refresh after stale,Second sequential call after stale time invokes fetcher,timing,active
 QC-005,QueryClient,deterministic,P0,Failed fetch removes inflight,Rejected fetcher does not poison cache,error-handling,active
 QC-006,QueryClient,deterministic,P0,Invalidate platform key,invalidateForPlatform clears all entries for platform,mapping,active
+QC-007,QueryClient,deterministic,P0,Late fetch after platform invalidate,A fetch in flight during invalidateForPlatform does not write the old source back into cache,timing,active
 CACHE-001,CacheService,deterministic,P0,Set then get returns value,SetGetValue retrieves stored JSON value,mapping,active
 CACHE-002,CacheService,deterministic,P0,Get returns null after TTL,Get returns null when entry expired,timing,active
 CACHE-003,CacheService,deterministic,P0,Get returns null for unknown key,Unknown key returns null,nullability,active
@@ -250,9 +251,26 @@ PILG-110,Pilgrimage,deterministic,P0,Offline pack bounded download,Tile download
 PILG-111,Pilgrimage,deterministic,P0,Offline pack map style,Offline style references only on-device tiles glyphs and sprites and drops sources the pack does not store,mapping,active
 PILG-112,Pilgrimage,deterministic,P0,Offline pack read fallback,When Atlas network and cache fail a stored pack answers with an offline-copy date; live data is never labelled offline,error-handling,active
 PILG-113,Pilgrimage,deterministic,P0,No pack and no network,Without a stored pack an unreachable Atlas stays an error,error-handling,active
+PILG-114,Pilgrimage,deterministic,P0,Offline style after the app container moves,A stored offline style is re-pointed at the current pack directory when the app data path has changed,mapping,active
+PILG-115,Pilgrimage,deterministic,P0,On-site stamp rule,A check-in is on-site only with a recent accurate fix inside the spot radius (wider for area spots) and stamps every spot at that place,mapping,active
+PILG-116,Pilgrimage,deterministic,P0,Stamp detail upgrade,An on-site proof upgrades a manual note and is never downgraded or re-dated; visited spots without detail are manual notes,mapping,active
+PILG-117,Pilgrimage,deterministic,P0,Stamp backup merge,Restoring a backup keeps every stamp with the earlier known time and the on-site proof,mapping,active
+PILG-118,Pilgrimage,deterministic,P0,Stamp snapshot backfill,Check-ins without a spot snapshot get work name coordinates and municipality from Atlas and stay unknown when Atlas cannot answer,fallback,active
+PILG-119,Pilgrimage,deterministic,P0,Photo stamps,A photo stamps a spot on site only when the photo carries coordinates within the photo match radius of a non-legacy spot,mapping,active
+PILG-120,Pilgrimage,deterministic,P0,Footprint by prefecture,Stamps are grouped by prefecture and municipality from the spot snapshot and stamps without a known municipality are counted as unplaced,mapping,active
+PILG-121,Pilgrimage,deterministic,P0,Track point filter and totals,A recorded walk keeps only accurate moving points and its distance and moving time exclude stops pauses and GPS jumps,mapping,active
+PILG-122,Pilgrimage,deterministic,P0,Track spot lookup,A recorded point finds every Atlas spot within the stamp radius including across grid cell borders,mapping,active
+PILG-123,Pilgrimage,deterministic,P1,Timeline days from walks and stamps,A journal day exists when it has only a recorded walk or an on-site stamp and its trip carries the walk totals,mapping,active
+PILG-124,Pilgrimage,deterministic,P1,Trip route source,A trip route is the recorded walk when one exists and otherwise the on-site stamps in visit order with no distance,mapping,active
+PILG-125,Pilgrimage,deterministic,P1,GPX export,A saved walk exports as GPX 1.1 with one segment per recorded stretch UTC times and XML-escaped names,parsing,active
 SHIK-006,Shikimori,deterministic,P0,Seasonal season param format,fetchSeasonalAnime sends season=<season>_<year> (e.g. fall_2026); year-first is rejected with 422,mapping,active
 SIMKL-007,Simkl,deterministic,P0,Premieres as one season page,Premieres read ids.simkl_id as the stable id; bare poster keys get _m.jpg; page>1 is empty; rows outside the requested JST broadcast cour are dropped,mapping,active
 REPO-063,Repository,deterministic,P0,Seasonal rows anchored to AniList,Non-AniList seasonal rows resolve their AniList id via ID mapping then AniList idMal and take nextAiringEpisode; rows with no AniList entry are dropped,mapping,active
 REPO-064,Repository,deterministic,P0,Legacy anime keyed by AniList id,unifiedToLegacyAnime uses the AniList id when present even if another platform id wins priority,mapping,active
 REPO-065,Repository,deterministic,P0,Detail media follows id platform,Staff/relations/streaming/themes/statistics query the source named by sourcePlatform instead of the browse source,mapping,active
 ANIL-012,AniList,deterministic,P0,Relations keyed by AniList id,fetchAnimeRelations returns node.id (AniList) not idMal so detail navigation opens the right title,mapping,active
+RL-007,RateLimiter,deterministic,P0,Cooldown survives relaunch,A registered cooldown is persisted and a new limiter instance still honours it,timing,active
+ANIL-013,AniList,deterministic,P0,Edge 403 cools down and fails fast,A non-JSON 403 registers an AniList cooldown and the next request throws RATE_LIMITED without fetching,error-handling,active
+ANIL-014,AniList,deterministic,P1,GraphQL 403 is not an IP block,A JSON GraphQL 403 does not register a cooldown,error-handling,active
+REPO-066,Repository,deterministic,P0,Seasonal page kept copy on failure,A failed seasonal page serves the cached copy within STALE_RETENTION_MS without re-saving it; with no copy the error propagates,fallback,active
+RL-008,RateLimiter,deterministic,P0,Rolling window cap,A channel with maxPerWindow waits until the oldest request in the window ages out,timing,active

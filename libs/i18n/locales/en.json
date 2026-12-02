@@ -219,9 +219,14 @@
       "contentSync": "CONTENT & SYNC",
       "appearance": "APPEARANCE",
       "preferences": "PREFERENCES",
-      "notificationsAbout": "NOTIFICATIONS & ABOUT"
+      "notificationsAbout": "NOTIFICATIONS & ABOUT",
+      "accountSync": "ACCOUNT & SYNC",
+      "content": "CONTENT",
+      "notificationsStorage": "NOTIFICATIONS & STORAGE",
+      "about": "ABOUT"
     },
     "prefs": {
+      "enableR18": "Enable",
       "allowR18": "Allow R18 content",
       "allowR18Desc": "Show 18+ entries in seasonal lists and search",
       "includeGames": "Include games",
@@ -267,9 +272,10 @@
       "otakuDnaDesc": "Insights derived from your library",
       "section": {
         "diagnostics": "Diagnostics",
+        "developer": "Developer tools",
         "sync": "Sync"
       },
-      "subtitle": "Beta and diagnostic features",
+      "subtitle": "Diagnostics and developer tools",
       "syncHubDesc": "Cross-platform syncing preferences",
       "title": "Advanced"
     },
@@ -528,7 +534,8 @@
         "granted": "On",
         "denied": "Off",
         "undetermined": "Not set"
-      }
+      },
+      "autoEpisodeReminders": "Remind me for everything I’m watching"
     },
     "otakuDna": {
       "title": "Otaku DNA"
@@ -669,7 +676,8 @@
       "jobAttempts": "Attempts: {count}",
       "jobUpdated": "Last updated: {date}",
       "noErrorDetail": "No error detail recorded.",
-      "queueLimited": "Showing the latest {count} dead-letter jobs."
+      "queueLimited": "Showing the latest {count} dead-letter jobs.",
+      "autoSync": "Sync when I open the app"
     },
     "termsScreen": {
       "effective": "Effective date: May 2026",
@@ -734,7 +742,8 @@
       "pitch": "Travel tools + your own style",
       "manage": "Manage",
       "upgrade": "Upgrade"
-    }
+    },
+    "adultContentAuthPrompt": "Authenticate to enable adult content"
   },
   "titleLanguage": {
     "intro": "Titles will be shown in the highest-priority language available for each anime. Tap the arrows to reorder.",
@@ -761,7 +770,6 @@
     "bangumiScreen": {
       "errorLoadFailed": "Couldn't load this season. Pull to retry.",
       "movieAndSpecialsTitle": "Movies & specials",
-      "releaseDate": "Releases {date}",
       "snackbar": {
         "addedToWishlist": "Added \"{title}\" to Wishlist",
         "couldntAddToWishlist": "Couldn't add to Wishlist",
@@ -884,9 +892,10 @@
         "seeker": "Seeker",
         "seekerDescription": "Build your own mix of Explorer and Collector tabs.",
         "tabsSubtitle": "Choose the pages shown in your bottom navigation.",
-        "tabsLimit": "Choose up to four pages. Profile always stays available.",
+        "tabsLimit": "Up to {count} pages, plus Profile.",
         "tabsTitle": "Seeker tabs",
-        "tabsSeparator": ", "
+        "tabsSeparator": ", ",
+        "tabsUnlockMore": "A fifth page · Premium"
       },
       "settings": "Settings",
       "statLabel": {
@@ -1002,7 +1011,16 @@
         "minutes": "in {count} min",
         "hours": "in {count} h",
         "days": "in {count} d"
-      }
+      },
+      "onPlatform": "{time} on {platform}",
+      "jpBroadcast": "Japan TV: {time}",
+      "sort": {
+        "popular": "Popular",
+        "score": "Score",
+        "start": "Start date"
+      },
+      "modeSeason": "View whole season",
+      "modeWeek": "View by weekday"
     }
   },
   "anime": {
@@ -1046,6 +1064,13 @@
         "onHold": "On Hold",
         "planToWatch": "Plan to Watch",
         "watching": "Watching"
+      },
+      "airingStatus": {
+        "cancelled": "Cancelled",
+        "finished": "Finished",
+        "hiatus": "On hiatus",
+        "notYetReleased": "Not yet aired",
+        "releasing": "Airing"
       },
       "statusDistribution": "Status Distribution",
       "statusUnknown": "Unknown",
@@ -1188,7 +1213,16 @@
       "statShows": "Shows",
       "title": "Year in Review",
       "topAnimeBadge": "#1 TOP ANIME",
-      "untitled": "Untitled"
+      "untitled": "Untitled",
+      "vsYear": "vs {year} · {shows} shows · {hours}h"
+    },
+    "share": {
+      "cta": "Share image",
+      "failed": "Couldn't share the image"
+    },
+    "scoreSpread": {
+      "title": "Scores you gave",
+      "locked": "Score spread · Premium"
     }
   },
   "pilgrimage": {
@@ -1253,7 +1287,8 @@
       "folderSummary": "{spots} places · {photos} photos",
       "emptyJournal": "Your photos will appear here after your first capture.",
       "segmentPhotos": "Photos",
-      "segmentStamps": "Stamp book",
+      "segmentStamps": "Stamps",
+      "segmentMap": "Map",
       "statVisitedScenes": "Places visited",
       "statPhotoCount": "Photos",
       "statStamps": "Stamps",
@@ -1329,9 +1364,72 @@
       "mountDismiss": "Keep as free capture",
       "entryA11y": "Free capture camera"
     },
+    "footprint": {
+      "summary": "Prefectures {prefs} · Cities {cities}",
+      "empty": "No footprints yet",
+      "unplaced": "{count} not placed yet"
+    },
+    "track": {
+      "title": "Walk",
+      "entry": "Start a walk",
+      "openA11y": "Open walk recording",
+      "start": "Start recording",
+      "disclosure": "Records until you finish, including while the phone is locked. The route stays on this device.",
+      "recording": "Recording",
+      "paused": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "finish": "Finish",
+      "distance": "Distance",
+      "time": "Time",
+      "movingTime": "Moving time",
+      "locating": "Finding your location…",
+      "lowAccuracy": "Location accuracy is too low",
+      "noAutoStamp": "No automatic stamps on this walk",
+      "deniedTitle": "Location is off",
+      "deniedBody": "Allow location for AniSeekr in Settings to record a walk.",
+      "startFailed": "Couldn't start recording",
+      "noRoute": "No route was recorded",
+      "notFound": "This walk is no longer on this device",
+      "passed": "You also passed",
+      "stampIt": "Stamp",
+      "pastWalks": "Past walks",
+      "delete": "Delete walk",
+      "deleteTitle": "Delete this walk?",
+      "deleteMessage": "Your stamps stay.",
+      "locate": "Follow my location",
+      "serviceTitle": "Recording your pilgrimage walk",
+      "serviceBody": "Open AniSeekr to pause or finish.",
+      "idleTitle": "Still on your pilgrimage?",
+      "idleBody": "No movement for an hour. The recording is still running.",
+      "visitOrder": "Visit order",
+      "exportGpx": "Export GPX",
+      "exportFailed": "Couldn't export the walk",
+      "walkA11y": "Open the walk, {summary}"
+    },
+    "stamps": {
+      "book": "Stamp book",
+      "openBookA11y": "Open the stamp book, {progress}",
+      "progress": "{collected} / {total}",
+      "onsite": "On site",
+      "manual": "Noted",
+      "onsiteCount": "On site {count}",
+      "manualCount": "Noted {count}",
+      "complete": "Complete",
+      "stampHere": "Stamp {count} here",
+      "stamped": "Stamped on site",
+      "stampedMany": "{count} stamps on site",
+      "upgraded": "Now an on-site stamp",
+      "removeOnsiteTitle": "Remove this stamp?",
+      "removeOnsiteMessage": "You stamped it on site on {date}.",
+      "remove": "Remove",
+      "empty": "No stamps yet",
+      "loadFailed": "Couldn't load this work's spots",
+      "workBooks": "Works",
+      "openWork": "Open the map"
+    },
     "offlinePack": {
       "title": "Offline trip pack",
-      "pitch": "Spots, addresses and the map around them, about {size}. Works with no signal.",
       "download": "Download for offline",
       "confirmTitle": "Download for offline?",
       "confirmMessage": "About {size}: {spots} spots and the map around them. Delete it any time in Settings → Cache.",
@@ -1364,8 +1462,16 @@
       },
       "browseFallback": "Browse",
       "clearSearchA11y": "Clear search",
-      "cameraCompare": "Compare photo",
-      "directions": "Directions",
+      "cameraCompare": "Compare",
+      "directions": "Google Maps",
+      "getThere": "Get there",
+      "guideSummary": "{distance} straight-line · heading {direction}",
+      "guideWalkShort": "{distance} · {minutes} min",
+      "guideArrived": "You're here",
+      "guideLocating": "Getting your location…",
+      "guideNoLocation": "Turn on location to see how far it is.",
+      "guideEnableLocation": "Turn on location",
+      "guideEnd": "End guide",
       "distanceAway": "{distance} away",
       "emptyFilter": "No scenes match this filter.",
       "emptyNoData": "No pilgrimage data yet for this anime.",
@@ -1384,6 +1490,23 @@
       "openAlbumA11y": "Open pilgrimage album",
       "openSpotA11y": "Open {title}",
       "openToolsA11y": "Open map tools",
+      "rail": {
+        "album": "Album",
+        "track": "Walk",
+        "trackRecording": "Recording",
+        "pack": "Offline",
+        "packReady": "Saved",
+        "packUpdate": "Update",
+        "packRetry": "Retry",
+        "share": "Share",
+        "save": "Save",
+        "saved": "Saved",
+        "frame": "Frame",
+        "identify": "Identify",
+        "maps": "Maps",
+        "more": "More",
+        "details": "Details"
+      },
       "toolsTitle": "Map tools",
       "markNotVisitedA11y": "Mark as not visited",
       "markVisitedA11y": "Mark as visited",
@@ -1642,7 +1765,18 @@
     "notInterestedA11y": "Not interested — hide this season",
     "restoreSkipped": "Restore {count} skipped",
     "scheduling": "Scheduling…",
-    "notificationSettings": "Reminder time & notifications"
+    "notificationSettings": "Reminder time & notifications",
+    "reminderPush": {
+      "title": "{title} airs in {minutes} min",
+      "body": "Open Aniseekr to get ready."
+    },
+    "widget": {
+      "heading": "Up next",
+      "locked": "Aniseekr Pro shows your next episodes here.",
+      "empty": "Nothing you’re watching airs soon.",
+      "stale": "Open Aniseekr to refresh.",
+      "itemDetail": "Ep {episode} · {when}"
+    }
   },
   "collectionUi": {
     "addAnime": "Add anime",
@@ -1713,6 +1847,8 @@
     "useTheRateShortcutOn": "Use the rate shortcut on the floating bar to clear your backlog.",
     "watchHoursEst": "Watch hours (est.)",
     "yearInReview": "Year in Review",
+    "yourAllTimeFavorites": "Your all-time favorites",
+    "unlocked": "Unlocked",
     "yearlyBest": "Yearly Best",
     "yourWatchingYearRecapped": "Your watching year, recapped",
     "editFolder": "Edit folder",
@@ -1976,7 +2112,7 @@
     "openArCamera2": "Open AR Camera",
     "openDetail": "Open detail",
     "openFramingGuide": "Open framing guide",
-    "openInMaps": "Open in Maps",
+    "openInMaps": "Open in Google Maps",
     "openRecentCapture": "Open recent capture",
     "overlay": "Overlay",
     "overlayModeA11y": "Overlay mode {mode}",
@@ -2193,6 +2329,7 @@
       "tokens": "Tokens",
       "empty": "Empty",
       "swapHint": "Swap with another slot",
+      "unlockMore": "4 more slots · Premium",
       "a11yTapToReplace": "{label}. Tap to replace.",
       "a11yLongPressToReplace": "{label}. Long-press to replace.",
       "a11yEmptySlot": "Empty shortcut slot",
@@ -2323,7 +2460,7 @@
     "disconnectEverythingFromThisDeviceMessage": "This signs you out of every connected platform and erases every stored OAuth token from this device. To also delete data held by each platform, revoke access in their own account settings. To wipe local caches as well, delete the app.",
     "disconnectEverythingFromThisDeviceTitle": "Disconnect everything from this device?",
     "editProfileName": "Edit profile name",
-    "manageSubscription": "Manage your subscription",
+    "manageSubscription": "Manage subscription",
     "manageSubscriptionA11y": "Manage subscription",
     "premium": "Premium",
     "premiumOnly": "Premium only",
@@ -2347,7 +2484,6 @@
     "light": "Light",
     "livePreview": "Live Preview",
     "managePlatforms": "Manage platforms",
-    "manageSubscription": "Manage subscription",
     "manufacturerModel": "Manufacturer / Model",
     "migrationComplete": "Migration complete",
     "migrationFailed": "Migration failed",
@@ -2404,6 +2540,8 @@
     "batchImport": "Import a whole trip's photos at once",
     "aniseekrPro": "Aniseekr Pro",
     "noAds": "No ads",
+    "unlockedTitle": "You're Pro",
+    "unlockedCta": "Start using",
     "offlineTripPack": "Offline trip packs for Japan with no signal",
     "privacyPolicy": "Privacy Policy",
     "purchaseFailed": "Purchase failed",
@@ -2425,7 +2563,23 @@
     "offeringsUnavailable": "Subscription plans are currently unavailable.",
     "retry": "Try again",
     "proBadge": "Pro",
-    "proExport": "Full-res share images, no watermark"
+    "proExport": "Full-res share images, no watermark",
+    "screen": {
+      "title": "Subscription",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Not subscribed",
+      "plan": "Plan",
+      "renewsOn": "Renews on",
+      "expiresOn": "Ends on",
+      "validity": "Valid until",
+      "noExpiry": "No expiry",
+      "included": "Included",
+      "manageInStore": "Change or cancel in store",
+      "manageHint": "Plan changes and cancellation are handled by the App Store or Google Play."
+    },
+    "moreLayout": "More room: 12 profile shortcuts, 5 Seeker tabs",
+    "trackingExtras": "Home-screen widget, auto reminders, auto-sync, deeper stats"
   },
   "explorer": {
     "rally": {
