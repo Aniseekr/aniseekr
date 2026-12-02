@@ -55,11 +55,11 @@
     "vocabLanguageDesc": "預設跟隨應用語言。可在此覆寫為混搭語言。",
     "vocabAuto": "自動（跟隨應用語言）",
     "autotranslateSynopsis": "自動翻譯簡介",
-    "autotranslateSynopsisDesc": "缺少官方翻譯時，使用本機翻譯轉換簡介",
+    "autotranslateSynopsisDesc": "沒有在地化簡介時，在裝置上翻譯",
     "showOriginal": "常駐顯示原文",
-    "showOriginalDesc": "在翻譯下方顯示原文。長按任何翻譯文字也可臨時切換顯示。",
+    "showOriginalDesc": "在翻譯下方顯示原文，長按任何翻譯可切換。",
     "helpTranslateTitle": "幫忙翻譯 Aniseekr",
-    "helpTranslateBody": "Aniseekr 是開源專案，翻譯由社群貢獻。請參考 CONTRIBUTING.md 了解如何新增或改善語言。"
+    "helpTranslateBody": "翻譯由社群貢獻，想幫忙請看 CONTRIBUTING.md。"
   },
   "news": {
     "title": "聖地資訊",
@@ -157,34 +157,32 @@
     },
     "browseSource": {
       "title": "選擇瀏覽來源",
-      "body": "Aniseekr 會從你選擇的平台撈取熱門、季番與搜尋結果。日後可在「設定」中變更。",
+      "body": "探索、季番與搜尋都從這裡取資料，之後在探索頁隨時可換。",
       "cta": "繼續"
     },
     "notifications": {
       "title": "要開啟播出提醒嗎？",
-      "body": "我們可以在追蹤的作品開播前幾分鐘通知你。完全本機處理，沒有第三方介入。",
+      "body": "追蹤的作品開播前幾分鐘提醒你。",
       "allowed": "已允許通知",
       "maybeLater": "稍後再說",
       "allow": "允許",
       "asking": "請求中…"
     },
     "adult": {
-      "title": "顯示 R18 內容嗎？",
-      "body": "關閉時，成人分級作品會在列表與搜尋中隱藏。日後可在「設定」中切換。",
-      "toggleTitle": "顯示成人內容",
-      "toggleSubtitle": "預設：關閉",
-      "cta": "繼續"
+      "toggleTitle": "顯示成人內容"
     },
     "mode": {
       "title": "你想怎麼用 Aniseekr？",
-      "mixMyOwn": "自己配",
-      "cta": "繼續"
+      "mixMyOwn": "自己配"
     },
     "done": {
-      "title": "一切就緒",
-      "body": "開始評分、收藏、探索吧。",
       "cta": "開始使用",
       "busy": "載入中…"
+    },
+    "watchPlatforms": {
+      "title": "你都在哪裡看？",
+      "body": "選好的平台會排在每部作品的最前面。",
+      "cta": "繼續"
     }
   },
   "settings": {
@@ -229,10 +227,8 @@
       "enableR18": "啟用",
       "allowR18": "允許 R18 內容",
       "allowR18Desc": "在季番與搜尋中顯示 18+ 作品",
-      "includeGames": "包含遊戲",
-      "includeGamesDesc": "在 Bangumi 日曆顯示電子遊戲",
-      "showScore": "突顯評分",
-      "showScoreDesc": "在卡片標題列顯示評分"
+      "includeGames": "日曆顯示遊戲",
+      "showScore": "卡片顯示評分"
     },
     "accentColor": {
       "apply": "套用",
@@ -249,12 +245,12 @@
       "connected": "已連結",
       "disconnect": "中斷",
       "disconnectAll": "在此裝置上中斷所有平台",
-      "disconnectAllDesc": "登出所有平台,並清除本機儲存的所有 OAuth 權杖",
+      "disconnectAllDesc": "登出所有平台並清除儲存的權杖",
       "apiKeyRequired": "請輸入 API 金鑰。",
       "serverUrlRequired": "請輸入伺服器網址。",
       "usernamePasswordRequired": "請輸入使用者名稱與密碼。",
-      "footnote": "Aniseekr 沒有伺服器端帳號,你的資料只存在這台裝置上。中斷平台連結會刪除該平台的 OAuth 權杖與本機快取。如要徹底刪除該平台上的資料,請到該平台的帳戶設定取消授權。如要連同所有本機快取、截圖、偏好與 SQLite 一併清除,請直接從裝置上移除本 App。",
-      "intro": "連結平台後,Aniseekr 會在裝置間同步你的資料庫、評分與觀看進度。",
+      "footnote": "資料只存在這台裝置。中斷連結會刪除該平台的權杖與快取清單；要刪除平台上的資料，請到該平台取消授權。",
+      "intro": "連結平台即可同步清單、評分與進度。",
       "notConnected": "未連結",
       "refreshTokens": "重新整理權杖",
       "refreshTokensDesc": "從安全儲存重新讀取認證狀態",
@@ -344,7 +340,7 @@
       "autoBackupDesc": "App 進入背景時每 {hours} 小時自動執行一次",
       "backupNow": "立即備份",
       "cloudkitPull": "從 CloudKit 拉取",
-      "cloudkitPullDesc": "僅拉取舊版 App 明確共享的資料夾。完整還原請使用上方區塊。",
+      "cloudkitPullDesc": "只拉取舊版 App 共享的資料夾；完整還原請用上方區塊。",
       "cloudkitPush": "推送目前資料到 CloudKit",
       "cloudkitPushDesc": "讓另一台裝置上的舊版 SwiftUI app 看到相同資料",
       "cloudkitUnavailable": "目前無法使用 — 請重新建置 dev client 並包含 bridge",
@@ -363,7 +359,7 @@
       "icloudDesc": "iPhone 原生支援──無需登入",
       "legacy": {
         "detected": "偵測到舊版 aniseeker 的遷移資料 ({total} 筆)。",
-        "explainer": "這是舊版 SwiftUI app 留下的最小化評分 / 觀看進度資料。匯入時會先預覽差異,確認後才寫入,匯入過後不會再顯示這個區塊。",
+        "explainer": "舊版 App 留下的評分與進度。寫入前會先讓你預覽。",
         "importCta": "匯入並覆蓋同 id 的資料",
         "processing": "處理中…",
         "title": "從舊版 aniseeker 匯入"
@@ -418,7 +414,7 @@
       "offlinePacksEmpty": "還沒有離線行程包。可以在作品的巡禮頁下載。",
       "offlinePacksTotal": "裝置上的離線行程包",
       "pruneExpired": "清理已過期項目",
-      "pruneExpiredDesc": "只清除已超過 TTL 的快取項目",
+      "pruneExpiredDesc": "只清除已過期的項目",
       "recalculate": "重新計算用量",
       "section": {
         "actions": "操作",
@@ -442,10 +438,7 @@
       "title": "自訂顏色"
     },
     "dataSourceScreen": {
-      "active": "目前使用",
-      "description": "選擇用於探索與季番瀏覽的平台。此設定不會變更同步資料庫的平台。",
       "switchFailed": "切換失敗:{message}",
-      "tapToUse": "點選使用",
       "title": "瀏覽來源"
     },
     "importWizard": {
@@ -463,7 +456,7 @@
           "label": "略過重複"
         }
       },
-      "note": "匯入會將檔案複製到本機快取、逐筆驗證,並透過收藏服務寫入新項目。中途取消不會影響你目前的資料庫。",
+      "note": "匯入前會逐筆檢查，中途取消不影響現有收藏。",
       "source": {
         "anilist": {
           "desc": "請使用官方的「Export user data」下載檔",
@@ -499,7 +492,7 @@
     "notificationsScreen": {
       "achievementAlerts": "成就解鎖",
       "achievementAlertsDesc": "獲得徽章時的本機提示",
-      "androidFootnote": "Android 透過本機 AlarmManager 排程提醒。即使 App 已關閉也會執行,但部分裝置的省電機制可能會延遲幾分鐘。",
+      "androidFootnote": "App 關閉時也會提醒；省電模式可能延遲幾分鐘。",
       "banner": {
         "allow": "允許",
         "body": "允許通知,我們才能在新集數開播前提醒你。",
@@ -597,12 +590,12 @@
       "conflictsError": "無法載入衝突。",
       "conflictsEmpty": "沒有未解決的衝突。",
       "conflictAnime": "作品 ID：{id}",
-      "conflictChoose": "選擇要保留的平台數值。選擇將儲存並加入已連結平台的同步佇列。",
+      "conflictChoose": "選擇要保留的值，會同步到已連結的平台。",
       "conflictOption": "使用 {platform}：{value}",
       "resolveError": "無法解決此衝突，請重試。",
       "checkError": "無法檢查平台，請再試一次。",
       "checkTitle": "平台連線檢查",
-      "checkDescription": "檢查已連結的平台能否回傳清單。這不會更新本機收藏，也不會在平台之間同步變更。",
+      "checkDescription": "測試各平台能否回傳清單，不會改動任何資料。",
       "checkNow": "檢查平台",
       "checking": "檢查中…",
       "checkResults": "檢查結果",
@@ -650,7 +643,7 @@
       "subtitle": "同步診斷與衝突處理",
       "syncNow": "立即同步",
       "syncing": "同步中…",
-      "syncDescription": "從已連結的平台更新本機收藏，並送出佇列中的本機變更。",
+      "syncDescription": "從已連結平台拉取，並送出本機變更。",
       "syncFinished": "同步完成，需檢查的衝突：{count} 筆。",
       "wifiOnly": "僅限 Wi-Fi",
       "wifiOnlyDesc": "在行動網路下暫停同步",
@@ -660,7 +653,7 @@
       "queuePending": "待處理：{count}",
       "queueRunning": "執行中：{count}",
       "queueDead": "失敗佇列：{count}",
-      "queueDescription": "同步意外中斷後，執行中的工作可能仍留在佇列。待處理數包含等待下次嘗試的工作；失敗佇列的工作列於下方。",
+      "queueDescription": "同步中斷後留下的工作；失敗的工作列在下方。",
       "queueLoading": "正在讀取本機佇列…",
       "queueError": "無法讀取本機佇列，請下拉重新整理。",
       "unknownPlatform": "未知平台",
@@ -715,24 +708,10 @@
       "subtitle": "使用 Aniseekr 的基本規範"
     },
     "watchPlatformsScreen": {
-      "footnote": "你的選擇只存在這台裝置上──Aniseekr 沒有伺服器幫你保存。",
-      "intro": "選擇你實際會看的平台──那些平台會優先出現在每部動畫,且若有安裝對應 App,會直接深層連結進去。",
       "openInApp": "已安裝時優先開啟 App",
-      "openInAppDesc": "先嘗試以深層連結開啟平台 App,失敗時才退回網頁 URL。",
-      "section": {
-        "platforms": "平台",
-        "preferences": "偏好"
-      },
-      "streamingService": "串流服務",
-      "subtitle": {
-        "count": "已啟用 {count} 個",
-        "none": "尚未選擇任何平台",
-        "withPrimary": "已啟用 {count} 個 · 主要:{primary}"
-      }
+      "makePrimaryA11y": "把 {platform} 設為主要平台"
     },
     "appearanceTitle": "外觀",
-    "watchPlatformsSummary": "已啟用 {count} 個 · 主要：{primary}",
-    "watchPlatformsNoPrimary": "未設定",
     "backupHint": "iCloud · Google Drive",
     "connectedNone": "未連結",
     "premium": {
@@ -746,7 +725,7 @@
     "adultContentAuthPrompt": "驗證身分以開啟成人內容"
   },
   "titleLanguage": {
-    "intro": "標題會以你優先順序最高、且該作品有提供的語言顯示。點箭頭可調整順序。",
+    "intro": "標題以最優先且有提供的語言顯示，用箭頭調整順序。",
     "english": "English",
     "romaji": "Romaji",
     "japanese": "日本語",
@@ -962,7 +941,8 @@
       "unavailable": "無法載入，請重試。",
       "browseGenres": "依類型探索",
       "allGenres": "全部 {count} 個類型",
-      "fewerGenres": "收起"
+      "fewerGenres": "收起",
+      "changeSourceA11y": "瀏覽來源：{source}，點一下更換"
     },
     "genrePage": {
       "start": "開始滑卡",
