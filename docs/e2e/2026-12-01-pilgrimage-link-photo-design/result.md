@@ -57,3 +57,61 @@ Bug found during this run and fixed: on detail pages keyed by a work key (`/pilg
 - Image fails to load (SpotImage fallback is unchanged), and event artwork with contain fit
 
 Checks: `tsc --noEmit`, eslint on the changed files, and all 1,561 unit tests pass.
+
+## Our spots ringed on the official PDF (prototype, 氷菓 only) — 2026-12-02
+
+How: `scripts/official-map-anchors/hyouka.json` pairs each printed pin (page 2: 1–25,
+page 1: A–E and labels) with Atlas spot ids, reviewed against the map's own legend.
+`bun scripts/official-map-anchors.ts` reads the pin positions from the PDF's text layer
+(`pdftotext -bbox`) into `libs/services/pilgrimage/official-map-anchors.json`; a pin
+text that matches 0 or 2+ words stops the script. New native module `modules/pdf-page`
+(PDFKit / PdfRenderer) renders pages to cached JPEGs; `OfficialMapCanvas` draws the
+page and the rings in one pinch/pan transform. 32 of 50 spots have a pin.
+
+Run: iOS Simulator (iPhone 18 Pro), Release build with the new module + bundle swap.
+
+| Case | Result | Evidence |
+|---|---|---|
+| Page 1 rings on C (臥龍桜), 水無神社, E, 青山荘 | PASS | map-pins-page1.png |
+| Page 2 rings on pins 1–25 (sizes follow the printed pin when zoomed out) | PASS | map-pins-page2.png |
+| List rows show the printed pin (C, E, 23, pin icon for named labels) | PASS | map-pins-list.png |
+| Tap 花里跨線橋 in the list → page 2 zoomed to pin 23, card lists both spots on it | PASS | map-pins-focus-23.png |
+| Card map icon → our map with 花里跨線橋 open | PASS | (screen checked, not kept) |
+| Two-finger pinch zooms, page stays sharp | PASS | map-pins-pinch.png |
+
+Not run: Android (module written, never compiled — no Android SDK in this shell),
+ring tap → card by finger on the canvas (card shown via list focus only), a PDF without
+anchors still using the old viewer after this change, rendering failure fallback, page
+image cleanup on delete.
+
+## More anchored PDFs, mono's official map, several PDFs per work — 2026-12-02
+
+Data:
+- Rings added for 秩父 cycling course (anohana / 空の青さ, text layer), 大洗市街戦攻略地図
+  (OCR) and mono 聖地巡礼マップ (OCR). Outlined-text maps go through
+  `scripts/official-map-anchors/ocr.swift` (macOS Vision, tiled, CPU only); every ring
+  was drawn back on the rendered page and checked by eye before the app run.
+- 静岡 ゆるキャン△ モデル地Map not anchored: blurry raster, colour-coded repeated
+  numbers, OCR cannot tell which "38" is which.
+- Atlas: mono gets 県央ネットやまなし's PDF + page; ゆるキャン△ gets キャンプ地Map and
+  富士山・伊豆半島モデル地Map; every PDF gets an optional `title`.
+
+Run: iOS Simulator (iPhone 18 Pro), Release build + bundle swap. Atlas data came from a
+local build (origin/main atlas-api with `title` added to MAP_KEYS, plus this Atlas
+working tree), served on 127.0.0.1; only the exported test bundle pointed there, source
+untouched. App reinstalled clean before, and the shipped bundle put back after.
+
+| Case | Result | Evidence |
+|---|---|---|
+| ゆるキャン△ work page: 3 PDF chips named by map, 2 web pages as globe icons | PASS | multi-pdf-chips.png |
+| Viewer shows one tab per PDF, current one filled, header = map name | PASS | multi-pdf-tabs.png |
+| Tab → キャンプ地Map downloads and shows, tab state follows | PASS | multi-pdf-switched.png |
+| Saved maps grouped under the work, each row named by map | PASS | saved-maps-grouped.png |
+| mono: PDF chip + globe; page 2 rings on the numbered dots | PASS | mono-pins-page2.png |
+| Tap a ring by finger (大弛峠) → card with town + episode | PASS | mono-ring-tap.png |
+| 大洗: rings on the printed shop / crossing labels | PASS | oarai-pins.png |
+| 秩父 PDF from anohana shows only anohana's rings (秩父橋, 御花畑, 西武秩父) | PASS | chichibu-pins.png |
+
+Not run: Android; the live Atlas (mono map, titles and the two new 静岡 PDFs appear
+only after Atlas + atlas-api are committed and deployed); render-failure fallback; page
+image cleanup on delete.
