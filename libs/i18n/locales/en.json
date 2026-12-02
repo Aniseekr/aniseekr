@@ -1604,7 +1604,9 @@
       "loading": "Loading street view…",
       "openInGoogleMaps": "Open in Google Maps Street View",
       "openLookAround": "Open Look Around",
-      "title": "Street View"
+      "title": "Street View",
+      "none": "No street view here",
+      "failed": "Couldn't load street view"
     },
     "map": {
       "locateIdleA11y": "Show my location",

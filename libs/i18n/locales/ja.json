@@ -109,6 +109,10 @@
       "creditNoAuthor": "{license} · Wikimedia Commons",
       "openA11y": "{name}付近の写真。Wikimedia Commons のページを開きます。",
       "yourScene": "あなたのシーン画像"
+    },
+    "streetView": {
+      "none": "この場所のストリートビューはありません",
+      "failed": "ストリートビューを読み込めませんでした"
     }
   }
 }
