@@ -54,6 +54,8 @@ const STEP_GRADIENTS: ([string, string, ...string[]] | 'theme')[] = [
   'theme',
 ];
 
+// Upper bound for one page transition; touches are re-enabled on scroll end.
+const PAGING_LOCK_MS = 600;
 const HERO_POSE = 220;
 const HERO_TONE = 260;
 
@@ -75,19 +77,44 @@ export default function OnboardingScreen() {
   const [selectedMode, setSelectedMode] = useState<ExperienceMode | null>(null);
   const [completing, setCompleting] = useState(false);
 
-  const goToStep = useCallback((idx: number) => {
-    scrollRef.current?.scrollTo({ x: idx * SCREEN_WIDTH, animated: true });
+  // While the pager animates, the outgoing page is still under the finger: a
+  // quick tap on the next page's button could land on the previous page
+  // instead (seen in E2E: "Maybe later" ticked a platform tile). Ignore touches
+  // until the scroll settles; the timer is the fallback if no end event fires.
+  const [paging, setPaging] = useState(false);
+  const pagingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endPaging = useCallback(() => {
+    if (pagingTimer.current) clearTimeout(pagingTimer.current);
+    pagingTimer.current = null;
+    setPaging(false);
   }, []);
+  useEffect(
+    () => () => {
+      if (pagingTimer.current) clearTimeout(pagingTimer.current);
+    },
+    []
+  );
+
+  const goToStep = useCallback(
+    (idx: number) => {
+      setPaging(true);
+      if (pagingTimer.current) clearTimeout(pagingTimer.current);
+      pagingTimer.current = setTimeout(endPaging, PAGING_LOCK_MS);
+      scrollRef.current?.scrollTo({ x: idx * SCREEN_WIDTH, animated: true });
+    },
+    [endPaging]
+  );
 
   const onMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      endPaging();
       const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
       if (idx !== stepIndex) {
         setStepIndex(idx);
         hapticsBridge.tap();
       }
     },
-    [stepIndex]
+    [endPaging, stepIndex]
   );
 
   const handleSelectBrowseSource = useCallback((platform: PlatformType) => {
@@ -185,6 +212,7 @@ export default function OnboardingScreen() {
 
         <Animated.ScrollView
           ref={scrollRef}
+          pointerEvents={paging ? 'none' : 'auto'}
           horizontal
           pagingEnabled
           scrollEnabled={false}
