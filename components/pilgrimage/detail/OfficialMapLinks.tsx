@@ -7,13 +7,20 @@ import { Radius, Size, Spacing } from '../../../constants/DesignSystem';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import type { AtlasOfficialMap } from '../../../libs/services/pilgrimage/atlas/types';
-import { useOfficialMapSaved } from '../../../libs/services/pilgrimage/official-map-files';
+import {
+  officialMapLabels,
+  useOfficialMapSaved,
+} from '../../../libs/services/pilgrimage/official-map-files';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { ThemedText, withAlpha } from '../../themed';
 
 interface ChipProps {
   map: AtlasOfficialMap;
   label: string;
+  /** What the chip says: the map's name for a PDF, the publisher for a page. */
+  name: string;
+  /** Web page next to PDFs: globe icon only, the PDFs are the main way in. */
+  compact: boolean;
   workKey: string;
   workTitle: string;
   theme: ThemePalette;
@@ -21,7 +28,16 @@ interface ChipProps {
 }
 
 /** PDFs open in the in-app viewer (✓ once saved); web pages open in the browser (↗). */
-function OfficialMapChip({ map, label, workKey, workTitle, theme, themeColor }: ChipProps) {
+function OfficialMapChip({
+  map,
+  label,
+  name,
+  compact,
+  workKey,
+  workTitle,
+  theme,
+  themeColor,
+}: ChipProps) {
   const t = useT();
   const router = useRouter();
   const { kind, publisher, url } = map;
@@ -33,7 +49,7 @@ function OfficialMapChip({ map, label, workKey, workTitle, theme, themeColor }: 
     if (isPdf) {
       router.push({
         pathname: '/pilgrimage/map-pdf',
-        params: { url, publisher, workKey, title: workTitle },
+        params: { url, publisher, mapTitle: map.title ?? '', workKey, title: workTitle },
       });
       return;
     }
@@ -43,25 +59,35 @@ function OfficialMapChip({ map, label, workKey, workTitle, theme, themeColor }: 
   return (
     <Pressable
       accessibilityRole={isPdf ? 'button' : 'link'}
-      accessibilityLabel={`${label}: ${publisher}${isPdf ? ', PDF' : ''}`}
+      accessibilityLabel={`${label}: ${isPdf ? `${name}, PDF` : publisher}`}
       onPress={open}
       style={({ pressed }) => [
-        styles.chip,
+        compact ? styles.iconChip : styles.chip,
         { backgroundColor: withAlpha(themeColor, 0.1), borderColor: withAlpha(themeColor, 0.45) },
         pressed && styles.pressed,
       ]}>
-      <Ionicons name={isPdf ? 'document-text-outline' : 'map-outline'} size={16} color={themeColor} />
-      <ThemedText variant="bodySmall" weight="700" numberOfLines={1} style={styles.label}>
-        {isPdf ? `${publisher} PDF` : publisher}
-      </ThemedText>
-      {isPdf ? (
-        <Ionicons
-          name={saved ? 'checkmark-circle' : 'chevron-forward'}
-          size={14}
-          color={themeColor}
-        />
+      {compact ? (
+        <Ionicons name="globe-outline" size={18} color={themeColor} />
       ) : (
-        <Ionicons name="arrow-up-outline" size={14} color={themeColor} style={styles.arrow} />
+        <>
+          <Ionicons
+            name={isPdf ? 'document-text-outline' : 'map-outline'}
+            size={16}
+            color={themeColor}
+          />
+          <ThemedText variant="bodySmall" weight="700" numberOfLines={1} style={styles.label}>
+            {name}
+          </ThemedText>
+          {isPdf ? (
+            <Ionicons
+              name={saved ? 'checkmark-circle' : 'chevron-forward'}
+              size={14}
+              color={themeColor}
+            />
+          ) : (
+            <Ionicons name="arrow-up-outline" size={14} color={themeColor} style={styles.arrow} />
+          )}
+        </>
       )}
     </Pressable>
   );
@@ -69,7 +95,9 @@ function OfficialMapChip({ map, label, workKey, workTitle, theme, themeColor }: 
 
 /**
  * Official pilgrimage maps as one-tap chips under a short section label,
- * two per line. The work colour marks them as the place to start.
+ * two per line. PDFs come first, named by the map itself; when a work has a
+ * PDF its web pages shrink to globe icons after it. The work colour marks
+ * them as the place to start.
  */
 function OfficialMapLinksImpl({
   maps,
@@ -86,6 +114,9 @@ function OfficialMapLinksImpl({
 }) {
   const t = useT();
   const label = t('pilgrimage.officialMaps');
+  const pdfs = maps.filter((map) => map.kind === 'pdf');
+  const pages = maps.filter((map) => map.kind === 'page');
+  const names = officialMapLabels(pdfs);
 
   return (
     <View style={styles.section}>
@@ -93,11 +124,13 @@ function OfficialMapLinksImpl({
         {label}
       </ThemedText>
       <View style={styles.chips}>
-        {maps.map((map) => (
+        {[...pdfs, ...pages].map((map) => (
           <OfficialMapChip
             key={map.url}
             map={map}
             label={label}
+            name={names.get(map.url) ?? map.publisher}
+            compact={map.kind === 'page' && pdfs.length > 0}
             workKey={workKey}
             workTitle={workTitle}
             theme={theme}
@@ -124,6 +157,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.xs,
     paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.chip,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  iconChip: {
+    width: Size.minTouchTarget,
+    height: Size.minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: Radius.chip,
     borderWidth: StyleSheet.hairlineWidth,
   },
