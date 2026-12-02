@@ -19,3 +19,8 @@ export class AuthRequiresFormError extends Error {
 export function isAuthRequiresFormError(error: unknown): error is AuthRequiresFormError {
   return error instanceof Error && error.name === 'AuthRequiresFormError';
 }
+
+/** Providers throw `"<Name> API Error: <status>"`; 401 means the login is no longer accepted. */
+export function isUnauthorizedApiError(error: unknown): boolean {
+  return error instanceof Error && /API Error: 401\b/.test(error.message);
+}

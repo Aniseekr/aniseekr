@@ -1,7 +1,8 @@
 import { PlatformType, UniversalAnimeItem, AnimeStatus, PLATFORM_CONFIGS } from '../auth/types';
 import { authService } from '../auth/auth-service';
 import { getProvider } from '../providers';
-import { isWritableProvider } from '../providers/base-provider';
+import { isWritableProvider, type WritableAnimeProvider } from '../providers/base-provider';
+import { isUnauthorizedApiError } from '../auth/auth-errors';
 import { idMappingService } from './id-mapping-service';
 import { conflictResolutionService } from './conflict-resolution-service';
 import { offlineQueueService, SyncJob } from './offline-queue-service';
@@ -20,9 +21,16 @@ export interface MappingStats {
   coverageMissByPlatform: Record<PlatformType, number>;
 }
 
+export interface SyncError {
+  platform: PlatformType;
+  error: string;
+  /** The provider no longer accepts this account's login; reconnecting fixes it. */
+  reauth?: true;
+}
+
 export interface SyncResult {
   items: UniversalAnimeItem[];
-  errors: { platform: PlatformType; error: string }[];
+  errors: SyncError[];
   conflictIds: number[];
   queuedJobs: number;
   mappingStats: MappingStats;
@@ -121,7 +129,7 @@ export class MultiPlatformSyncService {
   private async runSyncAll(): Promise<SyncResult> {
     await authService.initialize();
     const platforms = authService.getConnectedPlatforms();
-    const errors: { platform: PlatformType; error: string }[] = [];
+    const errors: SyncError[] = [];
     const allItems: UniversalAnimeItem[] = [];
     const snapshotStartedAt = Date.now();
 
@@ -131,7 +139,7 @@ export class MultiPlatformSyncService {
           const provider = getProvider(platform);
           const creds = await authService.getValidCredentials(platform);
           if (!creds) {
-            errors.push({ platform, error: 'Missing valid credentials' });
+            errors.push({ platform, error: 'Missing valid credentials', reauth: true });
             return;
           }
 
@@ -139,7 +147,12 @@ export class MultiPlatformSyncService {
           allItems.push(...items);
         } catch (error: any) {
           console.error(`Failed to sync ${platform}:`, error);
-          errors.push({ platform, error: error.message });
+          if (isUnauthorizedApiError(error)) {
+            authService.markReauthRequired(platform);
+            errors.push({ platform, error: error.message, reauth: true });
+          } else {
+            errors.push({ platform, error: error.message });
+          }
         }
       })
     );
@@ -709,9 +722,21 @@ export class MultiPlatformSyncService {
     if (!creds) {
       throw new Error(`Platform ${job.platform} is not connected`);
     }
+    try {
+      await this.runJob(job, provider, animeId, localState, creds.token.accessToken);
+    } catch (error) {
+      if (isUnauthorizedApiError(error)) authService.markReauthRequired(job.platform);
+      throw error;
+    }
+  }
 
-    const token = creds.token.accessToken;
-
+  private async runJob(
+    job: SyncJob,
+    provider: WritableAnimeProvider,
+    animeId: string,
+    localState: Awaited<ReturnType<MultiPlatformSyncService['getCurrentLocalAnime']>>,
+    token: string
+  ): Promise<void> {
     switch (job.jobType) {
       case 'progress': {
         if (provider.supportsProgressUpdates === false) return;
