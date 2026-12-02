@@ -104,7 +104,7 @@ const SHORTCUT_CATALOG: Record<ShortcutId, ShortcutSpec> = {
   },
   'watch-platforms': {
     id: 'watch-platforms',
-    labelKey: 'settings.watchPlatforms',
+    labelKey: 'profile.shortcut.platforms',
     icon: 'play-circle-outline',
     route: '/(setting)/watch-platforms',
   },

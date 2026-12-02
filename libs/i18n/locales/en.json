@@ -2365,7 +2365,8 @@
       "a11yLongPressToReplace": "{label}. Long-press to replace.",
       "a11yEmptySlot": "Empty shortcut slot",
       "a11yEdit": "Edit shortcuts",
-      "a11yFinishEdit": "Finish editing shortcuts"
+      "a11yFinishEdit": "Finish editing shortcuts",
+      "platforms": "Platforms"
     }
   },
   "rate": {

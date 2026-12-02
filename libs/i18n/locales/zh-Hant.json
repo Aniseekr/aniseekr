@@ -2365,7 +2365,8 @@
       "a11yLongPressToReplace": "{label}。長按以更換。",
       "a11yEmptySlot": "空的捷徑位置",
       "a11yEdit": "編輯捷徑",
-      "a11yFinishEdit": "完成編輯捷徑"
+      "a11yFinishEdit": "完成編輯捷徑",
+      "platforms": "觀看平台"
     }
   },
   "rate": {
