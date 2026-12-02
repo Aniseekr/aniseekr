@@ -12,6 +12,7 @@ export const SPOT_PHOTO_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
 const USER_AGENT = 'Aniseekr/1.3 (https://aniseekr.moe)';
 const MAX_CONCURRENT = 2;
+const LOOKUP_TIMEOUT_MS = 10_000;
 
 export interface SpotPhoto {
   thumbUrl: string;
@@ -158,8 +159,12 @@ export function peekSpotPhoto(
 
 let active = 0;
 const waiting: (() => void)[] = [];
-async function limited<T>(task: () => Promise<T>): Promise<T> {
-  if (active >= MAX_CONCURRENT) await new Promise<void>((resolve) => waiting.push(resolve));
+/** `high` (the spot the user opened) goes ahead of queued list thumbnails. */
+async function limited<T>(task: () => Promise<T>, priority: 'high' | 'normal'): Promise<T> {
+  if (active >= MAX_CONCURRENT)
+    await new Promise<void>((resolve) =>
+      priority === 'high' ? waiting.unshift(resolve) : waiting.push(resolve)
+    );
   active += 1;
   try {
     return await task();
@@ -173,7 +178,12 @@ const inFlight = new Map<string, Promise<SpotPhotoState>>();
 
 export async function resolveSpotPhoto(
   target: SpotPhotoTarget,
-  opts: { fetchImpl?: typeof fetch; cache?: SpotPhotoCache } = {}
+  opts: {
+    fetchImpl?: typeof fetch;
+    cache?: SpotPhotoCache;
+    priority?: 'high' | 'normal';
+    timeoutMs?: number;
+  } = {}
 ): Promise<SpotPhotoState> {
   const at = lookup(target);
   if (!at) return { status: 'none' };
@@ -204,21 +214,28 @@ export async function resolveSpotPhoto(
       iiextmetadatafilter: 'Artist|LicenseShortName',
     });
     let json: unknown;
+    // A stalled request would hold one of the two slots forever and leave every
+    // photo behind it loading; end it as a (not cached) failure instead.
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), opts.timeoutMs ?? LOOKUP_TIMEOUT_MS);
     try {
       const response = await (opts.fetchImpl ?? fetch)(`${COMMONS_API}?${params}`, {
         headers: { 'User-Agent': USER_AGENT, 'Api-User-Agent': USER_AGENT },
+        signal: abort.signal,
       });
       if (!response.ok) return { status: 'error' };
       json = await response.json();
     } catch {
       return { status: 'error' };
+    } finally {
+      clearTimeout(timer);
     }
     const photos = parseCommonsGeoResponse(json, at.lat, at.lon, at.radiusM);
     if (!photos) return { status: 'error' };
     const photo = photos[0];
     await cache.set(key, photo ?? 'none', SPOT_PHOTO_CACHE_TTL_MS).catch(() => undefined);
     return photo ? { status: 'ready', photo } : { status: 'none' };
-  });
+  }, opts.priority ?? 'normal');
   inFlight.set(key, run);
   try {
     return await run;

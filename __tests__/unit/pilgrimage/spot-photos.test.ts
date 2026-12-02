@@ -164,4 +164,58 @@ describe('spot photos (Wikimedia Commons near a spot)', () => {
     });
     expect(peekSpotPhoto(third, cache)).toBeUndefined();
   });
+
+  it('PILG-134 ends a lookup that never answers in error and frees its slot', async () => {
+    const cache = new MemoryCache();
+    // Never resolves unless aborted, like a stalled connection.
+    const hanging = ((_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      })) as unknown as typeof fetch;
+    const stalled = Array.from({ length: 3 }, (_, i) =>
+      resolveSpotPhoto(
+        { lat: 33 + i / 100, lon: 133, precision: 'exact' },
+        { fetchImpl: hanging, cache, timeoutMs: 20 }
+      )
+    );
+    expect(await Promise.all(stalled)).toEqual([
+      { status: 'error' },
+      { status: 'error' },
+      { status: 'error' },
+    ]);
+    expect(cache.sets).toHaveLength(0);
+    // The slots are free again: a healthy lookup still answers.
+    const ok = fetchReturning({ batchcomplete: true });
+    expect(
+      await resolveSpotPhoto(
+        { lat: 32, lon: 132, precision: 'exact' },
+        { fetchImpl: ok.impl, cache }
+      )
+    ).toEqual({ status: 'none' });
+  });
+
+  it("PILG-135 runs the open spot's photo before queued thumbnails", async () => {
+    const cache = new MemoryCache();
+    const order: string[] = [];
+    const releases: (() => void)[] = [];
+    const gated = (async (url: string) => {
+      const lat = new URL(url).searchParams.get('ggscoord')!.split('|')[0];
+      await new Promise<void>((resolve) => releases.push(resolve));
+      order.push(lat);
+      return new Response(JSON.stringify({ batchcomplete: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const at = (lat: number) => ({ lat, lon: 131, precision: 'exact' });
+    // Two thumbnails take both slots, two more wait in the queue.
+    const thumbs = [31.1, 31.2, 31.3, 31.4].map((lat) =>
+      resolveSpotPhoto(at(lat), { fetchImpl: gated, cache })
+    );
+    const open = resolveSpotPhoto(at(31.9), { fetchImpl: gated, cache, priority: 'high' });
+    for (let i = 0; i < 5; i++) {
+      while (releases.length === 0) await new Promise((r) => setTimeout(r, 1));
+      releases.shift()!();
+      await new Promise((r) => setTimeout(r, 1));
+    }
+    await Promise.all([...thumbs, open]);
+    expect(order.slice(0, 3)).toEqual(['31.1', '31.2', '31.9']);
+  });
 });

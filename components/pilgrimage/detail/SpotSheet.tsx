@@ -34,6 +34,7 @@ import {
 } from './_helpers';
 import { StreetViewCard } from '../street-view/StreetViewCard';
 import { SpotImage } from '../SpotImage';
+import { ShimmerEffect } from '../../common/ShimmerEffect';
 import { SpotPhotoCredit, spotPhotoEmptyKey, useSpotPhoto } from '../SpotPhoto';
 import { getRememberedSpotReference } from '../../../libs/services/pilgrimage/spot-reference-memory';
 import { BestTimeCard } from './BestTimeCard';
@@ -123,7 +124,7 @@ function SpotSheetImpl({
   const streetViewEnabled = streetViewEnabledKey === streetViewGateKey;
   const streetView = useStreetView(spot, { enabled: streetViewEnabled });
   const snapPoints = useMemo(() => ['62%', '92%'], []);
-  const photo = useSpotPhoto(spot);
+  const photo = useSpotPhoto(spot, 'high');
   // The user's own scene screenshot for this spot (Atlas carries no scene images).
   const sceneShot = spot ? getRememberedSpotReference(spot.id) : null;
 
@@ -238,13 +239,13 @@ function SpotSheetImpl({
             <View style={styles.hero}>
               {photo.status === 'ready' ? (
                 <SpotImage uri={photo.photo.thumbUrl} style={styles.cover} />
+              ) : photo.status === 'loading' ? (
+                <ShimmerEffect width="100%" height="100%" borderRadius={0} />
               ) : (
                 <View style={[styles.cover, styles.coverEmpty]}>
-                  {photo.status === 'loading' ? null : (
-                    <ThemedText variant="captionSmall" tone="tertiary">
-                      {t(spotPhotoEmptyKey(spot, photo))}
-                    </ThemedText>
-                  )}
+                  <ThemedText variant="captionSmall" tone="tertiary">
+                    {t(spotPhotoEmptyKey(spot, photo))}
+                  </ThemedText>
                 </View>
               )}
               {sceneShot ? (

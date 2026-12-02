@@ -27,7 +27,11 @@ function targetKey(target: SpotPhotoTarget | null): string | null {
   return target ? `${target.lat},${target.lon},${target.precision ?? ''}` : null;
 }
 
-export function useSpotPhoto(target: SpotPhotoTarget | null): PhotoView {
+/** `priority: 'high'` for the spot the user opened, so it skips queued list thumbnails. */
+export function useSpotPhoto(
+  target: SpotPhotoTarget | null,
+  priority: 'high' | 'normal' = 'normal'
+): PhotoView {
   const key = targetKey(target);
   const [state, setState] = useState<{ key: string | null; view: PhotoView }>(() => ({
     key,
@@ -43,7 +47,7 @@ export function useSpotPhoto(target: SpotPhotoTarget | null): PhotoView {
   useEffect(() => {
     if (!target || current.status !== 'loading') return;
     let alive = true;
-    void resolveSpotPhoto(target).then((view) => {
+    void resolveSpotPhoto(target, { priority }).then((view) => {
       if (alive) setState({ key, view });
     });
     return () => {

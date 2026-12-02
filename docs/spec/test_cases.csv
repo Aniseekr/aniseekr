@@ -286,3 +286,5 @@ PILG-130,Pilgrimage,deterministic,P1,Spot photo cache,Cache found and empty answ
 PILG-131,Pilgrimage,deterministic,P1,Official event picks,Running events ending soonest first then ongoing then upcoming within 45 days; never ended unannounced or far,timing,active
 PILG-132,Pilgrimage,deterministic,P1,Event days left,Days left counted to end of last JST day; last 14 days flagged ending soon,boundary,active
 PILG-133,Pilgrimage,deterministic,P1,Official map works,Works with official maps ordered by map count; bundled counts kept when live index lacks maps,fallback,active
+PILG-134,Pilgrimage,deterministic,P1,Spot photo timeout,A Commons lookup that does not answer within the timeout ends in error (not cached) and frees its slot,fallback,active
+PILG-135,Pilgrimage,deterministic,P1,Spot photo priority,The open spot's photo request runs before queued list thumbnails,ordering,active
