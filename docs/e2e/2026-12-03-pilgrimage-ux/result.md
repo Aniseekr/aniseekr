@@ -37,7 +37,8 @@ iOS 模擬器 iPhone 18 Pro（iOS 27.2），Release 殼＋本 worktree 匯出的
 - Android 全部沒跑。
 - ja 文案、深色以外的主題沒在畫面上看過（zh-Hant 與 en 有）。
 - 活動地點名（例：神奈川近代文学館）與景點名在 en 仍是日文：資料只有 ja，非介面字串。
-- 街景卡在模擬器停在「Loading street view…」：Look Around／Mapillary 都沒在模擬器出圖，Mapillary 的攝影者標示（3262d03）只有單元測試。
+- Mapillary 攝影者標示（3262d03）只有單元測試：iOS 先走 Look Around，Mapillary 也要 token。
+- 街景「沒有影像」磁磚沒在畫面上看過；「載入失敗」磁磚用 1 ms 逾時的測試 bundle 跑到詳情前用完額度，沒截到圖。兩者由單元測試覆蓋。
 - 「即將結束」橘字只在測試 bundle（新 Atlas 活動）看到；目前 App 內建資料裡沒有 14 天內結束的活動，邏輯由 PILG-132 測試覆蓋。
 - atlas-api 的 `maps` 欄位沒部署；新增的 12 個 Atlas 活動沒發布到 R2，App 內建 bundle 也還沒含它們。
 
@@ -59,3 +60,11 @@ Codex 依 `atlas/.raw/internal/events-2026-12-03/BRIEF.md` 找了 14 筆；我�
 | 響け！ユーフォニアム | 53 / 77 | 20 | 12 |
 
 合計抽樣 87 個有 51 個有附近實景（59%）；area 精度與沒座標的景點一律「無圖」。
+
+## 街景卡在 Loading、credit 熱區（f1fd784、b35548f）
+
+- 根因不是 3262d03：`11-spot-details-photo-credit.png`（12:38，3262d03 之前）就已經卡住。`useStreetView` 的 effect 依賴 `state`，dispatch `resolveStarted` 觸發 cleanup，把進行中的查詢標成 cancelled，結果永遠不回寫 → 永遠 `resolving`。
+- 修法：用 `requestRef` 判斷是否仍是最新請求（取代 cleanup 旗標）；查詢加 15 s 逾時；新增 `failed` 狀態。卡片三種結局：有圖／「沒有街景影像」（沒 token → Mapillary client 回 null、空結果）／「街景載入失敗」（逾時或丟錯）。回歸測試 `use-street-view.test.ts` 涵蓋沒影像、失敗、逾時、過期回應。
+- 修後模擬器：Ra-maru、身延詳情的街景顯示 Look Around 即時預覽，不再卡 Loading（`60-*.png`、`61-*.png`）。
+- 照片 credit 整列（兩行字＋外連圖示）是一個 ≥44 pt 的連結（rule 6）。
+- 跑完模擬器 App 換回原本 Release 版、放掉 lease。
