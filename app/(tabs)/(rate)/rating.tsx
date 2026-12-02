@@ -17,6 +17,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { RatingType } from '../../../components/rate/RatingActionButtons';
 import { ImageDisplaySettingsSheet } from '../../../components/rate/ImageDisplaySettingsSheet';
+import { useBrowseSource } from '../../../components/settings/useBrowseSource';
 import { SwipeDeck, type SwipeDeckRef } from '../../../components/rate/SwipeDeck';
 import { ImagePreloader } from '../../../libs/image-preloader';
 import { trackingService } from '../../../libs/services/tracking/tracking-service';
@@ -588,6 +589,27 @@ export default function RatingScreen() {
     // loadPhotos is defined above with stable refs; intentionally not in deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.animeId, params.genreId]);
+
+  // The display-settings sheet can switch the browse source in place. A deck
+  // built from the old source (and its per-genre cache) is stale: drop it and
+  // refetch page 1 from the new source. A single-anime deck is not
+  // source-backed, so it stays.
+  const { source: browseSource } = useBrowseSource();
+  const deckSource = useRef(browseSource);
+  useEffect(() => {
+    if (deckSource.current === browseSource) return;
+    deckSource.current = browseSource;
+    if (params.animeId) return;
+    void (async () => {
+      if (params.genreId) await clearDeck(params.genreId);
+      setCurrentIndex(0);
+      startIndexRef.current = 0;
+      setDeckGeneration((g) => g + 1);
+      await loadPhotos();
+    })();
+    // loadPhotos is defined above with stable refs; intentionally not in deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [browseSource, params.animeId, params.genreId]);
 
   const confirmRestart = useCallback(() => {
     if (!params.genreId || params.animeId) return;
