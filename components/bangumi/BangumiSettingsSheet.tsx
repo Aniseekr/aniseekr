@@ -18,6 +18,7 @@ import {
   ThemedText,
 } from '../themed';
 import { ThemedSwitch } from '../themed/ThemedSwitch';
+import { BrowseSourcePicker } from '../settings/BrowseSourcePicker';
 export type BangumiViewMode = 'calendar' | 'list' | 'cards';
 export type BangumiBaseViewMode = 'calendar' | 'list';
 export type BangumiFilterMode = 'all' | 'tracking';
@@ -78,7 +79,7 @@ export const BangumiSettingsSheet = memo(function BangumiSettingsSheet({
     saveNotificationPrefs(next);
     void refreshNotificationPrefs();
   };
-  const openSetting = (pathname: '/(setting)/data-source' | '/(setting)/notifications') => {
+  const openSetting = (pathname: '/(setting)/notifications') => {
     onClose();
     setTimeout(() => router.push(pathname), 280);
   };
@@ -133,13 +134,10 @@ export const BangumiSettingsSheet = memo(function BangumiSettingsSheet({
           iconRight={<MaterialIcons name="chevron-right" size={18} color={theme.text.secondary} />}
           onPress={() => openSetting('/(setting)/notifications')}
         />
-        <ThemedButton
-          variant="secondary"
-          fullWidth
-          label={t('commonUi.dataSource')}
-          iconRight={<MaterialIcons name="chevron-right" size={18} color={theme.text.secondary} />}
-          onPress={() => openSetting('/(setting)/data-source')}
-        />
+        <ThemedText variant="titleSmall" tone="secondary">
+          {t('commonUi.dataSource')}
+        </ThemedText>
+        <BrowseSourcePicker variant="chips" />
         {skippedCount > 0 && onRestoreSkipped ? (
           <ThemedButton
             variant="ghost"

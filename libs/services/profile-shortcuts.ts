@@ -138,20 +138,21 @@ export function visibleShortcutCount(isPro: boolean): number {
 }
 
 // Features first: legal and developer pages live in Settings, not here.
-// The last four are the Premium third row.
+// Browse source and watch platforms sit in the free rows so they are one tap
+// from Profile. The last four are the Premium third row.
 export const DEFAULT_PROFILE_SHORTCUTS: ShortcutId[] = [
   'otaku-dna',
-  'achievements',
+  'data-source',
+  'watch-platforms',
   'account',
   'sync-hub',
   'import',
-  'characters',
   'notifications',
   'appearance',
+  'achievements',
+  'characters',
   'trending',
   'year-in-review',
-  'backup',
-  'watch-platforms',
 ];
 
 export function getShortcutSpec(id: string): ShortcutSpec | null {
