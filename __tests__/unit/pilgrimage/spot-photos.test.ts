@@ -67,7 +67,10 @@ describe('spot photos (Wikimedia Commons near a spot)', () => {
       await resolveSpotPhoto({ ...SPOT, precision: 'area' }, { fetchImpl: impl, cache })
     ).toEqual({ status: 'none' });
     expect(
-      await resolveSpotPhoto({ lat: null, lon: null, precision: 'exact' }, { fetchImpl: impl, cache })
+      await resolveSpotPhoto(
+        { lat: null, lon: null, precision: 'exact' },
+        { fetchImpl: impl, cache }
+      )
     ).toEqual({ status: 'none' });
     expect(calls).toHaveLength(0);
   });
@@ -123,7 +126,9 @@ describe('spot photos (Wikimedia Commons near a spot)', () => {
     expect(parseCommonsGeoResponse({ batchcomplete: true }, 0, 0, 60)).toEqual([]);
     expect(
       parseCommonsGeoResponse(
-        { query: { pages: [page('File:A.jpg', 35.30668, 139.50034, { thumb: 'http://x/a.jpg' })] } },
+        {
+          query: { pages: [page('File:A.jpg', 35.30668, 139.50034, { thumb: 'http://x/a.jpg' })] },
+        },
         SPOT.lat,
         SPOT.lon,
         60

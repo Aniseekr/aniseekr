@@ -24,9 +24,7 @@ export interface SpotPhoto {
 }
 
 export type SpotPhotoState =
-  | { status: 'ready'; photo: SpotPhoto }
-  | { status: 'none' }
-  | { status: 'error' };
+  { status: 'ready'; photo: SpotPhoto } | { status: 'none' } | { status: 'error' };
 
 export interface SpotPhotoTarget {
   lat: number | null;
@@ -112,9 +110,7 @@ export function parseCommonsGeoResponse(
     if (typeof pageUrl !== 'string' || !pageUrl.startsWith('https://')) continue;
     const license = plainText(info.extmetadata?.LicenseShortName?.value);
     if (!license) continue;
-    const distanceM = Math.round(
-      haversineKm([lat, lon], [coord.lat, coord.lon]) * 1000
-    );
+    const distanceM = Math.round(haversineKm([lat, lon], [coord.lat, coord.lon]) * 1000);
     if (distanceM > radiusM) continue;
     photos.push({
       thumbUrl,
