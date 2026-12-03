@@ -6,6 +6,7 @@ import { isUnauthorizedApiError } from '../auth/auth-errors';
 import { idMappingService } from './id-mapping-service';
 import { conflictResolutionService } from './conflict-resolution-service';
 import { offlineQueueService, SyncJob } from './offline-queue-service';
+import { SyncAccountUnavailableError } from './sync-error';
 import { similarTitles } from './title-normalize';
 import { LocalDB } from '../../db';
 import { rekeyLocalAnime } from '../tracking/local-anime-key';
@@ -767,9 +768,9 @@ export class MultiPlatformSyncService {
     }
 
     const creds = await authService.getValidCredentials(job.platform);
-    if (!creds) {
-      throw new Error(`Platform ${job.platform} is not connected`);
-    }
+    // The account may have dropped out mid-drain (a 401 on an earlier job):
+    // keep the job for when it is reconnected rather than dead-lettering it.
+    if (!creds) throw new SyncAccountUnavailableError(job.platform);
     try {
       await this.runJob(job, provider, animeId, localState, creds.token.accessToken);
     } catch (error) {

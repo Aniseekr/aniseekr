@@ -637,6 +637,7 @@
       "autoSync": "開啟 App 時自動同步",
       "failureReason": {
         "notFound": "{platform} 上沒有這部作品",
+        "disconnected": "已中斷 {platform} 的連線，重新連線後再重試",
         "rejected": "{platform} 拒絕了這個修改",
         "forbidden": "{platform} 不允許你的帳號做這個修改",
         "unmapped": "在 {platform} 上找不到這部作品",

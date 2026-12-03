@@ -5,12 +5,20 @@
 //   edits made offline.
 // - 401 must stay retryable: the account is flagged for reconnect and its jobs
 //   wait for it instead of dying.
+// - Regression (Codex review 2026-12-03): a job whose account dropped out
+//   mid-drain was dead-lettered; a GraphQL 401 was not seen as a lost login;
+//   jobs of a disconnected account could later be sent to another account.
 import { afterEach, beforeEach, expect, it, mock, spyOn } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import type * as SQLite from 'expo-sqlite';
 import { LocalDB } from '../../../libs/db';
 import { offlineQueueService } from '../../../libs/services/sync/offline-queue-service';
-import { describeSyncFailure, isRetryableSyncError } from '../../../libs/services/sync/sync-error';
+import {
+  describeSyncFailure,
+  isRetryableSyncError,
+  SyncAccountUnavailableError,
+} from '../../../libs/services/sync/sync-error';
+import { isUnauthorizedApiError } from '../../../libs/services/auth/auth-errors';
 
 it.each([
   [new TypeError('Network request failed'), true],
@@ -18,6 +26,7 @@ it.each([
   [new Error('MAL API Error: 503'), true],
   [new Error('Kitsu API Error: 429'), true],
   [new Error('AniList API Error: 401'), true],
+  [new SyncAccountUnavailableError('anilist'), true],
   [new Error('GraphQL Error: [{"message":"Too Many Requests.","status":429}]'), true],
   [new Error('Bangumi API Error: 404'), false],
   [new Error('Shikimori API Error: 422'), false],
@@ -35,6 +44,7 @@ it('turns stored errors into a reason the user can read', () => {
   expect(describeSyncFailure('Simkl API Error: 403')).toBe('forbidden');
   expect(describeSyncFailure('Cannot resolve kitsu ID for local edit')).toBe('unmapped');
   expect(describeSyncFailure('MAL API Error: 503')).toBe('unavailable');
+  expect(describeSyncFailure('Account disconnected')).toBe('disconnected');
   expect(describeSyncFailure('something odd')).toBe('other');
   expect(describeSyncFailure(null)).toBe('other');
 });
@@ -79,4 +89,32 @@ it('keeps a network failure pending for a later retry', async () => {
     state: 'pending',
     attempts: 1,
   });
+});
+
+it('recognises a lost login in AniList GraphQL errors too', () => {
+  expect(isUnauthorizedApiError(new Error('AniList API Error: 401'))).toBe(true);
+  expect(
+    isUnauthorizedApiError(new Error('GraphQL Error: [{"message":"Invalid token","status":401}]'))
+  ).toBe(true);
+  expect(
+    isUnauthorizedApiError(new Error('GraphQL Error: [{"message":"validation","status":400}]'))
+  ).toBe(false);
+});
+
+it('keeps a job whose account dropped out mid-drain instead of dead-lettering it', async () => {
+  await offlineQueueService.enqueue('status', 'anilist', { animeId: '1', status: 'watching' });
+  await offlineQueueService.drain(async () => {
+    throw new SyncAccountUnavailableError('anilist');
+  });
+  expect(sqlite.query('SELECT state FROM sync_jobs').get()).toEqual({ state: 'pending' });
+});
+
+it('stops only the disconnected account\'s waiting jobs', async () => {
+  await offlineQueueService.enqueue('status', 'anilist', { animeId: '1', status: 'watching' });
+  await offlineQueueService.enqueue('status', 'myanimelist', { animeId: '2', status: 'watching' });
+  expect(await offlineQueueService.stopJobsForDisconnectedAccount('anilist')).toBe(1);
+  expect(sqlite.query('SELECT platform, state, last_error FROM sync_jobs ORDER BY id').all()).toEqual([
+    { platform: 'anilist', state: 'dead', last_error: 'Account disconnected' },
+    { platform: 'myanimelist', state: 'pending', last_error: null },
+  ]);
 });

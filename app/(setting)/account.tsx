@@ -12,6 +12,7 @@ import {
   SettingsSection,
 } from '../../components/setting/SettingsScreenLayout';
 import { authService } from '../../libs/services/auth/auth-service';
+import { offlineQueueService } from '../../libs/services/sync/offline-queue-service';
 import { isAuthRequiresFormError } from '../../libs/services/auth/auth-errors';
 import type { PlatformType } from '../../libs/services/auth/types';
 import { PlatformAuthSheet, PlatformAuthInput } from '../../components/auth/PlatformAuthSheet';
@@ -154,6 +155,7 @@ export default function AccountScreen() {
           onPress: async () => {
             try {
               await authService.signOut(platform.id);
+              await offlineQueueService.stopJobsForDisconnectedAccount(platform.id);
               hapticsBridge.warning();
             } catch (e) {
               hapticsBridge.error();
@@ -186,6 +188,7 @@ export default function AccountScreen() {
           onPress: async () => {
             try {
               await authService.signOut();
+              await offlineQueueService.stopJobsForDisconnectedAccount();
               hapticsBridge.warning();
             } catch (e) {
               hapticsBridge.error();

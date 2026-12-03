@@ -21,8 +21,23 @@ const NETWORK_MESSAGE = /network|timed? ?out|aborted|offline|connection/i;
  * account is flagged for reconnect and its jobs wait (parked) until it is back.
  * Any other 4xx and local validation errors fail at once.
  */
+/** `last_error` of jobs stopped because their account was disconnected. */
+export const ACCOUNT_DISCONNECTED_ERROR = 'Account disconnected';
+
+/**
+ * The job's account cannot write right now (disconnected or waiting for a
+ * reconnect). The job waits for the account instead of failing for good.
+ */
+export class SyncAccountUnavailableError extends Error {
+  constructor(platform: string) {
+    super(`Platform ${platform} is not connected`);
+    this.name = 'SyncAccountUnavailableError';
+  }
+}
+
 export function isRetryableSyncError(error: unknown): boolean {
   if (error instanceof TypeError) return true;
+  if (error instanceof SyncAccountUnavailableError) return true;
   const message = error instanceof Error ? error.message : String(error);
   const status = statusOf(message);
   if (status !== null) return status === 401 || status === 408 || status === 429 || status >= 500;
@@ -30,11 +45,18 @@ export function isRetryableSyncError(error: unknown): boolean {
 }
 
 export type SyncFailureReason =
-  'notFound' | 'rejected' | 'forbidden' | 'unmapped' | 'unavailable' | 'other';
+  | 'notFound'
+  | 'rejected'
+  | 'forbidden'
+  | 'unmapped'
+  | 'unavailable'
+  | 'disconnected'
+  | 'other';
 
 /** Map a stored `last_error` to a reason the Sync hub can say in the user's language. */
 export function describeSyncFailure(lastError: string | null | undefined): SyncFailureReason {
   if (!lastError) return 'other';
+  if (lastError === ACCOUNT_DISCONNECTED_ERROR) return 'disconnected';
   if (/^Cannot resolve \w+ ID/.test(lastError)) return 'unmapped';
   const status = statusOf(lastError);
   if (status === 404) return 'notFound';

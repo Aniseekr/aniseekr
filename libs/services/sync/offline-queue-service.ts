@@ -2,7 +2,7 @@ import { LocalDB, LOCAL_DB_NAME } from '../../db';
 import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import type { PlatformType, AnimeStatus } from '../auth/types';
-import { isRetryableSyncError } from './sync-error';
+import { ACCOUNT_DISCONNECTED_ERROR, isRetryableSyncError } from './sync-error';
 
 export type SyncJobType = 'progress' | 'status' | 'score' | 'score-clear' | 'add' | 'remove';
 
@@ -420,6 +420,31 @@ class OfflineQueueService {
       Date.now(),
       jobId
     );
+  }
+
+  /**
+   * Jobs only record platform + title, not which account queued them. When an
+   * account is disconnected, stop its waiting jobs so they can't be sent to a
+   * different account signed in later; the Sync hub lists them for a manual retry.
+   */
+  async stopJobsForDisconnectedAccount(platform?: PlatformType): Promise<number> {
+    const db = await LocalDB.getDatabase();
+    const now = Date.now();
+    const result = platform
+      ? await db.runAsync(
+          `UPDATE sync_jobs SET state = 'dead', last_error = ?, updated_at = ?
+           WHERE state = 'pending' AND platform = ?`,
+          ACCOUNT_DISCONNECTED_ERROR,
+          now,
+          platform
+        )
+      : await db.runAsync(
+          `UPDATE sync_jobs SET state = 'dead', last_error = ?, updated_at = ?
+           WHERE state = 'pending'`,
+          ACCOUNT_DISCONNECTED_ERROR,
+          now
+        );
+    return result.changes;
   }
 
   async removeJob(jobId: number): Promise<void> {

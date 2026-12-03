@@ -637,6 +637,7 @@
       "autoSync": "Sync when I open the app",
       "failureReason": {
         "notFound": "{platform} doesn’t have this title",
+        "disconnected": "You disconnected {platform}; reconnect, then retry",
         "rejected": "{platform} refused this change",
         "forbidden": "{platform} doesn’t allow this change for your account",
         "unmapped": "Couldn’t find this title on {platform}",
