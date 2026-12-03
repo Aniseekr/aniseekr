@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, ActivityIndicator } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from 'expo-router';
 
 import { Radius, Spacing } from '../../constants/DesignSystem';
 import { useT, type TranslationKey } from '../../libs/i18n';
@@ -152,6 +153,14 @@ function AddToCollectionSheetComponent({
   const [currentStatus, setCurrentStatus] = useState<AnimeStatus | null>(null);
   const [customMembership, setCustomMembership] = useState<Set<string>>(new Set());
   const [busyFolder, setBusyFolder] = useState<string | null>(null);
+  // A Modal is its own native window: if the screen under it navigates away
+  // (deep link, notification), the sheet would stay on top of the new screen.
+  const isFocused = useIsFocused();
+  const shown = visible && isFocused;
+
+  useEffect(() => {
+    if (visible && !isFocused) onClose();
+  }, [visible, isFocused, onClose]);
 
   useEffect(() => {
     if (!visible || !anime) return;
@@ -297,7 +306,7 @@ function AddToCollectionSheetComponent({
 
   return (
     <Modal
-      visible={visible}
+      visible={shown}
       transparent
       animationType="fade"
       onRequestClose={onClose}
