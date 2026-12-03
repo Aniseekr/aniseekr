@@ -230,15 +230,17 @@ class ConflictResolutionService {
       conflictId, picked, animeId: row.anime_id, valuesJson: row.values_json,
       field: row.field as ConflictField, value, platformIds, aliases: [...aliases],
     });
-    // Copies of the same conflict recorded by older builds (one per sync) close with it.
-    await db.runAsync(
-      `UPDATE sync_conflicts SET resolved = 1, resolution = 'superseded', resolved_at = ?
-       WHERE anime_id = ? AND field = ? AND resolved = 0 AND id <> ?`,
-      Date.now(),
-      row.anime_id,
-      row.field,
-      conflictId
-    );
+    // Copies of the same conflict recorded by older builds (one per sync, or
+    // under a differently ordered key) close with it.
+    const now = Date.now();
+    for (const copy of await this.openOverlapping(row.anime_id, row.field)) {
+      if (copy.id === conflictId) continue;
+      await db.runAsync(
+        `UPDATE sync_conflicts SET resolved = 1, resolution = 'superseded', resolved_at = ? WHERE id = ?`,
+        now,
+        copy.id
+      );
+    }
   }
 
   async dismiss(conflictId: number): Promise<void> {
@@ -301,18 +303,23 @@ class ConflictResolutionService {
     const valuesJson = JSON.stringify(candidates);
     // Every sync sees the same disagreement again: refresh the open conflict
     // instead of listing it once more.
-    const open = await db.getFirstAsync<{ id: number }>(
-      'SELECT id FROM sync_conflicts WHERE anime_id = ? AND field = ? AND resolved = 0 ORDER BY id LIMIT 1',
-      animeId,
-      field
-    );
+    const [open, ...copies] = await this.openOverlapping(animeId, field);
     if (open) {
+      const now = Date.now();
       await db.runAsync(
-        'UPDATE sync_conflicts SET values_json = ?, detected_at = ? WHERE id = ?',
+        'UPDATE sync_conflicts SET anime_id = ?, values_json = ?, detected_at = ? WHERE id = ?',
+        animeId,
         valuesJson,
-        Date.now(),
+        now,
         open.id
       );
+      for (const copy of copies) {
+        await db.runAsync(
+          `UPDATE sync_conflicts SET resolved = 1, resolution = 'superseded', resolved_at = ? WHERE id = ?`,
+          now,
+          copy.id
+        );
+      }
       return open.id;
     }
     const result = await db.runAsync(
@@ -326,11 +333,31 @@ class ConflictResolutionService {
     return result.lastInsertRowId;
   }
 
+  /**
+   * Same title, same key, whichever platform answered first: every item's ids,
+   * sorted. (Keys used to come from the first item only, so one disagreement
+   * could be stored under two keys.)
+   */
   private composeAnimeId(group: UniversalAnimeItem[]): string {
-    const ids = Object.entries(group[0].platformIds).flatMap(([platform, id]) =>
-      Boolean(id) ? [`${platform}:${id}`] : []
+    const ids = new Map<string, string>();
+    for (const item of group) {
+      for (const [platform, id] of Object.entries(item.platformIds)) {
+        if (id && !ids.has(platform)) ids.set(platform, String(id));
+      }
+    }
+    const parts = [...ids].map(([platform, id]) => `${platform}:${id}`).sort();
+    return parts.length > 0 ? parts.join('|') : group[0].id;
+  }
+
+  /** Open conflicts on this field whose key shares a platform id with `animeId`. */
+  private async openOverlapping(animeId: string, field: string): Promise<{ id: number }[]> {
+    const db = await LocalDB.getDatabase();
+    const parts = new Set(animeId.split('|'));
+    const rows = await db.getAllAsync<{ id: number; anime_id: string }>(
+      'SELECT id, anime_id FROM sync_conflicts WHERE field = ? AND resolved = 0 ORDER BY id',
+      field
     );
-    return ids.length > 0 ? ids.join('|') : group[0].id;
+    return rows.filter((row) => row.anime_id.split('|').some((part) => parts.has(part)));
   }
 }
 

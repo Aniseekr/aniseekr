@@ -202,3 +202,14 @@ it('a pending local edit (dirty field) wins over the newer row', async () => {
     progress: 2,
   });
 });
+
+// Codex review: when both duplicate rows had an unsent score edit, the kept
+// row's older edit always won and the newer one was dropped with the alias.
+it('keeps the later of two pending edits when merging duplicate rows', async () => {
+  const { sqlite, tx } = freshDb();
+  sqlite.exec(`INSERT INTO user_anime (anime_id, status, score, updated_at) VALUES ('123', 'watching', 50, 1), ('mal_42', 'watching', 90, 2);
+    INSERT INTO sync_dirty_records VALUES ('123', 'anilist', 'score', 1000), ('mal_42', 'myanimelist', 'score', 2000);`);
+  await rekeyLocalAnime(tx as any, 'mal_42', '123');
+  expect(sqlite.query("SELECT score FROM user_anime WHERE anime_id = '123'").get()).toEqual({ score: 90 });
+  sqlite.close();
+});

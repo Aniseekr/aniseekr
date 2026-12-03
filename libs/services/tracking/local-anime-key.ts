@@ -27,7 +27,8 @@ interface UserAnimeRow {
 /**
  * Move every local trace of `fromId` onto `toId`. When `toId` already exists
  * (a duplicate the old keying created) the two rows are merged field by field:
- * a field with a pending local edit (dirty record) keeps that row's value;
+ * a field with a pending local edit (dirty record) keeps that row's value (the
+ * later edit when both rows have one);
  * otherwise status and score come from the more recently updated row and
  * progress is the larger one. Other empty fields are filled from the alias.
  */
@@ -43,19 +44,27 @@ export async function rekeyLocalAnime(tx: Tx, fromId: string, toId: string): Pro
     toId
   );
   if (to) {
+    // field -> when its pending local edit was made
     const dirtyOf = async (id: string) =>
-      new Set(
+      new Map(
         (
-          await tx.getAllAsync<{ field: string }>(
-            'SELECT field FROM sync_dirty_records WHERE anime_id = ?',
+          await tx.getAllAsync<{ field: string; marked_at: number }>(
+            'SELECT field, MAX(marked_at) AS marked_at FROM sync_dirty_records WHERE anime_id = ? GROUP BY field',
             id
           )
-        ).map((r) => r.field)
+        ).map((r) => [r.field, r.marked_at] as const)
       );
     const [fromDirty, toDirty] = await Promise.all([dirtyOf(fromId), dirtyOf(toId)]);
     const fromNewer = (from.updated_at ?? 0) > (to.updated_at ?? 0);
-    const pick = <T>(field: string, fromValue: T, toValue: T, auto: () => T): T =>
-      toDirty.has(field) ? toValue : fromDirty.has(field) ? fromValue : auto();
+    // A pending local edit beats a synced value; when both rows have one, the later edit wins.
+    const pick = <T>(field: string, fromValue: T, toValue: T, auto: () => T): T => {
+      const fromAt = fromDirty.get(field);
+      const toAt = toDirty.get(field);
+      if (fromAt !== undefined && toAt !== undefined) return fromAt > toAt ? fromValue : toValue;
+      if (toAt !== undefined) return toValue;
+      if (fromAt !== undefined) return fromValue;
+      return auto();
+    };
     const hasScore = (v: number | null) => v !== null && v > 0;
     const status = pick('status', from.status, to.status, () =>
       fromNewer ? from.status : to.status

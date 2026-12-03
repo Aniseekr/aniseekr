@@ -30,7 +30,8 @@ export async function recordPulledList(platform: PlatformType, ids: string[]): P
 }
 
 /**
- * Keep the targets whose list has the title, or whose list is not known yet.
+ * Keep the targets whose list has the title (or will, once a queued add runs),
+ * or whose list is not known yet.
  * If membership cannot be read, keep every target (the old behaviour).
  */
 export async function targetsHoldingTitle<T extends { platform: PlatformType; targetId: string }>(
@@ -50,6 +51,18 @@ export async function targetsHoldingTitle<T extends { platform: PlatformType; ta
         )
       ).map((row) => `${row.platform}:${row.platform_anime_id}`)
     );
+    // An add still waiting in the queue (offline, retrying) will put the title
+    // on that list, so edits made meanwhile must go there too.
+    for (const job of await db.getAllAsync<{ platform: string; payload: string }>(
+      `SELECT platform, payload FROM sync_jobs WHERE job_type = 'add' AND state = 'pending'`
+    )) {
+      try {
+        const animeId = (JSON.parse(job.payload) as { animeId?: unknown }).animeId;
+        if (typeof animeId === 'string') held.add(`${job.platform}:${animeId}`);
+      } catch {
+        // A malformed job cannot vouch for list membership.
+      }
+    }
     return targets.filter(
       (target) => !pulled.has(target.platform) || held.has(`${target.platform}:${target.targetId}`)
     );

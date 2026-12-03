@@ -175,6 +175,7 @@ it('imports an ID-matched group despite a field conflict', async () => {
   );
   spyOn(LocalDB, 'getDatabase').mockResolvedValue({
     getFirstAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).get(...args) ?? null,
+    getAllAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).all(...args),
     runAsync: async (sql: string, ...args: any[]) => {
       const result = sqlite.query(sql).run(...args);
       return { lastInsertRowId: Number(result.lastInsertRowid), changes: result.changes };
