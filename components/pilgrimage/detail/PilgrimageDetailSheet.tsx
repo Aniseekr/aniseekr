@@ -29,8 +29,10 @@ import { SpotRow } from './SpotRow';
 import { SelectedSpotCard } from './SelectedSpotCard';
 import { OfflinePackBadge } from './OfflinePackRow';
 import { WorkActionRail } from './ActionRail';
-import { OfficialMapLinks } from './OfficialMapLinks';
-import { WorkOfficialPicks } from './WorkOfficialPicks';
+import { WorkOfficialResources } from './WorkOfficialResources';
+
+const NO_MAPS: readonly never[] = [];
+const NO_IDS: readonly number[] = [];
 
 export interface PilgrimageDetailSheetProps {
   anime: PilgrimageWork | null;
@@ -226,18 +228,15 @@ function PilgrimageDetailSheetImpl({
         />
       </View>
 
-      {anime?.officialMaps?.length ? (
-        <OfficialMapLinks
-          maps={anime.officialMaps}
+      {anime ? (
+        <WorkOfficialResources
+          maps={anime.officialMaps ?? NO_MAPS}
+          bangumiIds={anime.bgm ?? NO_IDS}
           workKey={anime.key}
           workTitle={animeTitles?.primary ?? fallbackTitle}
           theme={theme}
           themeColor={themeColor}
         />
-      ) : null}
-
-      {anime?.bgm?.length ? (
-        <WorkOfficialPicks bangumiIds={anime.bgm} theme={theme} themeColor={themeColor} />
       ) : null}
 
       <WorkActionRail

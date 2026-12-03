@@ -22,6 +22,7 @@ interface ChipProps {
   name: string;
   /** Web page next to PDFs: globe icon only, the PDFs are the main way in. */
   compact: boolean;
+  full?: boolean;
   workKey: string;
   workTitle: string;
   theme: ThemePalette;
@@ -34,6 +35,7 @@ function OfficialMapChip({
   label,
   name,
   compact,
+  full = false,
   workKey,
   workTitle,
   theme,
@@ -64,6 +66,7 @@ function OfficialMapChip({
       onPress={open}
       style={({ pressed }) => [
         compact ? styles.iconChip : styles.chip,
+        full && styles.fullChip,
         { backgroundColor: withAlpha(themeColor, 0.1), borderColor: withAlpha(themeColor, 0.45) },
         pressed && styles.pressed,
       ]}>
@@ -106,12 +109,15 @@ function OfficialMapLinksImpl({
   workTitle,
   theme,
   themeColor,
+  stacked = false,
 }: {
   maps: readonly AtlasOfficialMap[];
   workKey: string;
   workTitle: string;
   theme: ThemePalette;
   themeColor: string;
+  /** One full-width row per map, every map named (used inside a sheet). */
+  stacked?: boolean;
 }) {
   const t = useT();
   const language = useUiLanguage();
@@ -123,17 +129,20 @@ function OfficialMapLinksImpl({
 
   return (
     <View style={styles.section}>
-      <ThemedText variant="captionSmall" tone="tertiary" weight="700">
-        {label}
-      </ThemedText>
-      <View style={styles.chips}>
+      {stacked ? null : (
+        <ThemedText variant="captionSmall" tone="tertiary" weight="700">
+          {label}
+        </ThemedText>
+      )}
+      <View style={stacked ? styles.stack : styles.chips}>
         {[...pdfs, ...pages].map((map) => (
           <OfficialMapChip
             key={map.url}
             map={map}
             label={label}
             name={names.get(map.url) ?? map.publisher}
-            compact={map.kind === 'page' && pdfs.length > 0}
+            compact={!stacked && map.kind === 'page' && pdfs.length > 0}
+            full={stacked}
             workKey={workKey}
             workTitle={workTitle}
             theme={theme}
@@ -150,6 +159,8 @@ export const OfficialMapLinks = memo(OfficialMapLinksImpl);
 const styles = StyleSheet.create({
   section: { gap: Spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  stack: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  fullChip: { flexBasis: '100%' },
   // Two per line at equal width (2 maps → one row; 3 → 2 + full-width 1).
   chip: {
     flexGrow: 1,

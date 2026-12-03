@@ -1,4 +1,4 @@
-// Official things for this work, in the work header next to its official maps:
+// Official things for this work, listed in the work's 官方資源 sheet:
 // events running now or starting soon (with days left), and the Anime Tourism
 // 88 selection when the work is in the current edition. The full event list
 // with reminders stays at the bottom of the sheet.
@@ -24,18 +24,8 @@ import animeTourism88 from '../../../libs/services/pilgrimage/anime-tourism-88.d
 
 const TOURISM_88_SOURCE = (animeTourism88 as { source: string }).source;
 
-function WorkOfficialPicksImpl({
-  bangumiIds,
-  theme,
-  themeColor,
-}: {
-  bangumiIds: readonly number[];
-  theme: ThemePalette;
-  themeColor: string;
-}) {
-  const t = useT();
-  const router = useRouter();
-  const { language } = useI18n();
+/** This work's running / upcoming official events and its Anime 88 areas. */
+export function useWorkOfficialPicks(bangumiIds: readonly number[]) {
   const { rows } = useStampRallyRows();
   const picks = useMemo(() => {
     const mine = rows.filter((row) => row.event.animeIds.some((id) => bangumiIds.includes(id)));
@@ -45,6 +35,21 @@ function WorkOfficialPicksImpl({
     const entries = bangumiIds.flatMap((id) => get88EntriesByBangumiId(id));
     return [...new Set(entries.map((entry) => `${entry.prefecture}${entry.city}`))];
   }, [bangumiIds]);
+  return { picks, areas };
+}
+
+function WorkOfficialPicksImpl({
+  picks,
+  areas,
+  theme,
+  themeColor,
+}: ReturnType<typeof useWorkOfficialPicks> & {
+  theme: ThemePalette;
+  themeColor: string;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const { language } = useI18n();
 
   if (!picks.length && !areas.length) return null;
   const chipColors = {
