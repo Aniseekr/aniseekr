@@ -38,3 +38,29 @@ Checks: `bun run typecheck` ✓, `bun run test:unit` 1679 pass / 0 fail, `bun ru
 - Weekly trend rail still comes from AniList for every source (AniList is the only source with a trending endpoint); not changed.
 - Search still merges AniList + Bangumi regardless of source; the onboarding copy no longer claims otherwise.
 - Android.
+
+## Round 2 — fixes from the Codex review (2026-12-03 09:44)
+
+Codex (read-only review + `typecheck` / `test:unit` / `spec:check`, all passing) is in
+[../2026-12-03-collection-sources/codex-verify.md](../2026-12-03-collection-sources/codex-verify.md). Fixed here, each with a
+regression test that fails on the old code:
+
+| Finding | Fix | Test |
+|---|---|---|
+| Explore kept the old source's list after a switch (and kept it if the new source failed) | Switch swaps in the new source's cached page or a skeleton; failure shows the retry tile | sim run below |
+| Season fetch stopped when a full page anchored to zero AniList rows | Continue on the source's own end; stop after 3 empty pages in a row | REPO-068 |
+| A job whose account dropped out mid-drain was dead-lettered | `SyncAccountUnavailableError` is retryable; the job waits for the account | sync-error.test |
+| AniList GraphQL `status: 401` not treated as a lost login | `isUnauthorizedApiError` reads GraphQL status | sync-error.test |
+| Queued edits of a disconnected account could later go to another account | Disconnect stops that platform's waiting jobs; Sync hub shows「已中斷連線，重新連線後再重試」 | sync-error.test |
+| A refresh finishing after disconnect brought the account back | Refresh result is dropped if the credentials changed meanwhile | token-refresh.test |
+| Restoring an older backup overwrote a row edited since (its unsent edit then sent the old value) | Restore keeps the newer `updated_at` | sync-state-roundtrip.test |
+| A backup differing only by unsent edits said "Nothing to restore" | Dry run counts new unsent edits; confirm dialog lists them | sync-state-roundtrip.test |
+| Web OAuth popup never handed the code back | `WebBrowser.maybeCompleteAuthSession()` in the callback route | not run (no web login) |
+
+Not fixed (noted): reconnect flag is in memory, so after an app restart one request may hit a revoked token again before it is
+flagged; an AniList title imported from Bangumi without a mapping can sit beside the AniList row until a later sync maps it;
+a native OAuth that is interrupted by the OS killing the app cannot be resumed (AuthSession limitation).
+
+Sim (same shell, zh-Hant): AniList → Shikimori shows a skeleton at once, not the AniList list ([05](05-switch-shows-skeleton-not-old-list.png)),
+then Shikimori's own order ([06](06-shikimori-loaded.png)); back to AniList paints the cached list instantly
+([07](07-back-to-anilist-cached-instantly.png)). Checks: typecheck ✓, 1687 pass / 0 fail, spec 292/292, eslint 0 errors.
