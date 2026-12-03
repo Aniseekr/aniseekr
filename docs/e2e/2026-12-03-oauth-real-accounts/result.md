@@ -42,6 +42,6 @@ Baseline：本機 0 筆收藏、0 個 job；遠端清單數 AniList 11 / MAL 13 
 
 ## 已知、未修
 
-- 收藏面板在切換畫面後仍留在最上層（本輪誤觸的原因）。
+- ~~收藏面板在切換畫面後仍留在最上層~~ → 已修，見 [../2026-12-03-sheet-focus/result.md](../2026-12-03-sheet-focus/result.md)。
 - 第一次同步時，沒對照表的 Bangumi 作品要到第二次同步才會改成 AniList 鍵（K-On! 實例）。
 - 沒跑：網頁版 OAuth、Kavita、Android（另見 Android 紀錄）、App 被系統殺掉時中斷的登入。
