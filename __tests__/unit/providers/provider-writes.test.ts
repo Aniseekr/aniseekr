@@ -105,3 +105,12 @@ it('reads a Simkl anime list whose items carry the title under `show`', async ()
   expect(items[0].platformIds).toEqual({ simkl: '38618', myanimelist: '10232' });
   expect(items[0].status).toBe('watching');
 });
+
+it('removes a Simkl title with an anime array and fails when Simkl did not find it', async () => {
+  const calls = capture(() => new Response(JSON.stringify({ deleted: {}, not_found: { shows: [] } }), { status: 201 }));
+  await new SimklProvider().removeFromList('38618', 't');
+  expect(calls[0].url).toContain('/sync/history/remove');
+  expect(calls[0].body).toEqual({ anime: [{ ids: { simkl: 38618 } }] });
+  capture(() => new Response(JSON.stringify({ not_found: { shows: [{ ids: { simkl: 1 } }] } }), { status: 201 }));
+  await expect(new SimklProvider().removeFromList('1', 't')).rejects.toThrow();
+});

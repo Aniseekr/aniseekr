@@ -137,12 +137,7 @@ export class SimklProvider implements WritableAnimeProvider {
   }
 
   async removeFromList(animeId: string, token: string): Promise<void> {
-    await this.request('/sync/history/remove', token, {
-      method: 'POST',
-      body: JSON.stringify({
-        anime: { ids: { simkl: parseInt(animeId) } },
-      }),
-    });
+    await this.write('/sync/history/remove', { anime: [{ ids: this.ids(animeId) }] }, token);
   }
 
   private ids(animeId: string) {
