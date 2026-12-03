@@ -59,27 +59,6 @@
   "onboarding": {
     "skip": "跳过",
     "skipA11y": "跳过引导",
-    "welcome": {
-      "tagline": "发现、评分、收藏，全部存在你的设备上。",
-      "subtitle": "不需要账号。",
-      "cta": "继续"
-    },
-    "browseSource": {
-      "title": "选择浏览来源",
-      "body": "探索页的本季新番和季番日历都从这里获取数据，之后在探索页随时可换。",
-      "cta": "继续"
-    },
-    "notifications": {
-      "title": "要开启播出提醒吗？",
-      "body": "我们可以在你追的番开播前几分钟提醒你。完全本地处理，没有第三方参与。",
-      "allowed": "已允许通知",
-      "maybeLater": "暂不",
-      "allow": "允许",
-      "asking": "请求中…"
-    },
-    "adult": {
-      "toggleTitle": "显示成人内容"
-    },
     "mode": {
       "title": "你想怎么用 Aniseekr？",
       "mixMyOwn": "自己配"
@@ -102,9 +81,7 @@
     "cache": "缓存",
     "backup": "备份与恢复",
     "backupShort": "备份",
-    "syncHub": "同步中心",
     "achievements": "成就",
-    "connectedPlatforms": "已关联平台",
     "watchPlatforms": "观看平台",
     "reminders": "提醒",
     "attribution": "致谢",

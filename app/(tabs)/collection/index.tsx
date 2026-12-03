@@ -132,7 +132,7 @@ export default function CollectionScreen() {
         variant="secondary"
         fullWidth
         label={t('tabs.collectionScreen.starter.import')}
-        onPress={() => router.push('/(setting)/import-wizard')}
+        onPress={() => router.push('/(setting)/account')}
       />
       {visibleTabs.includes('bangumi') ? (
         <ThemedButton

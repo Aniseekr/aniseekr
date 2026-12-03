@@ -95,7 +95,7 @@ export function SyncResultSummary({
             <ThemedButton
               size="sm"
               variant="secondary"
-              label={t('settings.importWizard.reviewConflicts')}
+              label={t('settings.syncResult.reviewConflicts')}
               onPress={onReviewConflicts}
             />
           ) : null}

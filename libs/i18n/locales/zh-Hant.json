@@ -150,27 +150,6 @@
   "onboarding": {
     "skip": "略過",
     "skipA11y": "略過導覽",
-    "welcome": {
-      "tagline": "探索、評分、收藏，全部存在你的裝置上。",
-      "subtitle": "不需要帳號。",
-      "cta": "繼續"
-    },
-    "browseSource": {
-      "title": "選擇瀏覽來源",
-      "body": "探索頁的本季新番和季番日曆都從這裡取資料，之後在探索頁隨時可換。",
-      "cta": "繼續"
-    },
-    "notifications": {
-      "title": "要開啟播出提醒嗎？",
-      "body": "追蹤的作品開播前幾分鐘提醒你。",
-      "allowed": "已允許通知",
-      "maybeLater": "稍後再說",
-      "allow": "允許",
-      "asking": "請求中…"
-    },
-    "adult": {
-      "toggleTitle": "顯示成人內容"
-    },
     "mode": {
       "title": "你想怎麼用 Aniseekr？",
       "mixMyOwn": "自己配"
@@ -178,11 +157,6 @@
     "done": {
       "cta": "開始使用",
       "busy": "載入中…"
-    },
-    "watchPlatforms": {
-      "title": "你都在哪裡看？",
-      "body": "選好的平台會排在每部作品的最前面。",
-      "cta": "繼續"
     }
   },
   "settings": {
@@ -198,9 +172,7 @@
     "cache": "快取",
     "backup": "備份與還原",
     "backupShort": "備份",
-    "syncHub": "同步中心",
     "achievements": "成就",
-    "connectedPlatforms": "已連結平台",
     "watchPlatforms": "觀看平台",
     "reminders": "提醒",
     "attribution": "致謝",
@@ -245,25 +217,22 @@
       "connected": "已連結",
       "disconnect": "中斷",
       "disconnectAll": "在此裝置上中斷所有平台",
-      "disconnectAllDesc": "登出所有平台並清除儲存的權杖",
       "apiKeyRequired": "請輸入 API 金鑰。",
       "serverUrlRequired": "請輸入伺服器網址。",
       "usernamePasswordRequired": "請輸入使用者名稱與密碼。",
       "footnote": "資料只存在這台裝置。中斷連結會刪除該平台的權杖與快取清單；要刪除平台上的資料，請到該平台取消授權。",
-      "intro": "連結平台即可同步清單、評分與進度。",
       "notConnected": "未連結",
-      "refreshTokens": "重新整理權杖",
-      "refreshTokensDesc": "從安全儲存重新讀取認證狀態",
       "section": {
-        "actions": "帳號操作",
         "platforms": "平台"
-      }
+      },
+      "connectFailed": "無法連結 {platform}",
+      "disconnectTitle": "中斷 {platform}？",
+      "needsReconnect": "需要重新登入"
     },
     "advanced": {
       "beta": "BETA",
       "cameraDiagnostics": "相機診斷",
       "cameraDiagnosticsDesc": "硬體能力與分類資訊,用於回報問題",
-      "importWizardDesc": "從 MAL 或 AniList 匯出檔批次匯入",
       "languageDesc": "應用語言、標題優先順序與翻譯",
       "otakuDnaDesc": "從你的資料庫衍生的洞察",
       "section": {
@@ -441,20 +410,6 @@
       "switchFailed": "切換失敗:{message}",
       "title": "瀏覽來源"
     },
-    "importWizard": {
-      "title": "匯入",
-      "subtitle": "把其他網站的清單帶進來",
-      "accountsTitle": "帳號",
-      "connected": "已連線",
-      "notConnected": "未連線",
-      "needsReconnect": "需要重新登入",
-      "importCta": "立即匯入",
-      "importing": "匯入中…",
-      "connectCta": "連線帳號",
-      "noAccounts": "先連線帳號，才能匯入它的清單。",
-      "note": "已經在收藏裡的作品會合併，不會重複；你在這裡做的修改會保留。",
-      "reviewConflicts": "到同步中心處理"
-    },
     "notificationsScreen": {
       "achievementAlerts": "成就解鎖",
       "achievementAlertsDesc": "獲得徽章時的本機提示",
@@ -592,7 +547,6 @@
       "forceResync": "從遠端強制重新同步",
       "forceResyncDesc": "清除本機快取並重新拉取所有資料",
       "lastSync": "上次同步 {when}",
-      "manageInAccount": "在「帳號」中管理",
       "noSync": "尚未同步",
       "relative": {
         "days": "{count} 天前",
@@ -606,10 +560,8 @@
         "linked": "連結的服務"
       },
       "statusBody": "資料庫變動時,同步會在背景執行。",
-      "subtitle": "同步診斷與衝突處理",
       "syncNow": "立即同步",
       "syncing": "同步中…",
-      "syncDescription": "從已連結平台拉取，並送出本機變更。",
       "wifiOnly": "僅限 Wi-Fi",
       "wifiOnlyDesc": "在行動網路下暫停同步",
       "connectedChecks": "已連結平台・遠端清單檢查",
@@ -682,7 +634,10 @@
     },
     "watchPlatformsScreen": {
       "openInApp": "已安裝時優先開啟 App",
-      "makePrimaryA11y": "把 {platform} 設為主要平台"
+      "makePrimaryA11y": "把 {platform} 設為主要平台",
+      "otherRegions": "其他地區（{count}）",
+      "primaryHint": "長按設為主要平台。",
+      "primaryBadge": "主要"
     },
     "appearanceTitle": "外觀",
     "backupHint": "iCloud · Google Drive",
@@ -706,8 +661,11 @@
       "skipped": "略過 {count} 部（你在這裡移除過，或無法確定是同一部）",
       "queued": "{platform}：還有修改等待送出",
       "failed": "同步失敗，請再試一次。",
-      "rejected": "{platform}：有修改被拒絕，到同步中心看原因"
-    }
+      "rejected": "{platform}：有修改被拒絕，到同步中心看原因",
+      "reviewConflicts": "到同步中心處理"
+    },
+    "accountsAndSync": "帳號與同步",
+    "syncDiagnostics": "同步診斷"
   },
   "titleLanguage": {
     "intro": "標題以最優先且有提供的語言顯示，用箭頭調整順序。",
@@ -1038,7 +996,6 @@
       "relatedEntries": "相關作品",
       "removeFavorite": "從最愛移除",
       "scoreDistribution": "評分分佈",
-      "searchLabel": "搜尋",
       "searchOnServiceA11y": "在 {service} 搜尋",
       "searchPlatformA11y": "搜尋 {platform}",
       "setReminder": "設定集數提醒",
@@ -1067,7 +1024,9 @@
       "watchNow": "立即觀看",
       "watchOn": "在 {platform} 觀看",
       "watchOnSection": "觀看平台",
-      "watchOpenAniListA11y": "開啟 AniList 頁面（尚未設定串流平台）"
+      "watchOpenAniListA11y": "開啟 AniList 頁面（尚未設定串流平台）",
+      "whereToWatch": "去哪看",
+      "searchSection": "未確認上架，到平台搜尋"
     }
   },
   "search": {
@@ -1515,7 +1474,8 @@
       "useCachedTilesA11y": "只使用快取地圖圖磚",
       "useDotMarkersA11y": "使用圓點地圖標記",
       "useOnlineTilesA11y": "使用線上地圖圖磚",
-      "usePhotoMarkersA11y": "使用照片地圖標記"
+      "usePhotoMarkersA11y": "使用照片地圖標記",
+      "filterA11y": "顯示景點"
     },
     "image": {
       "sourceLinkA11y": "圖片來源:{origin}。開啟投稿者連結。",
@@ -1677,6 +1637,12 @@
       "creditNoAuthor": "{license} · Wikimedia Commons",
       "openA11y": "{name}附近的照片，開啟 Wikimedia Commons 頁面",
       "yourScene": "你的場景截圖"
+    },
+    "official": {
+      "title": "官方資源",
+      "mapsCount": "地圖 {count}",
+      "eventsCount": "活動 {count}",
+      "events": "活動"
     }
   },
   "companion": {
@@ -2363,12 +2329,10 @@
       "language": "語言",
       "privacy": "隱私",
       "cache": "快取",
-      "syncHub": "同步中心",
       "sources": "資料來源",
       "otakuDna": "宅力 DNA",
-      "accounts": "帳號",
+      "accounts": "帳號同步",
       "trophies": "成就",
-      "import": "匯入",
       "credits": "致謝",
       "terms": "條款",
       "preview": "主題預覽",

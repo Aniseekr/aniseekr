@@ -9,12 +9,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from '../../components/setting/SettingsScreenLayout';
-import { ThemedButton, ThemedSwitch, ThemedText } from '../../components/themed';
-import { ProBadge } from '../../components/subscription/ProBadge';
-import { SyncResultSummary, type SyncOutcome } from '../../components/settings/SyncResultSummary';
-import { PaywallSheet } from '../../components/subscription/PaywallSheet';
-import { useSubscription } from '../../context/SubscriptionContext';
-import { isAutoSyncEnabled, setAutoSyncEnabled } from '../../libs/services/sync/auto-sync';
+import { ThemedButton, ThemedText } from '../../components/themed';
 import { useT } from '../../libs/i18n';
 import { authService } from '../../libs/services/auth/auth-service';
 import { PLATFORM_CONFIGS, type PlatformType } from '../../libs/services/auth/types';
@@ -53,11 +48,6 @@ export default function SyncHubScreen() {
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState(false);
   const [results, setResults] = useState<PlatformCheckResult[] | null>(null);
-  const { isPro } = useSubscription();
-  const [autoSync, setAutoSync] = useState(isAutoSyncEnabled);
-  const [paywallVisible, setPaywallVisible] = useState(false);
-  const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<SyncOutcome | null>(null);
   const running = useRef(false);
   const refreshId = useRef(0);
 
@@ -128,24 +118,6 @@ export default function SyncHubScreen() {
     }
   };
 
-  const syncPlatforms = async () => {
-    if (running.current) return;
-    running.current = true;
-    setSyncing(true);
-    setSyncResult(null);
-    try {
-      const result = await multiPlatformSyncService.syncAll();
-      await refreshLocal();
-      setSyncResult({ kind: 'done', result });
-    } catch (error) {
-      console.error('[sync-hub] sync failed', error);
-      setSyncResult({ kind: 'failed' });
-    } finally {
-      running.current = false;
-      setSyncing(false);
-    }
-  };
-
   const resolveConflict = async (conflictId: number, platform: PlatformType) => {
     if (resolvingRef.current) return;
     resolvingRef.current = true;
@@ -199,57 +171,9 @@ export default function SyncHubScreen() {
 
   return (
     <SettingsScreenLayout
-      title={t('settings.syncHub')}
-      subtitle={t('settings.syncHubScreen.subtitle')}
+      title={t('settings.syncDiagnostics')}
       refreshing={refreshing}
       onRefresh={() => void refreshLocal()}>
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
-        ]}>
-        <ThemedText variant="titleMedium">{t('settings.syncHubScreen.syncNow')}</ThemedText>
-        <ThemedText variant="bodySmall" tone="secondary">
-          {t('settings.syncHubScreen.syncDescription')}
-        </ThemedText>
-        <ThemedButton
-          label={
-            syncing ? t('settings.syncHubScreen.syncing') : t('settings.syncHubScreen.syncNow')
-          }
-          onPress={() => void syncPlatforms()}
-          loading={syncing}
-          disabled={checking || platforms === null || platforms.length === 0 || platformError}
-          fullWidth
-        />
-        {syncResult && (
-          <SyncResultSummary
-            outcome={syncResult}
-            onReconnect={() => router.push('/(setting)/account')}
-          />
-        )}
-      </View>
-      <SettingsSection>
-        <SettingsRow
-          icon="autorenew"
-          label={t('settings.syncHubScreen.autoSync')}
-          onPress={isPro ? undefined : () => setPaywallVisible(true)}
-          rightSlot={
-            isPro ? (
-              <ThemedSwitch
-                accessibilityLabel={t('settings.syncHubScreen.autoSync')}
-                value={autoSync}
-                onValueChange={(next) => {
-                  setAutoSyncEnabled(next);
-                  setAutoSync(next);
-                }}
-              />
-            ) : (
-              <ProBadge locked />
-            )
-          }
-        />
-      </SettingsSection>
-      <PaywallSheet visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
       <View
         style={[
           styles.card,
@@ -270,7 +194,6 @@ export default function SyncHubScreen() {
           }
           onPress={() => void checkPlatforms()}
           loading={checking}
-          disabled={syncing}
           fullWidth
         />
         {checkError && (
@@ -496,12 +419,6 @@ export default function SyncHubScreen() {
       </SettingsSection>
 
       <SettingsSection title={t('settings.syncHubScreen.section.linked')}>
-        <SettingsRow
-          icon="manage-accounts"
-          label={t('settings.connectedPlatforms')}
-          onPress={() => router.push('/(setting)/account')}
-          value={t('settings.syncHubScreen.manageInAccount')}
-        />
         <SettingsRow
           icon="cloud"
           label={t('settings.syncHubScreen.cloudBackup')}

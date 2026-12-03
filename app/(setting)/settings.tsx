@@ -198,20 +198,10 @@ export default function SettingsScreen() {
             />
           ) : null}
           <SettingsRow
-            icon="people"
-            label={t('settings.connectedPlatforms')}
+            icon="sync"
+            label={t('settings.accountsAndSync')}
             value={connectedCount > 0 ? `${connectedCount}` : t('settings.connectedNone')}
             onPress={open('/(setting)/account')}
-          />
-          <SettingsRow
-            icon="sync"
-            label={t('settings.syncHub')}
-            onPress={open('/(setting)/sync-hub')}
-          />
-          <SettingsRow
-            icon="file-upload"
-            label={t('settings.importWizard.title')}
-            onPress={open('/(setting)/import-wizard')}
           />
           <SettingsRow
             icon="cloud-upload"

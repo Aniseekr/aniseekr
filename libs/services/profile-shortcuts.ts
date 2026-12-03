@@ -10,12 +10,10 @@ export type ShortcutId =
   | 'language'
   | 'privacy'
   | 'cache'
-  | 'sync-hub'
   | 'data-source'
   | 'otaku-dna'
   | 'account'
   | 'achievements'
-  | 'import'
   | 'backup'
   | 'watch-platforms'
   | 'trending'
@@ -60,12 +58,6 @@ const SHORTCUT_CATALOG: Record<ShortcutId, ShortcutSpec> = {
     icon: 'cloud-download-outline',
     route: '/(setting)/cache',
   },
-  'sync-hub': {
-    id: 'sync-hub',
-    labelKey: 'profile.shortcut.syncHub',
-    icon: 'sync-outline',
-    route: '/(setting)/sync-hub',
-  },
   'data-source': {
     id: 'data-source',
     labelKey: 'profile.shortcut.sources',
@@ -89,12 +81,6 @@ const SHORTCUT_CATALOG: Record<ShortcutId, ShortcutSpec> = {
     labelKey: 'profile.shortcut.trophies',
     icon: 'trophy-outline',
     route: '/(setting)/achievements',
-  },
-  import: {
-    id: 'import',
-    labelKey: 'profile.shortcut.import',
-    icon: 'download-outline',
-    route: '/(setting)/import-wizard',
   },
   backup: {
     id: 'backup',
@@ -145,8 +131,6 @@ export const DEFAULT_PROFILE_SHORTCUTS: ShortcutId[] = [
   'data-source',
   'watch-platforms',
   'account',
-  'sync-hub',
-  'import',
   'notifications',
   'appearance',
   'achievements',
