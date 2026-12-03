@@ -11,6 +11,7 @@ import { normalizeTitle, similarTitles } from './title-normalize';
 import { AniListClient, type AniListAnime } from '../../clients/anilist-client';
 import { LocalDB } from '../../db';
 import { rekeyLocalAnime } from '../tracking/local-anime-key';
+import { noteListChange, recordPulledList, targetsHoldingTitle } from './remote-list-membership';
 import type * as SQLite from 'expo-sqlite';
 
 export type MergeMethod = 'id' | 'title' | 'no';
@@ -174,6 +175,14 @@ export class MultiPlatformSyncService {
 
           const items = await provider.fetchUserList(creds.token.accessToken);
           allItems.push(...items);
+          // Not fatal: without it, edits keep going to this platform as before.
+          await recordPulledList(
+            platform,
+            items.flatMap((item) => {
+              const id = reliablePlatformId(item.platformIds[platform]);
+              return id ? [id] : [];
+            })
+          ).catch((error) => console.warn(`[sync] list membership for ${platform}:`, error));
         } catch (error: any) {
           console.error(`Failed to sync ${platform}:`, error);
           if (isUnauthorizedApiError(error)) {
@@ -543,8 +552,12 @@ export class MultiPlatformSyncService {
         await tx.runAsync('DELETE FROM tracking_tombstones WHERE anime_id = ?', tombstoneId);
       }
       const fields = this.validChangedFields(mutation.changes);
+      // Adding a title goes to every platform; an edit only to lists that hold it.
+      const editTargets = mutation.options?.ensureListEntry
+        ? targets
+        : await targetsHoldingTitle(tx, targets);
       return this.buildLocalChangeJobs(
-        targets,
+        editTargets,
         fields,
         mutation.changes,
         mutation.options ?? {},
@@ -877,11 +890,13 @@ export class MultiPlatformSyncService {
         const status = localState?.status ?? job.payload.status;
         if (!isAnimeStatus(status)) throw new Error('add job missing a valid status');
         await provider.addToList(animeId, status, token);
+        await noteListChange(job.platform, animeId, true);
         return;
       }
       case 'remove':
         if (provider.supportsListRemoval === false) return;
         await provider.removeFromList(animeId, token);
+        await noteListChange(job.platform, animeId, false);
         return;
       default:
         throw new Error(`Unknown sync job type: ${job.jobType}`);

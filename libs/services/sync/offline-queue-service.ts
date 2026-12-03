@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import type { PlatformType, AnimeStatus } from '../auth/types';
 import { ACCOUNT_DISCONNECTED_ERROR, isRetryableSyncError } from './sync-error';
+import { forgetRemoteLists } from './remote-list-membership';
 
 export type SyncJobType = 'progress' | 'status' | 'score' | 'score-clear' | 'add' | 'remove';
 
@@ -428,6 +429,7 @@ class OfflineQueueService {
    * different account signed in later; the Sync hub lists them for a manual retry.
    */
   async stopJobsForDisconnectedAccount(platform?: PlatformType): Promise<number> {
+    await forgetRemoteLists(platform);
     const db = await LocalDB.getDatabase();
     const now = Date.now();
     const result = platform

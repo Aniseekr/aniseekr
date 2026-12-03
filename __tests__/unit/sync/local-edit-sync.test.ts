@@ -242,8 +242,9 @@ describe('local edit writeback', () => {
     const fakeDb = {
       getFirstAsync: async () => null,
       getAllAsync: async () => [],
-      runAsync: async () => {
-        events.push('outside-transaction');
+      runAsync: async (sql: string) => {
+        // After a remote add succeeds, the list membership note is its own write.
+        if (!sql.includes('remote_list_entries')) events.push('outside-transaction');
         return { changes: 1, lastInsertRowId: 1 };
       },
       withExclusiveTransactionAsync: async (
