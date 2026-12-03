@@ -17,12 +17,16 @@ interface SimklItem {
   last_watched: string | null;
   watched_episodes_count: number;
   total_episodes_count: number;
-  anime: {
-    ids: { simkl: number; slug: string };
-    title: string;
-    poster: string;
-    year: number;
-  };
+  /** Title object. Simkl puts it under `show` for anime; `anime` kept for older replies. */
+  show?: SimklMedia;
+  anime?: SimklMedia;
+}
+
+interface SimklMedia {
+  ids: { simkl: number; slug?: string; mal?: string | number; anilist?: string | number };
+  title: string;
+  poster: string | null;
+  year?: number;
 }
 
 interface SimklUser {
@@ -63,7 +67,8 @@ export class SimklProvider implements WritableAnimeProvider {
       throw new Error(`Simkl API Error: ${response.status}`);
     }
 
-    return response.json();
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
 
   async authenticate(): Promise<string> {
@@ -78,7 +83,10 @@ export class SimklProvider implements WritableAnimeProvider {
       token
     );
     // SIMKL returns null / no `anime` key for an empty list.
-    return (data?.anime ?? []).map((item) => this.mapEntry(item));
+    return (data?.anime ?? []).flatMap((item) => {
+      const entry = this.mapEntry(item);
+      return entry ? [entry] : [];
+    });
   }
 
   async fetchUserProfile(token: string): Promise<ImportedUserProfile> {
@@ -92,15 +100,20 @@ export class SimklProvider implements WritableAnimeProvider {
   }
 
   async updateProgress(animeId: string, progress: number, token: string): Promise<void> {
-    await this.syncToSimkl(animeId, { to_ep: progress }, token);
+    if (progress < 1) return;
+    // Watched episodes 1..progress, in anime's sequential numbering.
+    const episodes = Array.from({ length: progress }, (_, i) => ({ number: i + 1 }));
+    await this.write('/sync/history', { shows: [{ ids: this.ids(animeId), episodes }] }, token);
   }
 
   async updateScore(animeId: string, score: number, token: string): Promise<void> {
-    await this.syncToSimkl(animeId, { score }, token);
+    const rating = Math.round(score);
+    if (rating < 1 || rating > 10) throw new Error(`Simkl rating out of range: ${score}`);
+    await this.write('/sync/ratings', { anime: [{ rating, ids: this.ids(animeId) }] }, token);
   }
 
   async clearScore(animeId: string, token: string): Promise<void> {
-    await this.syncToSimkl(animeId, { user_rating: null }, token);
+    await this.write('/sync/ratings/remove', { anime: [{ ids: this.ids(animeId) }] }, token);
   }
 
   async updateStatus(animeId: string, status: AnimeStatus, token: string): Promise<void> {
@@ -112,7 +125,11 @@ export class SimklProvider implements WritableAnimeProvider {
       planned: 'plantowatch',
     };
 
-    await this.syncToSimkl(animeId, { status: statusMap[status] }, token);
+    await this.write(
+      '/sync/add-to-list',
+      { anime: [{ to: statusMap[status], ids: this.ids(animeId) }] },
+      token
+    );
   }
 
   async addToList(animeId: string, status: AnimeStatus, token: string): Promise<void> {
@@ -128,28 +145,35 @@ export class SimklProvider implements WritableAnimeProvider {
     });
   }
 
-  private async syncToSimkl(
-    animeId: string,
-    rating: Record<string, unknown>,
-    token: string
-  ): Promise<void> {
-    await this.request('/sync/add-to-list', token, {
-      method: 'POST',
-      body: JSON.stringify({
-        anime: {
-          ids: { simkl: parseInt(animeId) },
-          user_rating: rating,
-        },
-      }),
-    });
+  private ids(animeId: string) {
+    return { simkl: parseInt(animeId, 10) };
   }
 
-  private mapEntry(item: SimklItem): UniversalAnimeItem {
+  /**
+   * Simkl answers 201 even when it resolved nothing, listing the misses in
+   * `not_found`; a write that landed nowhere must fail, not count as done.
+   */
+  private async write(endpoint: string, body: unknown, token: string): Promise<void> {
+    const res = await this.request<{ not_found?: Record<string, unknown[]> } | undefined>(
+      endpoint,
+      token,
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+    const missed = Object.values(res?.not_found ?? {}).some((list) => Array.isArray(list) && list.length > 0);
+    if (missed) throw new Error(`Simkl did not find the title (${endpoint})`);
+  }
+
+  private mapEntry(item: SimklItem): UniversalAnimeItem | null {
+    const media = item.show ?? item.anime;
+    if (!media?.ids?.simkl) return null;
+    const platformIds: UniversalAnimeItem['platformIds'] = { simkl: String(media.ids.simkl) };
+    if (media.ids.mal) platformIds.myanimelist = String(media.ids.mal);
+    if (media.ids.anilist) platformIds.anilist = String(media.ids.anilist);
     return {
-      id: `simkl_${item.anime.ids.simkl}`,
-      platformIds: { simkl: String(item.anime.ids.simkl) },
-      title: item.anime.title,
-      imageUrl: `https://simkl.in/posters/${item.anime.poster}_m.jpg`,
+      id: `simkl_${media.ids.simkl}`,
+      platformIds,
+      title: media.title,
+      imageUrl: media.poster ? `https://simkl.in/posters/${media.poster}_m.jpg` : '',
       status: normalizeStatus(item.status),
       progress: item.watched_episodes_count,
       totalEpisodes: item.total_episodes_count,
@@ -159,6 +183,7 @@ export class SimklProvider implements WritableAnimeProvider {
       source: 'simkl',
     };
   }
+
 }
 
 export const simklProvider = new SimklProvider();

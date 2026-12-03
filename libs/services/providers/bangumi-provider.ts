@@ -53,7 +53,9 @@ export class BangumiProvider implements WritableAnimeProvider {
       throw new Error(`Bangumi API Error: ${response.status}`);
     }
 
-    return response.json();
+    // Collection writes answer 202 / 204 with no body.
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
 
   async authenticate(): Promise<string> {
@@ -129,8 +131,9 @@ export class BangumiProvider implements WritableAnimeProvider {
       dropped: 5,
     };
 
+    // POST adds the subject or updates it; PATCH 404s for one not collected yet.
     await this.request(`/v0/users/-/collections/${animeId}`, token, {
-      method: 'PATCH',
+      method: 'POST',
       body: JSON.stringify({ type: statusMap[status] }),
     });
   }
