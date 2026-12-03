@@ -318,7 +318,7 @@ export default function BackupScreen() {
       Alert.alert(
         diff.hasChanges ? 'Confirm restore' : 'Nothing to restore',
         diff.hasChanges
-          ? `This restore will affect:\n${summary}\n\nLocal rows with the same id will be overwritten. Continue?`
+          ? `This restore will affect:\n${summary}\n\nRows edited on this device after the backup are kept. Continue?`
           : 'Cloud data already matches this device.',
         diff.hasChanges
           ? [
@@ -482,7 +482,7 @@ export default function BackupScreen() {
       Alert.alert(
         diff.hasChanges ? 'Migrate from legacy aniseeker?' : 'Already up to date',
         diff.hasChanges
-          ? `Found ${counts.total} items in your old aniseeker app (${describeLegacyCounts(counts)}).\n\nThis migration will:\n${diffSummary}\n\nLocal rows with the same id will be overwritten. Continue?`
+          ? `Found ${counts.total} items in your old aniseeker app (${describeLegacyCounts(counts)}).\n\nThis migration will:\n${diffSummary}\n\nRows edited on this device after the backup are kept. Continue?`
           : `Found ${counts.total} items, but they already match this device. Marking migration as done.`,
         diff.hasChanges
           ? [
@@ -1015,6 +1015,7 @@ function formatDiff(diff: RestoreDiff): string {
   block('Ratings', diff.ratings);
   block('Folders', diff.collectionFolders);
   block('Folder items', diff.collectionFolderItems);
+  if (diff.pendingEdits > 0) lines.push(`• Unsent edits: ${diff.pendingEdits}`);
   if (diff.prefsChanges.added.length + diff.prefsChanges.changed.length > 0) {
     lines.push(
       `• Prefs: ${diff.prefsChanges.added.length} new, ${diff.prefsChanges.changed.length} changed`

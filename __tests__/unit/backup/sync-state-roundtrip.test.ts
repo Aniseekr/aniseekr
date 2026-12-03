@@ -9,6 +9,9 @@
 // 5. Old backups (no sync block, legacy `anilist_N` keys) must still restore,
 //    without leaving a duplicate beside the canonical row.
 // 6. Garbage in the sync block must not break parsing.
+// 7. Restoring an older backup overwrote a row edited since, so its unsent
+//    edit sent the old value (Codex review 2026-12-03).
+// 8. A backup that differs only by unsent edits said "Nothing to restore".
 import { expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -155,4 +158,51 @@ it('drops malformed sync entries while parsing', () => {
     dirty: [],
     tombstones: [],
   });
+});
+
+it('keeps a row edited after the backup so its unsent edit sends the new value', async () => {
+  const old = device();
+  old.sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, progress, updated_at) VALUES ('21', 'watching', 3, 100)"
+  );
+  const env = parseBackupEnvelope(JSON.stringify(await old.service.createSnapshot()));
+
+  const here = device();
+  here.sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, progress, updated_at) VALUES ('21', 'watching', 8, 200)"
+  );
+  insertJob(here.sqlite, job('progress', { animeId: '21', localAnimeId: '21', progress: 8 }));
+  here.sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, progress, updated_at) VALUES ('22', 'watching', 1, 50)"
+  );
+  old.sqlite.run(
+    "INSERT INTO user_anime (anime_id, status, progress, updated_at) VALUES ('22', 'completed', 12, 150)"
+  );
+  const env2 = parseBackupEnvelope(JSON.stringify(await old.service.createSnapshot()));
+
+  await here.service.restoreSnapshot(env);
+  await here.service.restoreSnapshot(env2);
+
+  expect(
+    here.sqlite.query('SELECT anime_id, progress FROM user_anime ORDER BY anime_id').all()
+  ).toEqual([
+    { anime_id: '21', progress: 8 },
+    { anime_id: '22', progress: 12 },
+  ]);
+});
+
+it('offers a restore when the backup only adds unsent edits', async () => {
+  const a = device();
+  a.sqlite.run("INSERT INTO user_anime (anime_id, status, progress, updated_at) VALUES ('21', 'watching', 6, 1)");
+  insertJob(a.sqlite, job('progress', { animeId: '21', localAnimeId: '21', progress: 6 }));
+  const env = parseBackupEnvelope(JSON.stringify(await a.service.createSnapshot()));
+
+  const b = device();
+  b.sqlite.run("INSERT INTO user_anime (anime_id, status, progress, updated_at) VALUES ('21', 'watching', 6, 1)");
+  const diff = await b.service.dryRunRestore(env);
+  expect(diff.pendingEdits).toBe(1);
+  expect(diff.hasChanges).toBe(true);
+
+  await b.service.restoreSnapshot(env);
+  expect((await b.service.dryRunRestore(env)).pendingEdits).toBe(0);
 });

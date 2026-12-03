@@ -64,6 +64,8 @@ export interface RestoreDiff {
   collectionFolders: RowDiff;
   collectionFolderItems: RowDiff;
   prefsChanges: PrefsDiff;
+  /** Unsent edits in the backup that this device has not queued yet. */
+  pendingEdits: number;
   hasChanges: boolean;
 }
 
@@ -218,6 +220,7 @@ export class BackupService {
         (r) => `${r.folder_id}#${r.anime_id}`
       ),
       prefsChanges: await diffPrefs(storage, env),
+      pendingEdits: env.db.sync ? await countNewSyncJobs(db, env.db.sync) : 0,
       hasChanges: false,
     };
 
@@ -227,7 +230,8 @@ export class BackupService {
       diff.userAnime.added + diff.userAnime.changed > 0 ||
       diff.collectionFolders.added + diff.collectionFolders.changed > 0 ||
       diff.collectionFolderItems.added + diff.collectionFolderItems.changed > 0 ||
-      diff.prefsChanges.added.length + diff.prefsChanges.changed.length > 0;
+      diff.prefsChanges.added.length + diff.prefsChanges.changed.length > 0 ||
+      diff.pendingEdits > 0;
 
     return diff;
   }
@@ -365,18 +369,29 @@ async function readSyncState(db: SQLiteDatabase): Promise<BackupSyncStateV1> {
 }
 
 /** Returns how many edits were queued. Idempotent: an identical outstanding job is not added twice. */
+/** Same match `writeSyncState` uses to skip a job the device already has. */
+async function hasQueuedJob(db: SQLiteDatabase, job: BackupSyncStateV1['jobs'][number]) {
+  const existing = await db.getFirstAsync<{ id: number }>(
+    `SELECT id FROM sync_jobs WHERE job_type = ? AND platform = ? AND payload = ?
+       AND state IN ('pending', 'running', 'dead') LIMIT 1`,
+    job.job_type,
+    job.platform,
+    job.payload
+  );
+  return existing != null;
+}
+
+async function countNewSyncJobs(db: SQLiteDatabase, sync: BackupSyncStateV1): Promise<number> {
+  let count = 0;
+  for (const job of sync.jobs) if (!(await hasQueuedJob(db, job))) count++;
+  return count;
+}
+
 async function writeSyncState(db: SQLiteDatabase, sync: BackupSyncStateV1): Promise<number> {
   const now = Date.now();
   let queued = 0;
   for (const job of sync.jobs) {
-    const existing = await db.getFirstAsync<{ id: number }>(
-      `SELECT id FROM sync_jobs WHERE job_type = ? AND platform = ? AND payload = ?
-         AND state IN ('pending', 'running', 'dead') LIMIT 1`,
-      job.job_type,
-      job.platform,
-      job.payload
-    );
-    if (existing) continue;
+    if (await hasQueuedJob(db, job)) continue;
     await db.runAsync(
       `INSERT INTO sync_jobs (job_type, platform, payload, attempts, next_attempt_at, last_error, state, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -434,12 +449,22 @@ async function writeRating(db: SQLiteDatabase, row: BackupRatingRow): Promise<vo
   );
 }
 
+// A row edited on this device after the backup was taken wins: its unsent edit
+// reads the current row when it is sent, so replacing it would send the old value.
 async function writeUserAnime(db: SQLiteDatabase, row: BackupUserAnimeRow): Promise<void> {
   await db.runAsync(
-    `INSERT OR REPLACE INTO user_anime
+    `INSERT INTO user_anime
       (anime_id, title, image_url, status, score, progress, total_episodes,
        started_at, completed_at, notes, rewatch_count, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(anime_id) DO UPDATE SET
+       title = excluded.title, image_url = excluded.image_url, status = excluded.status,
+       score = excluded.score, progress = excluded.progress,
+       total_episodes = excluded.total_episodes, started_at = excluded.started_at,
+       completed_at = excluded.completed_at, notes = excluded.notes,
+       rewatch_count = excluded.rewatch_count, updated_at = excluded.updated_at
+     WHERE user_anime.updated_at IS NULL
+        OR COALESCE(excluded.updated_at, 0) >= user_anime.updated_at`,
     row.anime_id,
     row.title,
     row.image_url,
