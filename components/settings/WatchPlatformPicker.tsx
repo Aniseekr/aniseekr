@@ -16,6 +16,7 @@ import {
   type StreamingPlatformId,
   type StreamingPlatformSpec,
 } from '../../libs/services/streaming/streaming-platforms';
+import { deviceRegion, servesRegion } from '../../libs/services/streaming/region-defaults';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { PlatformLogo } from '../streaming/PlatformLogo';
 import { SettingsRow, SettingsSection } from '../setting/SettingsScreenLayout';
@@ -55,65 +56,28 @@ export function useWatchPlatforms() {
   return { prefs, toggle, makePrimary, setPreferApp };
 }
 
-type Props = {
-  /** `list` = rows with primary star + open-in-app switch; `grid` = compact tiles (onboarding). */
-  variant?: 'list' | 'grid';
-};
-
-/** Pick where you watch. Tap = on/off, star = primary. Saves on tap. */
-export function WatchPlatformPicker({ variant = 'list' }: Props) {
+/** Pick where you watch. Tap = on/off, long-press = primary. Saves on tap. */
+export function WatchPlatformPicker() {
   const t = useT();
-  const { theme } = useTheme();
   const { prefs, toggle, makePrimary, setPreferApp } = useWatchPlatforms();
-  const platforms = useMemo(() => listStreamingPlatforms(), []);
+  const region = useMemo(() => deviceRegion(), []);
   const enabled = useMemo(() => new Set(prefs.enabled), [prefs.enabled]);
-
-  if (variant === 'grid') {
-    return (
-      <View style={styles.grid}>
-        {platforms.map((spec) => {
-          const on = enabled.has(spec.id);
-          return (
-            <Pressable
-              key={spec.id}
-              onPress={() => void toggle(spec.id)}
-              accessibilityRole="checkbox"
-              accessibilityLabel={spec.displayName}
-              accessibilityState={{ checked: on }}
-              style={({ pressed }) => [
-                styles.tile,
-                {
-                  backgroundColor: theme.background.secondary,
-                  borderColor: on ? theme.accent : theme.glassBorder,
-                },
-                pressed && styles.pressed,
-              ]}>
-              <PlatformLogo
-                size={28}
-                logoDomain={resolveLogoDomain(spec)}
-                iconUrl={spec.iconUrl}
-                monogram={spec.monogram}
-                brandColor={spec.color}
-              />
-              <ThemedText variant="caption" numberOfLines={1} style={styles.tileName}>
-                {spec.displayName}
-              </ThemedText>
-              {on ? (
-                <View style={[styles.tileCheck, { backgroundColor: theme.accent }]}>
-                  <Ionicons name="checkmark" size={12} color={readableTextOn(theme.accent)} />
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
-    );
-  }
+  const [showAll, setShowAll] = useState(false);
+  const { local, other } = useMemo(() => {
+    const all = listStreamingPlatforms();
+    return {
+      local: all.filter((p) => servesRegion(p, region) || enabled.has(p.id)),
+      other: all.filter((p) => !servesRegion(p, region) && !enabled.has(p.id)),
+    };
+    // `enabled` only matters for the first split; keep picked rows where they were.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [region]);
+  const rows = showAll ? [...local, ...other] : local;
 
   return (
     <>
       <SettingsSection divided>
-        {platforms.map((spec) => (
+        {rows.map((spec) => (
           <PlatformRow
             key={spec.id}
             spec={spec}
@@ -123,7 +87,17 @@ export function WatchPlatformPicker({ variant = 'list' }: Props) {
             onPrimary={() => void makePrimary(spec.id)}
           />
         ))}
+        {!showAll && other.length > 0 ? (
+          <SettingsRow
+            icon="public"
+            label={t('settings.watchPlatformsScreen.otherRegions', { count: other.length })}
+            onPress={() => setShowAll(true)}
+          />
+        ) : null}
       </SettingsSection>
+      <ThemedText variant="caption" tone="tertiary" style={styles.hint}>
+        {t('settings.watchPlatformsScreen.primaryHint')}
+      </ThemedText>
       <SettingsSection>
         <SettingsRow
           icon="open-in-new"
@@ -159,9 +133,23 @@ function PlatformRow({
   return (
     <Pressable
       onPress={onToggle}
+      onLongPress={onPrimary}
+      delayLongPress={350}
       accessibilityRole="checkbox"
       accessibilityLabel={spec.displayName}
-      accessibilityState={{ checked: enabled }}
+      accessibilityHint={t('settings.watchPlatformsScreen.makePrimaryA11y', {
+        platform: spec.displayName,
+      })}
+      accessibilityState={{ checked: enabled, selected: isPrimary }}
+      accessibilityActions={[
+        {
+          name: 'longpress',
+          label: t('settings.watchPlatformsScreen.makePrimaryA11y', { platform: spec.displayName }),
+        },
+      ]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'longpress') onPrimary();
+      }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <PlatformLogo
         size={32}
@@ -174,27 +162,12 @@ function PlatformRow({
         <ThemedText variant="titleMedium" numberOfLines={1}>
           {spec.displayName}
         </ThemedText>
-        {spec.regions?.length ? (
-          <ThemedText variant="captionSmall" tone="tertiary" numberOfLines={1}>
-            {spec.regions.join(' · ')}
-          </ThemedText>
-        ) : null}
       </View>
-      <Pressable
-        onPress={onPrimary}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={t('settings.watchPlatformsScreen.makePrimaryA11y', {
-          platform: spec.displayName,
-        })}
-        accessibilityState={{ selected: isPrimary }}
-        style={styles.star}>
-        <Ionicons
-          name={isPrimary ? 'star' : 'star-outline'}
-          size={20}
-          color={isPrimary ? theme.accent : theme.text.tertiary}
-        />
-      </Pressable>
+      {isPrimary ? (
+        <ThemedText variant="caption" tone="accent" weight="700">
+          {t('settings.watchPlatformsScreen.primaryBadge')}
+        </ThemedText>
+      ) : null}
       <View
         style={[
           styles.check,
@@ -204,7 +177,11 @@ function PlatformRow({
           },
         ]}>
         {enabled ? (
-          <Ionicons name="checkmark" size={14} color={readableTextOn(theme.accent)} />
+          <Ionicons
+            name={isPrimary ? 'star' : 'checkmark'}
+            size={13}
+            color={readableTextOn(theme.accent)}
+          />
         ) : null}
       </View>
     </Pressable>
@@ -221,7 +198,6 @@ const styles = StyleSheet.create({
     padding: Spacing.sm + 2,
   },
   rowText: { flex: 1 },
-  star: { padding: Spacing.xs },
   check: {
     width: 22,
     height: 22,
@@ -230,27 +206,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, width: '100%' },
-  tile: {
-    width: '31.5%',
-    minHeight: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xxs,
-    paddingHorizontal: Spacing.xs,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.card,
-    borderWidth: 1.5,
-  },
-  tileName: { maxWidth: '100%' },
-  tileCheck: {
-    position: 'absolute',
-    top: Spacing.xxs,
-    right: Spacing.xxs,
-    width: 18,
-    height: 18,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  hint: { paddingHorizontal: Spacing.md, marginTop: -Spacing.xs, marginBottom: Spacing.sm },
 });
