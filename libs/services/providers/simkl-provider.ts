@@ -100,10 +100,17 @@ export class SimklProvider implements WritableAnimeProvider {
   }
 
   async updateProgress(animeId: string, progress: number, token: string): Promise<void> {
-    if (progress < 1) return;
-    // Watched episodes 1..progress, in anime's sequential numbering.
-    const episodes = Array.from({ length: progress }, (_, i) => ({ number: i + 1 }));
-    await this.write('/sync/history', { shows: [{ ids: this.ids(animeId), episodes }] }, token);
+    // Simkl keeps progress as per-episode watch history, so lowering progress
+    // means removing the episodes past it. Read the current count first.
+    const current =
+      (await this.fetchUserList(token)).find((item) => item.platformIds.simkl === animeId)
+        ?.progress ?? 0;
+    if (progress === current) return;
+    const [from, to] = progress > current ? [current, progress] : [progress, current];
+    // Episodes from+1..to, in anime's sequential numbering.
+    const episodes = Array.from({ length: to - from }, (_, i) => ({ number: from + i + 1 }));
+    const endpoint = progress > current ? '/sync/history' : '/sync/history/remove';
+    await this.write(endpoint, { shows: [{ ids: this.ids(animeId), episodes }] }, token);
   }
 
   async updateScore(animeId: string, score: number, token: string): Promise<void> {

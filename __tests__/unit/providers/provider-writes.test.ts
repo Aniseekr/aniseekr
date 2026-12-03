@@ -59,6 +59,7 @@ it('keeps one open conflict per title and field across syncs', async () => {
     values_json TEXT, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER, resolved_at INTEGER)`);
   spyOn(LocalDB, 'getDatabase').mockResolvedValue({
     getFirstAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).get(...args) ?? null,
+    getAllAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).all(...args),
     runAsync: async (sql: string, ...args: any[]) => {
       const r = sqlite.query(sql).run(...args);
       return { lastInsertRowId: Number(r.lastInsertRowid), changes: r.changes };
@@ -113,4 +114,44 @@ it('removes a Simkl title with an anime array and fails when Simkl did not find 
   expect(calls[0].body).toEqual({ anime: [{ ids: { simkl: 38618 } }] });
   capture(() => new Response(JSON.stringify({ not_found: { shows: [{ ids: { simkl: 1 } }] } }), { status: 201 }));
   await expect(new SimklProvider().removeFromList('1', 't')).rejects.toThrow();
+});
+
+// Codex review: lowering Simkl progress only re-sent episodes 1..n, so the
+// later episodes stayed watched (and 0 sent nothing) while the job showed done.
+it('lowers Simkl progress by removing the episodes past it', async () => {
+  const calls = capture(() => new Response(null, { status: 200 }));
+  globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, method: init?.method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (url.includes('/sync/all-items')) {
+      return new Response(JSON.stringify({ anime: [{ status: 'watching', watched_episodes_count: 5, total_episodes_count: 12, show: { title: 'T', ids: { simkl: 38618 } } }] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ deleted: {}, not_found: { shows: [] } }), { status: 201 });
+  }) as unknown as typeof fetch;
+  await new SimklProvider().updateProgress('38618', 3, 't');
+  const write = calls.find((c) => c.method === 'POST')!;
+  expect(write.url).toContain('/sync/history/remove');
+  expect(write.body).toEqual({ shows: [{ ids: { simkl: 38618 }, episodes: [{ number: 4 }, { number: 5 }] }] });
+});
+
+// Codex review: the conflict key followed whichever platform answered first,
+// so one disagreement could be stored twice and survive resolving the other.
+it('treats a conflict key in another platform order as the same conflict', async () => {
+  const sqlite = new Database(':memory:');
+  sqlite.exec(`CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, anime_id TEXT, field TEXT,
+    values_json TEXT, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER, resolved_at INTEGER)`);
+  spyOn(LocalDB, 'getDatabase').mockResolvedValue({
+    getFirstAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).get(...args) ?? null,
+    getAllAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).all(...args),
+    runAsync: async (sql: string, ...args: any[]) => {
+      const r = sqlite.query(sql).run(...args);
+      return { lastInsertRowId: Number(r.lastInsertRowid), changes: r.changes };
+    },
+  } as unknown as SQLite.SQLiteDatabase);
+  const values = [{ platform: 'anilist', value: 5, updatedAt: 1 }, { platform: 'myanimelist', value: 9, updatedAt: 2 }];
+  const record = (key: string) => (conflictResolutionService as any).recordConflict(key, 'score', values);
+  const first = await record('anilist:1|myanimelist:2');
+  expect(await record('myanimelist:2|anilist:1')).toBe(first);
+  expect(sqlite.query('SELECT COUNT(*) AS n FROM sync_conflicts WHERE resolved = 0').get()).toEqual({ n: 1 });
+  sqlite.close();
 });
