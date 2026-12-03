@@ -58,9 +58,16 @@ regression test that fails on the old code:
 | Web OAuth popup never handed the code back | `WebBrowser.maybeCompleteAuthSession()` in the callback route | not run (no web login) |
 
 Not fixed (noted): reconnect flag is in memory, so after an app restart one request may hit a revoked token again before it is
-flagged; an AniList title imported from Bangumi without a mapping can sit beside the AniList row until a later sync maps it;
-a native OAuth that is interrupted by the OS killing the app cannot be resumed (AuthSession limitation).
+flagged; a native OAuth that is interrupted by the OS killing the app cannot be resumed (AuthSession limitation).
 
 Sim (same shell, zh-Hant): AniList → Shikimori shows a skeleton at once, not the AniList list ([05](05-switch-shows-skeleton-not-old-list.png)),
 then Shikimori's own order ([06](06-shikimori-loaded.png)); back to AniList paints the cached list instantly
 ([07](07-back-to-anilist-cached-instantly.png)). Checks: typecheck ✓, 1687 pass / 0 fail, spec 292/292, eslint 0 errors.
+
+## Round 3 — Bangumi duplicate row (2026-12-03)
+
+A Bangumi entry the ID mapping does not know was imported as `bangumi_<id>` beside the same show already tracked by AniList id.
+Now, when AniList-keyed rows exist locally, sync looks the Bangumi native title up on AniList (≤ 20 per sync) and takes the id only on
+one exact match: same base title, same season number, same start year when both know it (Bangumi `subject.date` is now read).
+No match, several matches, or AniList unreachable → the old behaviour (own key). Regression test in `sync/sync-pull.test.ts` fails
+on the old code. Checks: typecheck ✓, 1688 pass / 0 fail, spec 292/292, eslint 0 errors. Not run against a real Bangumi account.
