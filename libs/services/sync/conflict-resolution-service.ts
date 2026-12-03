@@ -160,7 +160,12 @@ class ConflictResolutionService {
     );
 
     const records: ConflictRecord[] = [];
+    const seen = new Set<string>();
     for (const row of rows) {
+      // Older builds stored the same open conflict once per sync; show the newest.
+      const key = `${row.anime_id}\u0000${row.field}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const keys = localKeysOf(row.anime_id);
       const local = keys.length
         ? await db.getFirstAsync<{ title: string | null }>(
@@ -225,6 +230,15 @@ class ConflictResolutionService {
       conflictId, picked, animeId: row.anime_id, valuesJson: row.values_json,
       field: row.field as ConflictField, value, platformIds, aliases: [...aliases],
     });
+    // Copies of the same conflict recorded by older builds (one per sync) close with it.
+    await db.runAsync(
+      `UPDATE sync_conflicts SET resolved = 1, resolution = 'superseded', resolved_at = ?
+       WHERE anime_id = ? AND field = ? AND resolved = 0 AND id <> ?`,
+      Date.now(),
+      row.anime_id,
+      row.field,
+      conflictId
+    );
   }
 
   async dismiss(conflictId: number): Promise<void> {
