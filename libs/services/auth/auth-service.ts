@@ -344,6 +344,9 @@ class AuthService {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params.toString(),
       });
+      // The account may have been disconnected or replaced while this request
+      // was in flight: the answer is about credentials we no longer hold.
+      if (this.credentials.get(platform) !== creds) return this.credentials.get(platform) ?? null;
       if (response.status === 400 || response.status === 401) {
         // invalid_grant: the refresh token was revoked or already rotated.
         this.reauthRequired.add(platform);
@@ -365,6 +368,7 @@ class AuthService {
           scope: data.scope ?? creds.token.scope,
         },
       };
+      if (this.credentials.get(platform) !== creds) return this.credentials.get(platform) ?? null;
       await this.saveCredentials(platform, next);
       return next;
     } catch (error) {

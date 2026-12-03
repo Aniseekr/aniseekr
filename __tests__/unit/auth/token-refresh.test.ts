@@ -7,6 +7,8 @@
 // 3. A network blip during refresh must NOT be treated as a revoked login.
 // 4. An expired token with no refresh token is dead.
 // 5. Reconnecting the platform clears the "needs reconnect" state.
+// 6. A refresh that finishes after the account was disconnected must not
+//    bring it back (Codex review 2026-12-03).
 import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
 import { authService } from '../../../libs/services/auth/auth-service';
 import type { PlatformCredentials, PlatformType } from '../../../libs/services/auth/types';
@@ -101,4 +103,26 @@ it('clears the reconnect flag once new credentials are saved', async () => {
   });
   expect(authService.requiresReauth('kitsu')).toBe(false);
   expect((await authService.getValidCredentials('kitsu'))?.token.accessToken).toBe('fresh');
+});
+
+it('does not bring back an account that was disconnected while its refresh was in flight', async () => {
+  seed('myanimelist', { refreshToken: 'r1', expiresAt: expired() });
+  let release: () => void = () => undefined;
+  globalThis.fetch = mock(async () => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return new Response(
+      JSON.stringify({ access_token: 'new', refresh_token: 'r2', expires_in: 3600 }),
+      { status: 200 }
+    );
+  }) as unknown as typeof fetch;
+
+  const pending = authService.getValidCredentials('myanimelist');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  svc.credentials.delete('myanimelist');
+  release();
+
+  expect(await pending).toBeNull();
+  expect(authService.getConnectedPlatforms()).not.toContain('myanimelist');
 });
