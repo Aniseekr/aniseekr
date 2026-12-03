@@ -42,6 +42,7 @@ const item = (over: Partial<UniversalAnimeItem>): UniversalAnimeItem => ({
 
 function conflictsDb() {
   spyOn(LocalDB, 'getDatabase').mockResolvedValue({
+    getFirstAsync: async () => null,
     runAsync: async () => ({ lastInsertRowId: 1, changes: 1 }),
   } as unknown as SQLite.SQLiteDatabase);
 }

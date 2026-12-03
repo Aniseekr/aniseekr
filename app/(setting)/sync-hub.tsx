@@ -355,8 +355,9 @@ export default function SyncHubScreen() {
                         ? t('settings.syncHubScreen.jobScore')
                         : t('settings.syncHubScreen.unknownJob')}
                 </ThemedText>
-                <ThemedText variant="bodySmall" tone="secondary">
-                  {t('settings.syncHubScreen.conflictAnime', { id: conflict.animeId })}
+                <ThemedText variant="bodySmall" tone="secondary" numberOfLines={2}>
+                  {conflict.title ??
+                    t('settings.syncHubScreen.conflictAnime', { id: conflict.animeId })}
                 </ThemedText>
                 <ThemedText variant="bodySmall" tone="secondary">
                   {t('settings.syncHubScreen.conflictChoose')}

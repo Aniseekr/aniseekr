@@ -171,9 +171,10 @@ it('protects completed edits after the snapshot and imports nonconflicting field
 it('imports an ID-matched group despite a field conflict', async () => {
   const sqlite = new Database(':memory:');
   sqlite.exec(
-    `CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY, anime_id TEXT, field TEXT, values_json TEXT, detected_at INTEGER);`
+    `CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY, anime_id TEXT, field TEXT, values_json TEXT, detected_at INTEGER, resolved INTEGER DEFAULT 0);`
   );
   spyOn(LocalDB, 'getDatabase').mockResolvedValue({
+    getFirstAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).get(...args) ?? null,
     runAsync: async (sql: string, ...args: any[]) => {
       const result = sqlite.query(sql).run(...args);
       return { lastInsertRowId: Number(result.lastInsertRowid), changes: result.changes };

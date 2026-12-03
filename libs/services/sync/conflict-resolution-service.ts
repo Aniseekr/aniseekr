@@ -19,6 +19,8 @@ export interface ConflictRecord {
   resolution?: string;
   detectedAt: number;
   resolvedAt?: number;
+  /** The tracked title, when a local row matches one of the conflict's ids. */
+  title?: string;
 }
 
 export interface ResolvedField<T> {
@@ -157,16 +159,28 @@ class ConflictResolutionService {
        ORDER BY detected_at DESC`
     );
 
-    return rows.map((row) => ({
-      id: row.id,
-      animeId: row.anime_id,
-      field: row.field as ConflictField,
-      values: parseValues(row.values_json),
-      resolved: row.resolved === 1,
-      resolution: row.resolution ?? undefined,
-      detectedAt: row.detected_at,
-      resolvedAt: row.resolved_at ?? undefined,
-    }));
+    const records: ConflictRecord[] = [];
+    for (const row of rows) {
+      const keys = localKeysOf(row.anime_id);
+      const local = keys.length
+        ? await db.getFirstAsync<{ title: string | null }>(
+            `SELECT title FROM user_anime WHERE anime_id IN (${keys.map(() => '?').join(', ')}) AND title IS NOT NULL LIMIT 1`,
+            ...keys
+          )
+        : null;
+      records.push({
+        id: row.id,
+        animeId: row.anime_id,
+        field: row.field as ConflictField,
+        values: parseValues(row.values_json),
+        resolved: row.resolved === 1,
+        resolution: row.resolution ?? undefined,
+        detectedAt: row.detected_at,
+        resolvedAt: row.resolved_at ?? undefined,
+        title: local?.title ?? undefined,
+      });
+    }
+    return records;
   }
 
   async resolveManually(conflictId: number, picked: PlatformType): Promise<void> {
@@ -271,6 +285,22 @@ class ConflictResolutionService {
   ): Promise<number> {
     const db = await LocalDB.getDatabase();
     const valuesJson = JSON.stringify(candidates);
+    // Every sync sees the same disagreement again: refresh the open conflict
+    // instead of listing it once more.
+    const open = await db.getFirstAsync<{ id: number }>(
+      'SELECT id FROM sync_conflicts WHERE anime_id = ? AND field = ? AND resolved = 0 ORDER BY id LIMIT 1',
+      animeId,
+      field
+    );
+    if (open) {
+      await db.runAsync(
+        'UPDATE sync_conflicts SET values_json = ?, detected_at = ? WHERE id = ?',
+        valuesJson,
+        Date.now(),
+        open.id
+      );
+      return open.id;
+    }
     const result = await db.runAsync(
       `INSERT INTO sync_conflicts (anime_id, field, values_json, detected_at)
        VALUES (?, ?, ?, ?)`,
@@ -288,6 +318,27 @@ class ConflictResolutionService {
     );
     return ids.length > 0 ? ids.join('|') : group[0].id;
   }
+}
+
+const LOCAL_PREFIX: Partial<Record<string, string>> = {
+  myanimelist: 'mal_',
+  bangumi: 'bangumi_',
+  kitsu: 'kitsu_',
+  shikimori: 'shikimori_',
+  simkl: 'simkl_',
+  annict: 'annict_',
+};
+
+/** Local `user_anime` keys a conflict's `platform:id|…` key can be stored under. */
+function localKeysOf(conflictAnimeId: string): string[] {
+  const keys: string[] = [];
+  for (const part of conflictAnimeId.split('|')) {
+    const [platform, id] = part.split(':');
+    if (!id) continue;
+    if (platform === 'anilist') keys.push(id, `anilist_${id}`);
+    else if (LOCAL_PREFIX[platform]) keys.push(`${LOCAL_PREFIX[platform]}${id}`);
+  }
+  return keys;
 }
 
 function pickStatusWinner(candidates: ConflictValueEntry[]): ConflictValueEntry {
