@@ -18,6 +18,8 @@ interface BangumiCollection {
     id: number;
     name: string;
     name_cn?: string;
+    /** Air date, `YYYY-MM-DD`. */
+    date?: string;
     images?: { large?: string; common?: string };
     eps?: number;
   };
@@ -174,6 +176,7 @@ export class BangumiProvider implements WritableAnimeProvider {
       status: statusMap[item.type] || 'watching',
       progress: item.ep_status,
       totalEpisodes: item.subject.eps,
+      startDate: item.subject.date ? new Date(item.subject.date) : undefined,
       score: item.rate > 0 ? item.rate : undefined,
       notes: item.comment,
       updatedAt: new Date(),

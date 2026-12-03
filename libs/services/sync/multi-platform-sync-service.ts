@@ -7,7 +7,8 @@ import { idMappingService } from './id-mapping-service';
 import { conflictResolutionService } from './conflict-resolution-service';
 import { offlineQueueService, SyncJob } from './offline-queue-service';
 import { SyncAccountUnavailableError } from './sync-error';
-import { similarTitles } from './title-normalize';
+import { normalizeTitle, similarTitles } from './title-normalize';
+import { AniListClient, type AniListAnime } from '../../clients/anilist-client';
 import { LocalDB } from '../../db';
 import { rekeyLocalAnime } from '../tracking/local-anime-key';
 import type * as SQLite from 'expo-sqlite';
@@ -77,6 +78,23 @@ interface WritableTarget {
 }
 
 const ALL_PLATFORMS = Object.keys(PLATFORM_CONFIGS) as PlatformType[];
+const MAX_TITLE_LOOKUPS_PER_SYNC = 20;
+
+function exactNativeMatch(
+  item: UniversalAnimeItem,
+  results: Pick<AniListAnime, 'id' | 'title' | 'startDate'>[]
+): string | null {
+  const want = normalizeTitle(item.titleJapanese ?? '');
+  if (!want.base) return null;
+  const year = item.startDate?.getFullYear();
+  const hits = results.filter((media) => {
+    const got = normalizeTitle(media.title?.native ?? '');
+    if (got.base !== want.base || got.seasonNum !== want.seasonNum) return false;
+    const mediaYear = media.startDate?.year;
+    return !year || !mediaYear || mediaYear === year;
+  });
+  return hits.length === 1 ? String(hits[0].id) : null;
+}
 
 function isAnimeStatus(value: unknown): value is AnimeStatus {
   return (
@@ -228,6 +246,38 @@ export class MultiPlatformSyncService {
     };
 
     return { items: merged, errors, conflictIds, queuedJobs, imported, mappingStats };
+  }
+
+  /**
+   * An entry the ID mapping does not know would be imported under its own
+   * platform key next to the same show already tracked by AniList id. When
+   * AniList rows exist locally, look the native title up on AniList and take
+   * the id only on one exact match (same base title, same season, same start
+   * year when both know it). Anything less stays unresolved, as before.
+   */
+  private async resolveUnmappedAniListIds(items: UniversalAnimeItem[]): Promise<void> {
+    const unmapped = items.filter(
+      (item) =>
+        item.source !== 'anilist' &&
+        !reliablePlatformId(item.platformIds.anilist) &&
+        item.titleJapanese?.trim()
+    );
+    if (unmapped.length === 0) return;
+    try {
+      const db = await LocalDB.getDatabase();
+      const local = await db.getFirstAsync<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM user_anime WHERE anime_id <> '' AND anime_id NOT GLOB '*[^0-9]*'"
+      );
+      if (!local?.n) return;
+      for (const item of unmapped.slice(0, MAX_TITLE_LOOKUPS_PER_SYNC)) {
+        const results = await AniListClient.searchAnime(item.titleJapanese!.trim(), 1, 5);
+        const id = exactNativeMatch(item, results);
+        if (id) item.platformIds.anilist = id;
+      }
+    } catch (error) {
+      // AniList unreachable or rate-limited: the rest keep their own key.
+      console.warn('[sync] AniList title lookup stopped:', error);
+    }
   }
 
   private async persistPulledItems(
@@ -888,6 +938,7 @@ export class MultiPlatformSyncService {
         return newItem;
       })
     );
+    await this.resolveUnmappedAniListIds(enrichedItems);
 
     const groups: UniversalAnimeItem[][] = [];
     const groupMethods: MergeMethod[] = [];
