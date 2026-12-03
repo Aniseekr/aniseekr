@@ -120,6 +120,9 @@ function seasonalBatchedPageCacheKey(
   return `seasonalpage_v3_${platform}_${season}_${year}_p${page}_pp${perPage}_r${r18Flag}`;
 }
 
+/** Pages in a row that anchored to nothing before a season fetch gives up. */
+const MAX_EMPTY_SEASONAL_PAGES = 3;
+
 /** Explore's season rail reads one page of this size. */
 const BROWSE_SEASONAL_PER_PAGE = 50;
 
@@ -486,6 +489,7 @@ export class AnimeRepository {
     const collected: UnifiedAnimeItem[] = [];
     let currentPage = 1;
     let pageIndex = 0;
+    let emptyPagesInRow = 0;
 
     while (collected.length < maxItems) {
       // Detect mid-flight source change between pages (no `preferredSource`
@@ -587,7 +591,11 @@ export class AnimeRepository {
       }
 
       pageIndex += 1;
-      if (!hasNextPage || pageItems.length === 0) break;
+      // A full source page can anchor down to zero rows (none on AniList);
+      // the next page may still have some. Stop on the source's own end, and
+      // after a few empty pages in a row so a source that never ends can't spin.
+      emptyPagesInRow = pageItems.length === 0 ? emptyPagesInRow + 1 : 0;
+      if (!hasNextPage || emptyPagesInRow >= MAX_EMPTY_SEASONAL_PAGES) break;
       currentPage += 1;
     }
 

@@ -46,7 +46,7 @@ export default function DiscoverHome() {
   useEffect(() => {
     if (shownSource.current === browseSource) return;
     shownSource.current = browseSource;
-    void actions.loadSeasonal(true);
+    void actions.loadSeasonal(false, true);
     void actions.loadWeeklyTrend(true);
   }, [actions, browseSource]);
   const [allGenres, setAllGenres] = useState(false);

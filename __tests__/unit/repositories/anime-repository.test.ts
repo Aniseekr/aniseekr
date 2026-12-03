@@ -479,6 +479,40 @@ describe('AnimeRepository', () => {
     expect(aniListLookup.byMalIds).toHaveBeenCalledWith([77, 88]);
   });
 
+  it('REPO-068 a full season page with no AniList matches does not end the fetch early', async () => {
+    const unmatched = Array.from(
+      { length: 20 },
+      (_, i) => new UnifiedAnimeItem({ title: `U${i}`, platformData: { kitsu: { id: `u${i}` } } })
+    );
+    const matched = new UnifiedAnimeItem({
+      title: 'Matched',
+      platformData: { kitsu: { id: 'm1' }, anilist: { id: '777' } },
+    });
+    const fetchSeasonalAnime = mock(async (page?: number) =>
+      page === 1 ? unmatched : page === 2 ? [matched] : []
+    );
+    spyOn(idMappingService, 'translate').mockImplementation(async () => null);
+    const repo = new AnimeRepository(
+      { kitsu: buildMockSource({ type: 'kitsu', fetchSeasonalAnime }) },
+      {
+        cacheService: {
+          getWithMeta: mock(async () => null),
+          set: mock(async () => undefined),
+        } as unknown as typeof CacheService,
+        aniListLookup: { byIds: mock(async () => []), byMalIds: mock(async () => []) },
+      }
+    );
+
+    const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
+      perPage: 20,
+      maxItems: 100,
+      preferredSource: 'kitsu',
+    });
+
+    expect(result.map((item) => item.title)).toEqual(['Matched']);
+    expect(fetchSeasonalAnime).toHaveBeenCalledTimes(2);
+  });
+
   it('REPO-067 the Explore season rail reads back the page the browse source wrote, not the AniList one', async () => {
     const rows = new Map<string, unknown>();
     const cacheService = {
