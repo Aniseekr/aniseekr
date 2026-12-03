@@ -369,7 +369,7 @@ class AuthService {
         },
       };
       if (this.credentials.get(platform) !== creds) return this.credentials.get(platform) ?? null;
-      await this.saveCredentials(platform, next);
+      await this.saveCredentials(platform, next, { refresh: true });
       return next;
     } catch (error) {
       console.error(`[auth] refresh failed for ${platform}`, error);
@@ -573,8 +573,21 @@ class AuthService {
     }
   }
 
-  private async saveCredentials(platform: PlatformType, creds: PlatformCredentials): Promise<void> {
-    const isNew = !this.credentials.has(platform);
+  private async saveCredentials(
+    platform: PlatformType,
+    creds: PlatformCredentials,
+    options: { refresh?: boolean } = {}
+  ): Promise<void> {
+    const previous = this.credentials.get(platform);
+    const isNew = !previous;
+    // A fresh sign-in over existing credentials (e.g. from a reauth prompt) may
+    // be a different account, and we store no account identity to tell. Queued
+    // jobs only record the platform, so treat it like disconnect + connect: stop
+    // the waiting jobs (the Sync hub lists them for a manual retry).
+    if (previous && !options.refresh) {
+      const { offlineQueueService } = await import('../sync/offline-queue-service');
+      await offlineQueueService.stopJobsForDisconnectedAccount(platform);
+    }
     this.credentials.set(platform, creds);
     this.reauthRequired.delete(platform);
     await SecureStore.setItemAsync(`${TOKEN_PREFIX}${platform}`, JSON.stringify(creds.token));
