@@ -145,6 +145,17 @@ class AnimeNotificationService {
       return null;
     }
 
+    // Onboarding no longer asks for notifications: the first bell the user
+    // taps is where iOS / Android show the system prompt.
+    if (!options.auto) {
+      const perm = await notificationService.getPermission();
+      if (!perm.granted) {
+        if (perm.status !== 'undetermined') return null;
+        const asked = await notificationService.requestPermission();
+        if (!asked.granted) return null;
+      }
+    }
+
     const id = await notificationService.scheduleEpisodeReminder(
       anime.id,
       // The title language the user picked, like everywhere else in the app.
