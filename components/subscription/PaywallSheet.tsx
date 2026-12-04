@@ -224,19 +224,6 @@ export function PaywallSheet({ visible, onClose }: PaywallSheetProps) {
           </View>
 
           <ScrollView style={{ maxHeight: 480 }}>
-            <View style={styles.features}>
-              {FEATURES.filter((feature) => feature.available?.() ?? true).map((feature) => (
-                <View key={feature.labelKey} style={styles.featureRow}>
-                  <View style={[styles.featureIcon, { backgroundColor: theme.accent + '24' }]}>
-                    <MaterialIcons name={feature.icon} size={18} color={theme.accent} />
-                  </View>
-                  <Text style={[styles.featureLabel, { color: theme.text.primary }]}>
-                    {t(feature.labelKey)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
             {subscription.unsupported ? (
               <View style={[styles.warning, { borderColor: theme.glassBorder }]}>
                 <Text style={[styles.warningText, { color: theme.text.secondary }]}>
@@ -298,13 +285,28 @@ export function PaywallSheet({ visible, onClose }: PaywallSheetProps) {
               </Pressable>
             ))}
 
-            {error ? <Text style={[styles.error, { color: '#FF453A' }]}>{error}</Text> : null}
+            {error ? <Text style={[styles.error, { color: theme.status.error }]}>{error}</Text> : null}
 
             {!subscription.unsupported ? (
               <Text style={[styles.disclosure, { color: theme.text.tertiary }]}>
                 {t('subscription.renewalDisclosure')}
               </Text>
             ) : null}
+
+            {/* Plans come first so prices and the buy rows show without scrolling; the
+                feature list still sits in the same scroll, right under them. */}
+            <View style={[styles.features, { marginTop: Spacing.md }]}>
+              {FEATURES.filter((feature) => feature.available?.() ?? true).map((feature) => (
+                <View key={feature.labelKey} style={styles.featureRow}>
+                  <View style={[styles.featureIcon, { backgroundColor: theme.accent + '24' }]}>
+                    <MaterialIcons name={feature.icon} size={18} color={theme.accent} />
+                  </View>
+                  <Text style={[styles.featureLabel, { color: theme.text.primary }]}>
+                    {t(feature.labelKey)}
+                  </Text>
+                </View>
+              ))}
+            </View>
 
             <Pressable
               onPress={handleRestore}
