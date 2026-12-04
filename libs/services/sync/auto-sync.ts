@@ -1,11 +1,11 @@
 // Pro: sync every connected platform when the app comes to the foreground, at
-// most once per interval. It runs the same `syncAll()` as the Sync hub button,
+// most once per interval. It runs the same `syncWithSnapshot()` as the Sync button,
 // so merges, conflicts and the write queue follow exactly the same rules.
 // Off until the user turns it on in the Sync hub.
 import { kvGet, kvSet } from '../storage/app-storage';
 import { SYNC_LAST_RUN_KEY, SYNC_PREFS_KEY } from '../storage/keys';
 import { authService } from '../auth/auth-service';
-import { multiPlatformSyncService } from './multi-platform-sync-service';
+import { syncWithSnapshot } from './safe-sync';
 
 export const AUTO_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
@@ -56,7 +56,7 @@ export async function maybeAutoSync(isPro: boolean): Promise<boolean> {
     if (!due) return false;
     // Stamp first: a failing platform must not retry on every foreground.
     kvSet(SYNC_LAST_RUN_KEY, String(now));
-    const result = await multiPlatformSyncService.syncAll();
+    const result = await syncWithSnapshot();
     if (result.errors.length > 0) console.warn('[auto-sync] partial failure', result.errors);
     return true;
   } catch (error) {

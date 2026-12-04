@@ -69,6 +69,16 @@ export interface RestoreDiff {
   hasChanges: boolean;
 }
 
+const REPLACED_TABLES = [
+  'collection_folder_items',
+  'collection_folders',
+  'favorites',
+  'ratings',
+  'user_anime',
+  'tracking_tombstones',
+  'sync_dirty_records',
+] as const;
+
 export class BackupService {
   constructor(private readonly deps: BackupServiceDeps) {}
 
@@ -107,7 +117,16 @@ export class BackupService {
     };
   }
 
-  async restoreSnapshot(env: BackupEnvelopeV1): Promise<RestoreSummary> {
+  /**
+   * `merge` (default, cloud restore): add and update rows, never remove any.
+   * `replace` (undo a sync from a local snapshot): the device's list, ratings,
+   * favorites and folders become exactly the snapshot's; queued edits stay.
+   */
+  async restoreSnapshot(
+    env: BackupEnvelopeV1,
+    options: { mode?: 'merge' | 'replace' } = {}
+  ): Promise<RestoreSummary> {
+    const replace = options.mode === 'replace';
     if (env.version !== BACKUP_SCHEMA_VERSION) {
       throw new Error(
         `Cannot restore: unsupported backup version ${env.version}, expected ${BACKUP_SCHEMA_VERSION}`
@@ -128,6 +147,9 @@ export class BackupService {
     };
 
     const work = async () => {
+      if (replace) {
+        for (const table of REPLACED_TABLES) await db.runAsync(`DELETE FROM ${table}`);
+      }
       for (const row of env.db.favorites) {
         await writeFavorite(db, row);
         summary.favorites++;
@@ -148,7 +170,14 @@ export class BackupService {
         await writeFolderItem(db, row);
         summary.collectionFolderItems++;
       }
-      if (env.db.sync) summary.pendingEdits = await writeSyncState(db, env.db.sync);
+      // Replace keeps today's send queue: re-queuing a snapshot's old jobs would
+      // push stale edits over newer values on the platforms.
+      if (env.db.sync) {
+        summary.pendingEdits = await writeSyncState(
+          db,
+          replace ? { ...env.db.sync, jobs: [] } : env.db.sync
+        );
+      }
       // Older backups carry `anilist_N` keys; fold them into the AniList id so
       // the restore does not leave a second copy beside an existing row.
       await canonicalizeLegacyAniListKeys(db);
@@ -160,6 +189,11 @@ export class BackupService {
       await work();
     }
 
+    if (replace) {
+      // A sync never touches preferences; leave them as they are now.
+      Logger.info('[BackupService] replace restore summary', summary);
+      return summary;
+    }
     if (env.prefs.user !== null) {
       await storage.setItem(USER_PREFS_KEY, env.prefs.user);
       summary.prefsRestored.push(USER_PREFS_KEY);

@@ -64,6 +64,10 @@ export const AUTO_BACKUP_LAST_RUN_KEY = 'aniseekr.cloud.autoBackup.lastRunAt';
 export const AUTO_BACKUP_LAST_ERR_KEY = 'aniseekr.cloud.autoBackup.lastError';
 export const SYNC_PREFS_KEY = '@aniseekr/sync/prefs';
 export const SYNC_LAST_RUN_KEY = '@aniseekr/sync/lastRun';
+/** Index of on-device snapshots under Documents/backups (id → meta). */
+export const LOCAL_SNAPSHOTS_KEY = 'aniseekr.localSnapshots.v1';
+/** The last sync's outcome: time, change list, snapshot to undo to. */
+export const LAST_SYNC_KEY = 'aniseekr.sync.last.v1';
 export const LANGUAGE_PRIORITY_KEY = '@aniseekr/title-language-priority';
 /** App UI language preference: 'auto' | 'en' | 'zh-Hant' | 'zh-Hans' | 'ja' | 'ko'. */
 export const APP_LANGUAGE_KEY = '@aniseekr/app-language';
