@@ -1,23 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Modal,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
+import { View, TextInput, Modal, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { collectionService } from '../../libs/services/collection/collection-service';
-import { AnimatedPressable } from '../common/AnimatedPressable';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
-import { readableTextOn } from '../themed';
+import { ThemedButton, ThemedIconButton, ThemedText, readableTextOn } from '../themed';
 import type { IoniconsName } from '../../libs/utils/icon-types';
 import { ThemedSwitch } from '../themed/ThemedSwitch';
-import { Radius } from '../../constants/DesignSystem';
+import { Radius, Size, Spacing, Typography } from '../../constants/DesignSystem';
+import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 
 export interface NewFolderData {
   name: string;
@@ -128,16 +120,20 @@ export function CreateFolderModal({
         <View style={styles.overlay}>
           <View style={styles.modalContainer}>
             <View style={styles.header}>
-              <Text style={styles.title}>
+              <ThemedText variant="titleLarge" weight="700">
                 {isEditMode ? t('collectionUi.editFolder') : t('collectionUi.createFolder')}
-              </Text>
-              <TouchableOpacity onPress={onClose}>
-                <Ionicons name="close" size={24} color={theme.text.primary} />
-              </TouchableOpacity>
+              </ThemedText>
+              <ThemedIconButton
+                accessibilityLabel={t('common.close')}
+                icon={(c) => <Ionicons name="close" size={20} color={c} />}
+                onPress={onClose}
+              />
             </View>
 
             <View style={styles.form}>
-              <Text style={styles.label}>{t('collectionUi.name')}</Text>
+              <ThemedText variant="bodySmall" tone="secondary" weight="600" style={styles.label}>
+                {t('collectionUi.name')}
+              </ThemedText>
               <TextInput
                 style={styles.input}
                 value={name}
@@ -146,41 +142,51 @@ export function CreateFolderModal({
                 placeholderTextColor={theme.text.tertiary}
               />
 
-              <Text style={styles.label}>{t('commonUi.icon')}</Text>
+              <ThemedText variant="bodySmall" tone="secondary" weight="600" style={styles.label}>
+                {t('commonUi.icon')}
+              </ThemedText>
               <ScrollView
                 horizontal
+                keyboardShouldPersistTaps="handled"
                 showsHorizontalScrollIndicator={false}
                 style={styles.iconScroll}>
                 {ICONS.map((i) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={i}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: icon === i }}
                     style={[styles.iconButton, icon === i ? styles.iconButtonSelected : null]}
-                    onPress={() => setIcon(i)}>
+                    onPress={() => {
+                      hapticsBridge.selection();
+                      setIcon(i);
+                    }}>
                     <Ionicons
                       name={i}
                       size={24}
                       color={icon === i ? readableTextOn(theme.accent) : theme.text.secondary}
                     />
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </ScrollView>
 
               <View style={styles.switchRow}>
-                <Text style={styles.label}>{t('collectionUi.containsR18Content')}</Text>
+                <ThemedText variant="bodySmall" tone="secondary" weight="600">
+                  {t('collectionUi.containsR18Content')}
+                </ThemedText>
                 <ThemedSwitch value={isR18} onValueChange={setIsR18} accent={theme.status.error} />
               </View>
 
-              <AnimatedPressable
-                style={[
-                  styles.createButton,
-                  !name.trim() ? styles.createButtonDisabled : undefined,
-                ]}
-                onPress={handleSubmit}
-                disabled={!name.trim() || loading}>
-                <Text style={styles.createButtonText}>
-                  {isEditMode ? t('collectionUi.saveChanges') : t('collectionUi.createFolder')}
-                </Text>
-              </AnimatedPressable>
+              <View style={styles.submit}>
+                <ThemedButton
+                  size="lg"
+                  fullWidth
+                  haptic="success"
+                  label={isEditMode ? t('collectionUi.saveChanges') : t('collectionUi.createFolder')}
+                  onPress={handleSubmit}
+                  disabled={!name.trim()}
+                  loading={loading}
+                />
+              </View>
             </View>
           </View>
         </View>
@@ -190,7 +196,6 @@ export function CreateFolderModal({
 }
 
 function makeStyles(theme: ThemePalette) {
-  const accentFg = readableTextOn(theme.accent);
   return StyleSheet.create({
     overlay: {
       flex: 1,
@@ -201,48 +206,40 @@ function makeStyles(theme: ThemePalette) {
       backgroundColor: theme.background.secondary,
       borderTopLeftRadius: Radius.xl,
       borderTopRightRadius: Radius.xl,
-      padding: 24,
-      paddingBottom: 40,
+      padding: Spacing.xl,
+      paddingBottom: Spacing.xxxl,
     },
     header: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: 24,
-    },
-    title: {
-      color: theme.text.primary,
-      fontSize: 20,
-      fontWeight: '700',
+      marginBottom: Spacing.xl,
     },
     form: {
-      gap: 16,
+      gap: Spacing.md,
     },
     label: {
-      color: theme.text.secondary,
-      fontSize: 14,
-      fontWeight: '600',
-      marginBottom: 8,
+      marginBottom: Spacing.xs,
     },
     input: {
+      ...Typography.bodyLarge,
       backgroundColor: theme.background.tertiary,
       borderRadius: Radius.card,
-      padding: 16,
+      padding: Spacing.md,
       color: theme.text.primary,
-      fontSize: 16,
     },
     iconScroll: {
       flexDirection: 'row',
-      marginBottom: 16,
+      marginBottom: Spacing.md,
     },
     iconButton: {
-      width: 48,
-      height: 48,
+      width: Size.minTouchTarget + 4,
+      height: Size.minTouchTarget + 4,
       borderRadius: Radius.sm,
       backgroundColor: theme.background.tertiary,
       alignItems: 'center',
       justifyContent: 'center',
-      marginRight: 12,
+      marginRight: Spacing.sm,
     },
     iconButtonSelected: {
       backgroundColor: theme.accent,
@@ -251,22 +248,10 @@ function makeStyles(theme: ThemePalette) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingVertical: 8,
+      paddingVertical: Spacing.xs,
     },
-    createButton: {
-      backgroundColor: theme.accent,
-      borderRadius: Radius.card,
-      padding: 16,
-      alignItems: 'center',
-      marginTop: 16,
-    },
-    createButtonDisabled: {
-      backgroundColor: theme.background.tertiary,
-    },
-    createButtonText: {
-      color: accentFg,
-      fontSize: 16,
-      fontWeight: '700',
+    submit: {
+      marginTop: Spacing.md,
     },
   });
 }
