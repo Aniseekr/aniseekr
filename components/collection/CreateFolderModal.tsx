@@ -25,6 +25,8 @@ export interface NewFolderData {
 interface CreateFolderModalProps {
   visible: boolean;
   onClose: () => void;
+  /** iOS: called once the modal has finished animating out. */
+  onDismiss?: () => void;
   onCreated?: () => void;
   onCreate?: (data: NewFolderData) => Promise<void>;
   onUpdate?: (id: string, data: NewFolderData) => Promise<void>;
@@ -47,6 +49,7 @@ const ICONS = [
 export function CreateFolderModal({
   visible,
   onClose,
+  onDismiss,
   onCreated,
   onCreate,
   onUpdate,
@@ -115,7 +118,7 @@ export function CreateFolderModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onDismiss={onDismiss}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.overlay}>
           <View style={styles.modalContainer}>

@@ -18,6 +18,8 @@ const SUPPORTED_ORIENTATIONS: ('portrait' | 'landscape-left' | 'landscape-right'
 type ThemedBottomSheetProps = {
   visible: boolean;
   onClose: () => void;
+  /** iOS: called once the sheet has finished animating out. */
+  onDismiss?: () => void;
   children?: ReactNode;
   maxHeightPct?: number;
   disableDrag?: boolean;
@@ -26,6 +28,7 @@ type ThemedBottomSheetProps = {
 export function ThemedBottomSheet({
   visible,
   onClose,
+  onDismiss,
   children,
   maxHeightPct,
   disableDrag = false,
@@ -64,6 +67,7 @@ export function ThemedBottomSheet({
       // iOS aborts the app when a modal presents in an orientation it does not
       // support; the camera can be locked to landscape when a sheet opens.
       supportedOrientations={SUPPORTED_ORIENTATIONS}
+      onDismiss={onDismiss}
       onRequestClose={handleClose}>
       <View style={styles.root}>
         <SheetBackdrop onPress={handleClose} />
