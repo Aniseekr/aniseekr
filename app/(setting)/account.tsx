@@ -7,7 +7,7 @@ import { Radius, Size, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { useSubscription } from '../../context/SubscriptionContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import { ThemedButton, ThemedSwitch, ThemedText, contrastRatio } from '../../components/themed';
+import { ThemedButton, ThemedSwitch, ThemedText } from '../../components/themed';
 import { ThemedBottomSheet } from '../../components/themed/sheet';
 import {
   SettingsScreenLayout,
@@ -16,6 +16,7 @@ import {
 } from '../../components/setting/SettingsScreenLayout';
 import { ProBadge } from '../../components/subscription/ProBadge';
 import { PaywallSheet } from '../../components/subscription/PaywallSheet';
+import { PlatformLogo } from '../../components/streaming/PlatformLogo';
 import { SyncStatusCard } from '../../components/settings/SyncStatusCard';
 import { SyncConflictList } from '../../components/settings/SyncConflictList';
 import { authService } from '../../libs/services/auth/auth-service';
@@ -35,19 +36,36 @@ import { useT } from '../../libs/i18n';
 interface PlatformDef {
   id: PlatformType;
   name: string;
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  /** Site whose icon is the brand mark; PlatformLogo falls back to the monogram offline. */
+  domain: string;
+  /** Pinned icon for sites the favicon service does not know. */
+  iconUrl?: string;
+  monogram: string;
   color: string;
 }
 
 const PLATFORMS: PlatformDef[] = [
-  { id: 'anilist', name: 'AniList', icon: 'public', color: '#02A9FF' },
-  { id: 'myanimelist', name: 'MyAnimeList', icon: 'data-usage', color: '#2E51A2' },
-  { id: 'bangumi', name: 'Bangumi', icon: 'translate', color: '#F09199' },
-  { id: 'kitsu', name: 'Kitsu', icon: 'collections', color: '#F75239' },
-  { id: 'annict', name: 'Annict', icon: 'language', color: '#F65B5B' },
-  { id: 'shikimori', name: 'Shikimori', icon: 'public', color: '#1E90FF' },
-  { id: 'simkl', name: 'SIMKL', icon: 'movie', color: '#1B1B1B' },
-  { id: 'kavita', name: 'Kavita', icon: 'menu-book', color: '#4A8B3C' },
+  { id: 'anilist', name: 'AniList', domain: 'anilist.co', monogram: 'AL', color: '#02A9FF' },
+  {
+    id: 'myanimelist',
+    name: 'MyAnimeList',
+    domain: 'myanimelist.net',
+    monogram: 'MAL',
+    color: '#2E51A2',
+  },
+  {
+    id: 'bangumi',
+    name: 'Bangumi',
+    domain: 'bgm.tv',
+    iconUrl: 'https://bgm.tv/img/ico/ico_ios.png',
+    monogram: 'Bg',
+    color: '#F09199',
+  },
+  { id: 'kitsu', name: 'Kitsu', domain: 'kitsu.io', monogram: 'K', color: '#F75239' },
+  { id: 'annict', name: 'Annict', domain: 'annict.com', monogram: 'An', color: '#F65B5B' },
+  { id: 'shikimori', name: 'Shikimori', domain: 'shikimori.one', monogram: 'Sh', color: '#1E90FF' },
+  { id: 'simkl', name: 'SIMKL', domain: 'simkl.com', monogram: 'S', color: '#1B1B1B' },
+  { id: 'kavita', name: 'Kavita', domain: 'kavitareader.com', monogram: 'Kv', color: '#4A8B3C' },
 ];
 
 interface SheetState {
@@ -287,18 +305,13 @@ export default function AccountScreen() {
               accessibilityRole={linked ? 'button' : undefined}
               accessibilityLabel={`${platform.name}, ${statusLabel(state)}`}
               style={({ pressed }) => [styles.platformRow, pressed && styles.pressed]}>
-              <View style={[styles.platformIcon, { backgroundColor: platform.color + '24' }]}>
-                <MaterialIcons
-                  name={platform.icon}
-                  size={20}
-                  color={
-                    // A near-black brand mark (SIMKL) vanishes on the dark card.
-                    contrastRatio(platform.color, theme.background.secondary) < 2
-                      ? theme.text.primary
-                      : platform.color
-                  }
-                />
-              </View>
+              <PlatformLogo
+                size={36}
+                logoDomain={platform.domain}
+                iconUrl={platform.iconUrl}
+                monogram={platform.monogram}
+                brandColor={platform.color}
+              />
               <View style={styles.platformText}>
                 <ThemedText variant="titleMedium">{platform.name}</ThemedText>
                 {linked ? (
@@ -307,7 +320,9 @@ export default function AccountScreen() {
                     style={{
                       color: state === 'connected' ? theme.status.success : theme.status.warning,
                     }}>
-                    {statusLabel(state)}
+                    {state === 'connected'
+                      ? (authService.getCredentials(platform.id)?.username ?? statusLabel(state))
+                      : statusLabel(state)}
                   </ThemedText>
                 ) : null}
               </View>
@@ -418,13 +433,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     padding: Spacing.sm + 2,
-  },
-  platformIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   platformText: { flex: 1, gap: 2 },
   pressed: { opacity: 0.7 },
