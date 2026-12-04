@@ -13,6 +13,7 @@ import { LocalDB } from '../../db';
 import { rekeyLocalAnime } from '../tracking/local-anime-key';
 import { noteListChange, recordPulledList, targetsHoldingTitle } from './remote-list-membership';
 import type * as SQLite from 'expo-sqlite';
+import { trackClarityEvent } from '../analytics/clarity';
 
 export type MergeMethod = 'id' | 'title' | 'no';
 
@@ -149,9 +150,20 @@ export class MultiPlatformSyncService {
    */
   syncAll(): Promise<SyncResult> {
     if (!this.syncInFlight) {
-      this.syncInFlight = this.runSyncAll().finally(() => {
-        this.syncInFlight = null;
-      });
+      this.syncInFlight = this.runSyncAll()
+        .then(
+          (result) => {
+            trackClarityEvent(result.errors.length > 0 ? 'sync_with_errors' : 'sync_ok');
+            return result;
+          },
+          (error: unknown) => {
+            trackClarityEvent('sync_failed');
+            throw error;
+          }
+        )
+        .finally(() => {
+          this.syncInFlight = null;
+        });
     }
     return this.syncInFlight;
   }

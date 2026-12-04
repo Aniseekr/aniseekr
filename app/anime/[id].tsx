@@ -66,6 +66,7 @@ import {
   type WatchOption,
 } from '../../libs/services/streaming/streaming-resolver';
 import { openWatchOption } from '../../libs/services/streaming/streaming-linker';
+import { trackClarityEvent } from '../../libs/services/analytics/clarity';
 import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
 import { useBangumiDataVersion } from '../../hooks/useBangumiData';
 import {
@@ -408,6 +409,7 @@ export default function AnimeDetailScreen() {
   const openOption = useCallback(
     async (option: WatchOption | null) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      trackClarityEvent('watch_opened');
       if (option) {
         await openWatchOption(option, {
           preferAppDeepLink: streamingPrefs.preferAppDeepLink,

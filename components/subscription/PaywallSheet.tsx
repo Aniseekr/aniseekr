@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -18,6 +18,7 @@ import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { useSubscription } from '../../context/SubscriptionContext';
 import type { SubscriptionOfferingPackage } from '../../libs/services/subscription/subscription-service';
 import { useT, type TranslationKey } from '../../libs/i18n';
+import { trackClarityEvent } from '../../libs/services/analytics/clarity';
 import { isCameraLookAvailable } from '../../modules/camera-look/src';
 
 function unsupportedMessage(
@@ -78,6 +79,11 @@ export function PaywallSheet({ visible, onClose }: PaywallSheetProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
+
+  // A sheet, not a route, so the screen name alone would not show it was opened.
+  useEffect(() => {
+    if (visible) trackClarityEvent('paywall_shown');
+  }, [visible]);
 
   const candidates = useMemo<SubscriptionOfferingPackage[]>(() => {
     const offerings = subscription.offerings;

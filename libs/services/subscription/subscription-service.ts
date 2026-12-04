@@ -1,4 +1,5 @@
 import { Linking, Platform } from 'react-native';
+import { trackClarityEvent } from '../analytics/clarity';
 
 export type EntitlementId = 'pro';
 
@@ -228,7 +229,16 @@ class SubscriptionService {
       pkg && typeof pkg === 'object' && NATIVE_PACKAGE in (pkg as object)
         ? (pkg as { [NATIVE_PACKAGE]?: unknown })[NATIVE_PACKAGE]
         : undefined;
-    const result = await mod.default.purchasePackage(native ?? pkg);
+    trackClarityEvent('purchase_started');
+    let result: { customerInfo: unknown };
+    try {
+      result = await mod.default.purchasePackage(native ?? pkg);
+    } catch (error) {
+      // A store-sheet cancel lands here too; the funnel only needs "did not complete".
+      trackClarityEvent('purchase_failed');
+      throw error;
+    }
+    trackClarityEvent('purchase_completed');
     this.cached = mapCustomerInfoToState(result.customerInfo);
     this.notify();
     return this.cached;

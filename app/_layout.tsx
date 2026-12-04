@@ -3,7 +3,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import '../global.css';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { Stack, useNavigationContainerRef, usePathname, useRouter } from 'expo-router';
+import {
+  Stack,
+  useNavigationContainerRef,
+  usePathname,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import { Platform } from 'react-native';
 import { runAfterInteractions } from '../libs/utils/after-interactions';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,7 +24,11 @@ import { notificationService } from '../libs/services/notifications/notification
 // Importing the recorder defines its background location task before the OS can wake the app.
 import { recoverRecording } from '../libs/services/pilgrimage/track/track-recorder';
 import { routeForNotificationResponse } from '../libs/services/streaming/streaming-notification-route';
-import { initClarity } from '../libs/services/analytics/clarity';
+import {
+  initClarity,
+  screenNameFromSegments,
+  setClarityScreen,
+} from '../libs/services/analytics/clarity';
 import { authService } from '../libs/services/auth/auth-service';
 import { isOnboardingCompleteSync } from '../libs/services/onboarding-service';
 import { loadUserPrefs } from '../libs/services/user-prefs';
@@ -61,6 +71,7 @@ if (__DEV__) console.log(`[CacheService] warmSync mirrored ${warmedFirstPaintRow
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
+  const segments = useSegments();
   const navigationRef = useNavigationContainerRef();
   // Expo Router 58 dropped the container's 'ready' event (isReady() is always
   // true there); 'state' is the remaining signal that the container settled.
@@ -91,6 +102,12 @@ export default function RootLayout() {
     // pathname intentionally omitted — we only stamp the first interactive frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootNavigationReady]);
+
+  // Route pattern, not pathname: `anime/[id]` groups every title into one screen.
+  const clarityScreen = screenNameFromSegments(segments);
+  useEffect(() => {
+    setClarityScreen(clarityScreen);
+  }, [clarityScreen]);
 
   // A walk left recording when the app was quit: carry on if the OS still runs it, else close it.
   useEffect(() => {

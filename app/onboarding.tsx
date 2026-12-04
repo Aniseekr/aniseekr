@@ -17,6 +17,7 @@ import {
   patchStreamingPrefs,
 } from '../libs/services/user-prefs';
 import { markOnboardingComplete } from '../libs/services/onboarding-service';
+import { trackClarityEvent } from '../libs/services/analytics/clarity';
 import {
   defaultPlatformsForRegion,
   deviceRegion,
@@ -73,6 +74,7 @@ export default function OnboardingScreen() {
           await patchStreamingPrefs({ enabled, primary: enabled[0] ?? null });
         }
         await markOnboardingComplete();
+        trackClarityEvent('onboarding_completed');
         hapticsBridge.success();
       } catch {
         // best-effort: never block the user from entering the app

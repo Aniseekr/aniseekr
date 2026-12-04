@@ -2,6 +2,7 @@ import { LocalDB } from '../../db';
 import type * as SQLite from 'expo-sqlite';
 import { AnimeStatus, PlatformType, UniversalAnimeItem } from '../auth/types';
 import { multiPlatformSyncService, type LocalAnimeChanges } from '../sync/multi-platform-sync-service';
+import { trackClarityEvent } from '../analytics/clarity';
 import { refreshTrackedIdsSafely } from './tracking-refresh';
 
 const PLATFORM_ID_PREFIXES: [string, PlatformType][] = [
@@ -258,6 +259,7 @@ class TrackingService {
       };
     });
 
+    trackClarityEvent('tracking_status_set');
     this.invalidateTrackedIds();
     refreshTrackedIdsSafely(() => this.getTrackedIdSet());
   }
