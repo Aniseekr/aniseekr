@@ -19,3 +19,13 @@ DB：模擬器 app 容器的 SQLite，用 sqlite3 讀。
 - 改分數 → jobs 只有寫入開著的平台；加入新作品 → Bangumi、SIMKL 沒有 job。
 
 Android：不跑（AVD 需要重編 1.3.3，約 15 分）。
+
+## 加跑：寫進真帳號（Kidney 2026-12-05 同意）
+Build：HEAD 36c7cb2 bundle。基準：`sync_jobs` max id 44；Saiki（21804）、Cowboy Bebop（1）不在任何平台清單（`remote_list_entries`）。
+寫入開著：AniList、MAL、Kitsu、Annict、Shikimori；關：Bangumi、SIMKL。
+
+| # | 步驟 | 預期 | 驗證位置 | 清理 |
+|---|------|------|----------|------|
+| B1 | AniList 詳情 → 把清單送到 AniList → 只勾 Saiki → 送出 | 只有 1 個 job：anilist / add，done；之後同步讀 AniList，清單含 21804 | `sync_jobs`＋同步後的 `remote_list_entries(anilist)` | Kidney 到 AniList 網站刪 Saiki |
+| B2 | Death Note 分數 10 → 9 | job 只給清單裡有它、寫入開著、支援分數的平台（AniList、MAL、Kitsu、Shikimori）；Bangumi、SIMKL、Annict 沒有；同步讀 AniList 後本機仍是 9 | `sync_jobs`＋同步後 `user_anime` | 改回 10，同樣驗證 |
+| B3 | 加入 Cowboy Bebop（anilist 1）→ 再移除 | 加入：add job 給 5 個寫入平台，Bangumi、SIMKL 沒有；移除：remove job 給同 5 個；同步後 AniList 清單先有、後沒有 1 | `sync_jobs`＋`remote_list_entries(anilist)` | 移除本身就是清理 |

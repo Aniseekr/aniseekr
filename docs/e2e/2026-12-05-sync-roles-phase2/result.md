@@ -5,7 +5,7 @@
 
 ## 判定
 
-整體：**FAIL → 修正後 PASS（A2 重跑）**；送出到平台、Android 沒跑（見下）。
+整體：**FAIL → 修正後 PASS（A2 重跑）**；寫進真帳號的 B1–B3 PASS；Android 沒跑（見下）。
 
 | # | 預期 | 實際 | 判定 | 證據 |
 |---|------|------|------|------|
@@ -24,8 +24,28 @@
 - `safe-sync.ts` `run()`：需要確認的那次同步，預覽 0 項變更且讀取平台有回應 → 標記已確認、照常同步。讀取平台連不上時仍保留待確認。
 - en：`listCount` → "On the list: {count}"，`review.unmatched` → "Not found on {platform}, left out: {count}"（引擎沒有複數形）。
 
+## 加跑：寫進真帳號（Kidney 同意後，build 36c7cb2）
+基準：`sync_jobs` max id 44；寫入開著 AniList、MAL、Kitsu、Annict、Shikimori，關 Bangumi、SIMKL。
+「平台那邊」的驗證＝下一次同步重新讀 AniList（`remote_list_pulls.anilist` 時間更新、`remote_list_entries` 整張重寫）。MAL / Kitsu / Shikimori 只看 job 狀態 `done`，沒有獨立讀回。
+
+| # | 預期 | 實際 | 判定 | 證據 |
+|---|------|------|------|------|
+| B1 送到 AniList | 只勾 Saiki → 只有 1 個 job：anilist / add | job 45 anilist add done；重新讀 AniList 後清單 11 → 12，含 21804；沒有其他 job | PASS | B1-send-one.png、sqlite |
+| B2 修改（偏離：改「狀態」不是分數，收藏面板只能改狀態） | job 只給寫入開著且清單裡有這部的平台 | Death Note 看完 → 暫停：job 46–48 給 AniList、MAL、Kitsu（正是清單裡有它的 3 個）；Bangumi、SIMKL 沒有（寫入關）；Annict、Shikimori 沒有（清單裡沒這部）。重新讀 AniList 後本機仍是「暫停」＝AniList 已改。改回看完：job 49–51，同 3 個平台 | PASS | sqlite |
+| B3 加入 / 移除 | 加入送到 5 個寫入平台，Bangumi、SIMKL 沒有；移除同 5 個 | Fool Night（anilist 213457）：加入 job 52–56＝AniList、MAL、Kitsu、Annict、Shikimori；移除 job 57–61 同 5 個；Bangumi、SIMKL 都沒有。AniList 重新讀：加入後有 213457，移除後沒有 | PASS | sqlite |
+
+- Annict 的 add/remove job 標 `done` 但沒送出：Annict 對不到這部（payload `unresolved:`），就是先前修的「對不到就跳過」。所以 Fool Night 從頭到尾沒進 Annict。
+- 偏離：B3 原定 Cowboy Bebop，但它的詳情頁用 deep link 冷開時一直停在骨架（>15 秒），模擬器又不能打字搜尋，改用熱門榜上的 Fool Night。骨架卡住的問題不在這次範圍，沒查。
+
+### 遠端狀態與清理
+- **AniList 上多了 Saiki Kusuo no Ψ-nan（想看）**：B1 送上去的測試作品，要 Kidney 到 AniList 網站刪掉。本機本來就有這部（想看），刪掉後下次同步不會動本機（平台沒有的不刪本機）。
+- Death Note：AniList、MAL、Kitsu 都改回「看完」（job 49–51 done；AniList 重新讀確認）。
+- Fool Night：已從 AniList、MAL、Kitsu、Shikimori 移除（job done；AniList 重新讀確認）。若平台的「移除」會留下歷史紀錄（例如 MAL / Kitsu 的活動動態），那部分 App 管不到。
+- 本機清單與基準相同；沒有待確認卡。
+
 ## 沒驗到 / 刻意沒做
-- **真的送出到平台**（A7 送出、改分數只送到寫入平台、新增作品不送 Bangumi/SIMKL）：會寫進真帳號，沒跑；目前只有單元測試。要跑需要 Kidney 同意，並在事後到 AniList 刪掉測試作品。
+- MAL、Kitsu、Shikimori 的實際內容沒有獨立讀回，只有 job `done`。
+- 分數修改沒在模擬器上跑（收藏面板沒有分數；B2 改用狀態）。
 - 進階模式（多個讀取平台、「平台之間不一致」挑選）沒在模擬器上跑。
 - SIMKL 送出預覽把 13 部都列成「新增」，但 SIMKL 清單上有 1 部（id 2909052）；那部可能是對不到的 2 部之一，沒對出來。UNVERIFIED。
 - 修正後的 en 字串沒重拍截圖。
