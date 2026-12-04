@@ -291,3 +291,9 @@ PILG-132,Pilgrimage,deterministic,P1,Event days left,Days left counted to end of
 PILG-133,Pilgrimage,deterministic,P1,Official map works,Works with official maps ordered by map count; bundled counts kept when live index lacks maps,fallback,active
 PILG-134,Pilgrimage,deterministic,P1,Spot photo timeout,A Commons lookup that does not answer within the timeout ends in error (not cached) and frees its slot,fallback,active
 PILG-135,Pilgrimage,deterministic,P1,Spot photo priority,The open spot's photo request runs before queued list thumbnails,ordering,active
+SYNC-010,Sync,deterministic,P0,Read platform value stands,"With no unsent device edit the read platform's value replaces the device's, including lower progress",boundary,active
+SYNC-011,Sync,deterministic,P0,Empty platform value keeps device,0 or missing values from the read platform never erase the device value,boundary,active
+SYNC-012,Sync,deterministic,P0,Platform rounding keeps device score,A read score within one point of the device's keeps the device value,boundary,active
+SYNC-013,Sync,deterministic,P0,Unsent edit kept unless platform newer,An unsent device edit is kept; a conflict only when the platform edit is later,state,active
+SYNC-014,Sync,deterministic,P0,Read platforms combine or disagree,Several read platforms give one value when they agree within rounding and a disagreement otherwise,boundary,active
+SYNC-015,Sync,deterministic,P0,Writes only to write platforms,Local edits enqueue jobs only for platforms whose write switch is on,state,active

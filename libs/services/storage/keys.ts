@@ -64,6 +64,8 @@ export const AUTO_BACKUP_LAST_RUN_KEY = 'aniseekr.cloud.autoBackup.lastRunAt';
 export const AUTO_BACKUP_LAST_ERR_KEY = 'aniseekr.cloud.autoBackup.lastError';
 export const SYNC_PREFS_KEY = '@aniseekr/sync/prefs';
 export const SYNC_LAST_RUN_KEY = '@aniseekr/sync/lastRun';
+/** Which platforms a sync reads from and writes to (sync-roles.ts). */
+export const SYNC_ROLES_KEY = '@aniseekr/sync/roles';
 /** Index of on-device snapshots under Documents/backups (id → meta). */
 export const LOCAL_SNAPSHOTS_KEY = 'aniseekr.localSnapshots.v1';
 /** The last sync's outcome: time, change list, snapshot to undo to. */

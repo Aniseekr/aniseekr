@@ -12,10 +12,12 @@ import { LocalDB } from '../../db';
 import { authService } from '../auth/auth-service';
 import type { PlatformType } from '../auth/types';
 import { offlineQueueService } from './offline-queue-service';
+import { getSyncRoles, markPullReviewed } from './sync-roles';
 import {
   multiPlatformSyncService,
   type SyncChange,
   type SyncResult,
+  type SyncRunOptions,
 } from './multi-platform-sync-service';
 
 /** How one connected platform did in a sync, worst first. */
@@ -112,6 +114,23 @@ async function currentFingerprint(): Promise<string> {
   return fingerprintOf(await createDefaultBackupService().createSnapshot());
 }
 
+/**
+ * A pull the user has to look at before it is applied: the first one after
+ * the read platform changed (or after upgrading to read/write roles), or a
+ * sync in advanced mode where read platforms disagree. Kept in memory only:
+ * it is rebuilt by the next sync.
+ */
+export interface PendingReview {
+  at: number;
+  changes: SyncChange[];
+}
+
+let pendingReview: PendingReview | null = null;
+
+export function readPendingReview(): PendingReview | null {
+  return pendingReview;
+}
+
 export function isSyncRunning(): boolean {
   return inflight !== null;
 }
@@ -142,7 +161,10 @@ function markFailed(reason: SyncFailure) {
 
 function platformStates(result: SyncResult): NonNullable<LastSync['platforms']> {
   const rank: PlatformSyncState[] = ['reauth', 'fetch', 'rejected', 'ok'];
-  return authService.getConnectedPlatforms().map((platform) => {
+  // Only platforms that take part: read or written. Linked-only ones have no state.
+  const roles = getSyncRoles(authService.getConnectedPlatforms());
+  const active = [...new Set([...roles.read, ...roles.write])];
+  return active.map((platform) => {
     let state: PlatformSyncState = 'ok';
     for (const e of result.errors) {
       if (e.platform !== platform) continue;
@@ -155,6 +177,49 @@ function platformStates(result: SyncResult): NonNullable<LastSync['platforms']> 
 }
 
 async function run(): Promise<SyncResult> {
+  await authService.initialize();
+  if (getSyncRoles(authService.getConnectedPlatforms()).reviewNextPull) {
+    // Nothing is applied: the user picks from the preview first.
+    let preview: SyncResult;
+    try {
+      preview = await multiPlatformSyncService.syncAll({ dryRun: true });
+    } catch (error) {
+      markFailed('error');
+      throw error;
+    }
+    pendingReview = { at: Date.now(), changes: preview.changes };
+    emit();
+    return preview;
+  }
+  const result = await runApplying({});
+  // Advanced mode: titles the read platforms disagree on wait for the user's pick.
+  const disagree = result.changes.filter((c) => c.kind === 'disagree');
+  pendingReview = disagree.length > 0 ? { at: Date.now(), changes: disagree } : null;
+  return result;
+}
+
+/** Apply the changes the user ticked in the review (by `syncChangeKey`), snapshot first. */
+export function applyReviewed(keys: ReadonlySet<string>): Promise<SyncResult> {
+  if (inflight) return Promise.reject(new Error('A sync is running'));
+  inflight = exclusive(async () => {
+    const result = await runApplying({ only: keys });
+    markPullReviewed(authService.getConnectedPlatforms());
+    pendingReview = null;
+    return result;
+  }).finally(() => {
+    inflight = null;
+    emit();
+  });
+  emit();
+  return inflight;
+}
+
+/** Work out what a sync would change without writing anything. */
+export function previewSync(options: SyncRunOptions = {}): Promise<SyncResult> {
+  return exclusive(() => multiPlatformSyncService.syncAll({ ...options, dryRun: true }));
+}
+
+async function runApplying(options: SyncRunOptions): Promise<SyncResult> {
   let snapshot;
   try {
     snapshot = await saveLocalSnapshot('before-sync');
@@ -168,7 +233,7 @@ async function run(): Promise<SyncResult> {
   );
   let result: SyncResult;
   try {
-    result = await multiPlatformSyncService.syncAll();
+    result = await multiPlatformSyncService.syncAll(options);
   } catch (error) {
     markFailed('error');
     throw error;

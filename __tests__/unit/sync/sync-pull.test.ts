@@ -7,6 +7,11 @@ import { multiPlatformSyncService } from '../../../libs/services/sync/multi-plat
 import { offlineQueueService } from '../../../libs/services/sync/offline-queue-service';
 import { idMappingService } from '../../../libs/services/sync/id-mapping-service';
 import type * as SQLite from 'expo-sqlite';
+import { kvRemove } from '../../../libs/services/storage/app-storage';
+import { SYNC_ROLES_KEY } from '../../../libs/services/storage/keys';
+
+// A sync works out read/write roles on first use; don't let them outlive a test.
+afterEach(() => kvRemove(SYNC_ROLES_KEY));
 
 it('persists pulls while protecting dirty fields and reports unidentifiable entries', async () => {
   const sqlite = new Database(':memory:');
@@ -89,13 +94,13 @@ it('persists pulls while protecting dirty fields and reports unidentifiable entr
     sqlite
       .query('SELECT status, progress, score, notes FROM user_anime WHERE anime_id = ?')
       .get('123')
-  ).toEqual({ status: 'watching', progress: 9, score: 80, notes: 'keep' });
-  // A remote value with no edit time cannot prove it is newer: the device keeps
-  // its value and the user is asked.
+  ).toEqual({ status: 'completed', progress: 9, score: 70, notes: 'keep' });
+  // AniList is the platform read from: its values stand, except progress, which
+  // has a device edit still waiting to be sent. Nothing is left for the user.
   expect(
     sqlite.query('SELECT field FROM sync_conflicts WHERE resolved = 0 ORDER BY field').all()
-  ).toEqual([{ field: 'score' }, { field: 'status' }]);
-  expect(result.changes.filter((change) => change.kind === 'conflict')).toHaveLength(2);
+  ).toEqual([]);
+  expect(result.changes.filter((change) => change.kind === 'conflict')).toHaveLength(0);
   expect(
     sqlite.query('SELECT score FROM user_anime WHERE anime_id = ?').get('anilist_456')
   ).toBeNull();

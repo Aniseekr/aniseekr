@@ -169,8 +169,11 @@ class ConflictResolutionService {
       if (seen.has(key)) continue;
       seen.add(key);
       const values = parseValues(row.values_json);
-      if (row.field !== 'status' && !disagrees(row.field, values)) {
-        // Recorded by an older build that counted a 0 as a different answer.
+      const crossPlatform = !values.some((v) => v.platform === 'local');
+      if (crossPlatform || (row.field !== 'status' && !disagrees(row.field, values))) {
+        // Platform vs platform: syncs now read from the platforms the user
+        // chose, so these no longer need an answer. Or recorded by an older
+        // build that counted a 0 as a different answer.
         await db.runAsync(
           `UPDATE sync_conflicts SET resolved = 1, resolution = 'superseded', resolved_at = ? WHERE id = ?`,
           Date.now(),
