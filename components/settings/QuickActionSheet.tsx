@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemedBottomSheet, ThemedText } from '../themed';
@@ -22,6 +21,8 @@ export interface QuickAction {
 export interface QuickActionSheetProps {
   visible: boolean;
   onClose: () => void;
+  /** iOS: called once the sheet has finished animating out. */
+  onDismiss?: () => void;
   title: string;
   subtitle?: string;
   actions: QuickAction[];
@@ -31,13 +32,13 @@ export interface QuickActionSheetProps {
 export function QuickActionSheet({
   visible,
   onClose,
+  onDismiss,
   title,
   subtitle,
   actions,
   style,
 }: QuickActionSheetProps) {
   const { theme } = useTheme();
-  const { bottom } = useSafeAreaInsets();
 
   const handlePick = (action: QuickAction) => {
     hapticsBridge.selection();
@@ -46,8 +47,9 @@ export function QuickActionSheet({
   };
 
   return (
-    <ThemedBottomSheet visible={visible} onClose={onClose}>
-      <View style={[styles.sheetContent, { paddingBottom: Math.max(bottom, Spacing.lg) }, style]}>
+    <ThemedBottomSheet visible={visible} onClose={onClose} onDismiss={onDismiss}>
+      {/* The sheet surface already pads Spacing.xl below, enough for the home indicator. */}
+      <View style={[styles.sheetContent, style]}>
         <View style={styles.header}>
           <ThemedText variant="titleMedium" weight="700">
             {title}
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
     marginHorizontal: -Spacing.md,
   },
   header: {
-    paddingHorizontal: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
     paddingTop: Spacing.xs,
     paddingBottom: Spacing.sm,
     gap: 2,
