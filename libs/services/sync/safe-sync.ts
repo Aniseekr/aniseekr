@@ -214,6 +214,34 @@ export function applyReviewed(keys: ReadonlySet<string>): Promise<SyncResult> {
   return inflight;
 }
 
+/** Bring one platform's list in: preview first, then apply only the ticked changes. */
+export function previewImport(platform: PlatformType): Promise<SyncResult> {
+  return previewSync({ from: [platform], policy: 'import' });
+}
+
+export function applyImport(
+  platform: PlatformType,
+  keys: ReadonlySet<string>
+): Promise<SyncResult> {
+  if (inflight) return Promise.reject(new Error('A sync is running'));
+  inflight = exclusive(() =>
+    runApplying({ from: [platform], policy: 'import', only: keys })
+  ).finally(() => {
+    inflight = null;
+    emit();
+  });
+  emit();
+  return inflight;
+}
+
+/** The ticked disagreements are settled; drop them from the pending review. */
+export function settlePendingReview(keys: ReadonlySet<string>): void {
+  if (!pendingReview) return;
+  const left = pendingReview.changes.filter((c) => !keys.has(`${c.animeId}:${c.field ?? 'added'}`));
+  pendingReview = left.length > 0 ? { ...pendingReview, changes: left } : null;
+  emit();
+}
+
 /** Work out what a sync would change without writing anything. */
 export function previewSync(options: SyncRunOptions = {}): Promise<SyncResult> {
   return exclusive(() => multiPlatformSyncService.syncAll({ ...options, dryRun: true }));

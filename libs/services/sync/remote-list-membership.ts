@@ -102,3 +102,20 @@ export async function forgetRemoteLists(platform?: PlatformType): Promise<void> 
     console.warn('[sync] could not forget list membership:', error);
   }
 }
+
+/** When a platform's list was last read, and how many titles it held; null if never. */
+export async function lastPulledList(
+  platform: PlatformType
+): Promise<{ at: number; count: number } | null> {
+  const db = await LocalDB.getDatabase();
+  const pull = await db.getFirstAsync<{ pulled_at: number }>(
+    'SELECT pulled_at FROM remote_list_pulls WHERE platform = ?',
+    platform
+  );
+  if (!pull) return null;
+  const row = await db.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM remote_list_entries WHERE platform = ?',
+    platform
+  );
+  return { at: pull.pulled_at, count: row?.n ?? 0 };
+}

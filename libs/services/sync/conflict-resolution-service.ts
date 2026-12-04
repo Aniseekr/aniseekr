@@ -24,6 +24,7 @@ export interface ConflictRecord {
   resolvedAt?: number;
   /** The tracked title, when a local row matches one of the conflict's ids. */
   title?: string;
+  imageUrl?: string;
 }
 
 export interface ResolvedField<T> {
@@ -185,12 +186,13 @@ class ConflictResolutionService {
       const local = keys.length
         ? await db.getFirstAsync<{
             title: string | null;
+            image_url: string | null;
             status: string | null;
             progress: number | null;
             score: number | null;
             updated_at: number | null;
           }>(
-            `SELECT title, status, progress, score, updated_at FROM user_anime WHERE anime_id IN (${keys.map(() => '?').join(', ')}) ORDER BY title IS NULL LIMIT 1`,
+            `SELECT title, image_url, status, progress, score, updated_at FROM user_anime WHERE anime_id IN (${keys.map(() => '?').join(', ')}) ORDER BY title IS NULL LIMIT 1`,
             ...keys
           )
         : null;
@@ -226,6 +228,7 @@ class ConflictResolutionService {
         detectedAt: row.detected_at,
         resolvedAt: row.resolved_at ?? undefined,
         title: local?.title ?? undefined,
+        imageUrl: local?.image_url ?? undefined,
       });
     }
     return records;

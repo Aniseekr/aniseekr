@@ -622,8 +622,12 @@ export class MultiPlatformSyncService {
                     pendingLocalEdit: isProtected(field),
                     remoteNewer,
                   });
+            // A difference the user ticked in a review is their choice: take the platform's value.
+            const picked =
+              decision === 'conflict' &&
+              run.only?.has(syncChangeKey({ animeId: localId, field })) === true;
             if (decision === 'apply' && !chosen(localId, field)) continue;
-            if (decision === 'apply') {
+            if (decision === 'apply' || picked) {
               (next as Record<string, string | number | null>)[field] = after;
               applied = true;
               changes.push({
@@ -810,25 +814,161 @@ export class MultiPlatformSyncService {
     const targets: WritableTarget[] = [];
     // Only platforms whose write switch is on hear about the device's edits.
     for (const platform of writePlatforms(authService.getConnectedPlatforms())) {
-      const provider = getProvider(platform);
-      if (!isWritableProvider(provider)) continue;
-      let targetId: string | undefined;
-      try {
-        targetId = await this.resolveId(item, platform);
-      } catch {
-        // Keep the edit and retry mapping with the queued job.
-      }
-      targets.push({
-        platform,
-        targetId: targetId ?? `unresolved:${item.id}`,
-        unresolvedPlatformIds: targetId ? undefined : item.platformIds,
-        supportsProgressUpdates: provider.supportsProgressUpdates !== false,
-        supportsScoreUpdates: provider.supportsScoreUpdates !== false,
-        supportsScoreClearing:
-          provider.supportsScoreClearing === true && typeof provider.clearScore === 'function',
-      });
+      const target = await this.targetFor(item, platform);
+      if (target) targets.push(target);
     }
     return targets;
+  }
+
+  private async targetFor(
+    item: UniversalAnimeItem,
+    platform: PlatformType
+  ): Promise<WritableTarget | null> {
+    const provider = getProvider(platform);
+    if (!isWritableProvider(provider)) return null;
+    let targetId: string | undefined;
+    try {
+      targetId = await this.resolveId(item, platform);
+    } catch {
+      // Keep the edit and retry mapping with the queued job.
+    }
+    return {
+      platform,
+      targetId: targetId ?? `unresolved:${item.id}`,
+      unresolvedPlatformIds: targetId ? undefined : item.platformIds,
+      supportsProgressUpdates: provider.supportsProgressUpdates !== false,
+      supportsScoreUpdates: provider.supportsScoreUpdates !== false,
+      supportsScoreClearing:
+        provider.supportsScoreClearing === true && typeof provider.clearScore === 'function',
+    };
+  }
+
+  /**
+   * What sending the device's list to one platform would do: titles it does
+   * not have (`added`) and fields where it differs (`updated`, before = the
+   * platform's value, after = the device's). Titles that cannot be matched to
+   * that platform are counted, not guessed.
+   */
+  async planPush(target: PlatformType): Promise<{ changes: SyncChange[]; unmatched: number }> {
+    await authService.initialize();
+    const provider = getProvider(target);
+    const creds = await authService.getValidCredentials(target);
+    if (!creds || !isWritableProvider(provider)) throw new Error(`Cannot write to ${target}`);
+    const remote = await provider.fetchUserList(creds.token.accessToken);
+    const byId = new Map<string, UniversalAnimeItem>();
+    for (const item of remote) {
+      const id = reliablePlatformId(item.platformIds[target]);
+      if (id) byId.set(id, item);
+    }
+    const { platformIdsForLocalAnimeId } = await import('../tracking/tracking-service');
+    const db = await LocalDB.getDatabase();
+    const rows = await db.getAllAsync<{
+      anime_id: string;
+      title: string | null;
+      image_url: string | null;
+      status: string;
+      progress: number | null;
+      score: number | null;
+    }>('SELECT anime_id, title, image_url, status, progress, score FROM user_anime');
+    const changes: SyncChange[] = [];
+    let unmatched = 0;
+    for (const row of rows) {
+      const lookup = { id: row.anime_id, platformIds: platformIdsForLocalAnimeId(row.anime_id) };
+      const id = await this.resolveId(lookup as UniversalAnimeItem, target).catch(() => undefined);
+      if (!id) {
+        unmatched += 1;
+        continue;
+      }
+      const base = {
+        animeId: row.anime_id,
+        title: row.title ?? row.anime_id,
+        imageUrl: row.image_url ?? undefined,
+      };
+      const there = byId.get(id);
+      if (!there) {
+        changes.push({ ...base, kind: 'added', after: row.status });
+        continue;
+      }
+      const remoteScore =
+        typeof there.score === 'number' && there.score > 0 ? Math.round(there.score * 10) : null;
+      const fields: [PulledField, string | number | null, string | number | null, boolean][] = [
+        ['status', there.status, row.status, true],
+        [
+          'progress',
+          there.progress || null,
+          row.progress || null,
+          provider.supportsProgressUpdates !== false,
+        ],
+        ['score', remoteScore, row.score || null, provider.supportsScoreUpdates !== false],
+      ];
+      for (const [field, before, after, supported] of fields) {
+        if (!supported || after === null || before === after) continue;
+        if (field === 'score' && before !== null && Math.abs(Number(before) - Number(after)) < 10) {
+          continue;
+        }
+        changes.push({ ...base, kind: 'updated', field, before, after });
+      }
+    }
+    return { changes, unmatched };
+  }
+
+  /** Send the ticked changes from `planPush` to that one platform, whatever its write switch says. */
+  async applyPush(target: PlatformType, picked: SyncChange[]): Promise<number> {
+    const { platformIdsForLocalAnimeId } = await import('../tracking/tracking-service');
+    const jobs: Parameters<typeof offlineQueueService.enqueueBatch>[0] = [];
+    const byTitle = new Map<string, SyncChange[]>();
+    for (const change of picked) {
+      byTitle.set(change.animeId, [...(byTitle.get(change.animeId) ?? []), change]);
+    }
+    const db = await LocalDB.getDatabase();
+    for (const [animeId, list] of byTitle) {
+      const row = await db.getFirstAsync<{
+        title: string | null;
+        status: AnimeStatus;
+        progress: number | null;
+        score: number | null;
+      }>('SELECT title, status, progress, score FROM user_anime WHERE anime_id = ?', animeId);
+      if (!row) continue;
+      const item: UniversalAnimeItem = {
+        id: animeId,
+        platformIds: platformIdsForLocalAnimeId(animeId),
+        title: row.title ?? '',
+        imageUrl: '',
+        status: row.status,
+        progress: row.progress ?? 0,
+        score: row.score ? row.score / 10 : undefined,
+        updatedAt: new Date(),
+        source: target,
+      };
+      const t = await this.targetFor(item, target);
+      if (!t) continue;
+      const adding = list.some((c) => c.kind === 'added');
+      const changes: LocalAnimeChanges = {};
+      if (adding) {
+        changes.status = row.status;
+        if (row.progress) changes.progress = row.progress;
+        if (row.score) changes.score = row.score / 10;
+      } else {
+        for (const c of list) {
+          if (c.field === 'status') changes.status = c.after as AnimeStatus;
+          if (c.field === 'progress') changes.progress = Number(c.after);
+          if (c.field === 'score') changes.score = Number(c.after) / 10;
+        }
+      }
+      jobs.push(
+        ...this.buildLocalChangeJobs(
+          [t],
+          this.validChangedFields(changes),
+          changes,
+          { ensureListEntry: adding },
+          item
+        )
+      );
+    }
+    if (jobs.length === 0) return 0;
+    await offlineQueueService.enqueueBatch(jobs);
+    await this.drainOfflineQueue();
+    return byTitle.size;
   }
 
   private validChangedFields(changes: LocalAnimeChanges): ('progress' | 'status' | 'score')[] {
