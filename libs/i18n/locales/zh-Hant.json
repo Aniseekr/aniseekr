@@ -713,7 +713,21 @@
       "titleSending": "等待送出",
       "titleFailed": "沒送到 {platform}",
       "retry": "重試",
-      "unknownTitle": "不在這台裝置上的作品"
+      "unknownTitle": "不在這台裝置上的作品",
+      "dismiss": "略過",
+      "statusFailed": "同步失敗・{time}",
+      "resendAll": "重送",
+      "failure": {
+        "snapshot": "無法先備份這台裝置，所以沒有同步。",
+        "error": "同步時出錯，資料沒有變動。",
+        "unreachable": "所有平台都連不上，資料沒有變動。"
+      },
+      "platformState": {
+        "ok": "已同步。",
+        "reauth": "需要重新連結。",
+        "fetch": "這次讀不到清單。",
+        "rejected": "有修改沒被接受。"
+      }
     }
   },
   "titleLanguage": {

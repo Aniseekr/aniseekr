@@ -10,16 +10,22 @@ import {
   SyncSnapshotError,
   isSyncRunning,
   readLastSync,
+  resendFailed,
   subscribeLastSync,
   syncWithSnapshot,
   undoLastSync,
+  type PlatformSyncState,
 } from '../../libs/services/sync/safe-sync';
-import { ThemedButton, ThemedText } from '../themed';
+import { ThemedButton, ThemedIconButton, ThemedText, readableTextOn } from '../themed';
+import { PLATFORM_BRANDS, PlatformMark } from './platform-brand';
 import { relativeTime } from './sync-format';
 
+type Icon = React.ComponentProps<typeof MaterialIcons>['name'];
+
 /**
- * One line of state, one button. Below it, what the last sync did to this
- * device, with Details and Undo. Counts come from the caller (queue, conflicts).
+ * One line of state, one button. Platforms show as logos with a dot when
+ * they failed; counts show as icons. Below: what the last sync did to this
+ * device, with Details and Undo. Counts come from the caller.
  */
 export function SyncStatusCard({
   pending,
@@ -36,27 +42,35 @@ export function SyncStatusCard({
   const t = useT();
   const last = useSyncExternalStore(subscribeLastSync, readLastSync);
   const running = useSyncExternalStore(subscribeLastSync, isSyncRunning);
-  const [error, setError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
 
   const sync = useCallback(async () => {
-    setError(null);
     try {
       const result = await syncWithSnapshot();
       const failedRead = result.errors.some((e) => e.kind === 'reauth' || e.kind === 'fetch');
       if (failedRead) hapticsBridge.warning();
       else hapticsBridge.success();
     } catch (e) {
-      console.error('[sync] failed', e);
-      setError(
-        e instanceof SyncSnapshotError
-          ? t('settings.syncCenter.snapshotFailed')
-          : t('settings.syncResult.failed')
-      );
+      // safe-sync records the failure; the card reads it from there.
+      if (!(e instanceof SyncSnapshotError)) console.error('[sync] failed', e);
       hapticsBridge.warning();
     } finally {
       onSynced();
     }
-  }, [onSynced, t]);
+  }, [onSynced]);
+
+  const resend = useCallback(async () => {
+    setResending(true);
+    try {
+      await resendFailed();
+      hapticsBridge.success();
+    } catch {
+      hapticsBridge.warning();
+    } finally {
+      setResending(false);
+      onSynced();
+    }
+  }, [onSynced]);
 
   const undo = () => {
     Alert.alert(t('settings.syncCenter.undoTitle'), t('settings.syncCenter.undoBody'), [
@@ -78,58 +92,147 @@ export function SyncStatusCard({
     ]);
   };
 
+  const explain = (platform: string, state: PlatformSyncState) => {
+    hapticsBridge.tap();
+    const name = PLATFORM_BRANDS[platform as keyof typeof PLATFORM_BRANDS]?.name ?? platform;
+    Alert.alert(name, t(`settings.syncCenter.platformState.${state}`));
+  };
+
+  const failure = !running ? (last?.failure ?? null) : null;
+  const synced = last !== null && last.at > 0;
   const status = running
     ? t('settings.syncCenter.statusSyncing')
-    : last
-      ? t('settings.syncCenter.statusSynced', { time: relativeTime(last.at, t) })
-      : t('settings.syncCenter.statusNever');
-  const notes = [
-    toReview > 0 ? t('settings.syncCenter.toReview', { count: toReview }) : null,
-    pending > 0 ? t('settings.syncCenter.pendingSend', { count: pending }) : null,
-    failed > 0 ? t('settings.syncCenter.failedSend', { count: failed }) : null,
-  ].filter(Boolean);
-  const allGood = !running && notes.length === 0 && last !== null;
+    : failure
+      ? t('settings.syncCenter.statusFailed', { time: relativeTime(failure.at, t) })
+      : synced
+        ? t('settings.syncCenter.statusSynced', { time: relativeTime(last.at, t) })
+        : t('settings.syncCenter.statusNever');
+  const counts: { icon: Icon; count: number; label: string; warn: boolean }[] = [
+    {
+      icon: 'rate-review' as Icon,
+      count: toReview,
+      label: t('settings.syncCenter.toReview', { count: toReview }),
+      warn: false,
+    },
+    {
+      icon: 'schedule' as Icon,
+      count: pending,
+      label: t('settings.syncCenter.pendingSend', { count: pending }),
+      warn: false,
+    },
+    {
+      icon: 'cloud-off' as Icon,
+      count: failed,
+      label: t('settings.syncCenter.failedSend', { count: failed }),
+      warn: true,
+    },
+  ].filter((c) => c.count > 0);
+  const platformIssues = (last?.platforms ?? []).some((p) => p.state !== 'ok');
+  const allGood = !running && !failure && synced && counts.length === 0 && !platformIssues;
+  const headIcon: Icon = failure ? 'error-outline' : allGood ? 'check-circle' : 'sync';
+  const headColor = failure ? theme.status.error : allGood ? theme.status.success : theme.accent;
 
   return (
     <View
       style={[
         styles.card,
-        { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
+        {
+          backgroundColor: theme.background.secondary,
+          borderColor: failure ? theme.status.error : theme.glassBorder,
+        },
       ]}>
       <View style={styles.statusRow}>
-        <MaterialIcons
-          name={allGood ? 'check-circle' : 'sync'}
-          size={22}
-          color={allGood ? theme.status.success : theme.accent}
-        />
-        <View style={styles.statusText}>
-          <ThemedText variant="titleMedium" weight="700">
-            {status}
-          </ThemedText>
-          {notes.length > 0 ? (
-            <ThemedText variant="bodySmall" tone={failed > 0 ? 'warning' : 'secondary'}>
-              {notes.join('・')}
-            </ThemedText>
+        <MaterialIcons name={headIcon} size={22} color={headColor} />
+        <ThemedText variant="titleMedium" weight="700" style={styles.statusText}>
+          {status}
+        </ThemedText>
+      </View>
+
+      {failure ? (
+        <ThemedText variant="bodySmall" tone="error">
+          {t(`settings.syncCenter.failure.${failure.reason}`)}
+        </ThemedText>
+      ) : null}
+
+      {last?.platforms && last.platforms.length > 0 && !running ? (
+        <View style={styles.platforms}>
+          {last.platforms.map(({ platform, state }) => (
+            <ThemedIconButton
+              key={platform}
+              variant="ghost"
+              accessibilityLabel={`${PLATFORM_BRANDS[platform]?.name ?? platform}: ${t(
+                `settings.syncCenter.platformState.${state}`
+              )}`}
+              icon={() => (
+                <PlatformMark
+                  source={platform}
+                  size={28}
+                  badge={state === 'ok' ? undefined : state === 'rejected' ? 'warning' : 'error'}
+                />
+              )}
+              onPress={() => explain(platform, state)}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {counts.length > 0 ? (
+        <View style={styles.counts}>
+          {counts.map((c) => (
+            <View
+              key={c.icon}
+              accessible
+              accessibilityLabel={c.label}
+              style={[
+                styles.chip,
+                { borderColor: c.warn ? theme.status.warning : theme.glassBorder },
+              ]}>
+              <MaterialIcons
+                name={c.icon}
+                size={14}
+                color={c.warn ? theme.status.warning : theme.text.secondary}
+              />
+              <ThemedText
+                variant="caption"
+                weight="700"
+                style={{ color: c.warn ? theme.status.warning : theme.text.secondary }}>
+                {c.count}
+              </ThemedText>
+            </View>
+          ))}
+          {failed > 0 ? (
+            <ThemedButton
+              size="sm"
+              variant="secondary"
+              icon={<MaterialIcons name="replay" size={16} color={theme.text.primary} />}
+              label={t('settings.syncCenter.resendAll')}
+              loading={resending}
+              disabled={resending || running}
+              onPress={() => void resend()}
+            />
           ) : null}
         </View>
-      </View>
+      ) : null}
 
       <ThemedButton
         size="lg"
         fullWidth
-        label={t('settings.syncHubScreen.syncNow')}
+        icon={
+          running ? undefined : (
+            <MaterialIcons
+              name={failure ? 'replay' : 'sync'}
+              size={20}
+              color={readableTextOn(theme.accent)}
+            />
+          )
+        }
+        label={failure ? t('settings.syncCenter.retry') : t('settings.syncHubScreen.syncNow')}
         loading={running}
         disabled={running}
         onPress={() => void sync()}
       />
 
-      {error ? (
-        <ThemedText variant="bodySmall" tone="error">
-          {error}
-        </ThemedText>
-      ) : null}
-
-      {last && !running ? (
+      {synced && !running && !failure ? (
         <View style={styles.resultRow}>
           <ThemedText variant="bodySmall" tone="secondary" style={styles.resultText}>
             {last.added + last.updated > 0
@@ -137,18 +240,17 @@ export function SyncStatusCard({
               : t('settings.syncCenter.resultNone')}
           </ThemedText>
           {last.changes.length > 0 ? (
-            <ThemedButton
-              size="sm"
+            <ThemedIconButton
               variant="ghost"
-              label={t('settings.syncCenter.details')}
+              accessibilityLabel={t('settings.syncCenter.details')}
+              icon={(c) => <MaterialIcons name="list-alt" size={20} color={c} />}
               onPress={() => router.push('/(setting)/sync-changes')}
             />
           ) : null}
           {last.undoSnapshotId ? (
-            <ThemedButton
-              size="sm"
-              variant="secondary"
-              label={t('settings.syncCenter.undo')}
+            <ThemedIconButton
+              accessibilityLabel={t('settings.syncCenter.undo')}
+              icon={(c) => <MaterialIcons name="undo" size={20} color={c} />}
               onPress={undo}
             />
           ) : null}
@@ -166,10 +268,21 @@ export function SyncStatusCard({
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.lg, borderWidth: 1 },
+  card: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.lg, borderWidth: 1 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  statusText: { flex: 1, gap: 2 },
-  resultRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  statusText: { flex: 1 },
+  platforms: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xxs,
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: Spacing.xxs,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+  },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
   resultText: { flex: 1 },
   safety: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
 });

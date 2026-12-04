@@ -16,7 +16,7 @@ import {
 } from '../../components/setting/SettingsScreenLayout';
 import { ProBadge } from '../../components/subscription/ProBadge';
 import { PaywallSheet } from '../../components/subscription/PaywallSheet';
-import { PlatformLogo } from '../../components/streaming/PlatformLogo';
+import { PLATFORM_BRANDS, PlatformMark } from '../../components/settings/platform-brand';
 import { SyncStatusCard } from '../../components/settings/SyncStatusCard';
 import { SyncConflictList } from '../../components/settings/SyncConflictList';
 import { authService } from '../../libs/services/auth/auth-service';
@@ -36,37 +36,12 @@ import { useT } from '../../libs/i18n';
 interface PlatformDef {
   id: PlatformType;
   name: string;
-  /** Site whose icon is the brand mark; PlatformLogo falls back to the monogram offline. */
-  domain: string;
-  /** Pinned icon for sites the favicon service does not know. */
-  iconUrl?: string;
-  monogram: string;
-  color: string;
 }
 
-const PLATFORMS: PlatformDef[] = [
-  { id: 'anilist', name: 'AniList', domain: 'anilist.co', monogram: 'AL', color: '#02A9FF' },
-  {
-    id: 'myanimelist',
-    name: 'MyAnimeList',
-    domain: 'myanimelist.net',
-    monogram: 'MAL',
-    color: '#2E51A2',
-  },
-  {
-    id: 'bangumi',
-    name: 'Bangumi',
-    domain: 'bgm.tv',
-    iconUrl: 'https://bgm.tv/img/ico/ico_ios.png',
-    monogram: 'Bg',
-    color: '#F09199',
-  },
-  { id: 'kitsu', name: 'Kitsu', domain: 'kitsu.io', monogram: 'K', color: '#F75239' },
-  { id: 'annict', name: 'Annict', domain: 'annict.com', monogram: 'An', color: '#F65B5B' },
-  { id: 'shikimori', name: 'Shikimori', domain: 'shikimori.one', monogram: 'Sh', color: '#1E90FF' },
-  { id: 'simkl', name: 'SIMKL', domain: 'simkl.com', monogram: 'S', color: '#1B1B1B' },
-  { id: 'kavita', name: 'Kavita', domain: 'kavitareader.com', monogram: 'Kv', color: '#4A8B3C' },
-];
+const PLATFORMS: PlatformDef[] = (Object.keys(PLATFORM_BRANDS) as PlatformType[]).map((id) => ({
+  id,
+  name: PLATFORM_BRANDS[id].name,
+}));
 
 interface SheetState {
   visible: boolean;
@@ -305,13 +280,7 @@ export default function AccountScreen() {
               accessibilityRole={linked ? 'button' : undefined}
               accessibilityLabel={`${platform.name}, ${statusLabel(state)}`}
               style={({ pressed }) => [styles.platformRow, pressed && styles.pressed]}>
-              <PlatformLogo
-                size={36}
-                logoDomain={platform.domain}
-                iconUrl={platform.iconUrl}
-                monogram={platform.monogram}
-                brandColor={platform.color}
-              />
+              <PlatformMark source={platform.id} size={36} />
               <View style={styles.platformText}>
                 <ThemedText variant="titleMedium">{platform.name}</ThemedText>
                 {linked ? (

@@ -713,7 +713,21 @@
       "titleSending": "Waiting to send",
       "titleFailed": "Not sent to {platform}",
       "retry": "Retry",
-      "unknownTitle": "A title not on this device"
+      "unknownTitle": "A title not on this device",
+      "dismiss": "Dismiss",
+      "statusFailed": "Sync failed · {time}",
+      "resendAll": "Resend",
+      "failure": {
+        "snapshot": "Couldn't back up this device first, so nothing was synced.",
+        "error": "Something went wrong. Your data was not changed.",
+        "unreachable": "No platform could be reached. Your data was not changed."
+      },
+      "platformState": {
+        "ok": "Synced.",
+        "reauth": "Needs to be reconnected.",
+        "fetch": "Couldn't read the list this time.",
+        "rejected": "Some edits were not accepted."
+      }
     }
   },
   "titleLanguage": {
