@@ -170,3 +170,14 @@ it('does not ask when one platform only lacks a value', async () => {
   expect(merged.progress).toBe(1);
   expect(merged.score).toBe(5);
 });
+
+// Regression (2026-12-04 QA): one 8.5 rounded differently by each platform.
+it('does not ask when platforms only round the same score differently', async () => {
+  conflictsDb();
+  const { conflictIds } = await conflictResolutionService.mergeGroup([
+    item({ source: 'kitsu', platformIds: { anilist: '1', kitsu: '3' }, score: 8.5 }),
+    item({ source: 'myanimelist', platformIds: { anilist: '1', myanimelist: '2' }, score: 9 }),
+    item({ source: 'shikimori', platformIds: { anilist: '1', shikimori: '4' }, score: 8 }),
+  ]);
+  expect(conflictIds).toEqual([]);
+});

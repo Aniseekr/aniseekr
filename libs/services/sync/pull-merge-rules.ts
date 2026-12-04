@@ -28,6 +28,12 @@ export function decidePulledField(input: PulledFieldInput): PulledFieldDecision 
   if (input.pendingLocalEdit) return 'keep';
   if (isEmpty(input.local)) return 'apply';
   if (input.remote === input.local) return 'keep';
+  // Local scores are 0–100; most platforms keep whole points, so 8.5 comes back
+  // as 8 or 9. Less than one point apart is the same score, and the device's
+  // finer value stays.
+  if (input.field === 'score' && Math.abs(Number(input.remote) - Number(input.local)) < 10) {
+    return 'keep';
+  }
   if (input.field === 'progress') {
     // Watching further elsewhere is safe to take; going backwards needs the user.
     return Number(input.remote) > Number(input.local) ? 'apply' : 'conflict';

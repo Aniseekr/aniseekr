@@ -172,7 +172,7 @@ class ConflictResolutionService {
       if (seen.has(key)) continue;
       seen.add(key);
       const values = parseValues(row.values_json);
-      if (row.field !== 'status' && !disagrees(values)) {
+      if (row.field !== 'status' && !disagrees(row.field, values)) {
         // Recorded by an older build that counted a 0 as a different answer.
         await db.runAsync(
           `UPDATE sync_conflicts SET resolved = 1, resolution = 'superseded', resolved_at = ? WHERE id = ?`,
@@ -183,11 +183,39 @@ class ConflictResolutionService {
       }
       const keys = localKeysOf(row.anime_id);
       const local = keys.length
-        ? await db.getFirstAsync<{ title: string | null }>(
-            `SELECT title FROM user_anime WHERE anime_id IN (${keys.map(() => '?').join(', ')}) AND title IS NOT NULL LIMIT 1`,
+        ? await db.getFirstAsync<{
+            title: string | null;
+            status: string | null;
+            progress: number | null;
+            score: number | null;
+            updated_at: number | null;
+          }>(
+            `SELECT title, status, progress, score, updated_at FROM user_anime WHERE anime_id IN (${keys.map(() => '?').join(', ')}) ORDER BY title IS NULL LIMIT 1`,
             ...keys
           )
         : null;
+      // Platforms that disagree among themselves still get a "keep this
+      // device" choice, so every card can be settled with one tap.
+      const deviceValue =
+        row.field === 'score'
+          ? local?.score
+            ? local.score / 10
+            : null
+          : row.field === 'progress'
+            ? local?.progress || null
+            : local?.status || null;
+      if (deviceValue !== null && !values.some((v) => v?.platform === 'local')) {
+        values.unshift({
+          platform: 'local',
+          value: deviceValue,
+          updatedAt: local?.updated_at ?? 0,
+        });
+        await db.runAsync(
+          'UPDATE sync_conflicts SET values_json = ? WHERE id = ?',
+          JSON.stringify(values),
+          row.id
+        );
+      }
       records.push({
         id: row.id,
         animeId: row.anime_id,
@@ -334,6 +362,12 @@ class ConflictResolutionService {
         break;
     }
 
+    // One device score rounded to whole points by each platform (8.5 → 8 / 9)
+    // is the same score: pick by the usual rule, but do not ask.
+    if (field === 'score' && scoreSpread(candidates) <= 1) {
+      return { value: winner.value as T, source: winner.platform };
+    }
+
     const conflictId = await this.recordConflict(animeId, field, candidates);
     sink.push(conflictId);
 
@@ -454,8 +488,18 @@ function parseValues(json: string): ConflictValueEntry[] {
 
 export const conflictResolutionService = ConflictResolutionService.getInstance();
 
-/** More than one real (non-zero) value among the sides. */
-function disagrees(values: ConflictValueEntry[]): boolean {
+/** Sides really differ: two non-zero values, and for scores more than rounding apart. */
+function disagrees(field: string, values: ConflictValueEntry[]): boolean {
   const real = values.filter((v) => typeof v?.value === 'number' && v.value > 0);
-  return new Set(real.map((v) => v.value)).size > 1;
+  if (new Set(real.map((v) => v.value)).size <= 1) return false;
+  if (field !== 'score') return true;
+  // Same thresholds as when they are raised: device vs platform under one
+  // point is rounding; platforms among themselves up to one point.
+  const withDevice = real.some((v) => v.platform === 'local');
+  return withDevice ? scoreSpread(real) >= 1 : scoreSpread(real) > 1;
+}
+
+function scoreSpread(values: ConflictValueEntry[]): number {
+  const nums = values.map((v) => Number(v.value)).filter((n) => Number.isFinite(n) && n > 0);
+  return nums.length < 2 ? 0 : Math.max(...nums) - Math.min(...nums);
 }

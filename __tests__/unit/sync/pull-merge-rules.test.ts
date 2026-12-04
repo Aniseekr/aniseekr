@@ -13,6 +13,14 @@ describe('decidePulledField', () => {
     );
   });
 
+  // Regression (2026-12-04 QA): 8.5 sent to whole-number platforms came back as
+  // 9 (MAL/Bangumi/SIMKL) and 8 (Shikimori) and asked the user every sync.
+  it('treats a platform rounding the device score as the same score', () => {
+    expect(decidePulledField({ ...base, remoteNewer: null, field: 'score', local: 85, remote: 90 })).toBe('keep');
+    expect(decidePulledField({ ...base, field: 'score', local: 85, remote: 80 })).toBe('keep');
+    expect(decidePulledField({ ...base, field: 'score', local: 80, remote: 90 })).toBe('apply');
+  });
+
   it('never lowers progress, even from a newer platform edit; it asks instead', () => {
     expect(decidePulledField({ ...base, field: 'progress', local: 9, remote: 2 })).toBe('conflict');
     expect(decidePulledField({ ...base, field: 'progress', local: 2, remote: 9 })).toBe('apply');

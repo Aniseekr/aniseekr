@@ -74,7 +74,7 @@ export function SyncConflictList({
         <ThemedText variant="titleMedium" weight="700" style={styles.headerText}>
           {t('settings.syncCenter.reviewTitle')}
         </ThemedText>
-        {withDevice.length > 1 ? (
+        {withDevice.length > 0 ? (
           <ThemedButton
             size="sm"
             variant="ghost"
@@ -91,7 +91,9 @@ export function SyncConflictList({
             entry &&
             typeof entry.platform === 'string' &&
             (typeof entry.value === 'string' || typeof entry.value === 'number')
-        );
+        )
+          // This device first: keeping it is the one-tap answer.
+          .sort((a, b) => Number(b.platform === 'local') - Number(a.platform === 'local'));
         return (
           <View
             key={conflict.id}
