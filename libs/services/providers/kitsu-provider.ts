@@ -65,7 +65,10 @@ export class KitsuProvider implements WritableAnimeProvider {
       throw new Error(`Kitsu API Error: ${response.status}`);
     }
 
-    return response.json();
+    // DELETE answers 204 with no body: that is success, not a parse error.
+    if (response.status === 204) return undefined as T;
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
 
   async authenticate(): Promise<string> {
