@@ -519,6 +519,7 @@ class OfflineQueueService {
 
     try {
       await this.recoverInterruptedJobs();
+      await this.settleUnmappedJobs();
       while (true) {
         const batch = await this.listPending(Date.now(), batchSize, platforms);
         if (batch.length === 0) break;
@@ -555,6 +556,20 @@ class OfflineQueueService {
     }
 
     return summary;
+  }
+
+  /**
+   * Jobs from before titles missing from a platform were skipped: known on
+   * other platforms, no id on this one, so they can never be sent.
+   */
+  private async settleUnmappedJobs(): Promise<void> {
+    const db = await LocalDB.getDatabase();
+    await db.runAsync(
+      `UPDATE sync_jobs SET state = 'done', updated_at = ?
+       WHERE state = 'dead' AND last_error LIKE 'Cannot resolve % ID%'
+         AND payload LIKE '%"unresolvedPlatformIds"%'`,
+      Date.now()
+    );
   }
 
   private async recoverInterruptedJobs(): Promise<void> {

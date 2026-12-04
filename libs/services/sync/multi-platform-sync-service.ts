@@ -908,17 +908,26 @@ export class MultiPlatformSyncService {
 
   private async executeJob(job: SyncJob): Promise<void> {
     let animeId = reliablePlatformId(job.payload?.animeId);
+    let knownElsewhere = false;
     if (!animeId && job.payload.unresolvedPlatformIds) {
       const candidates = new Set<string>();
       for (const [source, sourceId] of Object.entries(job.payload.unresolvedPlatformIds)) {
         const validSource = reliablePlatformId(sourceId);
         if (!validSource) continue;
+        knownElsewhere = true;
         const mapped = reliablePlatformId(
           await idMappingService.mapID(source, validSource, job.platform)
         );
         if (mapped) candidates.add(mapped);
       }
       if (candidates.size === 1) animeId = candidates.values().next().value;
+    }
+    // Known on other platforms but no id here: the title is not in this
+    // platform's catalogue (Annict only has Japanese TV), so it cannot be on
+    // that list. Retrying cannot help and calling it a rejection misleads.
+    if (!animeId && knownElsewhere) {
+      console.info(`[sync] ${job.platform} has no id for job ${job.id}; skipped`);
+      return;
     }
     if (!animeId) throw new Error(`Cannot resolve ${job.platform} ID for local edit`);
     const provider = getProvider(job.platform);
