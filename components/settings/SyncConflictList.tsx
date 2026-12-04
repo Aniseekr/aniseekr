@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
 import { Radius, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
@@ -119,6 +120,12 @@ export function SyncConflictList({
               { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
             ]}>
             <View style={styles.cardHeader}>
+              <Image
+                source={conflict.imageUrl ? { uri: conflict.imageUrl } : undefined}
+                style={[styles.poster, { backgroundColor: theme.background.tertiary }]}
+                contentFit="cover"
+                accessibilityIgnoresInvertColors
+              />
               <View style={styles.cardTitle}>
                 <ThemedText variant="bodyMedium" weight="600" numberOfLines={2}>
                   {conflict.title ?? t('settings.syncCenter.unknownTitle')}
@@ -218,6 +225,7 @@ const styles = StyleSheet.create({
   card: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.lg, borderWidth: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.xs },
   cardTitle: { flex: 1, gap: 2 },
+  poster: { width: 36, height: 52, borderRadius: Radius.sm },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
   choices: { gap: Spacing.xs },
   readOnly: { gap: Spacing.xs },

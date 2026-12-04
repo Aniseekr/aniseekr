@@ -729,6 +729,60 @@
         "fetch": "Couldn't read the list this time.",
         "rejected": "Some edits were not accepted."
       }
+    },
+    "syncRoles": {
+      "read": "Read",
+      "write": "Write",
+      "readHint": "Bring this platform's list in when syncing",
+      "writeHint": "Send your edits in the app to this platform",
+      "readLocked": "A platform you read from is always written to.",
+      "switchReadTitle": "Read from {platform} instead?",
+      "switchReadBody": "{old} stops being read. The next sync shows what would change before anything is applied.",
+      "switchRead": "Read from {platform}",
+      "supports": "What it supports",
+      "cap": {
+        "read": "Read your list",
+        "add": "Add titles",
+        "progress": "Episodes",
+        "score": "Score",
+        "remove": "Remove titles"
+      },
+      "capNo": {
+        "progress": "Episode counts aren't sent to {platform}.",
+        "score": "Scores aren't sent to {platform}.",
+        "remove": "Removing a title in the app won't remove it from {platform}."
+      },
+      "account": "Account",
+      "lastRead": "Last read {time}",
+      "neverRead": "Not read yet",
+      "listCount": "{count} titles on the list",
+      "bringIn": "Bring in from {platform}",
+      "sendTo": "Send my list to {platform}",
+      "advancedMode": "Read from several platforms",
+      "advancedModeHint": "Titles they disagree on are listed for you to pick.",
+      "leaveAdvancedTitle": "Read from one platform only?",
+      "leaveAdvancedBody": "Only {platform} stays on Read.",
+      "noRead": "Pick a platform to read from",
+      "readingFrom": "Reading from {platform}",
+      "readingFromMany": "Reading from {count} platforms",
+      "review": {
+        "titleSync": "Check before applying",
+        "titleImport": "Bring in from {platform}",
+        "titlePush": "Send to {platform}",
+        "apply": "Apply {count}",
+        "send": "Send {count}",
+        "selectAll": "Select all",
+        "selectNone": "Select none",
+        "empty": "Nothing to change.",
+        "new": "New",
+        "unmatched": "{count} titles couldn't be matched on {platform} and are left out.",
+        "pickOne": "Pick one",
+        "loading": "Working out the changes…",
+        "failed": "Couldn't work out the changes.",
+        "pending": "{count} changes waiting for you",
+        "open": "Check",
+        "done": "Done."
+      }
     }
   },
   "titleLanguage": {

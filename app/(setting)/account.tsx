@@ -3,12 +3,11 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
-import { Radius, Size, Spacing } from '../../constants/DesignSystem';
+import { Size, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { useSubscription } from '../../context/SubscriptionContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { ThemedButton, ThemedSwitch, ThemedText } from '../../components/themed';
-import { ThemedBottomSheet } from '../../components/themed/sheet';
 import {
   SettingsScreenLayout,
   SettingsRow,
@@ -27,6 +26,12 @@ import {
   type ConflictRecord,
 } from '../../libs/services/sync/conflict-resolution-service';
 import { isAutoSyncEnabled, setAutoSyncEnabled } from '../../libs/services/sync/auto-sync';
+import {
+  getSyncRoles,
+  isSyncedPlatform,
+  setSyncMode,
+  type SyncRoles,
+} from '../../libs/services/sync/sync-roles';
 import { isAuthRequiresFormError } from '../../libs/services/auth/auth-errors';
 import type { PlatformType } from '../../libs/services/auth/types';
 import { PlatformAuthSheet, PlatformAuthInput } from '../../components/auth/PlatformAuthSheet';
@@ -72,7 +77,7 @@ export default function AccountScreen() {
   const [accounts, setAccounts] = useState<Record<PlatformType, AccountState> | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [sheet, setSheet] = useState<SheetState>(HIDDEN_SHEET);
-  const [detail, setDetail] = useState<PlatformDef | null>(null);
+  const [roles, setRoles] = useState<SyncRoles | null>(null);
   const [conflicts, setConflicts] = useState<ConflictRecord[]>([]);
   const [queue, setQueue] = useState({ pending: 0, failed: 0 });
   const [autoSync, setAutoSync] = useState(isAutoSyncEnabled);
@@ -90,6 +95,7 @@ export default function AccountScreen() {
           : 'connected';
     }
     setAccounts(next);
+    setRoles(getSyncRoles([...connected]));
     try {
       setConflicts(await conflictResolutionService.listUnresolved());
     } catch {
@@ -187,32 +193,6 @@ export default function AccountScreen() {
     if (platform.id !== 'kavita') void runSync();
   };
 
-  const handleDisconnect = (platform: PlatformDef) => {
-    Alert.alert(
-      t('settings.accountScreen.disconnectTitle', { platform: platform.name }),
-      t('settings.accountScreen.footnote'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('settings.accountScreen.disconnect'),
-          style: 'destructive',
-          onPress: async () => {
-            setDetail(null);
-            try {
-              await authService.signOut(platform.id);
-              await offlineQueueService.stopJobsForDisconnectedAccount(platform.id);
-              hapticsBridge.warning();
-            } catch {
-              hapticsBridge.error();
-            } finally {
-              await refreshAll();
-            }
-          },
-        },
-      ]
-    );
-  };
-
   const handleDisconnectAll = () => {
     if (!accounts || !PLATFORMS.some((p) => accounts[p.id] !== 'none')) {
       Alert.alert(
@@ -245,6 +225,24 @@ export default function AccountScreen() {
     );
   };
 
+  const toggleAdvanced = (on: boolean) => {
+    const linked = authService.getConnectedPlatforms();
+    const current = getSyncRoles(linked);
+    if (on || current.read.length <= 1) {
+      setRoles(setSyncMode(on ? 'advanced' : 'simple', linked));
+      return;
+    }
+    const keep = PLATFORM_BRANDS[current.read[0]]?.name ?? current.read[0];
+    Alert.alert(
+      t('settings.syncRoles.leaveAdvancedTitle'),
+      t('settings.syncRoles.leaveAdvancedBody', { platform: keep }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.ok'), onPress: () => setRoles(setSyncMode('simple', linked)) },
+      ]
+    );
+  };
+
   const statusLabel = (state: AccountState) =>
     state === 'connected'
       ? t('settings.accountScreen.connected')
@@ -259,11 +257,27 @@ export default function AccountScreen() {
           pending={queue.pending}
           failed={queue.failed}
           toReview={conflicts.length}
+          reading={roles?.read ?? []}
           onSynced={() => void refreshAll()}
         />
       ) : null}
 
       <SyncConflictList conflicts={conflicts} onResolved={() => void refreshAll()} />
+
+      {anyConnected && roles ? (
+        <ThemedText
+          variant="bodySmall"
+          tone={roles.read.length === 0 ? 'warning' : 'secondary'}
+          style={styles.reading}>
+          {roles.read.length === 0
+            ? t('settings.syncRoles.noRead')
+            : roles.read.length === 1
+              ? t('settings.syncRoles.readingFrom', {
+                  platform: PLATFORM_BRANDS[roles.read[0]]?.name ?? roles.read[0],
+                })
+              : t('settings.syncRoles.readingFromMany', { count: roles.read.length })}
+        </ThemedText>
+      ) : null}
 
       <SettingsSection title={t('settings.accountScreen.section.platforms')} divided>
         {PLATFORMS.map((platform) => {
@@ -275,7 +289,7 @@ export default function AccountScreen() {
               disabled={!linked}
               onPress={() => {
                 hapticsBridge.tap();
-                setDetail(platform);
+                router.push({ pathname: '/(setting)/platform/[id]', params: { id: platform.id } });
               }}
               accessibilityRole={linked ? 'button' : undefined}
               accessibilityLabel={`${platform.name}, ${statusLabel(state)}`}
@@ -296,7 +310,25 @@ export default function AccountScreen() {
                 ) : null}
               </View>
               {state === 'connected' ? (
-                <MaterialIcons name="chevron-right" size={20} color={theme.text.tertiary} />
+                <View style={styles.roleIcons}>
+                  {roles && isSyncedPlatform(platform.id) ? (
+                    <>
+                      <MaterialIcons
+                        name="download"
+                        size={18}
+                        accessibilityLabel={t('settings.syncRoles.read')}
+                        color={roles.read.includes(platform.id) ? theme.accent : theme.glassBorder}
+                      />
+                      <MaterialIcons
+                        name="upload"
+                        size={18}
+                        accessibilityLabel={t('settings.syncRoles.write')}
+                        color={roles.write.includes(platform.id) ? theme.accent : theme.glassBorder}
+                      />
+                    </>
+                  ) : null}
+                  <MaterialIcons name="chevron-right" size={20} color={theme.text.tertiary} />
+                </View>
               ) : (
                 <ThemedButton
                   size="sm"
@@ -336,6 +368,20 @@ export default function AccountScreen() {
             )
           }
         />
+        {roles ? (
+          <SettingsRow
+            icon="call-merge"
+            label={t('settings.syncRoles.advancedMode')}
+            description={t('settings.syncRoles.advancedModeHint')}
+            rightSlot={
+              <ThemedSwitch
+                accessibilityLabel={t('settings.syncRoles.advancedMode')}
+                value={roles.mode === 'advanced'}
+                onValueChange={toggleAdvanced}
+              />
+            }
+          />
+        ) : null}
         <SettingsRow
           icon="restore"
           label={t('settings.syncCenter.backups')}
@@ -360,25 +406,6 @@ export default function AccountScreen() {
       <ThemedText variant="captionSmall" tone="tertiary" style={styles.footnote}>
         {t('settings.accountScreen.footnote')}
       </ThemedText>
-
-      <ThemedBottomSheet visible={detail !== null} onClose={() => setDetail(null)}>
-        {detail ? (
-          <View style={styles.detailSheet}>
-            <ThemedText variant="titleLarge" weight="800">
-              {detail.name}
-            </ThemedText>
-            <ThemedText variant="bodyMedium" style={{ color: theme.status.success }}>
-              {statusLabel(accounts?.[detail.id] ?? 'none')}
-            </ThemedText>
-            <ThemedButton
-              variant="destructive"
-              fullWidth
-              label={t('settings.accountScreen.disconnect')}
-              onPress={() => handleDisconnect(detail)}
-            />
-          </View>
-        ) : null}
-      </ThemedBottomSheet>
 
       <PaywallSheet visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
 
@@ -406,5 +433,6 @@ const styles = StyleSheet.create({
   platformText: { flex: 1, gap: 2 },
   pressed: { opacity: 0.7 },
   footnote: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
-  detailSheet: { gap: Spacing.md, paddingBottom: Spacing.lg },
+  roleIcons: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
+  reading: { paddingHorizontal: Spacing.xs, marginBottom: -Spacing.xs },
 });

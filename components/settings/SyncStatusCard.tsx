@@ -10,6 +10,7 @@ import {
   SyncSnapshotError,
   isSyncRunning,
   readLastSync,
+  readPendingReview,
   resendFailed,
   subscribeLastSync,
   syncWithSnapshot,
@@ -19,6 +20,7 @@ import {
 import { ThemedButton, ThemedIconButton, ThemedText, readableTextOn } from '../themed';
 import { PLATFORM_BRANDS, PlatformMark } from './platform-brand';
 import { relativeTime } from './sync-format';
+import type { PlatformType } from '../../libs/services/auth/types';
 
 type Icon = React.ComponentProps<typeof MaterialIcons>['name'];
 
@@ -31,17 +33,22 @@ export function SyncStatusCard({
   pending,
   failed,
   toReview,
+  reading,
   onSynced,
 }: {
   pending: number;
   failed: number;
   toReview: number;
+  /** Platforms read from; their logo is marked. */
+  reading: PlatformType[];
   onSynced: () => void;
 }) {
   const { theme } = useTheme();
   const t = useT();
   const last = useSyncExternalStore(subscribeLastSync, readLastSync);
   const running = useSyncExternalStore(subscribeLastSync, isSyncRunning);
+  const review = useSyncExternalStore(subscribeLastSync, readPendingReview);
+  const openReview = () => router.push('/(setting)/sync-review');
   const [resending, setResending] = useState(false);
 
   const sync = useCallback(async () => {
@@ -50,6 +57,8 @@ export function SyncStatusCard({
       const failedRead = result.errors.some((e) => e.kind === 'reauth' || e.kind === 'fetch');
       if (failedRead) hapticsBridge.warning();
       else hapticsBridge.success();
+      // Changes waiting for the user's pick: go straight to the list.
+      if ((readPendingReview()?.changes.length ?? 0) > 0) openReview();
     } catch (e) {
       // safe-sync records the failure; the card reads it from there.
       if (!(e instanceof SyncSnapshotError)) console.error('[sync] failed', e);
@@ -156,23 +165,54 @@ export function SyncStatusCard({
 
       {last?.platforms && last.platforms.length > 0 && !running ? (
         <View style={styles.platforms}>
-          {last.platforms.map(({ platform, state }) => (
-            <ThemedIconButton
-              key={platform}
-              variant="ghost"
-              accessibilityLabel={`${PLATFORM_BRANDS[platform]?.name ?? platform}: ${t(
-                `settings.syncCenter.platformState.${state}`
-              )}`}
-              icon={() => (
-                <PlatformMark
-                  source={platform}
-                  size={28}
-                  badge={state === 'ok' ? undefined : state === 'rejected' ? 'warning' : 'error'}
+          {[...last.platforms]
+            .sort(
+              (a, b) => Number(reading.includes(b.platform)) - Number(reading.includes(a.platform))
+            )
+            .map(({ platform, state }) => {
+              const read = reading.includes(platform);
+              return (
+                <ThemedIconButton
+                  key={platform}
+                  variant="ghost"
+                  accessibilityLabel={`${PLATFORM_BRANDS[platform]?.name ?? platform}${
+                    read ? ` (${t('settings.syncRoles.read')})` : ''
+                  }: ${t(`settings.syncCenter.platformState.${state}`)}`}
+                  icon={() => (
+                    <View style={styles.mark}>
+                      <PlatformMark
+                        source={platform}
+                        size={28}
+                        badge={
+                          state === 'ok' ? undefined : state === 'rejected' ? 'warning' : 'error'
+                        }
+                      />
+                      <View
+                        style={[
+                          styles.readBar,
+                          { backgroundColor: read ? theme.accent : 'transparent' },
+                        ]}
+                      />
+                    </View>
+                  )}
+                  onPress={() => explain(platform, state)}
                 />
-              )}
-              onPress={() => explain(platform, state)}
-            />
-          ))}
+              );
+            })}
+        </View>
+      ) : null}
+
+      {review && review.changes.length > 0 && !running ? (
+        <View style={styles.reviewRow}>
+          <MaterialIcons name="checklist" size={18} color={theme.accent} />
+          <ThemedText variant="bodyMedium" weight="600" style={styles.resultText}>
+            {t('settings.syncRoles.review.pending', { count: review.changes.length })}
+          </ThemedText>
+          <ThemedButton
+            size="sm"
+            label={t('settings.syncRoles.review.open')}
+            onPress={openReview}
+          />
         </View>
       ) : null}
 
@@ -284,5 +324,8 @@ const styles = StyleSheet.create({
   },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
   resultText: { flex: 1 },
+  reviewRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  mark: { alignItems: 'center', gap: 2 },
+  readBar: { width: 14, height: 2, borderRadius: 1 },
   safety: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xxs },
 });

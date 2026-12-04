@@ -729,6 +729,60 @@
         "fetch": "這次讀不到清單。",
         "rejected": "有修改沒被接受。"
       }
+    },
+    "syncRoles": {
+      "read": "讀取",
+      "write": "寫入",
+      "readHint": "同步時把這個平台的清單帶進來",
+      "writeHint": "在 App 裡的修改送到這個平台",
+      "readLocked": "讀取的平台一定會寫入。",
+      "switchReadTitle": "改從 {platform} 讀取？",
+      "switchReadBody": "{old} 會停止讀取。下次同步會先列出會改什麼，確認後才套用。",
+      "switchRead": "從 {platform} 讀取",
+      "supports": "支援的功能",
+      "cap": {
+        "read": "讀取清單",
+        "add": "加入作品",
+        "progress": "集數",
+        "score": "分數",
+        "remove": "移除作品"
+      },
+      "capNo": {
+        "progress": "集數不會送到 {platform}。",
+        "score": "分數不會送到 {platform}。",
+        "remove": "在 App 移除作品，不會從 {platform} 移除。"
+      },
+      "account": "帳號",
+      "lastRead": "上次讀取 {time}",
+      "neverRead": "還沒讀取過",
+      "listCount": "清單上 {count} 部",
+      "bringIn": "從 {platform} 帶進來",
+      "sendTo": "把清單送到 {platform}",
+      "advancedMode": "從多個平台讀取",
+      "advancedModeHint": "平台之間不一致的作品會列出來讓你挑。",
+      "leaveAdvancedTitle": "只從一個平台讀取？",
+      "leaveAdvancedBody": "只保留 {platform} 的讀取。",
+      "noRead": "選一個要讀取的平台",
+      "readingFrom": "從 {platform} 讀取",
+      "readingFromMany": "從 {count} 個平台讀取",
+      "review": {
+        "titleSync": "套用前先確認",
+        "titleImport": "從 {platform} 帶進來",
+        "titlePush": "送到 {platform}",
+        "apply": "套用 {count} 項",
+        "send": "送出 {count} 項",
+        "selectAll": "全選",
+        "selectNone": "全不選",
+        "empty": "沒有要改的。",
+        "new": "新增",
+        "unmatched": "有 {count} 部在 {platform} 上對不到，不會送出。",
+        "pickOne": "選一個",
+        "loading": "正在算出會改什麼…",
+        "failed": "無法算出變更。",
+        "pending": "有 {count} 項等你確認",
+        "open": "確認",
+        "done": "完成。"
+      }
     }
   },
   "titleLanguage": {
