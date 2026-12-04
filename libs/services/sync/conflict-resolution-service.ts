@@ -118,10 +118,7 @@ class ConflictResolutionService {
             conflictIds
           );
 
-    const platformIds = group.reduce<UniversalAnimeItem['platformIds']>(
-      (acc, item) => ({ ...acc, ...item.platformIds }),
-      {}
-    );
+    const platformIds = groupPlatformIds(group);
 
     const newest = group.reduce((latest, candidate) =>
       candidate.updatedAt > latest.updatedAt ? candidate : latest
@@ -423,13 +420,10 @@ class ConflictResolutionService {
    * could be stored under two keys.)
    */
   private composeAnimeId(group: UniversalAnimeItem[]): string {
-    const ids = new Map<string, string>();
-    for (const item of group) {
-      for (const [platform, id] of Object.entries(item.platformIds)) {
-        if (id && !ids.has(platform)) ids.set(platform, String(id));
-      }
-    }
-    const parts = [...ids].map(([platform, id]) => `${platform}:${id}`).sort();
+    const parts = Object.entries(groupPlatformIds(group))
+      .filter(([, id]) => id)
+      .map(([platform, id]) => `${platform}:${id}`)
+      .sort();
     return parts.length > 0 ? parts.join('|') : group[0].id;
   }
 
@@ -502,4 +496,24 @@ function disagrees(field: string, values: ConflictValueEntry[]): boolean {
 function scoreSpread(values: ConflictValueEntry[]): number {
   const nums = values.map((v) => Number(v.value)).filter((n) => Number.isFinite(n) && n > 0);
   return nums.length < 2 ? 0 : Math.max(...nums) - Math.min(...nums);
+}
+
+/**
+ * One id per platform for a merged group. A platform's own row is the truth
+ * for its id; ids mapped from other platforms only fill gaps. (A split-cour
+ * season is one entry on Bangumi but two on AniList, so a mapped AniList id
+ * can name the other cour.)
+ */
+function groupPlatformIds(group: UniversalAnimeItem[]): UniversalAnimeItem['platformIds'] {
+  const ids: UniversalAnimeItem['platformIds'] = {};
+  for (const item of group) {
+    for (const [platform, id] of Object.entries(item.platformIds) as [PlatformType, string][]) {
+      if (id && !ids[platform]) ids[platform] = id;
+    }
+  }
+  for (const item of group) {
+    const own = item.platformIds[item.source];
+    if (own) ids[item.source] = own;
+  }
+  return ids;
 }

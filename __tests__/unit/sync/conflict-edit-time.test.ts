@@ -181,3 +181,15 @@ it('does not ask when platforms only round the same score differently', async ()
   ]);
   expect(conflictIds).toEqual([]);
 });
+
+// Regression (2026-12-04 QA): a split-cour season is two AniList entries but
+// one Bangumi entry. The Bangumi row's mapped AniList id (2nd cour) won over
+// AniList's own id, so the title and its conflicts moved to the other cour.
+it("keeps each platform's own id over an id mapped from another platform", async () => {
+  conflictsDb();
+  const { merged } = await conflictResolutionService.mergeGroup([
+    item({ platformIds: { anilist: '195516', bangumi: '568244' }, source: 'anilist' }),
+    item({ platformIds: { anilist: '200927', bangumi: '568244' }, source: 'bangumi' }),
+  ]);
+  expect(merged.platformIds).toEqual({ anilist: '195516', bangumi: '568244' });
+});
