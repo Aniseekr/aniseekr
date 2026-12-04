@@ -9,11 +9,20 @@ import type { BackupEnvelopeV1 } from '../backup/schema';
 import { kvGet, kvSet } from '../storage/app-storage';
 import { LAST_SYNC_KEY } from '../storage/keys';
 import { LocalDB } from '../../db';
+import { authService } from '../auth/auth-service';
+import type { PlatformType } from '../auth/types';
+import { offlineQueueService } from './offline-queue-service';
 import {
   multiPlatformSyncService,
   type SyncChange,
   type SyncResult,
 } from './multi-platform-sync-service';
+
+/** How one connected platform did in a sync, worst first. */
+export type PlatformSyncState = 'reauth' | 'fetch' | 'rejected' | 'ok';
+
+/** Why a whole sync did nothing: snapshot failed, it threw, or no platform could be read. */
+export type SyncFailure = 'snapshot' | 'error' | 'unreachable';
 
 export interface LastSync {
   at: number;
@@ -26,6 +35,10 @@ export interface LastSync {
   fingerprint: string;
   /** Conflicts with a larger id were first raised by this sync. */
   conflictIdFloor?: number;
+  /** Per connected platform, in connection order. Missing on older records. */
+  platforms?: { platform: PlatformType; state: PlatformSyncState }[];
+  /** Set when the last attempt failed as a whole; the fields above are from the last good sync. */
+  failure?: { reason: SyncFailure; at: number } | null;
 }
 
 /** The pre-sync copy could not be saved, so the sync did not start. */
@@ -114,18 +127,55 @@ export function syncWithSnapshot(): Promise<SyncResult> {
   return inflight;
 }
 
+function markFailed(reason: SyncFailure) {
+  const base: LastSync = lastSync ?? {
+    at: 0,
+    added: 0,
+    updated: 0,
+    conflicts: 0,
+    changes: [],
+    undoSnapshotId: null,
+    fingerprint: '',
+  };
+  writeLastSync({ ...base, failure: { reason, at: Date.now() } });
+}
+
+function platformStates(result: SyncResult): NonNullable<LastSync['platforms']> {
+  const rank: PlatformSyncState[] = ['reauth', 'fetch', 'rejected', 'ok'];
+  return authService.getConnectedPlatforms().map((platform) => {
+    let state: PlatformSyncState = 'ok';
+    for (const e of result.errors) {
+      if (e.platform !== platform) continue;
+      const kind: PlatformSyncState | null =
+        e.kind === 'reauth' || e.kind === 'fetch' || e.kind === 'rejected' ? e.kind : null;
+      if (kind && rank.indexOf(kind) < rank.indexOf(state)) state = kind;
+    }
+    return { platform, state };
+  });
+}
+
 async function run(): Promise<SyncResult> {
   let snapshot;
   try {
     snapshot = await saveLocalSnapshot('before-sync');
   } catch (error) {
+    markFailed('snapshot');
     throw new SyncSnapshotError(error);
   }
   const db = await LocalDB.getDatabase();
   const floor = await db.getFirstAsync<{ id: number | null }>(
     'SELECT MAX(id) AS id FROM sync_conflicts'
   );
-  const result = await multiPlatformSyncService.syncAll();
+  let result: SyncResult;
+  try {
+    result = await multiPlatformSyncService.syncAll();
+  } catch (error) {
+    markFailed('error');
+    throw error;
+  }
+  const platforms = platformStates(result);
+  const unreachable =
+    platforms.length > 0 && platforms.every((p) => p.state === 'reauth' || p.state === 'fetch');
   const count = (kind: SyncChange['kind']) =>
     new Set(result.changes.filter((c) => c.kind === kind).map((c) => c.animeId)).size;
   writeLastSync({
@@ -138,6 +188,8 @@ async function run(): Promise<SyncResult> {
     undoSnapshotId: result.changes.some((c) => c.kind !== 'conflict') ? snapshot.id : null,
     fingerprint: await currentFingerprint(),
     conflictIdFloor: floor?.id ?? 0,
+    platforms,
+    failure: unreachable ? { reason: 'unreachable', at: Date.now() } : null,
   });
   return result;
 }
@@ -191,4 +243,15 @@ async function restore(id: string): Promise<void> {
   trackingService.invalidateTrackingCache();
   const last = readLastSync();
   if (last) writeLastSync({ ...last, undoSnapshotId: null });
+}
+
+/** Send every edit that stopped for good again, then try the queue once. Returns how many. */
+export async function resendFailed(): Promise<number> {
+  const connected = new Set(authService.getConnectedPlatforms());
+  const dead = (await offlineQueueService.getDeadLetter(500)).filter((job) =>
+    connected.has(job.platform as PlatformType)
+  );
+  for (const job of dead) await offlineQueueService.retryDead(job.id);
+  if (dead.length > 0) await multiPlatformSyncService.drainOfflineQueue();
+  return dead.length;
 }
