@@ -32,6 +32,12 @@ function shouldRecord(): boolean {
   if (Platform.OS === 'web' || !CLARITY_PROJECT_ID) return false;
   if (FORCE_RECORDING) return true;
   if (__DEV__) return false;
+  // A JS bundle on a binary built before expo-device has no ExpoDevice, and a
+  // failed module load is fatal under Metro even inside try/catch: check first
+  // and record nothing rather than crash at launch.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const core = require('expo-modules-core') as typeof import('expo-modules-core');
+  if (!core.requireOptionalNativeModule('ExpoDevice')) return false;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const Device = require('expo-device') as typeof import('expo-device');
   return Device.isDevice;
