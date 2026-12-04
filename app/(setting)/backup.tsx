@@ -49,6 +49,7 @@ import {
   BACKUP_PROVIDER_KEY,
 } from '../../libs/services/storage/keys';
 import { useT } from '../../libs/i18n';
+import { saveLocalSnapshot } from '../../libs/services/backup/local-snapshots';
 import { ThemedSwitch } from '../../components/themed/ThemedSwitch';
 
 let SecureStore: {
@@ -136,7 +137,12 @@ export default function BackupScreen() {
   // handlers. backupService is stable from the memo above, so this only
   // re-creates when the service itself changes (effectively never).
   const liveSync = useMemo(
-    () => new CloudKitLiveSync({ bridge: cloudKitBridge, backupService }),
+    () =>
+      new CloudKitLiveSync({
+        bridge: cloudKitBridge,
+        backupService,
+        beforeRestore: () => saveLocalSnapshot('before-restore'),
+      }),
     [backupService]
   );
   const autoBackup = useMemo(
@@ -329,6 +335,7 @@ export default function BackupScreen() {
                 onPress: async () => {
                   try {
                     setPhase('restoring');
+                    await saveLocalSnapshot('before-restore');
                     const restoreSummary = await backupService.restoreSnapshot(env);
                     hapticsBridge.success();
                     Alert.alert(t('settingsUi.restoreComplete'), describeRestore(restoreSummary));
@@ -369,6 +376,7 @@ export default function BackupScreen() {
         }
         env = importLegacyAniseekerExport(legacyParsed);
       }
+      await saveLocalSnapshot('before-restore');
       const summary = await backupService.restoreSnapshot(env);
       hapticsBridge.success();
       Alert.alert(t('settingsUi.legacyRestoreComplete'), describeRestore(summary));

@@ -51,6 +51,7 @@ import { PlatformLogo } from '../../components/streaming/PlatformLogo';
 import { AnimePilgrimageCard } from '../../components/pilgrimage/AnimePilgrimageCard';
 import type { PilgrimageWork } from '../../libs/services/pilgrimage/types';
 import { AddToCollectionSheet } from '../../components/collection/AddToCollectionSheet';
+import { TitleSyncStatus } from '../../components/collection/TitleSyncStatus';
 import { QuickPrefSheet } from '../../components/settings/QuickPrefSheet';
 import { InlineNativeAd, type InlineNativeAdRef } from '../../components/ads/InlineNativeAd';
 import { trackingService } from '../../libs/services/tracking/tracking-service';
@@ -242,6 +243,7 @@ export default function AnimeDetailScreen() {
   } = media;
   const [favorite, setFavorite] = useState(false);
   const [inCollection, setInCollection] = useState(false);
+  const [syncVersion, setSyncVersion] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [platformSheet, setPlatformSheet] = useState(false);
   // Seed streaming prefs synchronously from MMKV so the "Watch on" rail
@@ -320,6 +322,7 @@ export default function AnimeDetailScreen() {
     if (!flags) return;
     setFavorite(flags.favorite);
     setInCollection(flags.inCollection);
+    setSyncVersion((v) => v + 1);
   }, [id]);
 
   useEffect(() => {
@@ -749,6 +752,9 @@ export default function AnimeDetailScreen() {
               <Ionicons name="share-outline" size={22} color={theme.text.primary} />
             </Pressable>
           </View>
+          {id ? (
+            <TitleSyncStatus animeId={id} tracked={inCollection} version={syncVersion} />
+          ) : null}
 
           {loading ? (
             <AnimeDetailResolvedSkeleton />

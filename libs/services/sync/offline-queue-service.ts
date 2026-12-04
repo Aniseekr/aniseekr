@@ -410,6 +410,34 @@ class OfflineQueueService {
     return summary;
   }
 
+  /**
+   * Where one title's edits stand: still being sent, or refused, per platform.
+   * Empty lists mean every edit for it has been delivered.
+   */
+  async getTitleSyncState(
+    localAnimeId: string
+  ): Promise<{ sending: PlatformType[]; failed: PlatformType[]; failedJobIds: number[] }> {
+    const db = await LocalDB.getDatabase();
+    const rows = await db.getAllAsync<{ id: number; platform: string; state: string }>(
+      `SELECT id, platform, state FROM sync_jobs
+       WHERE state IN ('pending', 'running', 'dead')
+         AND json_extract(payload, '$.localAnimeId') = ?`,
+      localAnimeId
+    );
+    const sending = new Set<PlatformType>();
+    const failed = new Set<PlatformType>();
+    const failedJobIds: number[] = [];
+    for (const row of rows) {
+      if (row.state === 'dead') {
+        failed.add(row.platform as PlatformType);
+        failedJobIds.push(row.id);
+      } else {
+        sending.add(row.platform as PlatformType);
+      }
+    }
+    return { sending: [...sending], failed: [...failed], failedJobIds };
+  }
+
   async retryDead(jobId: number): Promise<void> {
     const db = await LocalDB.getDatabase();
     await db.runAsync(

@@ -665,7 +665,56 @@
       "reviewConflicts": "Review in Sync hub"
     },
     "accountsAndSync": "Accounts & sync",
-    "syncDiagnostics": "Sync diagnostics"
+    "syncDiagnostics": "Sync diagnostics",
+    "syncCenter": {
+      "statusSynced": "Synced {time}",
+      "statusNever": "Not synced yet",
+      "statusSyncing": "Syncing…",
+      "pendingSend": "{count} waiting to send",
+      "failedSend": "{count} not sent",
+      "toReview": "{count} to review",
+      "safetyNote": "This device is backed up before every sync.",
+      "resultLine": "Added {added} · Updated {updated}",
+      "resultNone": "No changes on this device",
+      "details": "Details",
+      "undo": "Undo",
+      "undoTitle": "Undo this sync?",
+      "undoBody": "This device goes back to just before the sync. Platform lists stay as they are.",
+      "undone": "Back to before the sync.",
+      "changedSince": "Your data changed after the sync. Restore from Backups instead.",
+      "snapshotFailed": "Couldn’t back up this device first, so nothing was synced.",
+      "reviewTitle": "To review",
+      "device": "This device",
+      "useAllDevice": "Keep this device for all",
+      "backups": "Backups on this device",
+      "backupsEmpty": "No backups yet.",
+      "backupNow": "Back up now",
+      "backupMeta": "{titles} titles · {ratings} ratings · {folders} folders",
+      "reason": {
+        "before-sync": "Before sync",
+        "before-restore": "Before restore",
+        "manual": "Manual"
+      },
+      "restore": "Restore",
+      "restoreTitle": "Restore this backup?",
+      "restoreBody": "This device’s list, ratings and folders become this backup’s. Current data is saved first.",
+      "restored": "Restored.",
+      "advanced": "Advanced",
+      "changesTitle": "Last sync",
+      "changesEmpty": "Nothing changed on this device.",
+      "added": "Added",
+      "differs": "Differs · to review",
+      "field": {
+        "status": "Status",
+        "progress": "Episodes",
+        "score": "Score"
+      },
+      "titleSynced": "Synced",
+      "titleSending": "Waiting to send",
+      "titleFailed": "Not sent to {platform}",
+      "retry": "Retry",
+      "unknownTitle": "A title not on this device"
+    }
   },
   "titleLanguage": {
     "intro": "Titles use the highest language available. Reorder with the arrows.",

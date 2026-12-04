@@ -1,5 +1,5 @@
 import { kavitaProvider } from '@/libs/services/providers/kavita-provider';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
@@ -16,11 +16,15 @@ import {
 } from '../../components/setting/SettingsScreenLayout';
 import { ProBadge } from '../../components/subscription/ProBadge';
 import { PaywallSheet } from '../../components/subscription/PaywallSheet';
-import { SyncResultSummary, type SyncOutcome } from '../../components/settings/SyncResultSummary';
+import { SyncStatusCard } from '../../components/settings/SyncStatusCard';
+import { SyncConflictList } from '../../components/settings/SyncConflictList';
 import { authService } from '../../libs/services/auth/auth-service';
 import { offlineQueueService } from '../../libs/services/sync/offline-queue-service';
-import { multiPlatformSyncService } from '../../libs/services/sync/multi-platform-sync-service';
-import { conflictResolutionService } from '../../libs/services/sync/conflict-resolution-service';
+import { syncWithSnapshot } from '../../libs/services/sync/safe-sync';
+import {
+  conflictResolutionService,
+  type ConflictRecord,
+} from '../../libs/services/sync/conflict-resolution-service';
 import { isAutoSyncEnabled, setAutoSyncEnabled } from '../../libs/services/sync/auto-sync';
 import { isAuthRequiresFormError } from '../../libs/services/auth/auth-errors';
 import type { PlatformType } from '../../libs/services/auth/types';
@@ -63,10 +67,10 @@ const HIDDEN_SHEET: SheetState = {
 type AccountState = 'connected' | 'reauth' | 'none';
 
 /**
- * Accounts & sync in one place: connect a platform and its list is imported
- * right away; one Sync button below a single status line; a connected
- * platform's row opens its own sheet, where Disconnect lives. Connection
- * checks, the job queue and conflict details are one row away (Diagnostics).
+ * Accounts & sync in one place: a status card with one Sync button (the device
+ * is snapshotted first, and the last sync can be undone), then anything to
+ * review, then the platforms. Connection checks and the send queue live under
+ * Advanced; on-device backups one row away.
  */
 export default function AccountScreen() {
   const { theme } = useTheme();
@@ -76,12 +80,10 @@ export default function AccountScreen() {
   const [connecting, setConnecting] = useState(false);
   const [sheet, setSheet] = useState<SheetState>(HIDDEN_SHEET);
   const [detail, setDetail] = useState<PlatformDef | null>(null);
-  const [conflicts, setConflicts] = useState<number | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [outcome, setOutcome] = useState<SyncOutcome | null>(null);
+  const [conflicts, setConflicts] = useState<ConflictRecord[]>([]);
+  const [queue, setQueue] = useState({ pending: 0, failed: 0 });
   const [autoSync, setAutoSync] = useState(isAutoSyncEnabled);
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const syncingRef = useRef(false);
 
   const refreshAll = useCallback(async () => {
     await authService.initialize();
@@ -96,9 +98,22 @@ export default function AccountScreen() {
     }
     setAccounts(next);
     try {
-      setConflicts((await conflictResolutionService.listUnresolved()).length);
+      setConflicts(await conflictResolutionService.listUnresolved());
     } catch {
-      setConflicts(null);
+      setConflicts([]);
+    }
+    try {
+      const byPlatform = await offlineQueueService.getOutstandingByPlatform();
+      let pending = 0;
+      let failed = 0;
+      for (const [platform, counts] of Object.entries(byPlatform)) {
+        if (!counts || !connected.has(platform as PlatformType)) continue;
+        pending += counts.pending + counts.running;
+        failed += counts.dead;
+      }
+      setQueue({ pending, failed });
+    } catch {
+      setQueue({ pending: 0, failed: 0 });
     }
   }, []);
 
@@ -112,23 +127,11 @@ export default function AccountScreen() {
 
   // Import and sync are the same merge; connecting runs it once by itself.
   const runSync = useCallback(async () => {
-    if (syncingRef.current) return;
-    syncingRef.current = true;
-    setSyncing(true);
-    setOutcome(null);
     try {
-      const result = await multiPlatformSyncService.syncAll();
-      setOutcome({ kind: 'done', result });
-      const failed = result.errors.some((e) => e.kind === 'reauth' || e.kind === 'fetch');
-      if (failed) hapticsBridge.warning();
-      else hapticsBridge.success();
+      await syncWithSnapshot();
     } catch (error) {
-      console.error('[account] sync failed', error);
-      setOutcome({ kind: 'failed' });
-      hapticsBridge.warning();
+      console.error('[account] sync after connect failed', error);
     } finally {
-      syncingRef.current = false;
-      setSyncing(false);
       void refreshAll();
     }
   }, [refreshAll]);
@@ -259,37 +262,15 @@ export default function AccountScreen() {
   return (
     <SettingsScreenLayout title={t('settings.accountsAndSync')}>
       {anyConnected ? (
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
-          ]}>
-          <ThemedButton
-            label={
-              syncing ? t('settings.syncHubScreen.syncing') : t('settings.syncHubScreen.syncNow')
-            }
-            onPress={() => void runSync()}
-            loading={syncing}
-            disabled={syncing}
-            fullWidth
-          />
-          {outcome ? (
-            <SyncResultSummary
-              outcome={outcome}
-              onReconnect={() => undefined}
-              onReviewConflicts={() => router.push('/(setting)/sync-hub')}
-            />
-          ) : null}
-          {conflicts ? (
-            <ThemedButton
-              variant="ghost"
-              size="sm"
-              label={t('settings.syncResult.conflicts', { count: conflicts })}
-              onPress={() => router.push('/(setting)/sync-hub')}
-            />
-          ) : null}
-        </View>
+        <SyncStatusCard
+          pending={queue.pending}
+          failed={queue.failed}
+          toReview={conflicts.length}
+          onSynced={() => void refreshAll()}
+        />
       ) : null}
+
+      <SyncConflictList conflicts={conflicts} onResolved={() => void refreshAll()} />
 
       <SettingsSection title={t('settings.accountScreen.section.platforms')} divided>
         {PLATFORMS.map((platform) => {
@@ -372,8 +353,13 @@ export default function AccountScreen() {
           }
         />
         <SettingsRow
-          icon="troubleshoot"
-          label={t('settings.syncDiagnostics')}
+          icon="restore"
+          label={t('settings.syncCenter.backups')}
+          onPress={() => router.push('/(setting)/local-backups')}
+        />
+        <SettingsRow
+          icon="tune"
+          label={t('settings.syncCenter.advanced')}
           onPress={() => router.push('/(setting)/sync-hub')}
         />
         <SettingsRow
@@ -426,7 +412,6 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.lg, borderWidth: 1 },
   platformRow: {
     minHeight: Size.minTouchTarget + 12,
     flexDirection: 'row',

@@ -665,7 +665,56 @@
       "reviewConflicts": "到同步中心處理"
     },
     "accountsAndSync": "帳號與同步",
-    "syncDiagnostics": "同步診斷"
+    "syncDiagnostics": "同步診斷",
+    "syncCenter": {
+      "statusSynced": "已同步・{time}",
+      "statusNever": "尚未同步",
+      "statusSyncing": "同步中…",
+      "pendingSend": "{count} 項等待送出",
+      "failedSend": "{count} 項沒送出",
+      "toReview": "{count} 項待確認",
+      "safetyNote": "每次同步前都會先備份這台裝置。",
+      "resultLine": "新增 {added}・更新 {updated}",
+      "resultNone": "這台裝置沒有變動",
+      "details": "明細",
+      "undo": "復原",
+      "undoTitle": "復原這次同步？",
+      "undoBody": "這台裝置會回到同步前的樣子，平台上的清單不會變動。",
+      "undone": "已回到同步前。",
+      "changedSince": "同步後資料有變動，請改從備份還原。",
+      "snapshotFailed": "無法先備份這台裝置，所以沒有同步。",
+      "reviewTitle": "待確認",
+      "device": "這台裝置",
+      "useAllDevice": "全部用這台裝置",
+      "backups": "本機備份",
+      "backupsEmpty": "還沒有備份。",
+      "backupNow": "立即備份",
+      "backupMeta": "{titles} 部・{ratings} 則評分・{folders} 個資料夾",
+      "reason": {
+        "before-sync": "同步前",
+        "before-restore": "還原前",
+        "manual": "手動"
+      },
+      "restore": "還原",
+      "restoreTitle": "還原這份備份？",
+      "restoreBody": "這台裝置的清單、評分、資料夾會換成這份備份；現在的資料會先另存一份。",
+      "restored": "已還原。",
+      "advanced": "進階",
+      "changesTitle": "這次同步",
+      "changesEmpty": "這台裝置沒有變動。",
+      "added": "新增",
+      "differs": "不一致・待確認",
+      "field": {
+        "status": "狀態",
+        "progress": "集數",
+        "score": "評分"
+      },
+      "titleSynced": "已同步",
+      "titleSending": "等待送出",
+      "titleFailed": "沒送到 {platform}",
+      "retry": "重試",
+      "unknownTitle": "不在這台裝置上的作品"
+    }
   },
   "titleLanguage": {
     "intro": "標題以最優先且有提供的語言顯示，用箭頭調整順序。",
