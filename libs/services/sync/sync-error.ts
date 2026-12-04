@@ -15,6 +15,8 @@ function statusOf(message: string): number | null {
 }
 
 const NETWORK_MESSAGE = /network|timed? ?out|aborted|offline|connection/i;
+/** A client-side rate-limit cooldown (e.g. "AniList cooling down for 25s"). */
+const COOLDOWN_MESSAGE = /cooling down|rate.?limit/i;
 
 /**
  * Retry network drops, timeouts, 408, 429 and 5xx. 401 also retries: the
@@ -38,10 +40,11 @@ export class SyncAccountUnavailableError extends Error {
 export function isRetryableSyncError(error: unknown): boolean {
   if (error instanceof TypeError) return true;
   if (error instanceof SyncAccountUnavailableError) return true;
+  if ((error as { code?: unknown } | null)?.code === 'RATE_LIMITED') return true;
   const message = error instanceof Error ? error.message : String(error);
   const status = statusOf(message);
   if (status !== null) return status === 401 || status === 408 || status === 429 || status >= 500;
-  return NETWORK_MESSAGE.test(message);
+  return NETWORK_MESSAGE.test(message) || COOLDOWN_MESSAGE.test(message);
 }
 
 export type SyncFailureReason =
@@ -63,5 +66,6 @@ export function describeSyncFailure(lastError: string | null | undefined): SyncF
   if (status === 403) return 'forbidden';
   if (status === 400 || status === 409 || status === 422) return 'rejected';
   if (status !== null && (status === 429 || status >= 500)) return 'unavailable';
+  if (COOLDOWN_MESSAGE.test(lastError)) return 'unavailable';
   return 'other';
 }

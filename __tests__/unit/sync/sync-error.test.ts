@@ -118,3 +118,16 @@ it('stops only the disconnected account\'s waiting jobs', async () => {
     { platform: 'myanimelist', state: 'pending', last_error: null },
   ]);
 });
+
+// Regression (2026-12-04 QA): AniList edits made during its client-side
+// cooldown died on the first try ("AniList cooling down for 25s").
+it('retries an edit that hit a rate-limit cooldown', async () => {
+  const { DataSourceError } = await import('../../../libs/services/data-sources/data-source-error');
+  const error = new DataSourceError({
+    code: 'RATE_LIMITED',
+    platform: 'anilist',
+    message: 'AniList cooling down for 25s',
+  });
+  expect(isRetryableSyncError(error)).toBe(true);
+  expect(describeSyncFailure(error.message)).toBe('unavailable');
+});
