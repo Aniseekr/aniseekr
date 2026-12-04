@@ -360,7 +360,7 @@ class TrackingService {
   /** Apply a selected conflict value and queue it even when the local value already matches. */
   async applyConflictResolution(input: {
     conflictId: number;
-    picked: PlatformType;
+    picked: PlatformType | 'local';
     animeId: string;
     valuesJson: string;
     field: 'progress' | 'status' | 'score';

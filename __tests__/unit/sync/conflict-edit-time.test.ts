@@ -100,7 +100,8 @@ function pullDb() {
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE collection_folder_items (folder_id TEXT, anime_id TEXT, added_at INTEGER);
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER);
-    CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY, job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+    CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY, job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);
+    CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, anime_id TEXT NOT NULL, field TEXT NOT NULL, values_json TEXT NOT NULL, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER NOT NULL, resolved_at INTEGER);`);
   sqlite.run(
     "INSERT INTO user_anime (anime_id, status, score, progress, updated_at) VALUES ('1', 'dropped', 40, 3, 5000)"
   );
@@ -145,11 +146,27 @@ it('takes a newer remote edit and records its time, not the fetch time', async (
   });
 });
 
-it('without a remote edit time, the pull applies as before', async () => {
+it('without a remote edit time, keeps the device value and asks', async () => {
   const sqlite = pullDb();
   await persist([item({ status: 'watching', score: 8, updatedAt: new Date(1_000) })]);
   expect(sqlite.query('SELECT status, score FROM user_anime').get()).toEqual({
-    status: 'watching',
-    score: 80,
+    status: 'dropped',
+    score: 40,
   });
+  expect(
+    sqlite.query('SELECT field FROM sync_conflicts WHERE resolved = 0 ORDER BY field').all()
+  ).toEqual([{ field: 'score' }, { field: 'status' }]);
+});
+
+// Regression (2026-12-04 simulator run): Bangumi reporting 0 episodes or an
+// unrated 0 next to real values raised "待確認" cards the user could not act on.
+it('does not ask when one platform only lacks a value', async () => {
+  conflictsDb();
+  const { merged, conflictIds } = await conflictResolutionService.mergeGroup([
+    item({ progress: 1, score: 5 }),
+    item({ source: 'bangumi', platformIds: { anilist: '1', bangumi: '9' }, progress: 0, score: 0 }),
+  ]);
+  expect(conflictIds).toEqual([]);
+  expect(merged.progress).toBe(1);
+  expect(merged.score).toBe(5);
 });

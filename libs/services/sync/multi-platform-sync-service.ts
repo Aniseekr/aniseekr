@@ -14,6 +14,7 @@ import { rekeyLocalAnime } from '../tracking/local-anime-key';
 import { noteListChange, recordPulledList, targetsHoldingTitle } from './remote-list-membership';
 import type * as SQLite from 'expo-sqlite';
 import { trackClarityEvent } from '../analytics/clarity';
+import { decidePulledField, type PulledField } from './pull-merge-rules';
 
 export type MergeMethod = 'id' | 'title' | 'no';
 
@@ -40,9 +41,30 @@ export interface SyncError {
   kind: SyncErrorKind;
 }
 
+/** One title a pull added, changed, or left for the user to decide. */
+export interface SyncChange {
+  animeId: string;
+  title: string;
+  kind: 'added' | 'updated' | 'conflict';
+  field?: PulledField;
+  before?: string | number | null;
+  after?: string | number | null;
+}
+
+interface PendingPullConflict {
+  item: UniversalAnimeItem;
+  field: PulledField;
+  local: string | number;
+  remote: string | number;
+  localUpdatedAt: number;
+  remoteUpdatedAt: number;
+}
+
 export interface SyncResult {
   items: UniversalAnimeItem[];
   errors: SyncError[];
+  /** What this run did to the device's list, title by title. */
+  changes: SyncChange[];
   conflictIds: number[];
   queuedJobs: number;
   /** Titles written into the local collection by this run. */
@@ -217,11 +239,13 @@ export class MultiPlatformSyncService {
         kind: 'item',
       });
     }
+    const changes: SyncChange[] = [];
     const imported = await this.persistPulledItems(
       mergeResult.safeToPersist,
       errors,
       snapshotStartedAt,
-      mergeResult.conflictFields
+      mergeResult.conflictFields,
+      changes
     );
 
     // Pull/merge results are not write intent. Only explicit local edits enqueue
@@ -266,7 +290,7 @@ export class MultiPlatformSyncService {
       coverageMissByPlatform: mergeResult.coverageMissByPlatform,
     };
 
-    return { items: merged, errors, conflictIds, queuedJobs, imported, mappingStats };
+    return { items: merged, errors, changes, conflictIds, queuedJobs, imported, mappingStats };
   }
 
   /**
@@ -305,9 +329,11 @@ export class MultiPlatformSyncService {
     items: UniversalAnimeItem[],
     errors: SyncResult['errors'],
     snapshotStartedAt: number,
-    conflictFields: Map<UniversalAnimeItem, string[]>
+    conflictFields: Map<UniversalAnimeItem, string[]>,
+    changes: SyncChange[] = []
   ): Promise<number> {
     if (items.length === 0) return 0;
+    const pendingConflicts: PendingPullConflict[] = [];
     const prefixes: Partial<Record<PlatformType, string>> = {
       anilist: 'anilist_',
       myanimelist: 'mal_',
@@ -452,54 +478,118 @@ export class MultiPlatformSyncService {
           continue;
         }
         for (const field of conflictFields.get(item) ?? []) protectedFields.add(field);
-        // A local edit made after the platform's own last edit (e.g. before the
-        // account was connected, so nothing was queued) is newer: keep it.
-        const remoteEditAt = item.remoteUpdatedAt?.getTime();
-        if (remoteEditAt !== undefined && existing.length > 0) {
-          const local = await tx.getFirstAsync<{ updated_at: number | null }>(
-            'SELECT updated_at FROM user_anime WHERE anime_id = ?',
-            localId
-          );
-          if ((local?.updated_at ?? 0) > remoteEditAt) {
-            protectedFields.add('status');
-            protectedFields.add('score');
-          }
-        }
         const isProtected = (field: string) =>
           protectedFields.has('all') || protectedFields.has(field);
-        const score =
+        const remoteScore =
           typeof item.score === 'number' &&
           Number.isFinite(item.score) &&
           item.score > 0 &&
           item.score <= 10
             ? Math.round(item.score * 10)
             : null;
+        const remoteEditAt = (item.remoteUpdatedAt ?? item.updatedAt).getTime();
+        const [local] = await tx.getAllAsync<{
+          status: string | null;
+          progress: number | null;
+          score: number | null;
+          updated_at: number | null;
+        }>(
+          'SELECT status, progress, score, updated_at FROM user_anime WHERE anime_id = ?',
+          localId
+        );
+        if (!local) {
+          await tx.runAsync(
+            `INSERT INTO user_anime (anime_id, title, image_url, status, progress, score, total_episodes, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            localId,
+            item.title,
+            item.imageUrl,
+            item.status,
+            item.progress,
+            remoteScore,
+            item.totalEpisodes ?? null,
+            remoteEditAt
+          );
+          changes.push({ animeId: localId, title: item.title, kind: 'added' });
+          written += 1;
+          continue;
+        }
+        // Gap-fill only: a pull never erases or lowers what the device has, and
+        // replaces a value the user already has only with a provably newer edit.
+        const remoteNewer =
+          item.remoteUpdatedAt !== undefined
+            ? item.remoteUpdatedAt.getTime() > (local.updated_at ?? 0)
+            : null;
+        const next = { status: local.status, progress: local.progress, score: local.score };
+        let applied = false;
+        const fields: [PulledField, string | number | null, string | number | null][] = [
+          ['status', local.status, item.status ?? null],
+          ['progress', local.progress, item.progress ?? null],
+          ['score', local.score, remoteScore],
+        ];
+        for (const [field, before, after] of fields) {
+          const decision = decidePulledField({
+            field,
+            local: before,
+            remote: after,
+            pendingLocalEdit: isProtected(field),
+            remoteNewer,
+          });
+          if (decision === 'apply') {
+            (next as Record<string, string | number | null>)[field] = after;
+            applied = true;
+            changes.push({
+              animeId: localId,
+              title: item.title,
+              kind: 'updated',
+              field,
+              before,
+              after,
+            });
+          } else if (decision === 'conflict') {
+            pendingConflicts.push({
+              item,
+              field,
+              local: field === 'score' ? Number(before) / 10 : (before as string | number),
+              remote: field === 'score' ? Number(after) / 10 : (after as string | number),
+              localUpdatedAt: local.updated_at ?? 0,
+              remoteUpdatedAt: remoteEditAt,
+            });
+            changes.push({
+              animeId: localId,
+              title: item.title,
+              kind: 'conflict',
+              field,
+              before,
+              after,
+            });
+          }
+        }
         await tx.runAsync(
-          `INSERT INTO user_anime (anime_id, title, image_url, status, progress, score, total_episodes, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(anime_id) DO UPDATE SET
-             title = COALESCE(NULLIF(excluded.title, ''), user_anime.title),
-             image_url = COALESCE(NULLIF(excluded.image_url, ''), user_anime.image_url),
-             status = CASE WHEN ? THEN user_anime.status ELSE excluded.status END,
-             progress = CASE WHEN ? THEN user_anime.progress ELSE excluded.progress END,
-             score = CASE WHEN ? THEN user_anime.score ELSE excluded.score END,
-             total_episodes = COALESCE(excluded.total_episodes, user_anime.total_episodes),
-             updated_at = MAX(COALESCE(user_anime.updated_at, 0), excluded.updated_at)`,
-          localId,
+          `UPDATE user_anime SET
+             title = COALESCE(NULLIF(?, ''), title),
+             image_url = COALESCE(NULLIF(?, ''), image_url),
+             status = ?, progress = ?, score = ?,
+             total_episodes = COALESCE(?, total_episodes),
+             updated_at = CASE WHEN ? THEN MAX(COALESCE(updated_at, 0), ?) ELSE updated_at END
+           WHERE anime_id = ?`,
           item.title,
           item.imageUrl,
-          item.status,
-          item.progress,
-          score,
+          next.status,
+          next.progress,
+          next.score,
           item.totalEpisodes ?? null,
-          (item.remoteUpdatedAt ?? item.updatedAt).getTime(),
-          isProtected('status') ? 1 : 0,
-          isProtected('progress') ? 1 : 0,
-          isProtected('score') ? 1 : 0
+          applied ? 1 : 0,
+          remoteEditAt,
+          localId
         );
-        written += 1;
+        if (applied) written += 1;
       }
     });
+    // Recorded after the exclusive transaction: the conflict store uses its own handle.
+    for (const conflict of pendingConflicts) {
+      await conflictResolutionService.recordPullConflict(conflict);
+    }
     if (written > 0) {
       const { trackingService } = await import('../tracking/tracking-service');
       trackingService.invalidateTrackingCache();

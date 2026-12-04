@@ -4,8 +4,11 @@ import type { PlatformType, UniversalAnimeItem, AnimeStatus } from '../auth/type
 export type ConflictField = 'progress' | 'status' | 'score';
 export type ConflictResolution = 'last_write_wins' | 'manual' | 'highest';
 
+/** `local` is the value this device had when a pull disagreed with it. */
+export type ConflictSource = PlatformType | 'local';
+
 export interface ConflictValueEntry {
-  platform: PlatformType;
+  platform: ConflictSource;
   value: string | number;
   updatedAt: number;
 }
@@ -25,7 +28,7 @@ export interface ConflictRecord {
 
 export interface ResolvedField<T> {
   value: T;
-  source: PlatformType;
+  source: ConflictSource;
   conflictId?: number;
 }
 
@@ -71,17 +74,19 @@ class ConflictResolutionService {
     const editTimeOf = (i: UniversalAnimeItem) =>
       allTimed ? i.remoteUpdatedAt!.getTime() : i.updatedAt.getTime();
 
-    const progress = await this.resolveField(
-      animeId,
-      'progress',
-      group.map((i) => ({
+    // 0 episodes or a 0 score means "nothing recorded there", not a different
+    // answer: it fills nothing and is never a question for the user.
+    const progressCandidates = group
+      .filter((i) => i.progress > 0)
+      .map((i) => ({
         platform: i.source,
         value: i.progress,
         updatedAt: i.updatedAt.getTime(),
-      })),
-      'highest',
-      conflictIds
-    );
+      }));
+    const progress =
+      progressCandidates.length === 0
+        ? { value: 0, conflictId: undefined }
+        : await this.resolveField(animeId, 'progress', progressCandidates, 'highest', conflictIds);
 
     const status = await this.resolveField(
       animeId,
@@ -96,7 +101,7 @@ class ConflictResolutionService {
     );
 
     const scoreCandidates = group
-      .filter((i) => typeof i.score === 'number')
+      .filter((i) => typeof i.score === 'number' && i.score > 0)
       .map((i) => ({
         platform: i.source,
         value: i.score!,
@@ -166,6 +171,16 @@ class ConflictResolutionService {
       const key = `${row.anime_id}\u0000${row.field}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      const values = parseValues(row.values_json);
+      if (row.field !== 'status' && !disagrees(values)) {
+        // Recorded by an older build that counted a 0 as a different answer.
+        await db.runAsync(
+          `UPDATE sync_conflicts SET resolved = 1, resolution = 'superseded', resolved_at = ? WHERE id = ?`,
+          Date.now(),
+          row.id
+        );
+        continue;
+      }
       const keys = localKeysOf(row.anime_id);
       const local = keys.length
         ? await db.getFirstAsync<{ title: string | null }>(
@@ -177,7 +192,7 @@ class ConflictResolutionService {
         id: row.id,
         animeId: row.anime_id,
         field: row.field as ConflictField,
-        values: parseValues(row.values_json),
+        values,
         resolved: row.resolved === 1,
         resolution: row.resolution ?? undefined,
         detectedAt: row.detected_at,
@@ -188,7 +203,7 @@ class ConflictResolutionService {
     return records;
   }
 
-  async resolveManually(conflictId: number, picked: PlatformType): Promise<void> {
+  async resolveManually(conflictId: number, picked: ConflictSource): Promise<void> {
     const db = await LocalDB.getDatabase();
     const row = await db.getFirstAsync<{ anime_id: string; field: string; values_json: string }>(
       'SELECT anime_id, field, values_json FROM sync_conflicts WHERE id = ? AND resolved = 0',
@@ -197,8 +212,14 @@ class ConflictResolutionService {
     if (!row) throw new Error('Conflict not found or already resolved');
 
     const prefixes: Record<string, string> = {
-      anilist: 'anilist_', myanimelist: 'mal_', bangumi: 'bangumi_', kitsu: 'kitsu_',
-      shikimori: 'shikimori_', simkl: 'simkl_', annict: 'annict_', kavita: 'kavita_',
+      anilist: 'anilist_',
+      myanimelist: 'mal_',
+      bangumi: 'bangumi_',
+      kitsu: 'kitsu_',
+      shikimori: 'shikimori_',
+      simkl: 'simkl_',
+      annict: 'annict_',
+      kavita: 'kavita_',
     };
     const platformIds: Partial<Record<PlatformType, string>> = {};
     const aliases = new Set<string>();
@@ -218,17 +239,28 @@ class ConflictResolutionService {
     const choices = parseValues(row.values_json).filter((entry) => entry?.platform === picked);
     if (choices.length !== 1) throw new Error('Selected conflict value is missing or ambiguous');
     const value = choices[0].value;
-    const valid = row.field === 'status'
-      ? typeof value === 'string' && Object.hasOwn(STATUS_PRIORITY, value)
-      : row.field === 'progress'
-        ? typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-        : row.field === 'score' && typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 10;
+    const valid =
+      row.field === 'status'
+        ? typeof value === 'string' && Object.hasOwn(STATUS_PRIORITY, value)
+        : row.field === 'progress'
+          ? typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+          : row.field === 'score' &&
+            typeof value === 'number' &&
+            Number.isFinite(value) &&
+            value >= 0 &&
+            value <= 10;
     if (!valid) throw new Error('Invalid conflict value');
 
     const { trackingService } = await import('../tracking/tracking-service');
     await trackingService.applyConflictResolution({
-      conflictId, picked, animeId: row.anime_id, valuesJson: row.values_json,
-      field: row.field as ConflictField, value, platformIds, aliases: [...aliases],
+      conflictId,
+      picked,
+      animeId: row.anime_id,
+      valuesJson: row.values_json,
+      field: row.field as ConflictField,
+      value,
+      platformIds,
+      aliases: [...aliases],
     });
     // Copies of the same conflict recorded by older builds (one per sync, or
     // under a differently ordered key) close with it.
@@ -241,6 +273,24 @@ class ConflictResolutionService {
         copy.id
       );
     }
+  }
+
+  /**
+   * A pull disagreed with a value this device already had and could not prove
+   * it was newer: keep the device's value and let the user pick.
+   */
+  async recordPullConflict(input: {
+    item: UniversalAnimeItem;
+    field: ConflictField;
+    local: string | number;
+    remote: string | number;
+    localUpdatedAt: number;
+    remoteUpdatedAt: number;
+  }): Promise<number> {
+    return this.recordConflict(this.composeAnimeId([input.item]), input.field, [
+      { platform: 'local', value: input.local, updatedAt: input.localUpdatedAt },
+      { platform: input.item.source, value: input.remote, updatedAt: input.remoteUpdatedAt },
+    ]);
   }
 
   async dismiss(conflictId: number): Promise<void> {
@@ -403,3 +453,9 @@ function parseValues(json: string): ConflictValueEntry[] {
 }
 
 export const conflictResolutionService = ConflictResolutionService.getInstance();
+
+/** More than one real (non-zero) value among the sides. */
+function disagrees(values: ConflictValueEntry[]): boolean {
+  const real = values.filter((v) => typeof v?.value === 'number' && v.value > 0);
+  return new Set(real.map((v) => v.value)).size > 1;
+}

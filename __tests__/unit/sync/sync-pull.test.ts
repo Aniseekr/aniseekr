@@ -13,7 +13,8 @@ it('persists pulls while protecting dirty fields and reports unidentifiable entr
   sqlite.exec(`CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT NOT NULL, score INTEGER, progress INTEGER, total_episodes INTEGER, started_at INTEGER, completed_at INTEGER, notes TEXT, rewatch_count INTEGER, updated_at INTEGER);
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER);
-    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);
+    CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, anime_id TEXT NOT NULL, field TEXT NOT NULL, values_json TEXT NOT NULL, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER NOT NULL, resolved_at INTEGER);`);
   sqlite.run(
     "INSERT INTO user_anime (anime_id, status, progress, score, notes) VALUES ('123', 'watching', 9, 80, 'keep')"
   );
@@ -88,7 +89,13 @@ it('persists pulls while protecting dirty fields and reports unidentifiable entr
     sqlite
       .query('SELECT status, progress, score, notes FROM user_anime WHERE anime_id = ?')
       .get('123')
-  ).toEqual({ status: 'completed', progress: 9, score: 70, notes: 'keep' });
+  ).toEqual({ status: 'watching', progress: 9, score: 80, notes: 'keep' });
+  // A remote value with no edit time cannot prove it is newer: the device keeps
+  // its value and the user is asked.
+  expect(
+    sqlite.query('SELECT field FROM sync_conflicts WHERE resolved = 0 ORDER BY field').all()
+  ).toEqual([{ field: 'score' }, { field: 'status' }]);
+  expect(result.changes.filter((change) => change.kind === 'conflict')).toHaveLength(2);
   expect(
     sqlite.query('SELECT score FROM user_anime WHERE anime_id = ?').get('anilist_456')
   ).toBeNull();
@@ -101,7 +108,8 @@ it('fails closed when an ID mapping is unavailable across a tombstone alias', as
   sqlite.exec(`CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT, score INTEGER, progress INTEGER, total_episodes INTEGER, updated_at INTEGER);
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER);
-    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);
+    CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, anime_id TEXT NOT NULL, field TEXT NOT NULL, values_json TEXT NOT NULL, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER NOT NULL, resolved_at INTEGER);`);
   sqlite.run('INSERT INTO tracking_tombstones VALUES (?, ?, ?)', [
     'mal_42', JSON.stringify({ myanimelist: '42' }), 1,
   ]);
@@ -126,12 +134,13 @@ it('fails closed when an ID mapping is unavailable across a tombstone alias', as
 });
 
 
-it('protects completed edits after the snapshot and imports nonconflicting fields', async () => {
+it('protects completed edits after the snapshot and asks before replacing a value', async () => {
   const sqlite = new Database(':memory:');
   sqlite.exec(`CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT, score INTEGER, progress INTEGER, total_episodes INTEGER, updated_at INTEGER);
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER);
-    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);
+    CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, anime_id TEXT NOT NULL, field TEXT NOT NULL, values_json TEXT NOT NULL, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER NOT NULL, resolved_at INTEGER);`);
   sqlite.run("INSERT INTO user_anime VALUES ('123', 'Old', '', 'watching', 80, 9, NULL, 1)");
   sqlite.run("INSERT INTO sync_jobs VALUES ('progress', 'anilist', ?, 'done', 101)", [
     JSON.stringify({ animeId: '123', localAnimeId: '123' }),
@@ -161,10 +170,11 @@ it('protects completed edits after the snapshot and imports nonconflicting field
   await persist([item], [], 100, new Map([[item, ['score']]]));
   expect(sqlite.query('SELECT title, status, progress, score FROM user_anime').get()).toEqual({
     title: 'New',
-    status: 'completed',
+    status: 'watching',
     progress: 9,
     score: 80,
   });
+  expect(sqlite.query('SELECT field FROM sync_conflicts').all()).toEqual([{ field: 'status' }]);
   sqlite.close();
 });
 
@@ -214,7 +224,8 @@ it('keeps tombstoned and unidentifiable remote items out while allowing distinct
   sqlite.exec(`CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT, score INTEGER, progress INTEGER, total_episodes INTEGER, updated_at INTEGER);
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER);
-    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);
+    CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, anime_id TEXT NOT NULL, field TEXT NOT NULL, values_json TEXT NOT NULL, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER NOT NULL, resolved_at INTEGER);`);
   sqlite.run('INSERT INTO tracking_tombstones VALUES (?, ?, ?)', [
     '123',
     JSON.stringify({ anilist: '123' }),
@@ -270,7 +281,8 @@ it('folds an unmapped Bangumi pull into the AniList row only on an exact native-
   sqlite.exec(`CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT, score INTEGER, progress INTEGER, total_episodes INTEGER, updated_at INTEGER);
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER);
-    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);`);
+    CREATE TABLE sync_jobs (job_type TEXT, platform TEXT, payload TEXT, state TEXT, updated_at INTEGER);
+    CREATE TABLE sync_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, anime_id TEXT NOT NULL, field TEXT NOT NULL, values_json TEXT NOT NULL, resolved INTEGER DEFAULT 0, resolution TEXT, detected_at INTEGER NOT NULL, resolved_at INTEGER);`);
   sqlite.run("INSERT INTO user_anime VALUES ('98444', 'Yuru Camp', '', 'watching', NULL, 3, 12, 1)");
   const tx = {
     getAllAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).all(...args),
@@ -304,7 +316,8 @@ it('folds an unmapped Bangumi pull into the AniList row only on an exact native-
   const ids = (sqlite.query('SELECT anime_id FROM user_anime ORDER BY anime_id').all() as { anime_id: string }[])
     .map((row) => row.anime_id);
   expect(ids).toEqual(['98444', 'bangumi_5555']);
-  expect(sqlite.query("SELECT status FROM user_anime WHERE anime_id = '98444'").get()).toEqual({ status: 'completed' });
+  // Folded onto the AniList row; its existing status is kept and the differing pull waits as a conflict.
+  expect(sqlite.query("SELECT status FROM user_anime WHERE anime_id = '98444'").get()).toEqual({ status: 'watching' });
   expect(search).toHaveBeenCalledTimes(2);
   sqlite.close();
 });
