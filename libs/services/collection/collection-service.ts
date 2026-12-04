@@ -148,7 +148,14 @@ class CollectionService {
 
   async deleteFolder(id: string): Promise<void> {
     const db = await LocalDB.getDatabase();
-    await db.runAsync('DELETE FROM collection_folders WHERE id = ?', id);
+    // foreign_keys is off on this connection, so ON DELETE CASCADE never runs.
+    // Also sweeps items left behind by folders deleted before this fix.
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('DELETE FROM collection_folders WHERE id = ?', id);
+      await db.runAsync(
+        'DELETE FROM collection_folder_items WHERE folder_id NOT IN (SELECT id FROM collection_folders)'
+      );
+    });
   }
 
   async updateFolder(
