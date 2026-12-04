@@ -187,9 +187,14 @@ async function run(): Promise<SyncResult> {
       markFailed('error');
       throw error;
     }
-    pendingReview = { at: Date.now(), changes: preview.changes };
-    emit();
-    return preview;
+    const unread = preview.errors.some((e) => e.kind === 'reauth' || e.kind === 'fetch');
+    if (preview.changes.length > 0 || unread) {
+      pendingReview = preview.changes.length > 0 ? { at: Date.now(), changes: preview.changes } : null;
+      emit();
+      return preview;
+    }
+    // The read platform already agrees with this device: nothing to pick, sync as usual.
+    markPullReviewed(authService.getConnectedPlatforms());
   }
   const result = await runApplying({});
   // Advanced mode: titles the read platforms disagree on wait for the user's pick.
