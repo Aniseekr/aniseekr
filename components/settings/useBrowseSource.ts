@@ -5,6 +5,10 @@ import {
   dataSourceSwitchingCoordinator,
   type SwitchingState,
 } from '../../libs/services/data-source-switching-coordinator';
+import {
+  sourceStatusBus,
+  type SourceHealthSnapshot,
+} from '../../libs/services/data-sources/source-status-bus';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 
 /**
@@ -18,6 +22,17 @@ export function useBrowseSource() {
     dataSourceSwitchingCoordinator.getState()
   );
   const [ready, setReady] = useState(dataSourceConfig.isInitialized);
+  const [healthMap, setHealthMap] = useState<Partial<Record<PlatformType, SourceHealthSnapshot>>>(
+    () => sourceStatusBus.getAllHealth()
+  );
+
+  useEffect(
+    () =>
+      sourceStatusBus.subscribeHealth((snapshot) => {
+        setHealthMap((prev) => ({ ...prev, [snapshot.platform]: snapshot }));
+      }),
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -56,10 +71,15 @@ export function useBrowseSource() {
         void dataSourceSwitchingCoordinator.beginSwitch(previous, platform);
       } catch (err) {
         console.warn('[useBrowseSource] setBrowseSource failed', err);
+        sourceStatusBus.emit({
+          kind: 'source_offline',
+          primarySource: platform,
+          scope: 'browse',
+        });
       }
     },
     [source, switching.kind]
   );
 
-  return { source, switching, ready, select };
+  return { source, switching, ready, select, healthMap };
 }

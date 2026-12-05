@@ -36,7 +36,7 @@ import {
   ThemedText,
 } from '../../../components/themed';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
-import { getDeck, putDeck, clearDeck } from '../../../libs/services/rate/deck-cache';
+import { getDeck, peekDeck, putDeck, clearDeck } from '../../../libs/services/rate/deck-cache';
 import { loadGenreSwipePage } from '../../../libs/services/rate/genre-deck-prefetch';
 import { restartGenreDeck } from '../../../libs/services/rate/restart-genre-deck';
 import { setOverride as setGenreCoverOverride } from '../../../libs/services/rate/genre-cover-override';
@@ -169,13 +169,38 @@ export default function RatingScreen() {
     return () => parent?.setOptions({ tabBarStyle: undefined });
   }, [navigation]);
 
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [deck, setDeck] = useState<DeckItem[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
+  // Rule 10: seed synchronously from hot in-memory deck cache so re-entering a
+  // genre paints the deck on frame 1 with zero skeleton flash.
+  const initialDeckSeed = useMemo(() => {
+    if (!params.genreId || params.animeId) return null;
+    const snap = peekDeck(params.genreId);
+    if (!snap || snap.deck.length === 0) return null;
+    if (
+      isExhaustedSwipeDeck({
+        deckLength: snap.deck.length,
+        currentIndex: snap.currentIndex,
+        hasMore: snap.hasMore,
+      })
+    ) {
+      return null;
+    }
+    const cleaned = removeAdCardsPreservingPhotoIndex(snap.deck, snap.currentIndex);
+    return {
+      photos: snap.photos,
+      deck: cleaned.deck,
+      currentIndex: cleaned.currentIndex,
+      currentPage: snap.currentPage,
+      hasMore: snap.hasMore,
+    };
+  }, [params.genreId, params.animeId]);
+
+  const [photos, setPhotos] = useState<Photo[]>(() => initialDeckSeed?.photos ?? []);
+  const [deck, setDeck] = useState<DeckItem[]>(() => initialDeckSeed?.deck ?? []);
+  const [currentIndex, setCurrentIndex] = useState(() => initialDeckSeed?.currentIndex ?? 0);
+  const [loading, setLoading] = useState(() => initialDeckSeed === null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [currentPage, setCurrentPage] = useState(() => initialDeckSeed?.currentPage ?? 1);
+  const [hasMore, setHasMore] = useState(() => initialDeckSeed?.hasMore ?? true);
   // Seed sync so the swipe deck opens in the user's chosen mode/content-fit
   // on frame 1 — previously this rendered the default deck first and only
   // flipped after an async load resolved (visible flicker when re-entering
@@ -204,7 +229,7 @@ export default function RatingScreen() {
   // alongside deckGeneration is how cache hydration and restart drop the user
   // onto the right card without SwipeDeck reacting to startIndex changes
   // mid-flight.
-  const startIndexRef = useRef(0);
+  const startIndexRef = useRef(initialDeckSeed?.currentIndex ?? 0);
 
   photosRef.current = photos;
   deckRef.current = deck;

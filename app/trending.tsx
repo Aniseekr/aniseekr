@@ -3,7 +3,6 @@
 // a richer rank row. Range is hydrated from `?range=week|all` query params so
 // the section the user tapped lands focused.
 /* eslint-disable no-restricted-syntax -- Existing screen styles predate token lint; Phase 3 only adds first-mount card motion. */
-/* eslint-disable react-hooks/set-state-in-effect -- Existing range loader state model; Phase 3 keeps data flow unchanged. */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +13,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated from 'react-native-reanimated';
 import { readableTextOn, Skeleton, ThemedIconButton } from '../components/themed';
+import { ErrorStateView } from '../components/common/ErrorStateView';
 import { AnimeRepository } from '../libs/repositories/anime-repository';
+import { dataSourceConfig } from '../libs/services/data-source-config';
+import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
+import { sourceStatusBus } from '../libs/services/data-sources/source-status-bus';
 import { pushAnimeDetail } from '../libs/utils/navigate-to-anime';
 import { Anime } from '../components/rate/types';
 import { hapticsBridge } from '../modules/haptics/hapticsBridge';
@@ -54,9 +57,13 @@ export default function TrendingScreen() {
   );
 
   const [range, setRange] = useState<TrendRange>(() => parseRange(initialRangeParam));
-  const [weeklyAnime, setWeeklyAnime] = useState<Anime[]>([]);
+  const [weeklyAnime, setWeeklyAnime] = useState<Anime[]>(
+    () => AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []
+  );
   const [allTimeAnime, setAllTimeAnime] = useState<Anime[]>([]);
-  const [loadingWeek, setLoadingWeek] = useState(false);
+  const [loadingWeek, setLoadingWeek] = useState(
+    () => (AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []).length === 0
+  );
   const [loadingAll, setLoadingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,14 +83,23 @@ export default function TrendingScreen() {
       try {
         const data =
           target === 'week'
-            ? await AnimeRepository.getTrendingAnime(1, PER_PAGE)
+            ? await AnimeRepository.getTrendingAnime(1, PER_PAGE, force)
             : await AnimeRepository.getTopAnime(1, PER_PAGE);
         if (target === 'week') setWeeklyAnime(data);
         else setAllTimeAnime(data);
         setError(null);
       } catch (err) {
         console.error('[/trending] load failed', err);
-        setError(t('trending.errorLoadFailed'));
+        const hasCached = target === 'week' ? weeklyAnime.length > 0 : allTimeAnime.length > 0;
+        if (hasCached) {
+          sourceStatusBus.emit({
+            kind: 'serving_stale',
+            primarySource: dataSourceConfig.browseSource,
+            scope: 'browse',
+          });
+        } else {
+          setError(t('trending.errorLoadFailed'));
+        }
       } finally {
         if (target === 'week') setLoadingWeek(false);
         else setLoadingAll(false);
@@ -95,6 +111,15 @@ export default function TrendingScreen() {
   useEffect(() => {
     void loadRange(range);
   }, [loadRange, range]);
+
+  useEffect(
+    () =>
+      dataSourceSwitchingCoordinator.subscribe((switching) => {
+        if (switching.kind !== 'completed') return;
+        void loadRange(range, true);
+      }),
+    [loadRange, range]
+  );
 
   const handleRangeChange = useCallback(
     (next: TrendRange) => {
@@ -113,6 +138,11 @@ export default function TrendingScreen() {
     [router]
   );
 
+  const handleAnimePressIn = useCallback((anime: Anime) => {
+    void AnimeRepository.getAnimeDetails(anime.id).catch(() => undefined);
+    if (anime.image) void Image.prefetch(anime.image).catch(() => undefined);
+  }, []);
+
   const handleRefresh = useCallback(() => {
     void loadRange(range, true);
   }, [loadRange, range]);
@@ -120,7 +150,12 @@ export default function TrendingScreen() {
   const renderItem = useCallback(
     ({ item, index }: { item: Anime; index: number }) => {
       const row = (
-        <TrendingListRow anime={item} rank={index + 1} onPress={() => handleAnimePress(item)} />
+        <TrendingListRow
+          anime={item}
+          rank={index + 1}
+          onPress={() => handleAnimePress(item)}
+          onPressIn={() => handleAnimePressIn(item)}
+        />
       );
       const entry =
         index < 8 ? <Animated.View entering={listItemEnter(index)}>{row}</Animated.View> : row;
@@ -132,7 +167,7 @@ export default function TrendingScreen() {
         </>
       );
     },
-    [handleAnimePress]
+    [handleAnimePress, handleAnimePressIn]
   );
 
   const keyExtractor = useCallback((item: Anime) => item.id, []);
@@ -169,16 +204,12 @@ export default function TrendingScreen() {
             <Skeleton.ListRow count={8} avatarShape="square" avatarSize={52} />
           </View>
         ) : error && list.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <Ionicons name="cloud-offline-outline" size={32} color={theme.text.tertiary} />
-            <Text style={styles.emptyText}>{error}</Text>
-            <Pressable
-              onPress={handleRefresh}
-              hitSlop={8}
-              style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}>
-              <Text style={styles.retryText}>{t('common.retry')}</Text>
-            </Pressable>
-          </View>
+          <ErrorStateView
+            variant="fullscreen"
+            message={error}
+            onRetry={handleRefresh}
+            retryLabel={t('common.retry')}
+          />
         ) : (
           <FlatList
             data={list}
@@ -246,9 +277,10 @@ interface TrendingListRowProps {
   anime: Anime;
   rank: number;
   onPress: () => void;
+  onPressIn?: () => void;
 }
 
-function TrendingListRow({ anime, rank, onPress }: TrendingListRowProps) {
+function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowProps) {
   const { theme } = useTheme();
   const t = useT();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -260,6 +292,7 @@ function TrendingListRow({ anime, rank, onPress }: TrendingListRowProps) {
   return (
     <Pressable
       onPress={onPress}
+      onPressIn={onPressIn}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={t('trending.rankA11y', { rank, title: displayTitle })}>

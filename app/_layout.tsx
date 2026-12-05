@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as Notifications from 'expo-notifications';
+import { StatusToastHost } from '../components/themed/StatusToastHost';
 import { ThemeProvider } from '../context/ThemeContext';
 import { SubscriptionProvider } from '../context/SubscriptionContext';
 import { ProForegroundTasks } from '../components/subscription/ProForegroundTasks';
@@ -260,6 +261,7 @@ export default function RootLayout() {
                   <Stack.Screen name="companion/library" />
                   <Stack.Screen name="index" />
                 </Stack>
+                <StatusToastHost />
               </SubscriptionProvider>
             </I18nProvider>
           </ThemeProvider>

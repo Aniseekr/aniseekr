@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PersonalizedPickState } from './types';
 import { AnimeRepository } from '../../libs/repositories/anime-repository';
+import { dataSourceConfig } from '../../libs/services/data-source-config';
+import { sourceStatusBus } from '../../libs/services/data-sources/source-status-bus';
 import { pickPersonalized } from '../../libs/services/recommendation/personalized-pick';
 
 export type Resource<T> = { data: T[]; status: 'loading' | 'ready' | 'error' };
@@ -29,11 +31,22 @@ function useResource<T>(readSync: () => T[] | null, fetchData: (force: boolean) 
         const data = await fetchData(force);
         if (id === request.current) setResource({ data, status: 'ready' });
       } catch {
-        if (id === request.current)
-          setResource((prev) => ({
-            ...prev,
-            status: prev.status === 'ready' || prev.data.length > 0 ? 'ready' : 'error',
-          }));
+        if (id === request.current) {
+          setResource((prev) => {
+            const hasExisting = prev.status === 'ready' || prev.data.length > 0;
+            if (hasExisting && force) {
+              sourceStatusBus.emit({
+                kind: 'serving_stale',
+                primarySource: dataSourceConfig.browseSource,
+                scope: 'browse',
+              });
+            }
+            return {
+              ...prev,
+              status: hasExisting ? 'ready' : 'error',
+            };
+          });
+        }
       }
     },
     [fetchData, readSync]

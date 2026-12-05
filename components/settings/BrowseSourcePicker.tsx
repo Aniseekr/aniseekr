@@ -5,7 +5,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
 import { PLATFORM_CONFIGS } from '../../libs/services/auth/types';
 import { BROWSE_SUPPORTED_PLATFORMS } from '../../libs/services/data-source-config';
-import { ThemedButton, ThemedText, readableTextOn } from '../themed';
+import { ThemedButton, ThemedText, readableTextOn, withAlpha } from '../themed';
+import type { SourceHealthState } from '../../libs/services/data-sources/source-status-bus';
 import { SettingsSection } from '../setting/SettingsScreenLayout';
 import { useBrowseSource } from './useBrowseSource';
 
@@ -18,8 +19,32 @@ type Props = {
 export function BrowseSourcePicker({ variant = 'list' }: Props) {
   const t = useT();
   const { theme } = useTheme();
-  const { source, switching, ready, select } = useBrowseSource();
+  const { source, switching, ready, select, healthMap } = useBrowseSource();
   const busy = switching.kind === 'switching';
+
+  const renderHealthPill = (state?: SourceHealthState) => {
+    if (!state || state === 'healthy') return null;
+    const color =
+      state === 'unavailable' ? theme.status.error : theme.status.warning;
+    const label =
+      state === 'rate_limited'
+        ? t('sourceStatus.healthRateLimited')
+        : state === 'degraded'
+          ? t('sourceStatus.healthDegraded')
+          : t('sourceStatus.healthUnavailable');
+    return (
+      <View
+        style={[
+          styles.healthPill,
+          { backgroundColor: withAlpha(color, 0.14), borderColor: withAlpha(color, 0.35) },
+        ]}>
+        <View style={[styles.healthDot, { backgroundColor: color }]} />
+        <ThemedText variant="caption" style={{ color }}>
+          {label}
+        </ThemedText>
+      </View>
+    );
+  };
 
   const failed =
     switching.kind === 'failed' ? (
@@ -92,6 +117,7 @@ export function BrowseSourcePicker({ variant = 'list' }: Props) {
               <ThemedText variant="titleMedium" style={styles.name}>
                 {config.displayName}
               </ThemedText>
+              {renderHealthPill(healthMap[platform]?.state)}
               {switchingTo ? (
                 <ActivityIndicator color={theme.text.primary} size="small" />
               ) : active ? (
@@ -128,4 +154,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   name: { flex: 1 },
+  healthPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: Spacing.xs + 2,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  healthDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
 });

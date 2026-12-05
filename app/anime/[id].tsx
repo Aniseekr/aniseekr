@@ -25,6 +25,7 @@ import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
 import { LocalDB } from '../../libs/db';
 import { Anime } from '../../components/rate/types';
 import { GlassCard } from '../../components/common/GlassCard';
+import { ErrorStateView } from '../../components/common/ErrorStateView';
 import type {
   AnimeStreaming,
   AnimeRelation,
@@ -78,6 +79,7 @@ import { useT } from '../../libs/i18n';
 import { airingStatusLabel } from '../../libs/utils/airing-status';
 import { useTranslatedGenre } from '../../libs/i18n/use-translated-genre';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
+import { useLocalizedSynopsis } from '../../libs/i18n/use-localized-synopsis';
 import { Ink, Radius, Size, Spacing } from '../../constants/DesignSystem';
 
 type RatingEntry = { platform: PlatformType; data: PlatformRatingData };
@@ -177,6 +179,7 @@ export default function AnimeDetailScreen() {
   }, [id, paramTitle, paramImage, paramBanner]);
   const [anime, setAnime] = useState<Anime | null>(initialAnime);
   const displayTitle = useAnimeDisplayTitle(anime);
+  const localizedSynopsis = useLocalizedSynopsis(anime?.id);
   // The canonical (pre-localization) title doubles as the "original" line
   // under a localized hero title; when the hero already shows the canonical
   // title, fall back to the native Japanese title so 原文 stays visible.
@@ -192,6 +195,8 @@ export default function AnimeDetailScreen() {
     (initialAnime.description !== undefined || initialAnime.episodes !== undefined)
   );
   const [loading, setLoading] = useState(!hasFullRecord);
+  const [detailError, setDetailError] = useState(false);
+  const [detailRetryTick, setDetailRetryTick] = useState(0);
   const [pilgrimage, setPilgrimage] = useState<PilgrimageWork | null>(null);
   const detailId = anime?.id ?? null;
   const detailLoaded = anime?.idMal !== undefined;
@@ -288,6 +293,12 @@ export default function AnimeDetailScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const watchSectionRef = useRef<React.ComponentRef<typeof View>>(null);
 
+  const handleRetryDetail = useCallback(() => {
+    setDetailError(false);
+    setLoading(true);
+    setDetailRetryTick((v) => v + 1);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     if (!id) return;
@@ -295,26 +306,30 @@ export default function AnimeDetailScreen() {
     // the sync cache; revalidate silently. Only spinner-block when frame 1 was
     // genuinely empty.
     if (!initialAnime) setLoading(true);
+    setDetailError(false);
     AnimeRepository.getAnimeDetails(id)
       .then((data) => {
-        if (!cancelled) setAnime(data);
+        if (!cancelled) {
+          setAnime(data);
+          setDetailError(false);
+        }
       })
-      .catch((e) => console.warn('[AnimeDetail] load failed', e))
+      .catch((e) => {
+        console.warn('[AnimeDetail] load failed', e);
+        if (!cancelled) setDetailError(true);
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    const task = runAfterInteractions(() => {
-      void refreshCollectionFlags(id, () => cancelled).then((flags) => {
-        if (cancelled || !flags) return;
-        setFavorite(flags.favorite);
-        setInCollection(flags.inCollection);
-      });
+    void refreshCollectionFlags(id, () => cancelled).then((flags) => {
+      if (cancelled || !flags) return;
+      setFavorite(flags.favorite);
+      setInCollection(flags.inCollection);
     });
     return () => {
       cancelled = true;
-      task.cancel();
     };
-  }, [id, initialAnime]);
+  }, [id, initialAnime, detailRetryTick]);
 
   const refreshFlags = useCallback(async () => {
     if (!id) return;
@@ -364,50 +379,49 @@ export default function AnimeDetailScreen() {
     let cancelled = false;
     const repo = AnimeRepository.defaultInstance();
 
-    const task = runAfterInteractions(() => {
-      const tasks: Promise<unknown>[] = [
-        repo
-          .fetchAnimeStreaming(numericId, 'anilist')
-          .then((v) => {
-            if (!cancelled) dispatchMedia({ type: 'streaming', value: v });
-          })
-          .catch((e) => console.warn('[AnimeDetail] streaming failed', e)),
-        repo
-          .fetchAnimeThemes(numericId, 'anilist')
-          .then((v) => {
-            if (!cancelled) dispatchMedia({ type: 'themes', value: v });
-          })
-          .catch((e) => console.warn('[AnimeDetail] themes failed', e)),
-        repo
-          .fetchAnimeRelations(numericId, 'anilist')
-          .then((v) => {
-            if (!cancelled) dispatchMedia({ type: 'relations', value: v });
-          })
-          .catch((e) => console.warn('[AnimeDetail] relations failed', e)),
-        repo
-          .fetchAnimeStaff(numericId, 'anilist')
-          .then((v) => {
-            if (!cancelled) dispatchMedia({ type: 'staff', value: v });
-          })
-          .catch((e) => console.warn('[AnimeDetail] staff failed', e)),
-        repo
-          .fetchMultiPlatformRatings(numericId, 'anilist')
-          .then((v) => {
-            if (!cancelled) dispatchMedia({ type: 'ratings', value: v });
-          })
-          .catch((e) => console.warn('[AnimeDetail] ratings failed', e)),
-      ];
+    const tasks: Promise<unknown>[] = [
+      repo
+        .fetchAnimeStreaming(numericId, 'anilist')
+        .then((v) => {
+          if (!cancelled) dispatchMedia({ type: 'streaming', value: v });
+        })
+        .catch((e) => console.warn('[AnimeDetail] streaming failed', e)),
+      repo
+        .fetchAnimeThemes(numericId, 'anilist')
+        .then((v) => {
+          if (!cancelled) dispatchMedia({ type: 'themes', value: v });
+        })
+        .catch((e) => console.warn('[AnimeDetail] themes failed', e)),
+      repo
+        .fetchAnimeRelations(numericId, 'anilist')
+        .then((v) => {
+          if (!cancelled) dispatchMedia({ type: 'relations', value: v });
+        })
+        .catch((e) => console.warn('[AnimeDetail] relations failed', e)),
+      repo
+        .fetchAnimeStaff(numericId, 'anilist')
+        .then((v) => {
+          if (!cancelled) dispatchMedia({ type: 'staff', value: v });
+        })
+        .catch((e) => console.warn('[AnimeDetail] staff failed', e)),
+      repo
+        .fetchMultiPlatformRatings(numericId, 'anilist', (partial) => {
+          if (!cancelled) dispatchMedia({ type: 'ratings', value: partial });
+        })
+        .then((v) => {
+          if (!cancelled) dispatchMedia({ type: 'ratings', value: v });
+        })
+        .catch((e) => console.warn('[AnimeDetail] ratings failed', e)),
+    ];
 
-      void Promise.allSettled(tasks).then(() => {
-        if (!cancelled) dispatchMedia({ type: 'done' });
-      });
+    void Promise.allSettled(tasks).then(() => {
+      if (!cancelled) dispatchMedia({ type: 'done' });
     });
 
     return () => {
       cancelled = true;
-      task.cancel();
     };
-  }, [id]);
+  }, [id, detailRetryTick]);
 
   const openOption = useCallback(
     async (option: WatchOption | null) => {
@@ -568,22 +582,34 @@ export default function AnimeDetailScreen() {
   // hit or route-seeded chrome both render the real layout below.
   if (!anime) {
     return (
-      <View className="flex-1 bg-black">
+      <View style={{ flex: 1, backgroundColor: theme.background.primary }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 120 }}>
-          <Skeleton.HeroDetail showEpisodes={true} />
-        </ScrollView>
+        {detailError && !loading ? (
+          <ErrorStateView
+            variant="fullscreen"
+            title={t('sourceStatus.detailLoadFailed')}
+            message={t('sourceStatus.detailLoadFailedBody')}
+            onRetry={handleRetryDetail}
+            retryLabel={t('sourceStatus.retry')}
+          />
+        ) : (
+          <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 120 }}>
+            <Skeleton.HeroDetail showEpisodes={true} />
+          </ScrollView>
+        )}
         <ThemedIconButton
           accessibilityLabel={t('common.back')}
+          size={40}
           icon={(c) => <Ionicons name="arrow-back" size={20} color={c} />}
           onPress={() => router.back()}
+          style={{ position: 'absolute', top: insets.top + 10, left: 20, zIndex: 50 }}
         />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-black">
+    <View style={{ flex: 1, backgroundColor: theme.background.primary }}>
       <Stack.Screen options={{ headerShown: false }} />
 
       <ScrollView
@@ -604,7 +630,7 @@ export default function AnimeDetailScreen() {
             recyclingKey={anime.id}
           />
           <LinearGradient
-            colors={['transparent', '#000']}
+            colors={['transparent', theme.background.primary]}
             style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 150 }}
           />
           <ThemedIconButton
@@ -765,7 +791,10 @@ export default function AnimeDetailScreen() {
                   {t('anime.detail.synopsis')}
                 </Text>
                 <Text className="leading-6 text-zinc-400">
-                  {anime.description || anime.mood || t('anime.detail.noDescription')}
+                  {localizedSynopsis ||
+                    anime.description ||
+                    anime.mood ||
+                    t('anime.detail.noDescription')}
                 </Text>
               </View>
 
@@ -825,10 +854,44 @@ export default function AnimeDetailScreen() {
                 <AnimeDetailMediaSkeleton />
               ) : null}
 
-              <View className="mt-8 rounded-2xl border border-white/5 bg-zinc-900/50 p-4">
-                <Text className="mb-4 text-lg font-bold text-white">
+              {detailError ? (
+                <View
+                  style={{
+                    marginTop: Spacing.md,
+                    padding: Spacing.sm + 2,
+                    borderRadius: Radius.md,
+                    borderWidth: 1,
+                    borderColor: withAlpha(theme.status.warning, 0.35),
+                    backgroundColor: withAlpha(theme.status.warning, 0.1),
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: Spacing.sm,
+                  }}>
+                  <ThemedText variant="bodySmall" style={{ flex: 1 }}>
+                    {t('sourceStatus.detailPartialBanner')}
+                  </ThemedText>
+                  <ThemedButton
+                    size="sm"
+                    variant="secondary"
+                    label={t('sourceStatus.retry')}
+                    onPress={handleRetryDetail}
+                  />
+                </View>
+              ) : null}
+
+              <View
+                style={{
+                  marginTop: Spacing.xl,
+                  borderRadius: Radius.lg,
+                  borderWidth: 1,
+                  borderColor: theme.glassBorder,
+                  backgroundColor: theme.background.secondary,
+                  padding: Spacing.md,
+                }}>
+                <ThemedText variant="titleLarge" style={{ marginBottom: Spacing.md }}>
                   {t('anime.detail.information')}
-                </Text>
+                </ThemedText>
                 <View className="flex-row flex-wrap">
                   <InfoItem label={t('anime.detail.info.format')} value={anime.format || '?'} />
                   <InfoItem
@@ -838,7 +901,7 @@ export default function AnimeDetailScreen() {
                   <InfoItem
                     label={t('anime.detail.info.duration')}
                     value={t('anime.detail.info.durationMins', {
-                      mins: anime.durationMinutes || '?',
+                      count: anime.durationMinutes || '?',
                     })}
                   />
                   <InfoItem

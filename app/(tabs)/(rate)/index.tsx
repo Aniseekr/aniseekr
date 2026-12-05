@@ -47,7 +47,7 @@ export default function DiscoverHome() {
     if (shownSource.current === browseSource) return;
     shownSource.current = browseSource;
     void actions.loadSeasonal(false, true);
-    void actions.loadWeeklyTrend(true);
+    void actions.loadWeeklyTrend(false, true);
   }, [actions, browseSource]);
   const [allGenres, setAllGenres] = useState(false);
   const [refreshing, setRefreshing] = useState(false);

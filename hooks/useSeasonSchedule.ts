@@ -4,6 +4,7 @@ import type { Anime } from '../components/rate/types';
 import { AnimeRepository, unifiedToLegacyAnime } from '../libs/repositories/anime-repository';
 import { dataSourceConfig } from '../libs/services/data-source-config';
 import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
+import { sourceStatusBus } from '../libs/services/data-sources/source-status-bus';
 import { dedupeById } from '../libs/services/bangumi/schedule';
 import type { Season } from '../libs/utils/season-utils';
 
@@ -75,7 +76,16 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
       } catch (error) {
         if (version !== fetchVersionRef.current) return;
         console.warn('[schedule] season fetch failed', error);
-        dispatch({ key: requestKey, status: 'error', refreshing: false });
+        if (snapshot && snapshot.rawAnime.length > 0) {
+          sourceStatusBus.emit({
+            kind: 'serving_stale',
+            primarySource: source,
+            scope: 'browse',
+          });
+          dispatch({ key: requestKey, status: 'ready', refreshing: false });
+        } else {
+          dispatch({ key: requestKey, status: 'error', refreshing: false });
+        }
       }
     },
     [season, year, adult]
@@ -100,7 +110,10 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
       dataSourceSwitchingCoordinator.subscribe((switching) => {
         if (switching.kind !== 'completed') return;
         const currentKey = snapshotKey(season, year, switching.source, adult);
-        if (lastLoadedKey.current !== currentKey) void fetchSeason(false);
+        if (lastLoadedKey.current !== currentKey) {
+          seasonSnapshots.delete(currentKey);
+          void fetchSeason(false);
+        }
       }),
     [season, year, adult, fetchSeason]
   );
