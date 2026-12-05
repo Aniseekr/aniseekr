@@ -116,8 +116,8 @@ function ImageDisplaySettingsSheetComponent({
               label={t('rate.restartThisGenre')}
               description={
                 restartGenreName
-                  ? `Start ${restartGenreName} from the first card again`
-                  : 'Start this genre from the first card again'
+                  ? t('rate.restartGenreNamed', { genre: restartGenreName })
+                  : t('rate.restartGenreDesc')
               }
               onPress={handleRestartGenre}
               destructive

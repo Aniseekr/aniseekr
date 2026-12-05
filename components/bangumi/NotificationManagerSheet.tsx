@@ -19,7 +19,7 @@ import { EmptyStateView } from '../common/EmptyStateView';
 import { ThemedBottomSheet } from '../themed';
 import { notificationService } from '../../libs/services/notifications/notification-service';
 import { animeNotificationService } from '../../modules/notifications/animeNotificationService';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 
 interface PendingNotification {
   identifier: string;
@@ -220,7 +220,7 @@ function NotificationManagerSheetComponent({ visible, onClose }: NotificationMan
                     </Text>
                     {n.scheduledFor ? (
                       <Text style={[styles.scheduled, { color: theme.text.tertiary }]}>
-                        {n.scheduledFor.toLocaleString()}
+                        {n.scheduledFor.toLocaleString(getAppLanguageSync())}
                       </Text>
                     ) : null}
                   </View>

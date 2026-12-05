@@ -17,7 +17,8 @@ import BottomSheet, {
 import { useRouter } from 'expo-router';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
 import { ON_DARK, Pictogram, ThemedIconButton, ThemedText } from '../../themed';
-import { useT } from '../../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../../libs/i18n';
+import { localizeEpisodeLabel } from '../../../libs/services/pilgrimage/episode-label';
 import type { TranslationKey } from '../../../libs/i18n';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import type { AtlasScene } from '../../../libs/services/pilgrimage/atlas/types';
@@ -299,7 +300,16 @@ function SpotSheetImpl({
               {sceneStack.map((scene, index) => (
                 <View key={`${spot.id}-${index}`}>
                   <ThemedText variant="captionSmall" tone="secondary">
-                    {[scene.episode, scene.time].filter(Boolean).join(' · ')}
+                    {[
+                      scene.episode
+                        ? localizeEpisodeLabel(scene.episode, getAppLanguageSync(), (ep) =>
+                            t('pilgrimage.album.epLabel', { ep })
+                          )
+                        : null,
+                      scene.time,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </ThemedText>
                   {scene.episodeBasis === 'reference' || scene.timeBasis === 'reference' ? (
                     <ThemedText variant="captionSmall" tone="tertiary">

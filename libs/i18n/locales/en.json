@@ -55,12 +55,11 @@
     "vocabLanguage": "Genre & tag language",
     "vocabLanguageDesc": "Defaults to App language. Override to mix languages.",
     "vocabAuto": "Auto (follow App language)",
-    "autotranslateSynopsis": "Auto-translate synopsis",
-    "autotranslateSynopsisDesc": "On-device translation when no localized synopsis exists",
     "showOriginal": "Always show original",
     "showOriginalDesc": "Original text under translations. Long-press any translation to toggle.",
     "helpTranslateTitle": "Help translate Aniseekr",
-    "helpTranslateBody": "Translations come from the community. See CONTRIBUTING.md to help."
+    "helpTranslateBody": "Translations come from the community. See CONTRIBUTING.md to help.",
+    "betaTag": "Beta"
   },
   "news": {
     "title": "Pilgrimage intel",
@@ -79,7 +78,10 @@
     "events": {
       "emptyTitle": "No upcoming events",
       "emptyBody": "Verified pilgrimage events will appear here when they are active, permanent, or coming soon.",
-      "stopCount": "{count} stops",
+      "stopCount": {
+        "one": "{count} stop",
+        "other": "{count} stops"
+      },
       "locationMore": "{location} +{count} more",
       "sourceLine": "Source: {source}",
       "sourceLineMore": "Source: {source} +{count}"
@@ -97,11 +99,20 @@
       "today": "Today",
       "markerLegend": "Anime cover stamps circle verified event days.",
       "selectedDate": "Selected day",
-      "eventCount": "{count} events",
+      "eventCount": {
+        "one": "{count} event",
+        "other": "{count} events"
+      },
       "emptyDayTitle": "No dated events",
       "emptyDayBody": "No active or upcoming event has a confirmed occurrence on this day.",
-      "unplacedNote": "{count} permanent or date-TBA events stay labelled in Events and are not assigned a calendar day.",
-      "dayA11y": "{date}, {count} events",
+      "unplacedNote": {
+        "one": "{count} permanent or date-TBA event stays labelled in Events and is not assigned a calendar day.",
+        "other": "{count} permanent or date-TBA events stay labelled in Events and are not assigned a calendar day."
+      },
+      "dayA11y": {
+        "one": "{date}, {count} event",
+        "other": "{date}, {count} events"
+      },
       "weekdays": {
         "sun": "Sun",
         "mon": "Mon",
@@ -378,7 +389,10 @@
       "docDir": "Document directory",
       "docDirDesc": "User data; never cleared by cache actions",
       "empty": "Empty",
-      "entries": "{count} entries",
+      "entries": {
+        "one": "{count} entry",
+        "other": "{count} entries"
+      },
       "expired": "{count} expired",
       "offlinePacksDesc": "Kept when you clear the cache.",
       "offlinePacksEmpty": "No offline packs yet. Download one from a work’s pilgrimage page.",
@@ -392,7 +406,26 @@
         "overview": "Storage Overview",
         "offlinePacks": "Offline Trip Packs"
       },
-      "subtitle": "Manage offline data and storage usage"
+      "subtitle": "Manage offline data and storage usage",
+      "bucket": {
+        "metadata": "Metadata cache",
+        "metadataDesc": "API responses, anime data and pilgrimage data",
+        "animeDetail": "Anime details",
+        "seasonal": "Seasonal lists",
+        "atlas": "Aniseekr Atlas",
+        "search": "Search results",
+        "browse": "Browse and trends",
+        "misc": "Other data",
+        "runtimeFiles": "Preloaded files",
+        "runtimeFilesDesc": "ID mapping downloads; downloaded again on next launch",
+        "idMappings": "ID mappings download",
+        "queryMemory": "Request cache (memory)",
+        "queryMemoryDesc": "API results for this app session",
+        "imageDisk": "Image cache (disk)",
+        "imageDiskDesc": "Posters, thumbnails and scene images; downloaded again when needed",
+        "imageMemory": "Image cache (memory)",
+        "imageMemoryDesc": "Decoded images for this app session"
+      }
     },
     "customColor": {
       "applyCta": "Apply Custom Color",
@@ -432,7 +465,10 @@
         "today": "Today",
         "tomorrow": "Tomorrow"
       },
-      "leadMinutes": "{mins} minutes before",
+      "leadMinutes": {
+        "one": "{count} minute before",
+        "other": "{count} minutes before"
+      },
       "openSystemSettings": "Open system settings",
       "pending": "Pending",
       "pilgrimageEventReminders": "Pilgrimage events",
@@ -524,7 +560,10 @@
       "noPlatforms": "No platforms connected. Connect an account to check it.",
       "platformsLoading": "Loading connected platforms…",
       "platformsError": "Unable to load connected platforms. Pull to refresh and try again.",
-      "checkCount": "List retrieved: {count} titles",
+      "checkCount": {
+        "one": "List retrieved: {count} title",
+        "other": "List retrieved: {count} titles"
+      },
       "checkFailed": "Could not retrieve the list. Check the account and try again.",
       "backgroundSync": "Background sync",
       "backgroundSyncDesc": "Periodic updates when the app is open",
@@ -586,7 +625,10 @@
       "jobAnimeId": "Item ID: {id}",
       "jobAttempts": "Attempts: {count}",
       "jobUpdated": "Last updated: {date}",
-      "queueLimited": "Showing the latest {count} dead-letter jobs.",
+      "queueLimited": {
+        "one": "Showing the latest {count} dead-letter job.",
+        "other": "Showing the latest {count} dead-letter jobs."
+      },
       "autoSync": "Sync when I open the app",
       "failureReason": {
         "notFound": "{platform} doesn’t have this title",
@@ -653,13 +695,22 @@
     },
     "adultContentAuthPrompt": "Authenticate to enable adult content",
     "syncResult": {
-      "updated": "Updated {count} titles",
+      "updated": {
+        "one": "Updated {count} title",
+        "other": "Updated {count} titles"
+      },
       "upToDate": "Everything is already up to date",
-      "conflicts": "{count} titles differ between sites",
+      "conflicts": {
+        "one": "{count} title differs between sites",
+        "other": "{count} titles differ between sites"
+      },
       "reauth": "{platform}: sign in again",
       "reconnect": "Reconnect",
       "fetchFailed": "{platform}: couldn’t read the list this time",
-      "skipped": "{count} titles skipped (removed here, or not safely matched)",
+      "skipped": {
+        "one": "{count} title skipped (removed here, or not safely matched)",
+        "other": "{count} titles skipped (removed here, or not safely matched)"
+      },
       "queued": "{platform}: your edits are still waiting to be sent",
       "failed": "Sync failed. Try again.",
       "rejected": "{platform}: some edits were refused — see Sync hub for why",
@@ -764,7 +815,10 @@
       "leaveAdvancedBody": "Only {platform} stays on Read.",
       "noRead": "Pick a platform to read from",
       "readingFrom": "Reading from {platform}",
-      "readingFromMany": "Reading from {count} platforms",
+      "readingFromMany": {
+        "one": "Reading from {count} platform",
+        "other": "Reading from {count} platforms"
+      },
       "review": {
         "titleSync": "Check before applying",
         "titleImport": "Bring in from {platform}",
@@ -779,7 +833,10 @@
         "pickOne": "Pick one",
         "loading": "Working out the changes…",
         "failed": "Couldn't work out the changes.",
-        "pending": "{count} changes waiting for you",
+        "pending": {
+          "one": "{count} change waiting for you",
+          "other": "{count} changes waiting for you"
+        },
         "open": "Check",
         "done": "Done."
       }
@@ -792,7 +849,10 @@
     "japanese": "日本語",
     "chinese": "中文",
     "russian": "Русский",
-    "resetA11y": "Follow App language"
+    "resetA11y": "Follow App language",
+    "spanish": "Español",
+    "french": "Français",
+    "german": "Deutsch"
   },
   "translation": {
     "machineBadge": "machine-translated",
@@ -824,7 +884,10 @@
       "anime": "anime",
       "back": "Back",
       "backToList": "Back to list view",
-      "countAnime": "{count} anime",
+      "countAnime": {
+        "one": "{count} anime",
+        "other": "{count} anime"
+      },
       "emptyBody": "Add anime to this folder from the rating screen.",
       "emptyTitle": "No items in this folder",
       "folder": "Folder",
@@ -852,7 +915,10 @@
         "picks": "{count} picked"
       },
       "untitled": "Untitled",
-      "titleCount": "{count} titles",
+      "titleCount": {
+        "one": "{count} title",
+        "other": "{count} titles"
+      },
       "status": {
         "watching": "Watching",
         "wishlist": "Want to watch",
@@ -873,7 +939,10 @@
       },
       "explore": "Explore",
       "episodeProgress": "{progress} / {total}",
-      "episodesWatched": "{count} eps watched",
+      "episodesWatched": {
+        "one": "{count} ep watched",
+        "other": "{count} eps watched"
+      },
       "menu": "Library options",
       "starter": {
         "title": "Your library is empty",
@@ -920,7 +989,10 @@
         "chugoku_shikoku": "Chugoku & Shikoku",
         "kyushu_okinawa": "Kyushu & Okinawa"
       },
-      "spotCount": "{count} spots",
+      "spotCount": {
+        "one": "{count} spot",
+        "other": "{count} spots"
+      },
       "visitedProgress": "{visited} / {total} visited",
       "officialPicks": "Official picks",
       "eventsNow": "Events now",
@@ -928,12 +1000,24 @@
       "tourism88Title": "Anime Tourism 88",
       "tourism88Edition": "{year} edition",
       "officialMaps": "Official maps",
-      "officialMapsCount": "{count} works",
-      "mapCount": "{count} official maps",
+      "officialMapsCount": {
+        "one": "{count} work",
+        "other": "{count} works"
+      },
+      "mapCount": {
+        "one": "{count} official map",
+        "other": "{count} official maps"
+      },
       "noOfficialMaps": "No works with official maps yet",
       "eventEndsToday": "Ends today",
-      "eventDaysLeft": "{days} days left",
-      "eventStartsIn": "Starts in {days} days",
+      "eventDaysLeft": {
+        "one": "{count} day left",
+        "other": "{count} days left"
+      },
+      "eventStartsIn": {
+        "one": "Starts in {count} day",
+        "other": "Starts in {count} days"
+      },
       "eventOngoingShort": "Ongoing",
       "eventSource": "Source: {host}",
       "tourism88Source": "Anime Tourism Association · {year} edition",
@@ -955,7 +1039,10 @@
         "seeker": "Seeker",
         "seekerDescription": "Build your own mix of Explorer and Collector tabs.",
         "tabsSubtitle": "Choose the pages shown in your bottom navigation.",
-        "tabsLimit": "Up to {count} pages, plus Profile.",
+        "tabsLimit": {
+          "one": "Up to {count} page, plus Profile.",
+          "other": "Up to {count} pages, plus Profile."
+        },
         "tabsTitle": "Seeker tabs",
         "tabsSeparator": ", ",
         "tabsUnlockMore": "A fifth page · Premium"
@@ -1020,7 +1107,10 @@
       "pickedForYou": "Picked for you",
       "unavailable": "Unable to load. Please try again.",
       "browseGenres": "Browse by genre",
-      "allGenres": "All {count} genres",
+      "allGenres": {
+        "one": "All {count} genre",
+        "other": "All {count} genres"
+      },
       "fewerGenres": "Show fewer",
       "changeSourceA11y": "Browse source: {source}. Tap to change"
     },
@@ -1044,7 +1134,10 @@
       "emptyTracking": "Nothing you follow airs on this day.",
       "emptySeason": "No shows scheduled for this day.",
       "showSeason": "See all this season",
-      "triageAction": "Swipe through {count} shows this season",
+      "triageAction": {
+        "one": "Swipe through {count} show this season",
+        "other": "Swipe through {count} shows this season"
+      },
       "deck": "Filter with cards",
       "options": "Schedule options",
       "permissionDenied": "Reminders are off. Allow notifications in system settings.",
@@ -1098,7 +1191,10 @@
       "endingThemes": "Ending Themes",
       "info": {
         "duration": "Duration",
-        "durationMins": "{mins} mins",
+        "durationMins": {
+          "one": "{count} min",
+          "other": "{count} mins"
+        },
         "episodes": "Episodes",
         "format": "Format",
         "startDate": "Start Date",
@@ -1138,8 +1234,12 @@
       "statusDistribution": "Status Distribution",
       "statusUnknown": "Unknown",
       "synopsis": "Synopsis",
+      "wikiSource": "Summary from Wikipedia: {title} · CC BY-SA",
       "tags": "Tags",
-      "usersCount": "{count} users",
+      "usersCount": {
+        "one": "{count} user",
+        "other": "{count} users"
+      },
       "watchNow": "Watch Now",
       "watchOn": "Watch on {platform}",
       "watchOnSection": "Watch on",
@@ -1187,7 +1287,10 @@
     },
     "recent": "Recent",
     "recentTermA11y": "Search {term}",
-    "resultCount": "{count} results",
+    "resultCount": {
+      "one": "{count} result",
+      "other": "{count} results"
+    },
     "resultPilgrimageA11y": "{title}, pilgrimage available",
     "searching": "Searching…",
     "sort": {
@@ -1196,7 +1299,10 @@
       "score": "Score"
     },
     "sortByA11y": "Sort by",
-    "spotsCount": "{count} spots"
+    "spotsCount": {
+      "one": "{count} spot",
+      "other": "{count} spots"
+    }
   },
   "trending": {
     "errorLoadFailed": "Failed to load trending anime.",
@@ -1224,7 +1330,10 @@
       "title": "Hall of Fame"
     },
     "persona": {
-      "axesCount": "{count} axes",
+      "axesCount": {
+        "one": "{count} axis",
+        "other": "{count} axes"
+      },
       "dimensionsTitle": "Personality dimensions",
       "emptyBody": "Add and rate at least 3 anime to reveal your viewing archetype.",
       "emptyTitle": "Persona not ready",
@@ -1248,7 +1357,10 @@
       "ratingLabel": "Rating {rating}",
       "restTitle": "The rest of my top {count}",
       "shareMessage": "My #1 favorite: {title}{score}",
-      "subtitle": "{count} all-time picks",
+      "subtitle": {
+        "one": "{count} all-time pick",
+        "other": "{count} all-time picks"
+      },
       "title": "My Top Favorites",
       "untitled": "Untitled"
     },
@@ -1334,9 +1446,46 @@
         "bgSwatch": "Background {label}",
         "watermarkPosition": "Watermark position {label}",
         "watermarkFont": "Watermark font {label}",
-        "watermarkColor": "Watermark color {label}"
+        "watermarkColor": "Watermark color {label}",
+        "ratio": "Aspect ratio {ratio} ({hint})",
+        "template": "Template {label}"
       },
-      "fullRes": "Full"
+      "fullRes": "Full",
+      "toast": {
+        "cropReset": "Crop reset",
+        "cropped": "Cropped",
+        "warpApplied": "Warp applied",
+        "warpReset": "Warp reset",
+        "captureFailed": "Couldn't render the image",
+        "saveFailed": "Couldn't save",
+        "saved": "Saved to your photos",
+        "mediaDenied": "No access to your photos",
+        "cancelledSaved": "Share cancelled · Image saved",
+        "savedOpened": "Image saved · {app} opened",
+        "captionCopied": "Caption copied"
+      },
+      "exportHint": {
+        "720p": "Fast",
+        "1080p": "HD",
+        "4k": "Sharp",
+        "full": "Original"
+      },
+      "filterName": {
+        "none": "Original",
+        "cinematic": "Cinematic",
+        "soft": "Soft",
+        "anime": "Anime",
+        "contrast": "Contrast",
+        "warm": "Warm",
+        "cool": "Cool"
+      },
+      "fontName": {
+        "system": "System",
+        "serif": "Serif",
+        "mono": "Mono",
+        "bold": "Bold",
+        "cursive": "Cursive"
+      }
     },
     "album": {
       "compareA11y": "Compare {title}",
@@ -1348,7 +1497,10 @@
       "sceneLabel": "Anime scene",
       "sceneEpisodeLabel": "Anime scene · {episode}",
       "episodeTime": "Episode {episode} · {time}",
-      "folderPhotosCount": "{count} photos",
+      "folderPhotosCount": {
+        "one": "{count} photo",
+        "other": "{count} photos"
+      },
       "folderSummary": "{spots} places · {photos} photos",
       "emptyJournal": "Your photos will appear here after your first capture.",
       "segmentPhotos": "Photos",
@@ -1370,13 +1522,19 @@
       "importPhotos": "Import photos",
       "importShort": "Import",
       "importing": "Importing…",
-      "importResultTitle": "{count} photos imported",
+      "importResultTitle": {
+        "one": "{count} photo imported",
+        "other": "{count} photos imported"
+      },
       "importMatched": "{count} at pilgrimage spots",
       "importNoPlace": "{count} without location",
       "importNoMatch": "No pilgrimage spot near these photos",
       "importDuplicates": "{count} already in your journal",
       "importFailed": "Couldn't import the photos",
-      "reviewTitle": "Review {count} photos",
+      "reviewTitle": {
+        "one": "Review {count} photo",
+        "other": "Review {count} photos"
+      },
       "reviewHint": "Tap to skip. Nothing saves until Import.",
       "reviewEmpty": "No photos to review",
       "reviewMatched": "At a pilgrimage spot · {count}",
@@ -1389,7 +1547,10 @@
       "reviewFileTime": "{time} (file date)",
       "reviewSave": "Import {count}",
       "batchUpsell": "Pro imports a whole trip at once",
-      "importWorkPhotos": "{count} photos",
+      "importWorkPhotos": {
+        "one": "{count} photo",
+        "other": "{count} photos"
+      },
       "dismiss": "Dismiss",
       "dayLabel": "{month}/{day}",
       "dateRange": "{start} – {end}",
@@ -1414,7 +1575,9 @@
     "camera": {
       "hdrBasicA11y": "Auto HDR (basic — this device blends on the CPU)",
       "importSceneScreenshot": "Import a screenshot of this scene",
-      "referenceHint": "Episode {episode} · {time}"
+      "referenceHint": "Episode {episode} · {time}",
+      "lensUltraWideBanner": "Switched to the ultra-wide lens — composition matching works on the main lens only",
+      "lensTelephotoBanner": "Switched to the telephoto lens — composition matching works on the main lens only"
     },
     "capture": {
       "title": "Free capture",
@@ -1484,7 +1647,10 @@
       "complete": "Complete",
       "stampHere": "Stamp {count} here",
       "stamped": "Stamped on site",
-      "stampedMany": "{count} stamps on site",
+      "stampedMany": {
+        "one": "{count} stamp on site",
+        "other": "{count} stamps on site"
+      },
       "upgraded": "Now an on-site stamp",
       "removeOnsiteTitle": "Remove this stamp?",
       "removeOnsiteMessage": "You stamped it on site on {date}.",
@@ -1587,7 +1753,10 @@
       "sceneDetails": "Scene details",
       "spotNumber": "#{index}",
       "episodeShort": "EP {episode}",
-      "sceneOfCount": "{index} of {count} scenes",
+      "sceneOfCount": {
+        "one": "{index} of {count} scene",
+        "other": "{index} of {count} scenes"
+      },
       "searchA11y": "Search pilgrimage spots or episodes",
       "searchPlaceholder": "Search spot or EP",
       "shareA11y": "Share",
@@ -1684,7 +1853,10 @@
     },
     "tourism88": {
       "entryA11y": "{title}, Anime Tourism 88 entry",
-      "moreCities": "+{count} cities",
+      "moreCities": {
+        "one": "+{count} city",
+        "other": "+{count} cities"
+      },
       "official": "Official"
     },
     "openMapTripPlannerOnWeb": "Open map & trip planner on the web",
@@ -1764,9 +1936,21 @@
     },
     "official": {
       "title": "Official",
-      "mapsCount": "{count} maps",
-      "eventsCount": "{count} events",
+      "mapsCount": {
+        "one": "{count} map",
+        "other": "{count} maps"
+      },
+      "eventsCount": {
+        "one": "{count} event",
+        "other": "{count} events"
+      },
       "events": "Events"
+    },
+    "bestTime": {
+      "sunset": "Sunset",
+      "sunrise": "Sunrise",
+      "goldenHour": "Golden hour",
+      "blueHour": "Blue hour"
     }
   },
   "companion": {
@@ -1784,7 +1968,10 @@
     "cancel": "Cancel",
     "save": "Save",
     "count": "{used}/{limit}",
-    "anglesCount": "{count} angles",
+    "anglesCount": {
+      "one": "{count} angle",
+      "other": "{count} angles"
+    },
     "oneAngle": "1 angle",
     "libraryFull": "Library full ({limit} max). Delete a character first.",
     "permissionDenied": "Photo library access is needed to import.",
@@ -2313,7 +2500,10 @@
     "sketch": "Sketch",
     "sky": "Sky",
     "spotFromAnimeA11y": "{spot} from {anime}",
-    "spotsCount": "{count} spots",
+    "spotsCount": {
+      "one": "{count} spot",
+      "other": "{count} spots"
+    },
     "spotsNearYou": "Spots near you",
     "startArCamera": "Start AR camera",
     "startArCamera2": "Start AR Camera",
@@ -2353,14 +2543,20 @@
       "frameLowContrast": "This photo is very flat — check exposure or pick a more textured scene.",
       "frameAnalysisFailed": "Could not analyze this photo. Frame match is unavailable.",
       "sceneFallback": "Scene",
-      "shotsCount": "{count} shots",
+      "shotsCount": {
+        "one": "{count} shot",
+        "other": "{count} shots"
+      },
       "modeStacked": "Stacked",
       "modeSideBySide": "Side by side",
       "modeOverlay": "Overlay",
       "modeSlider": "Slider",
       "modeFull": "Full",
       "yourShotFull": "Your shot",
-      "saveCountA11y": "Save {count} shots to library",
+      "saveCountA11y": {
+        "one": "Save {count} shot to library",
+        "other": "Save {count} shots to library"
+      },
       "saveA11y": "Save to library",
       "save": "Save",
       "saveCount": "Save {count}",
@@ -2372,7 +2568,8 @@
       "focusShotA11y": "Focus this shot",
       "selectShotA11y": "Select shot",
       "deselectShotA11y": "Deselect shot",
-      "positionLockPercent": "Position lock {percent}%"
+      "positionLockPercent": "Position lock {percent}%",
+      "shotInfo": "Shot info"
     },
     "referencePicker": {
       "title": "Choose a reference",
@@ -2380,7 +2577,10 @@
       "importScreenshot": "Import a screenshot",
       "searchPlaceholder": "Search anime",
       "animeSection": "Anime with pilgrimage scenes",
-      "spotCount": "{count} scenes",
+      "spotCount": {
+        "one": "{count} scene",
+        "other": "{count} scenes"
+      },
       "allAnime": "All anime",
       "noScenes": "No scenes for this anime yet.",
       "noAnimeMatch": "No anime matches that search.",
@@ -2393,7 +2593,10 @@
       "target": "Target",
       "tagReference": "REFERENCE",
       "loadingScenes": "Loading scenes…",
-      "sceneCountInAnime": "{count} scenes in this anime",
+      "sceneCountInAnime": {
+        "one": "{count} scene in this anime",
+        "other": "{count} scenes in this anime"
+      },
       "noOtherScenes": "No other scenes available for this anime."
     },
     "camera": {
@@ -2430,9 +2633,37 @@
         "edge": "Couldn't load the outline",
         "sketch": "Couldn't load the sketch",
         "subject": "Couldn't load the subject"
-      }
+      },
+      "countdownA11y": {
+        "one": "Capture in {count} second, tap to cancel",
+        "other": "Capture in {count} seconds, tap to cancel"
+      },
+      "autoCaptureA11y": "Auto capture in {seconds} seconds",
+      "autoCaptureIn": "Auto capture {seconds}s",
+      "useBackCamera": "Use back camera",
+      "useFrontCamera": "Use front camera"
     },
-    "frameLayout": "Layout"
+    "frameLayout": "Layout",
+    "align": {
+      "noGps": "No GPS data for this spot",
+      "calibrating": "Calibrating compass…",
+      "accuracyTarget": "Accuracy within 25 m",
+      "metresToTarget": "{metres} m to the spot",
+      "moveCloser": "Move closer to the marked location",
+      "launchWhenAligned": "Once you're aligned, open the camera"
+    },
+    "cropSheet": {
+      "hintFree": "No crop",
+      "hintSquare": "Feed",
+      "hintPortrait": "Story",
+      "hintLandscape": "X",
+      "hintMatch": "Same as anime",
+      "aspectA11y": "Crop aspect {aspect}"
+    },
+    "locationSheet": {
+      "body": "Turn on location for AniSeekr in Settings to see where you are on the pilgrimage map."
+    },
+    "focusMapOn": "Focus map on {name}"
   },
   "profile": {
     "animeFan": "Anime fan",
@@ -2553,7 +2784,16 @@
       "fall": "Oct – Dec"
     },
     "imageFill": "Fill",
-    "imageFitMode": "Fit"
+    "imageFitMode": "Fit",
+    "restartGenreNamed": "Start {genre} from the first card again",
+    "restartGenreDesc": "Start this genre from the first card again",
+    "pick": {
+      "finding": "Finding your next favorite…",
+      "coldStartHint": "Like or save a few anime and personalized picks will show up here."
+    },
+    "seasonPicker": {
+      "confirm": "Confirm {season} {year}"
+    }
   },
   "settingsUi": {
     "accent": "Accent",
@@ -2667,7 +2907,52 @@
     "unknownError": "Unknown error",
     "unlockThemesSyncNoAds": "Unlock themes and no ads",
     "upgradeNow": "Upgrade now",
-    "cameraDiagnosticsSubtitle": "Hardware fingerprint + cohort classification"
+    "cameraDiagnosticsSubtitle": "Hardware fingerprint + cohort classification",
+    "backup": {
+      "confirmRestoreTitle": "Confirm restore",
+      "nothingToRestoreTitle": "Nothing to restore",
+      "restoreWillAffect": "This restore will affect:\n{summary}\n\nRows edited on this device after the backup are kept. Continue?",
+      "cloudMatches": "Cloud data already matches this device.",
+      "restoreButton": "Restore",
+      "migrateTitle": "Import from the old aniseeker app?",
+      "alreadyUpToDate": "Already up to date",
+      "migrateBody": "Found {total} items in your old aniseeker app ({counts}).\n\nThis import will:\n{summary}\n\nRows edited on this device after the backup are kept. Continue?",
+      "migrateNothing": "Found {total} items, but they already match this device. The import is marked as done.",
+      "migrateButton": "Import",
+      "count": {
+        "anime": "Anime: {count}",
+        "favorites": "Favorites: {count}",
+        "ratings": "Ratings: {count}",
+        "folders": "Folders: {count}",
+        "prefGroups": "Preference groups: {count}",
+        "migrationRatings": "Imported ratings: {count}",
+        "tracking": "Watching: {count}",
+        "watched": "Watched: {count}",
+        "wishlist": "Want to watch: {count}"
+      },
+      "diffLine": "• {label}: {added} new, {changed} changed",
+      "diffLabel": {
+        "anime": "Anime",
+        "favorites": "Favorites",
+        "ratings": "Ratings",
+        "folders": "Folders",
+        "folderItems": "Folder items"
+      },
+      "unsentEdits": "• Unsent edits: {count}",
+      "prefsLine": "• Preferences: {added} new, {changed} changed",
+      "noDifferences": "No differences found."
+    },
+    "cancelAll": "Cancel all",
+    "auth": {
+      "signInTo": "Sign in to {platform}",
+      "useCredentials": "Use your account on that site",
+      "enterApiKey": "Enter your API key"
+    },
+    "a11y": {
+      "useColor": "Use color {color}",
+      "proLocked": "{name}, requires Pro",
+      "clearItem": "Clear {name}"
+    }
   },
   "subscription": {
     "allPremiumThemes": "Premium themes & skins: fonts, textures, matching app icons",
@@ -2773,6 +3058,190 @@
       "unsupported": "This device can't change app icons.",
       "themeIcons": "Theme icons",
       "matchesTheme": "Matches your theme"
+    }
+  },
+  "sourceStatus": {
+    "rateLimited": "{source} is rate-limiting requests. Retrying in {seconds}s.",
+    "rateLimitedShort": "{source} is rate-limiting requests. Please wait a moment.",
+    "fallback": "{source} is unavailable. Showing results from {fallback}.",
+    "servingStale": "{source} is slow or offline. Showing cached data.",
+    "offline": "{source} is currently unreachable.",
+    "recovered": "{source} is back online.",
+    "switchSource": "Switch source",
+    "dismiss": "Dismiss",
+    "retry": "Retry",
+    "sectionUnavailable": "Temporarily unavailable",
+    "detailLoadFailed": "Couldn't load anime details",
+    "detailLoadFailedBody": "The data source timed out or is rate-limiting requests.",
+    "detailPartialBanner": "Could not refresh full details. Showing basic info.",
+    "healthHealthy": "Online",
+    "healthRateLimited": "Rate-limited",
+    "healthDegraded": "Slow",
+    "healthUnavailable": "Unavailable"
+  },
+  "sceneAnalysis": {
+    "palette": "Palette",
+    "analyzing": "Analyzing scene…",
+    "analyzingShort": "Analyzing…",
+    "stepBack": "Step back ~{metres} m",
+    "bestTime": {
+      "night": "Night",
+      "goldenHour": "Golden hour",
+      "dusk": "Dusk",
+      "earlyMorning": "Early morning",
+      "midday": "Midday",
+      "afternoon": "Afternoon"
+    },
+    "weather": {
+      "cloudyRain": "Cloudy / rain",
+      "overcast": "Overcast",
+      "clearSky": "Clear sky",
+      "thinClouds": "Clear with thin clouds",
+      "hazyGolden": "Hazy golden light",
+      "partlyCloudy": "Partly cloudy"
+    },
+    "angle": {
+      "highAngle": "High angle",
+      "lowAngle": "Low angle",
+      "eyeLevel": "Eye level"
+    },
+    "light": {
+      "even": "Even lighting",
+      "fromLeft": "Light from the left",
+      "fromRight": "Light from the right"
+    },
+    "contrast": {
+      "high": "High contrast",
+      "balanced": "Balanced contrast",
+      "soft": "Soft contrast"
+    },
+    "mood": {
+      "moody": "Moody / noir",
+      "warmCinematic": "Warm cinematic",
+      "coolCrisp": "Cool and crisp",
+      "vividPop": "Vivid pop",
+      "pastelSoft": "Soft pastel",
+      "natural": "Natural"
+    },
+    "aspect": {
+      "tall": "A tall crop emphasises verticals",
+      "wide": "A wide crop follows landscape lines",
+      "square": "A square crop balances both axes"
+    },
+    "exposure": {
+      "brighten": "Brighten {ev} EV",
+      "slightBrighten": "Slightly brighten {ev} EV",
+      "darken": "Darken {ev} EV",
+      "slightDarken": "Slightly darken {ev} EV",
+      "balanced": "Balanced exposure"
+    },
+    "focal": {
+      "topLeft": "top left",
+      "topCenter": "top center",
+      "topRight": "top right",
+      "leftCenter": "left center",
+      "center": "center",
+      "rightCenter": "right center",
+      "bottomLeft": "bottom left",
+      "bottomCenter": "bottom center",
+      "bottomRight": "bottom right"
+    },
+    "tips": {
+      "ruleOfThirds": "Use the rule of thirds",
+      "ruleOfThirdsBody": "Put the main subject on a third-line intersection for cinematic balance.",
+      "placeSubject": "Place the subject at the {position}",
+      "placeSubjectBody": "Anchor the subject at the {position} third-line intersection.",
+      "matchAngleBody": "Match the anime: {angle}, {light}.",
+      "matchAngleFallback": "Match the camera height and tilt in the reference frame.",
+      "suggestedRatio": "Suggested ratio {ratio}",
+      "includeLandmark": "Include the landmark",
+      "includeLandmarkBody": "Keep the recognisable landmark and its surrounding edges inside the frame."
+    },
+    "warning": {
+      "highlights": {
+        "title": "Highlights may clip",
+        "body": "Bright highlights may clip. Bracket the exposure or use HDR."
+      },
+      "shadows": {
+        "title": "Shadows may crush",
+        "body": "Deep shadows lose detail. Try +0.3 EV or fill light."
+      },
+      "highContrast": {
+        "title": "Contrast is very high",
+        "body": "Extreme dynamic range. Bracket the exposure or use a graduated filter."
+      },
+      "lowLight": {
+        "title": "Stabilize in low light",
+        "body": "Low light. Brace your phone or use a tripod, and skip the flash."
+      },
+      "busyScene": {
+        "title": "The scene is busy",
+        "body": "Zoom in or simplify the frame so the subject stays readable."
+      },
+      "crowds": {
+        "title": "Avoid peak crowds",
+        "body": "Popular spots get crowded. Early morning or weekdays are usually quieter."
+      },
+      "flash": {
+        "title": "Keep the flash off",
+        "body": "Flash flattens the cinematic depth, so keep it off."
+      }
+    }
+  },
+  "notifications": {
+    "dailyDigest": {
+      "title": "Today on Aniseekr",
+      "body": "New episodes and picks for you today.",
+      "label": "Daily digest"
+    }
+  },
+  "animeData": {
+    "format": {
+      "TV_SHORT": "TV short",
+      "MOVIE": "Movie",
+      "SPECIAL": "Special",
+      "TV_SPECIAL": "TV special",
+      "MUSIC": "Music video",
+      "ONA": "ONA",
+      "MANGA": "Manga",
+      "NOVEL": "Light novel",
+      "ONE_SHOT": "One-shot"
+    },
+    "relation": {
+      "ADAPTATION": "Adaptation",
+      "PREQUEL": "Prequel",
+      "SEQUEL": "Sequel",
+      "PARENT": "Main story",
+      "SIDE_STORY": "Side story",
+      "CHARACTER": "Shared characters",
+      "SUMMARY": "Summary",
+      "ALTERNATIVE": "Alternative version",
+      "ALTERNATIVE_SETTING": "Alternative setting",
+      "SPIN_OFF": "Spin-off",
+      "OTHER": "Other",
+      "SOURCE": "Source",
+      "COMPILATION": "Compilation",
+      "CONTAINS": "Contains",
+      "FULL_STORY": "Full story"
+    },
+    "role": {
+      "DIRECTOR": "Director",
+      "ORIGINAL_CREATOR": "Original creator",
+      "ORIGINAL_STORY": "Original story",
+      "SERIES_COMPOSITION": "Series composition",
+      "SCRIPT": "Script",
+      "CHARACTER_DESIGN": "Character design",
+      "ORIGINAL_CHARACTER_DESIGN": "Original character design",
+      "MUSIC": "Music",
+      "ART_DIRECTOR": "Art director",
+      "SOUND_DIRECTOR": "Sound director",
+      "ANIMATION_DIRECTOR": "Animation director",
+      "CHIEF_ANIMATION_DIRECTOR": "Chief animation director",
+      "STORYBOARD": "Storyboard",
+      "EPISODE_DIRECTOR": "Episode director",
+      "PRODUCER": "Producer",
+      "THEME_SONG_PERFORMANCE": "Theme song performance",
+      "ASSISTANT_DIRECTOR": "Assistant director"
     }
   }
 }

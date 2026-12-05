@@ -2,7 +2,6 @@
 //
 // These cover:
 // - Direct hits in the active catalog.
-// - Fallback to English when a key is missing in the active catalog.
 // - OpenCC bridging between zh-Hant and zh-Hans for keys that are only in one.
 // - Interpolation of {name} placeholders.
 // - Catalog shape parity: every non-English locale must mirror keys that
@@ -12,24 +11,20 @@
 
 import { describe, expect, test } from 'bun:test';
 import en from '../../libs/i18n/locales/en.json';
-import ja from '../../libs/i18n/locales/ja.json';
-import ko from '../../libs/i18n/locales/ko.json';
-import zhHans from '../../libs/i18n/locales/zh-Hans.json';
-import zhHant from '../../libs/i18n/locales/zh-Hant.json';
-import { resolveSystemLanguage, translate } from '../../libs/i18n/engine';
+import {
+  getCatalog,
+  LANGUAGE_IDS,
+  matchSystemLanguage,
+  resolveSystemLanguage,
+  translate,
+} from '../../libs/i18n/engine';
+import { isPluralNode } from '../../libs/i18n/plural';
 
 describe('translate()', () => {
   test('returns the direct hit in the active catalog', () => {
     expect(translate('en', 'common.continue')).toBe('Continue');
     expect(translate('zh-Hant', 'common.continue')).toBe('繼續');
     expect(translate('zh-Hans', 'common.continue')).toBe('继续');
-  });
-
-  test('falls back to English for keys missing in a locale', () => {
-    // `ja.ts` defines `common.continue` but does NOT define
-    // `settings.manageSubscription`. The engine should hand back the
-    // English string rather than the raw key.
-    expect(translate('ja', 'settings.manageSubscription')).toBe('Manage subscription');
   });
 
   test('returns the key itself for truly unknown keys (no silent corruption)', () => {
@@ -56,52 +51,96 @@ describe('translate()', () => {
   });
 });
 
-describe('resolveSystemLanguage()', () => {
+describe('matchSystemLanguage()', () => {
   test('maps iOS/Android locale tags to our supported ids', () => {
-    expect(resolveSystemLanguage('en')).toBe('en');
-    expect(resolveSystemLanguage('en-US')).toBe('en');
-    expect(resolveSystemLanguage('en_GB')).toBe('en');
-    expect(resolveSystemLanguage('zh-TW')).toBe('zh-Hant');
-    expect(resolveSystemLanguage('zh-Hant-TW')).toBe('zh-Hant');
-    expect(resolveSystemLanguage('zh-HK')).toBe('zh-Hant');
-    expect(resolveSystemLanguage('zh-CN')).toBe('zh-Hans');
-    expect(resolveSystemLanguage('zh-Hans-CN')).toBe('zh-Hans');
-    expect(resolveSystemLanguage('zh-SG')).toBe('zh-Hans');
-    expect(resolveSystemLanguage('ja-JP')).toBe('ja');
-    expect(resolveSystemLanguage('ko-KR')).toBe('ko');
+    expect(matchSystemLanguage('en')).toBe('en');
+    expect(matchSystemLanguage('en-US')).toBe('en');
+    expect(matchSystemLanguage('en_GB')).toBe('en');
+    expect(matchSystemLanguage('zh-TW')).toBe('zh-Hant');
+    expect(matchSystemLanguage('zh-Hant-TW')).toBe('zh-Hant');
+    expect(matchSystemLanguage('zh-HK')).toBe('zh-Hant');
+    expect(matchSystemLanguage('zh-CN')).toBe('zh-Hans');
+    expect(matchSystemLanguage('zh-Hans-CN')).toBe('zh-Hans');
+    expect(matchSystemLanguage('zh-SG')).toBe('zh-Hans');
+    expect(matchSystemLanguage('ja-JP')).toBe('ja');
+    expect(matchSystemLanguage('ko-KR')).toBe('ko');
+    expect(matchSystemLanguage('es-MX')).toBe('es');
+    expect(matchSystemLanguage('pt-PT')).toBe('pt-BR');
+    expect(matchSystemLanguage('pt_BR')).toBe('pt-BR');
+    expect(matchSystemLanguage('fr-CA')).toBe('fr');
+    expect(matchSystemLanguage('ru-RU')).toBe('ru');
+    expect(matchSystemLanguage('in-ID')).toBe('id');
   });
 
   test('defaults bare "zh" to Traditional (project default Chinese)', () => {
-    expect(resolveSystemLanguage('zh')).toBe('zh-Hant');
+    expect(matchSystemLanguage('zh')).toBe('zh-Hant');
   });
 
-  test('falls back to English for unsupported / missing tags', () => {
-    expect(resolveSystemLanguage('fr-FR')).toBe('en');
-    expect(resolveSystemLanguage('')).toBe('en');
+  test('returns null for languages we do not ship', () => {
+    expect(matchSystemLanguage('ar-SA')).toBeNull();
+    expect(matchSystemLanguage('')).toBeNull();
+    expect(matchSystemLanguage(null)).toBeNull();
+  });
+});
+
+describe('resolveSystemLanguage()', () => {
+  test('follows the system only into reviewed languages', () => {
+    expect(resolveSystemLanguage('zh-TW')).toBe('zh-Hant');
+    expect(resolveSystemLanguage('zh-CN')).toBe('zh-Hans');
+    expect(resolveSystemLanguage('en-US')).toBe('en');
+  });
+
+  test('unreviewed (Beta) and unsupported languages resolve to English', () => {
+    expect(resolveSystemLanguage('ru-RU')).toBe('en');
+    expect(resolveSystemLanguage('ar-SA')).toBe('en');
     expect(resolveSystemLanguage(null)).toBe('en');
   });
 });
 
 describe('catalog parity', () => {
   // Walk the English catalog and confirm that wherever another locale has
-  // defined a key, the *shape* matches: same kind of primitive, same nesting.
-  // Missing keys are fine; mismatched shapes would crash at runtime.
+  // defined a key, the *shape* matches: same kind of value, same nesting, and
+  // the same {placeholders}. Missing keys are fine (they fall back); stale
+  // keys, shape drift and lost placeholders would render wrong at runtime.
+  const placeholders = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
   function comparePaths(reference: unknown, candidate: unknown, path: string[]): string[] {
     const errors: string[] = [];
-    if (candidate == null) return errors;
+    const at = path.join('.');
+    if (candidate == null || path[0]?.startsWith('$')) return errors;
     if (typeof reference === 'string') {
       if (typeof candidate !== 'string') {
-        errors.push(`${path.join('.')}: expected string, got ${typeof candidate}`);
+        errors.push(`${at}: expected string, got ${typeof candidate}`);
+      } else if (placeholders(candidate).join() !== placeholders(reference).join()) {
+        errors.push(`${at}: placeholders ${placeholders(candidate)} ≠ ${placeholders(reference)}`);
+      }
+      return errors;
+    }
+    if (isPluralNode(reference)) {
+      // A locale picks its own categories (ru adds few/many) but must keep
+      // `other` and every placeholder the English forms use.
+      if (!isPluralNode(candidate)) {
+        errors.push(`${at}: expected plural object with "other"`);
+        return errors;
+      }
+      const expected = placeholders(reference.other).join();
+      for (const [category, form] of Object.entries(candidate)) {
+        const got = placeholders(form as string).filter((p) => p !== 'count');
+        const want = expected.split(',').filter((p) => p && p !== 'count');
+        if (got.join() !== want.join()) {
+          errors.push(`${at}.${category}: placeholders ${got} ≠ ${want}`);
+        }
       }
       return errors;
     }
     if (typeof reference !== 'object') return errors;
     if (typeof candidate !== 'object' || Array.isArray(candidate)) {
-      errors.push(`${path.join('.')}: expected object, got ${typeof candidate}`);
+      errors.push(`${at}: expected object, got ${typeof candidate}`);
       return errors;
     }
     const refKeys = new Set(Object.keys(reference as Record<string, unknown>));
     for (const key of Object.keys(candidate as Record<string, unknown>)) {
+      if (key.startsWith('$')) continue;
       if (!refKeys.has(key)) {
         errors.push(`${[...path, key].join('.')}: stale key (not in English catalog)`);
         continue;
@@ -117,19 +156,9 @@ describe('catalog parity', () => {
     return errors;
   }
 
-  test('zh-Hant has no stale keys and no shape drift', () => {
-    expect(comparePaths(en, zhHant, [])).toEqual([]);
-  });
-
-  test('zh-Hans has no stale keys and no shape drift', () => {
-    expect(comparePaths(en, zhHans, [])).toEqual([]);
-  });
-
-  test('ja has no stale keys and no shape drift', () => {
-    expect(comparePaths(en, ja, [])).toEqual([]);
-  });
-
-  test('ko has no stale keys and no shape drift', () => {
-    expect(comparePaths(en, ko, [])).toEqual([]);
-  });
+  for (const lang of LANGUAGE_IDS.filter((id) => id !== 'en')) {
+    test(`${lang} has no stale keys, shape drift or placeholder drift`, () => {
+      expect(comparePaths(en, getCatalog(lang), [])).toEqual([]);
+    });
+  }
 });

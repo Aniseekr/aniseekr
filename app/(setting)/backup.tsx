@@ -48,7 +48,7 @@ import {
   BACKUP_LAST_RUN_KEY,
   BACKUP_PROVIDER_KEY,
 } from '../../libs/services/storage/keys';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 import { saveLocalSnapshot } from '../../libs/services/backup/local-snapshots';
 import { ThemedSwitch } from '../../components/themed/ThemedSwitch';
 
@@ -319,18 +319,20 @@ export default function BackupScreen() {
       }
       setPhase('restoring');
       const diff = await backupService.dryRunRestore(env);
-      const summary = formatDiff(diff);
+      const summary = formatDiff(diff, t);
 
       Alert.alert(
-        diff.hasChanges ? 'Confirm restore' : 'Nothing to restore',
         diff.hasChanges
-          ? `This restore will affect:\n${summary}\n\nRows edited on this device after the backup are kept. Continue?`
-          : 'Cloud data already matches this device.',
+          ? t('settingsUi.backup.confirmRestoreTitle')
+          : t('settingsUi.backup.nothingToRestoreTitle'),
+        diff.hasChanges
+          ? t('settingsUi.backup.restoreWillAffect', { summary })
+          : t('settingsUi.backup.cloudMatches'),
         diff.hasChanges
           ? [
               { text: t('common.cancel'), style: 'cancel' },
               {
-                text: 'Restore',
+                text: t('settingsUi.backup.restoreButton'),
                 style: 'default',
                 onPress: async () => {
                   try {
@@ -338,7 +340,7 @@ export default function BackupScreen() {
                     await saveLocalSnapshot('before-restore');
                     const restoreSummary = await backupService.restoreSnapshot(env);
                     hapticsBridge.success();
-                    Alert.alert(t('settingsUi.restoreComplete'), describeRestore(restoreSummary));
+                    Alert.alert(t('settingsUi.restoreComplete'), describeRestore(restoreSummary, t));
                   } catch (err) {
                     Logger.error('[Backup] restore failed', err);
                     Alert.alert(t('commonUi.restoreFailed'), errorMessage(err));
@@ -379,7 +381,7 @@ export default function BackupScreen() {
       await saveLocalSnapshot('before-restore');
       const summary = await backupService.restoreSnapshot(env);
       hapticsBridge.success();
-      Alert.alert(t('settingsUi.legacyRestoreComplete'), describeRestore(summary));
+      Alert.alert(t('settingsUi.legacyRestoreComplete'), describeRestore(summary, t));
       setShowLegacyPaste(false);
       setLegacyText('');
     } catch (err) {
@@ -430,7 +432,7 @@ export default function BackupScreen() {
       }
       const summary = await liveSync.pull();
       hapticsBridge.success();
-      Alert.alert(t('settingsUi.cloudkitImportComplete'), describeRestore(summary));
+      Alert.alert(t('settingsUi.cloudkitImportComplete'), describeRestore(summary, t));
     } catch (err) {
       Logger.error('[Backup] CloudKit import failed', err);
       Alert.alert(t('settingsUi.importFailed'), errorMessage(err));
@@ -485,18 +487,24 @@ export default function BackupScreen() {
       }
       const { diff, snapshot } = result;
       const counts = countLegacySwiftDataSnapshot(snapshot);
-      const diffSummary = formatDiff(diff);
+      const diffSummary = formatDiff(diff, t);
 
       Alert.alert(
-        diff.hasChanges ? 'Migrate from legacy aniseeker?' : 'Already up to date',
         diff.hasChanges
-          ? `Found ${counts.total} items in your old aniseeker app (${describeLegacyCounts(counts)}).\n\nThis migration will:\n${diffSummary}\n\nRows edited on this device after the backup are kept. Continue?`
-          : `Found ${counts.total} items, but they already match this device. Marking migration as done.`,
+          ? t('settingsUi.backup.migrateTitle')
+          : t('settingsUi.backup.alreadyUpToDate'),
+        diff.hasChanges
+          ? t('settingsUi.backup.migrateBody', {
+              total: counts.total,
+              counts: describeLegacyCounts(counts, t),
+              summary: diffSummary,
+            })
+          : t('settingsUi.backup.migrateNothing', { total: counts.total }),
         diff.hasChanges
           ? [
               { text: t('common.cancel'), style: 'cancel' },
               {
-                text: 'Migrate',
+                text: t('settingsUi.backup.migrateButton'),
                 style: 'default',
                 onPress: async () => {
                   try {
@@ -504,7 +512,7 @@ export default function BackupScreen() {
                     const summary = await liveSync.pullLegacy();
                     hapticsBridge.success();
                     if (summary) {
-                      Alert.alert(t('settingsUi.migrationComplete'), describeRestore(summary));
+                      Alert.alert(t('settingsUi.migrationComplete'), describeRestore(summary, t));
                     }
                     // Refresh the snapshot so the banner disappears — bridge
                     // has now persisted `alreadyImported` on the native side.
@@ -602,7 +610,7 @@ export default function BackupScreen() {
             <ThemedText variant="bodySmall" tone="secondary">
               {t('settings.backupScreen.legacy.detected', { total: legacyPending.total })}
               {'\n'}
-              {describeLegacyCounts(legacyPending)}
+              {describeLegacyCounts(legacyPending, t)}
             </ThemedText>
             <ThemedText variant="caption" tone="tertiary">
               {t('settings.backupScreen.legacy.explainer')}
@@ -989,47 +997,54 @@ function describeLegacyCounts(counts: {
   watchedItems: number;
   wishlistItems: number;
   folders: number;
-}): string {
+}, t: Translate): string {
   if (counts.ratingMigrationItems > 0) {
-    return `${counts.ratingMigrationItems} migration ratings`;
+    return t('settingsUi.backup.count.migrationRatings', { count: counts.ratingMigrationItems });
   }
   return [
-    `${counts.userRatings} ratings`,
-    `${counts.trackingItems} tracking`,
-    `${counts.watchedItems} watched`,
-    `${counts.wishlistItems} wishlist`,
-    `${counts.folders} folders`,
+    t('settingsUi.backup.count.ratings', { count: counts.userRatings }),
+    t('settingsUi.backup.count.tracking', { count: counts.trackingItems }),
+    t('settingsUi.backup.count.watched', { count: counts.watchedItems }),
+    t('settingsUi.backup.count.wishlist', { count: counts.wishlistItems }),
+    t('settingsUi.backup.count.folders', { count: counts.folders }),
   ].join(' · ');
 }
 
-function describeRestore(summary: RestoreSummary): string {
+type Translate = ReturnType<typeof useT>;
+
+function describeRestore(summary: RestoreSummary, t: Translate): string {
   return [
-    `${summary.userAnime} anime`,
-    `${summary.favorites} favorites`,
-    `${summary.ratings} ratings`,
-    `${summary.collectionFolders} folders`,
-    `${summary.prefsRestored.length} preference groups`,
+    t('settingsUi.backup.count.anime', { count: summary.userAnime }),
+    t('settingsUi.backup.count.favorites', { count: summary.favorites }),
+    t('settingsUi.backup.count.ratings', { count: summary.ratings }),
+    t('settingsUi.backup.count.folders', { count: summary.collectionFolders }),
+    t('settingsUi.backup.count.prefGroups', { count: summary.prefsRestored.length }),
   ].join(' · ');
 }
 
-function formatDiff(diff: RestoreDiff): string {
+function formatDiff(diff: RestoreDiff, t: Translate): string {
   const lines: string[] = [];
   const block = (label: string, d: { added: number; changed: number; identical: number }) => {
     if (d.added + d.changed === 0) return;
-    lines.push(`• ${label}: +${d.added} new, ~${d.changed} changed`);
+    lines.push(t('settingsUi.backup.diffLine', { label, added: d.added, changed: d.changed }));
   };
-  block('Anime', diff.userAnime);
-  block('Favorites', diff.favorites);
-  block('Ratings', diff.ratings);
-  block('Folders', diff.collectionFolders);
-  block('Folder items', diff.collectionFolderItems);
-  if (diff.pendingEdits > 0) lines.push(`• Unsent edits: ${diff.pendingEdits}`);
+  block(t('settingsUi.backup.diffLabel.anime'), diff.userAnime);
+  block(t('settingsUi.backup.diffLabel.favorites'), diff.favorites);
+  block(t('settingsUi.backup.diffLabel.ratings'), diff.ratings);
+  block(t('settingsUi.backup.diffLabel.folders'), diff.collectionFolders);
+  block(t('settingsUi.backup.diffLabel.folderItems'), diff.collectionFolderItems);
+  if (diff.pendingEdits > 0) {
+    lines.push(t('settingsUi.backup.unsentEdits', { count: diff.pendingEdits }));
+  }
   if (diff.prefsChanges.added.length + diff.prefsChanges.changed.length > 0) {
     lines.push(
-      `• Prefs: ${diff.prefsChanges.added.length} new, ${diff.prefsChanges.changed.length} changed`
+      t('settingsUi.backup.prefsLine', {
+        added: diff.prefsChanges.added.length,
+        changed: diff.prefsChanges.changed.length,
+      })
     );
   }
-  return lines.join('\n') || 'No differences detected.';
+  return lines.join('\n') || t('settingsUi.backup.noDifferences');
 }
 
 function errorMessage(err: unknown): string {
@@ -1048,7 +1063,7 @@ function formatRelative(
   if (hours < 24) return t('settings.backupScreen.relative.hours', { count: hours });
   const days = Math.floor(hours / 24);
   if (days < 7) return t('settings.backupScreen.relative.days', { count: days });
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getAppLanguageSync());
 }
 
 const styles = StyleSheet.create({

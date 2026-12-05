@@ -7,7 +7,7 @@ import { Radius, Spacing, Typography } from '../../constants/DesignSystem';
 import { ThemedText, readableTextOn, Skeleton } from '../../components/themed';
 import { EmptyStateView } from '../../components/common/EmptyStateView';
 import { StatsExhibitFrame } from '../../components/collection/stats/StatsExhibitFrame';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 import {
   achievementService,
   AchievementWithProgress,
@@ -119,7 +119,7 @@ export default function HallOfFameExhibit() {
           <ThemedText variant="captionSmall" style={{ color: `${onTrophy}AA`, marginTop: 6 }}>
             {t('collectionStats.hallOfFame.earnedOn', {
               date: featured.unlockedAt
-                ? new Date(featured.unlockedAt).toLocaleDateString('en-US', {
+                ? new Date(featured.unlockedAt).toLocaleDateString(getAppLanguageSync(), {
                     month: 'short',
                     day: 'numeric',
                     year: 'numeric',
@@ -175,7 +175,7 @@ export default function HallOfFameExhibit() {
               </ThemedText>
               <ThemedText variant="captionSmall" tone="tertiary" align="center" numberOfLines={1}>
                 {a.unlockedAt
-                  ? new Date(a.unlockedAt).toLocaleDateString('en-US', {
+                  ? new Date(a.unlockedAt).toLocaleDateString(getAppLanguageSync(), {
                       month: 'short',
                       day: 'numeric',
                     })

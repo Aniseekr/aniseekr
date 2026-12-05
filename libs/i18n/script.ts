@@ -47,3 +47,17 @@ export function isCjkLabel(children: ReactNode, language: LanguageId): boolean {
   const text = plainText(children);
   return text === null ? isCjkLanguage(language) : containsCjk(text);
 }
+
+const CYRILLIC_CHAR = /[\u0400-\u04ff]/;
+
+/**
+ * Whether a label needs a face beyond Latin: CJK or Cyrillic text (or, for
+ * element children, a CJK / Russian UI). The premium skin display fonts
+ * (DM Serif Display, Bangers, Righteous) are Latin-only, so such labels keep
+ * the default face instead of mixing fallback glyphs into the skin font.
+ */
+export function needsNonLatinFace(children: ReactNode, language: LanguageId): boolean {
+  const text = plainText(children);
+  if (text === null) return isCjkLanguage(language) || language === 'ru';
+  return containsCjk(text) || CYRILLIC_CHAR.test(text);
+}

@@ -522,13 +522,7 @@ export function CollectionSearchModal({ visible, onClose, folders }: CollectionS
                           {folder.name}
                         </Text>
                         <Text style={[styles.rowSubtitle, { color: theme.text.secondary }]}>
-                          {folder.animeCount === 1
-                            ? t('collectionUi.folderItemCount.one', {
-                                count: String(folder.animeCount),
-                              })
-                            : t('collectionUi.folderItemCount.other', {
-                                count: String(folder.animeCount),
-                              })}
+                          {t('collectionUi.folderItemCount', { count: folder.animeCount })}
                           {folder.isSystemFolder ? ` · ${t('collectionUi.systemFolder')}` : ''}
                         </Text>
                       </View>

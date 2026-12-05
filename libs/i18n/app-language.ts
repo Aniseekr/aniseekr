@@ -13,7 +13,7 @@
 import { NativeModules, Platform, Settings } from 'react-native';
 import { kvGet } from '../services/storage/app-storage';
 import { APP_LANGUAGE_KEY } from '../services/storage/keys';
-import { resolveSystemLanguage } from './engine';
+import { isLanguageId, resolveSystemLanguage } from './engine';
 import type { AppLanguagePreference, LanguageId } from './types';
 
 export function readSystemLanguage(): LanguageId {
@@ -52,9 +52,7 @@ export function readSystemLanguage(): LanguageId {
 export function readPreferenceSync(): AppLanguagePreference {
   const raw = kvGet(APP_LANGUAGE_KEY);
   if (raw === 'auto') return 'auto';
-  if (raw === 'en' || raw === 'zh-Hant' || raw === 'zh-Hans' || raw === 'ja' || raw === 'ko') {
-    return raw;
-  }
+  if (isLanguageId(raw)) return raw;
   return 'auto';
 }
 

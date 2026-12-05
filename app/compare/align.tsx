@@ -165,7 +165,7 @@ export default function GpsAlignScreen() {
               <ThemedText variant="captionSmall" tone="secondary">
                 {targetLat !== null && targetLng !== null
                   ? `${targetLat.toFixed(4)}, ${targetLng.toFixed(4)}`
-                  : 'No GPS data for this spot'}
+                  : t('pilgrimageUi.align.noGps')}
               </ThemedText>
             </View>
             <View
@@ -230,7 +230,7 @@ export default function GpsAlignScreen() {
               <ThemedText variant="captionSmall" weight="700">
                 {heading != null
                   ? `${Math.round(heading)}° ${cardinal(heading)}`
-                  : 'Calibrating compass…'}
+                  : t('pilgrimageUi.align.calibrating')}
               </ThemedText>
             </View>
           </View>
@@ -256,7 +256,6 @@ export default function GpsAlignScreen() {
               theme={theme}
               label={t('pilgrimageUi.altitude')}
               value="—"
-              hint="Slight elevation"
             />
           </View>
 
@@ -269,7 +268,7 @@ export default function GpsAlignScreen() {
               {
                 done: !!userLocation,
                 title: t('pilgrimageUi.enableGps'),
-                subtitle: 'Accuracy ≤ 25 m',
+                subtitle: t('pilgrimageUi.align.accuracyTarget'),
               },
               {
                 done: heading != null,
@@ -281,13 +280,15 @@ export default function GpsAlignScreen() {
                 title: t('pilgrimageUi.walkToTheSpot'),
                 subtitle:
                   distance != null
-                    ? `${(distance * 1000).toFixed(0)} m to target`
-                    : 'Move closer to the marked location',
+                    ? t('pilgrimageUi.align.metresToTarget', {
+                        metres: (distance * 1000).toFixed(0),
+                      })
+                    : t('pilgrimageUi.align.moveCloser'),
               },
               {
                 done: false,
                 title: t('pilgrimageUi.openArCamera'),
-                subtitle: "When you're aligned, launch capture",
+                subtitle: t('pilgrimageUi.align.launchWhenAligned'),
               },
             ].map((step, index) => (
               <Animated.View key={step.title} entering={listItemEnter(index)}>

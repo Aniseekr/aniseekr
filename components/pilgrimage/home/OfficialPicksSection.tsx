@@ -145,13 +145,13 @@ function OfficialEventCard({
   // A running event with an end date shows its period; the last two weeks add days left.
   const timing =
     pick.startsInDays !== null
-      ? t('tabs.pilgrimageHome.eventStartsIn', { days: pick.startsInDays })
+      ? t('tabs.pilgrimageHome.eventStartsIn', { count: pick.startsInDays })
       : pick.endsInDays === null
         ? t('tabs.pilgrimageHome.eventOngoingShort')
         : pick.endsInDays <= 1
           ? t('tabs.pilgrimageHome.eventEndsToday')
           : pick.endingSoon
-            ? t('tabs.pilgrimageHome.eventDaysLeft', { days: pick.endsInDays })
+            ? t('tabs.pilgrimageHome.eventDaysLeft', { count: pick.endsInDays })
             : null;
   const period = occurrence
     ? `${formatMonthDay(occurrence.startsAt)} – ${formatMonthDay(occurrence.endsAt)}`

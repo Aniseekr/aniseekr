@@ -9,7 +9,7 @@ import {
   SettingsSection,
 } from '../../components/setting/SettingsScreenLayout';
 import { ThemedButton, ThemedText } from '../../components/themed';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 import { authService } from '../../libs/services/auth/auth-service';
 import { PLATFORM_CONFIGS, type PlatformType } from '../../libs/services/auth/types';
 import {
@@ -259,7 +259,7 @@ export default function SyncHubScreen() {
                     </ThemedText>
                     {Number.isFinite(date.getTime()) && (
                       <ThemedText variant="bodySmall" tone="secondary">
-                        {t('settings.syncHubScreen.jobUpdated', { date: date.toLocaleString() })}
+                        {t('settings.syncHubScreen.jobUpdated', { date: date.toLocaleString(getAppLanguageSync()) })}
                       </ThemedText>
                     )}
                     <ThemedText

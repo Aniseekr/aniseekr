@@ -127,10 +127,12 @@ export function PlatformAuthSheet({
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.title, { color: theme.text.primary }]}>
-                  Sign in to {platformName}
+                  {t('settingsUi.auth.signInTo', { platform: platformName })}
                 </Text>
                 <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
-                  {kind === 'password' ? 'Use your platform credentials' : 'Enter your API key'}
+                  {kind === 'password'
+                    ? t('settingsUi.auth.useCredentials')
+                    : t('settingsUi.auth.enterApiKey')}
                 </Text>
               </View>
               <Pressable

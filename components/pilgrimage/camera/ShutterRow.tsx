@@ -153,7 +153,11 @@ export default function ShutterRow({
   const flip = (
     <SideButton
       shape="circle"
-      accessibilityLabel={isFrontFacing ? 'Use back camera' : 'Use front camera'}
+      accessibilityLabel={
+        isFrontFacing
+          ? t('pilgrimageUi.camera.useBackCamera')
+          : t('pilgrimageUi.camera.useFrontCamera')
+      }
       accessibilityState={{ selected: isFrontFacing }}
       active={isFrontFacing}
       themeColor={themeColor}

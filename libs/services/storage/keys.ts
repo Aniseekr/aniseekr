@@ -72,12 +72,10 @@ export const LOCAL_SNAPSHOTS_KEY = 'aniseekr.localSnapshots.v1';
 /** The last sync's outcome: time, change list, snapshot to undo to. */
 export const LAST_SYNC_KEY = 'aniseekr.sync.last.v1';
 export const LANGUAGE_PRIORITY_KEY = '@aniseekr/title-language-priority';
-/** App UI language preference: 'auto' | 'en' | 'zh-Hant' | 'zh-Hans' | 'ja' | 'ko'. */
+/** App UI language preference: 'auto' or a `LanguageId` (libs/i18n/types.ts). */
 export const APP_LANGUAGE_KEY = '@aniseekr/app-language';
 /** Language used to render anime vocab (genres / tags / studios). 'auto' = follow app language. */
 export const ANIME_VOCAB_LANG_KEY = '@aniseekr/anime/vocab-language';
-/** Whether to machine-translate synopsis when no localized version exists. P3 turns this on. */
-export const ANIME_AUTOTRANSLATE_KEY = '@aniseekr/anime/autotranslate-synopsis';
 /** Whether to render original text alongside every translation. */
 export const ANIME_SHOW_ORIGINAL_KEY = '@aniseekr/anime/show-original';
 export const GACHA_USER_DATA_KEY = '@gacha_user_data';

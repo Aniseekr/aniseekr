@@ -214,7 +214,7 @@ export default function AppearanceScreen() {
                     key={hex}
                     onPress={() => handleAccentPress(hex)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Use recent ${hex}`}
+                    accessibilityLabel={t('settingsUi.a11y.useColor', { color: hex })}
                     style={({ pressed }) => [
                       styles.recentDot,
                       {
@@ -429,7 +429,9 @@ function ThemeCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${palette.name} theme${isLocked ? ' (Premium)' : ''}`}
+      accessibilityLabel={
+        isLocked ? t('settingsUi.a11y.proLocked', { name: palette.name }) : palette.name
+      }
       accessibilityState={{ selected: isSelected }}
       style={({ pressed }) => [
         styles.themeCard,
@@ -496,7 +498,7 @@ function ModeChip({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${mode.label} mode`}
+      accessibilityLabel={mode.label}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
         styles.modeChip,
@@ -531,7 +533,7 @@ function AccentSwatch({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Select ${preset.name}`}
+      accessibilityLabel={preset.name}
       accessibilityState={{ selected }}
       style={({ pressed }) => [styles.accentSwatchWrap, pressed && { opacity: 0.85 }]}>
       <View
@@ -579,7 +581,7 @@ function GradientCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Select ${gradient.name} gradient`}
+      accessibilityLabel={gradient.name}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
         styles.gradientCard,

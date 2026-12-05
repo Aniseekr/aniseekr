@@ -63,12 +63,12 @@ function WorkOfficialPicksImpl({
         const name = resolveLocalIntelText(pick.row.event.name, language).value;
         const timing =
           pick.startsInDays !== null
-            ? t('tabs.pilgrimageHome.eventStartsIn', { days: pick.startsInDays })
+            ? t('tabs.pilgrimageHome.eventStartsIn', { count: pick.startsInDays })
             : pick.endsInDays === null
               ? t('tabs.pilgrimageHome.eventOngoingShort')
               : pick.endsInDays <= 1
                 ? t('tabs.pilgrimageHome.eventEndsToday')
-                : t('tabs.pilgrimageHome.eventDaysLeft', { days: pick.endsInDays });
+                : t('tabs.pilgrimageHome.eventDaysLeft', { count: pick.endsInDays });
         return (
           <Pressable
             key={pick.row.event.id}

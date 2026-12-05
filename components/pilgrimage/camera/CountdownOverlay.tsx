@@ -58,7 +58,7 @@ function CountdownOverlayInner({
       style={styles.root}
       accessibilityRole="button"
       accessibilityLiveRegion="polite"
-      accessibilityLabel={`Capture in ${remaining} seconds, tap to cancel`}>
+      accessibilityLabel={t('pilgrimageUi.camera.countdownA11y', { count: remaining })}>
       <View style={styles.center} pointerEvents="none">
         <Animated.Text style={[styles.number, numberStyle]}>{remaining}</Animated.Text>
         <ThemedText variant="bodyMedium" style={styles.hint}>

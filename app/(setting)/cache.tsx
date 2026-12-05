@@ -26,12 +26,57 @@ import {
   type CacheSubBucket,
   type StorageOverview,
 } from '../../libs/services/cache/cache-manager';
-import { useT } from '../../libs/i18n';
+import { useT, type TranslationKey } from '../../libs/i18n';
 import { OfflinePacksSection } from '../../components/settings/OfflinePacksSection';
 import { SavedOfficialMapsSection } from '../../components/settings/SavedOfficialMapsSection';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+// Bucket labels live in the cache services as English source strings; the
+// screen renders them through the catalog by bucket id.
+const CACHE_BUCKET_KEYS: Record<string, { label: TranslationKey; description?: TranslationKey }> = {
+  metadata: {
+    label: 'settings.cacheScreen.bucket.metadata',
+    description: 'settings.cacheScreen.bucket.metadataDesc',
+  },
+  'metadata.anime_detail': { label: 'settings.cacheScreen.bucket.animeDetail' },
+  'metadata.seasonal': { label: 'settings.cacheScreen.bucket.seasonal' },
+  'metadata.atlas': { label: 'settings.cacheScreen.bucket.atlas' },
+  'metadata.search': { label: 'settings.cacheScreen.bucket.search' },
+  'metadata.browse': { label: 'settings.cacheScreen.bucket.browse' },
+  'metadata.misc': { label: 'settings.cacheScreen.bucket.misc' },
+  runtime_files: {
+    label: 'settings.cacheScreen.bucket.runtimeFiles',
+    description: 'settings.cacheScreen.bucket.runtimeFilesDesc',
+  },
+  'runtime_files.id-mappings': { label: 'settings.cacheScreen.bucket.idMappings' },
+  'query.memory': {
+    label: 'settings.cacheScreen.bucket.queryMemory',
+    description: 'settings.cacheScreen.bucket.queryMemoryDesc',
+  },
+  'image.disk': {
+    label: 'settings.cacheScreen.bucket.imageDisk',
+    description: 'settings.cacheScreen.bucket.imageDiskDesc',
+  },
+  'image.memory': {
+    label: 'settings.cacheScreen.bucket.imageMemory',
+    description: 'settings.cacheScreen.bucket.imageMemoryDesc',
+  },
+};
+
+function bucketLabel(item: { id: string; label: string }, t: ReturnType<typeof useT>): string {
+  const key = CACHE_BUCKET_KEYS[item.id]?.label;
+  return key ? t(key) : item.label;
+}
+
+function bucketDescription(
+  item: { id: string; description?: string },
+  t: ReturnType<typeof useT>
+): string | undefined {
+  const key = CACHE_BUCKET_KEYS[item.id]?.description;
+  return key ? t(key) : item.description;
 }
 
 function formatBytes(bytes: number): string {
@@ -132,7 +177,7 @@ export default function CacheSettingsScreen() {
   const handleClearBucket = (bucket: CacheBucket) => {
     Alert.alert(
       t('settingsUi.clearThisCacheBucketLabelTitle'),
-      t('settingsUi.clearThisCacheBucketLabelMessage', { label: bucket.label }),
+      t('settingsUi.clearThisCacheBucketLabelMessage', { label: bucketLabel(bucket, t) }),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -147,7 +192,7 @@ export default function CacheSettingsScreen() {
   const handleClearSubBucket = (child: CacheSubBucket) => {
     Alert.alert(
       t('settingsUi.clearThisCategoryChildLabelTitle'),
-      t('settingsUi.clearThisCategoryChildLabelMessage', { label: child.label }),
+      t('settingsUi.clearThisCategoryChildLabelMessage', { label: bucketLabel(child, t) }),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -320,10 +365,12 @@ function BucketRow({ bucket, stats, hasChildren, expanded, onToggle, onClear }: 
         <MaterialIcons name={icon} size={18} color={theme.accent} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.bucketLabel, { color: theme.text.primary }]}>{bucket.label}</Text>
+        <Text style={[styles.bucketLabel, { color: theme.text.primary }]}>
+          {bucketLabel(bucket, t)}
+        </Text>
         {bucket.description ? (
           <Text style={[styles.bucketDescription, { color: theme.text.secondary }]}>
-            {bucket.description}
+            {bucketDescription(bucket, t)}
           </Text>
         ) : null}
         <Text style={[styles.bucketStats, { color: theme.text.tertiary }]}>
@@ -336,7 +383,7 @@ function BucketRow({ bucket, stats, hasChildren, expanded, onToggle, onClear }: 
           onClear();
         }}
         hitSlop={10}
-        accessibilityLabel={`Clear ${bucket.label}`}
+        accessibilityLabel={t('settingsUi.a11y.clearItem', { name: bucketLabel(bucket, t) })}
         accessibilityRole="button"
         style={({ pressed }) => [
           styles.bucketAction,
@@ -373,7 +420,9 @@ function SubBucketRow({ child, onClear }: SubBucketRowProps) {
         <View style={[styles.subDot, { backgroundColor: theme.accent }]} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.subLabel, { color: theme.text.primary }]}>{child.label}</Text>
+        <Text style={[styles.subLabel, { color: theme.text.primary }]}>
+          {bucketLabel(child, t)}
+        </Text>
         <Text style={[styles.subStats, { color: theme.text.tertiary }]}>
           {formatStats(child.stats, t)}
         </Text>
@@ -384,7 +433,7 @@ function SubBucketRow({ child, onClear }: SubBucketRowProps) {
           onClear();
         }}
         hitSlop={10}
-        accessibilityLabel={`Clear ${child.label}`}
+        accessibilityLabel={t('settingsUi.a11y.clearItem', { name: bucketLabel(child, t) })}
         accessibilityRole="button"
         style={({ pressed }) => [
           styles.subAction,

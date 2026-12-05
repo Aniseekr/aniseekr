@@ -33,8 +33,8 @@ function LocationPermissionSheetComponent({
   visible,
   onDismiss,
   title,
-  body = 'Turn on location for AniSeekr in Settings to see where you are on the pilgrimage map.',
-  primaryLabel = 'Open Settings',
+  body,
+  primaryLabel,
   secondaryLabel,
   onPrimaryPress,
 }: LocationPermissionSheetProps) {
@@ -60,10 +60,12 @@ function LocationPermissionSheetComponent({
           {resolvedTitle}
         </ThemedText>
         <ThemedText variant="bodyMedium" tone="secondary" align="center" style={styles.body}>
-          {body}
+          {body ?? t('pilgrimageUi.locationSheet.body')}
         </ThemedText>
         <View style={styles.actions}>
-          <ThemedButton label={primaryLabel} onPress={handlePrimaryPress} size="lg" fullWidth />
+          <ThemedButton
+            label={primaryLabel ?? t('pilgrimageUi.camera.openSettings')}
+            onPress={handlePrimaryPress} size="lg" fullWidth />
           <ThemedButton
             label={resolvedSecondaryLabel}
             onPress={onDismiss}

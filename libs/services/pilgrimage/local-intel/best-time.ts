@@ -12,8 +12,8 @@ import type { LocalIntelViewingHint, ViewingHintKind } from './types';
 import { DEFAULT_SPOT_TIMEZONE } from './types';
 
 export interface ComputedBestTime {
-  jp: string;
-  en: string;
+  /** Rendered as `t('pilgrimage.bestTime.<id>')`. */
+  id: BestTimeWindowId;
   /** 'HH:mm – HH:mm' in the spot's timezone. Real solar math, never a guess. */
   range: string;
   computed: true;
@@ -22,11 +22,13 @@ export interface ComputedBestTime {
   sourceHintId?: string;
 }
 
-const LABELS: Record<string, { jp: string; en: string }> = {
-  sunset: { jp: '夕陽', en: 'Sunset' },
-  sunrise: { jp: '朝焼け', en: 'Sunrise' },
-  golden_hour: { jp: '黃金時刻', en: 'Golden hour' },
-  blue_hour: { jp: '藍調時刻', en: 'Blue hour' },
+export type BestTimeWindowId = 'sunset' | 'sunrise' | 'goldenHour' | 'blueHour';
+
+const WINDOW_IDS: Record<string, BestTimeWindowId> = {
+  sunset: 'sunset',
+  sunrise: 'sunrise',
+  golden_hour: 'goldenHour',
+  blue_hour: 'blueHour',
 };
 
 function windowFor(times: SunTimes, kind: ViewingHintKind | 'golden_hour'): SunWindow | null {
@@ -65,10 +67,8 @@ export function computeBestTimeForSpot(
   }
   if (!window) return null; // polar edge — no honest window to show
 
-  const label = LABELS[kind] ?? LABELS.golden_hour;
   return {
-    jp: label.jp,
-    en: label.en,
+    id: WINDOW_IDS[kind] ?? 'goldenHour',
     range: `${formatTimeInTimeZone(window.start, tz)} – ${formatTimeInTimeZone(window.end, tz)}`,
     computed: true,
     dayOffset,

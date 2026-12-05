@@ -1,9 +1,10 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "アニメの参考画像に合わせて聖地のシーンを撮影するためにカメラを使用します。",
-    "NSPhotoLibraryUsageDescription": "巡礼写真や比較用の参考画像の読み込み、プロフィール画像の選択のために写真ライブラリを開きます。",
-    "NSPhotoLibraryAddUsageDescription": "あとで共有できるよう、巡礼の比較写真を写真ライブラリに保存します。",
-    "NSLocationWhenInUseUsageDescription": "近くのアニメ聖地を表示し、巡礼の記録中は歩いたルートを描くために位置情報を使用します。",
-    "NSFaceIDUsageDescription": "成人向けコンテンツを表示する前に Face ID で確認します。"
+    "NSLocationWhenInUseUsageDescription": "AniSeekr は近くのアニメ聖地を表示するため、また聖地巡礼の散策を記録している間にルートを描くために位置情報を使用します。",
+    "NSPhotoLibraryUsageDescription": "AniSeekr は聖地巡礼の写真や比較用の参考画像を読み込んだり、プロフィール画像を選んだりするために写真ライブラリを開きます。",
+    "NSPhotoLibraryAddUsageDescription": "AniSeekr は聖地巡礼の比較写真を後で共有できるよう写真ライブラリに保存します。",
+    "NSCameraUsageDescription": "AniSeekr はアニメの参考画像と並べて聖地巡礼のシーンを構図に収め、撮影するためにカメラを使用します。",
+    "NSMotionUsageDescription": "AniSeekr は撮影する向きを元のアニメのシーンに合わせるためにコンパスを使用します。",
+    "NSFaceIDUsageDescription": "AniSeekr は成人向けコンテンツを表示する前の確認に Face ID を使用します。"
   }
 }

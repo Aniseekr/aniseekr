@@ -1511,7 +1511,7 @@ function CaptureExifInfoCard({
     <View style={styles.exifCardWrap}>
       <ThemedSurface variant="card" padded>
         <ThemedText variant="titleSmall" weight="700">
-          拍攝資訊
+          {t('pilgrimageUi.preview.shotInfo')}
         </ThemedText>
         <View style={styles.exifRows}>
           {animeWithEpisode ? (

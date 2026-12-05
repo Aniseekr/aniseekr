@@ -246,7 +246,7 @@ function LoadingState({ accent }: { accent: string }) {
         <Ionicons name="heart-circle" size={28} color={accent} />
       </View>
       <ThemedText variant="titleMedium" align="center">
-        Finding your next favorite…
+        {t('rate.pick.finding')}
       </ThemedText>
       <ThemedText variant="caption" tone="tertiary" align="center" style={{ marginTop: 4 }}>
         {t('rate.crossReferencingGenresYouVe')}
@@ -283,7 +283,7 @@ function ColdStartState({
         tone="tertiary"
         align="center"
         style={{ marginTop: 6, paddingHorizontal: Spacing.lg }}>
-        Like or save a couple of anime and personalized picks will appear here — no guesswork.
+        {t('rate.pick.coldStartHint')}
       </ThemedText>
       <View style={{ marginTop: Spacing.lg }}>
         <ThemedButton

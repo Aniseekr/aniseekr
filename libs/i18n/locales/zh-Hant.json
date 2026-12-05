@@ -55,12 +55,11 @@
     "vocabLanguage": "類型與標籤語言",
     "vocabLanguageDesc": "預設跟隨應用語言。可在此覆寫為混搭語言。",
     "vocabAuto": "自動（跟隨應用語言）",
-    "autotranslateSynopsis": "自動翻譯簡介",
-    "autotranslateSynopsisDesc": "沒有在地化簡介時，在裝置上翻譯",
     "showOriginal": "常駐顯示原文",
     "showOriginalDesc": "在翻譯下方顯示原文，長按任何翻譯可切換。",
     "helpTranslateTitle": "幫忙翻譯 Aniseekr",
-    "helpTranslateBody": "翻譯由社群貢獻，想幫忙請看 CONTRIBUTING.md。"
+    "helpTranslateBody": "翻譯由社群貢獻，想幫忙請看 CONTRIBUTING.md。",
+    "betaTag": "測試版"
   },
   "news": {
     "title": "聖地資訊",
@@ -79,7 +78,9 @@
     "events": {
       "emptyTitle": "目前沒有即將到來的活動",
       "emptyBody": "已驗證的聖地巡禮活動正在進行、常設或即將開始時，會顯示在這裡。",
-      "stopCount": "{count} 個停靠點",
+      "stopCount": {
+        "other": "{count} 個停靠點"
+      },
       "locationMore": "{location}，另有 {count} 處",
       "sourceLine": "來源：{source}",
       "sourceLineMore": "來源：{source} 等 {count} 個"
@@ -97,11 +98,17 @@
       "today": "今天",
       "markerLegend": "以動畫封面小印章圈出已確認的活動日期。",
       "selectedDate": "所選日期",
-      "eventCount": "{count} 個活動",
+      "eventCount": {
+        "other": "{count} 個活動"
+      },
       "emptyDayTitle": "這天沒有已定日期的活動",
       "emptyDayBody": "這一天沒有已確認日期、且正在進行或即將開始的活動。",
-      "unplacedNote": "另有 {count} 個常設或日期未定活動保留在「活動」頁，並未被指定虛構的日曆日期。",
-      "dayA11y": "{date}，{count} 個活動",
+      "unplacedNote": {
+        "other": "另有 {count} 個常設或日期未定活動保留在「活動」頁，並未被指定虛構的日曆日期。"
+      },
+      "dayA11y": {
+        "other": "{date}，{count} 個活動"
+      },
       "weekdays": {
         "sun": "日",
         "mon": "一",
@@ -233,7 +240,7 @@
     "advanced": {
       "beta": "BETA",
       "cameraDiagnostics": "相機診斷",
-      "cameraDiagnosticsDesc": "硬體能力與分類資訊,用於回報問題",
+      "cameraDiagnosticsDesc": "硬體能力與分類資訊，用於回報問題",
       "languageDesc": "應用語言、標題優先順序與翻譯",
       "otakuDnaDesc": "從你的資料庫衍生的洞察",
       "section": {
@@ -298,10 +305,10 @@
         "annict": "日本季番追蹤",
         "bangumi": "華文社群的動畫資料庫與評分",
         "carto": "聖地巡禮地圖的 Voyager / Positron / Dark Matter 圖磚",
-        "jikan": "MAL 的開放 REST 鏡像,作為跨平台後備",
+        "jikan": "MAL 的開放 REST 鏡像，作為跨平台後備",
         "kitsu": "動畫目錄與串流彙整",
         "myanimelist": "跨平台評分與社群列表",
-        "osm": "地圖資料 © OpenStreetMap 貢獻者,採 ODbL 授權"
+        "osm": "地圖資料 © OpenStreetMap 貢獻者，採 ODbL 授權"
       },
       "subtitle": "我們仰賴的資料與工具"
     },
@@ -316,7 +323,7 @@
       "cloudkitUnavailable": "目前無法使用 — 請重新建置 dev client 並包含 bridge",
       "encrypt": "加密備份檔",
       "encryptDesc": "以裝置金鑰進行 AES-256-GCM 加密。需在同一台裝置才能還原。",
-      "encryptedTag": "已加密 (AES-256-GCM)",
+      "encryptedTag": "已加密（AES-256-GCM）",
       "google": {
         "signIn": "以 Google 登入",
         "signInPrompt": "登入以啟用 Google Drive 備份。",
@@ -328,7 +335,7 @@
       "googleNotConfigured": "請在 .env 設定 EXPO_PUBLIC_GOOGLE_DRIVE_WEB_CLIENT_ID 來啟用 Google Drive 備份。",
       "icloudDesc": "iPhone 原生支援──無需登入",
       "legacy": {
-        "detected": "偵測到舊版 aniseeker 的遷移資料 ({total} 筆)。",
+        "detected": "偵測到舊版 aniseeker 的遷移資料（{total} 筆）。",
         "explainer": "舊版 App 留下的評分與進度。寫入前會先讓你預覽。",
         "importCta": "匯入並覆蓋同 id 的資料",
         "processing": "處理中…",
@@ -344,18 +351,18 @@
       "restoreFromCloudDesc": "套用前先預覽差異",
       "restoreLegacy": "從舊版 aniseeker 備份還原",
       "restoreLegacyCta": "還原舊版備份",
-      "restoreLegacyDesc": "若有手動取出遷移 JSON,可在此貼上",
+      "restoreLegacyDesc": "若有手動取出遷移 JSON，可在此貼上",
       "restoring": "還原中…",
       "scope": {
-        "driveAppData": "存放於 Drive 的 app-data 資料夾(隱藏,App 私有)",
-        "driveRoot": "存放於 Drive 根目錄(可在 drive.google.com 看到)",
-        "icloudDocuments": "存放於 iCloud Drive · Aniseekr(可在「檔案」App 看到)",
-        "icloudPrivate": "存放於 App 私有的 iCloud 容器(隱藏)",
-        "other": "範圍:{scope}"
+        "driveAppData": "存放於 Drive 的 app-data 資料夾（隱藏，App 私有）",
+        "driveRoot": "存放於 Drive 根目錄（可在 drive.google.com 看到）",
+        "icloudDocuments": "存放於 iCloud Drive · Aniseekr（可在「檔案」App 看到）",
+        "icloudPrivate": "存放於 App 私有的 iCloud 容器（隱藏）",
+        "other": "範圍：{scope}"
       },
       "section": {
         "backup": "備份",
-        "cloudkit": "CloudKit 同步(進階)",
+        "cloudkit": "CloudKit 同步（進階）",
         "destination": "備份目的地",
         "restore": "還原"
       },
@@ -376,9 +383,11 @@
       "clearAll": "清除所有快取",
       "deviceStorage": "裝置可用空間",
       "docDir": "文件目錄",
-      "docDirDesc": "使用者資料;不會被快取操作清除",
+      "docDirDesc": "使用者資料；不會被快取操作清除",
       "empty": "空白",
-      "entries": "{count} 筆",
+      "entries": {
+        "other": "{count} 筆"
+      },
       "expired": "{count} 筆已過期",
       "offlinePacksDesc": "清除快取時會保留。",
       "offlinePacksEmpty": "還沒有離線行程包。可以在作品的巡禮頁下載。",
@@ -392,7 +401,26 @@
         "overview": "儲存概覽",
         "offlinePacks": "離線行程包"
       },
-      "subtitle": "管理離線資料與儲存用量"
+      "subtitle": "管理離線資料與儲存用量",
+      "bucket": {
+        "metadata": "資料快取",
+        "metadataDesc": "API 回應、動畫資料與聖地資料",
+        "animeDetail": "動畫詳情",
+        "seasonal": "季度清單",
+        "atlas": "Aniseekr Atlas",
+        "search": "搜尋結果",
+        "browse": "瀏覽與熱門",
+        "misc": "其他資料",
+        "runtimeFiles": "預載檔案",
+        "runtimeFilesDesc": "ID 對照下載檔，下次啟動會重新下載",
+        "idMappings": "ID 對照下載檔",
+        "queryMemory": "請求快取（記憶體）",
+        "queryMemoryDesc": "這次開啟 App 期間的 API 結果",
+        "imageDisk": "圖片快取（磁碟）",
+        "imageDiskDesc": "海報、縮圖與場景圖片，需要時會重新下載",
+        "imageMemory": "圖片快取（記憶體）",
+        "imageMemoryDesc": "這次開啟 App 期間解碼的圖片"
+      }
     },
     "customColor": {
       "applyCta": "套用自訂顏色",
@@ -408,7 +436,7 @@
       "title": "自訂顏色"
     },
     "dataSourceScreen": {
-      "switchFailed": "切換失敗:{message}",
+      "switchFailed": "切換失敗：{message}",
       "title": "瀏覽來源"
     },
     "notificationsScreen": {
@@ -417,7 +445,7 @@
       "androidFootnote": "App 關閉時也會提醒；省電模式可能延遲幾分鐘。",
       "banner": {
         "allow": "允許",
-        "body": "允許通知,我們才能在新集數開播前提醒你。",
+        "body": "允許通知，我們才能在新集數開播前提醒你。",
         "title": "通知未開啟"
       },
       "cancelAll": "取消所有提醒",
@@ -432,7 +460,9 @@
         "today": "今天",
         "tomorrow": "明天"
       },
-      "leadMinutes": "提早 {mins} 分鐘",
+      "leadMinutes": {
+        "other": "提早 {count} 分鐘"
+      },
       "openSystemSettings": "開啟系統設定",
       "pending": "待排程",
       "pilgrimageEventReminders": "聖地巡禮活動",
@@ -441,7 +471,7 @@
         "leadTime": "提醒提前時間",
         "manage": "管理",
         "scheduled": "已排程的提醒",
-        "scheduledWithCount": "已排程的提醒({count})",
+        "scheduledWithCount": "已排程的提醒（{count}）",
         "whatToSend": "通知內容"
       },
       "subtitle": "{count} 項已排程 · {status}",
@@ -456,55 +486,55 @@
       "title": "御宅 DNA"
     },
     "privacyScreen": {
-      "lead": "Aniseekr 的核心信念是:你的資料庫屬於你自己。",
+      "lead": "Aniseekr 的核心信念是：你的資料庫屬於你自己。",
       "section": {
         "advertising": {
-          "body": "我們在部分版面顯示 AdMob 廣告。我們不會跳出 ATT(App Tracking Transparency)請求,因此 AdMob 在沒有 IDFA 的情況下運作──廣告為非個人化,歸因採用 Apple 隱私保護的 SKAdNetwork。Google 仍可能蒐集裝置層級訊號,詳見 Google 隱私權政策:https://policies.google.com/privacy。",
-          "title": "廣告(Google AdMob)"
+          "body": "我們在部分版面顯示 AdMob 廣告。我們不會跳出 ATT(App Tracking Transparency)請求，因此 AdMob 在沒有 IDFA 的情況下運作──廣告為非個人化，歸因採用 Apple 隱私保護的 SKAdNetwork。Google 仍可能蒐集裝置層級訊號，詳見 Google 隱私權政策：https://policies.google.com/privacy。",
+          "title": "廣告（Google AdMob）"
         },
         "analytics": {
-          "body": "我們使用 Microsoft Clarity 來了解使用者如何使用 App──點擊、捲動深度、畫面瀏覽、匿名化的會話錄影。敏感欄位會被遮罩;OAuth 權杖與個資不會被錄製。Microsoft 依其自身的隱私聲明處理這些資料。",
-          "title": "使用分析(Microsoft Clarity)"
+          "body": "我們使用 Microsoft Clarity 來了解使用者如何使用 App──點選、捲動深度、畫面瀏覽、匿名化的會話錄影。敏感欄位會被遮罩；OAuth 權杖與個資不會被錄製。Microsoft 依其自身的隱私聲明處理這些資料。",
+          "title": "使用分析（Microsoft Clarity）"
         },
         "camera": {
-          "body": "聖地巡禮對比流程會使用相機拍攝場景,並在取得你的同意後存進相簿以便分享。一般對比照不會上傳。只有你明確選擇場景辨識時,才會將所選單張圖片的縮小副本直接傳送至 trace.moe;原始檔與 EXIF 資料不會被傳送。",
+          "body": "聖地巡禮對比流程會使用相機拍攝場景，並在取得你的同意後存進相簿以便分享。一般對比照不會上傳。只有你明確選擇場景辨識時，才會將所選單張圖片的縮小副本直接傳送至 trace.moe；原始檔與 EXIF 資料不會被傳送。",
           "title": "相機與相簿"
         },
         "children": {
-          "body": "Aniseekr 並非為 13 歲以下兒童設計。我們不會有意蒐集兒童的個人資訊。若你發現有兒童提供了資料,請聯絡我們,我們會立即刪除。",
+          "body": "Aniseekr 並非為 13 歲以下兒童設計。我們不會有意蒐集兒童的個人資訊。若你發現有兒童提供了資料，請聯絡我們，我們會立即刪除。",
           "title": "兒童隱私"
         },
         "contact": {
-          "body": "對本政策有任何問題:gm@aniseekr.moe",
+          "body": "對本政策有任何問題：gm@aniseekr.moe",
           "title": "聯絡方式"
         },
         "control": {
-          "body": "你可以隨時在 iOS / Android 設定中清除快取、刪除資料夾、中斷平台連結,或撤銷相機 / 相簿 / 位置 / 通知權限。移除 App 會清除所有本機資料,清除後無法復原。",
-          "title": "你的資料,由你掌握"
+          "body": "你可以隨時在 iOS / Android 設定中清除快取、刪除資料夾、中斷平台連結，或撤銷相機 / 相簿 / 位置 / 通知權限。移除 App 會清除所有本機資料，清除後無法復原。",
+          "title": "你的資料，由你掌握"
         },
         "crash": {
-          "body": "當機紀錄僅以裝置端 console 輸出呈現,除非你主動分享,否則不會離開你的手機。",
+          "body": "當機紀錄僅以裝置端 console 輸出呈現，除非你主動分享，否則不會離開你的手機。",
           "title": "當機回報"
         },
         "location": {
-          "body": "聖地巡禮功能僅在你開啟畫面時使用位置,以過濾附近的動畫景點。座標只保留在裝置上,絕不會傳送到我們的伺服器。我們不會請求常駐背景位置。",
+          "body": "聖地巡禮功能僅在你開啟畫面時使用位置，以過濾附近的動畫景點。座標只保留在裝置上，絕不會傳送到我們的伺服器。我們不會請求常駐背景位置。",
           "title": "位置"
         },
         "notifications": {
-          "body": "新集數與成就提醒由 iOS / Android 在本機排程──我們不會從伺服器推送。我們可能會註冊 Apple Push (APNs) 或 FCM 權杖,讓系統能投遞通知,但內容是由你的裝置產生。在系統層級關閉通知會立即停止所有提醒。",
+          "body": "新集數與成就提醒由 iOS / Android 在本機排程──我們不會從伺服器推送。我們可能會註冊 Apple Push (APNs) 或 FCM 權杖，讓系統能投遞通知，但內容是由你的裝置產生。在系統層級關閉通知會立即停止所有提醒。",
           "title": "通知"
         },
         "storeLocal": {
-          "body": "Aniseekr 把你的資料夾、評分、主題選擇、通知偏好與 OAuth 權杖(存放於 Keychain / EncryptedSharedPreferences)留在你的裝置上。我們沒有後端,因此這些資料不會被上傳到我們的伺服器。",
+          "body": "Aniseekr 把你的資料夾、評分、主題選擇、通知偏好與 OAuth 權杖（存放於 Keychain / EncryptedSharedPreferences）留在你的裝置上。我們沒有後端，因此這些資料不會被上傳到我們的伺服器。",
           "title": "本機儲存的內容"
         },
         "thirdParty": {
-          "body": "連結 AniList、MyAnimeList、Bangumi、Annict、Shikimori、Simkl 或 Kitsu 時,請求會直接在你的裝置與該平台之間進行。若你接受首次使用揭露並明確啟動場景辨識,所選圖片的縮小副本會直接傳送至 trace.moe。我們不會代理或記錄這些請求。在「設定」中中斷連結即可停止所有同步。",
+          "body": "連結 AniList、MyAnimeList、Bangumi、Annict、Shikimori、Simkl 或 Kitsu 時，請求會直接在你的裝置與該平台之間進行。若你接受首次使用揭露並明確啟動場景辨識，所選圖片的縮小副本會直接傳送至 trace.moe。我們不會代理或記錄這些請求。在「設定」中中斷連結即可停止所有同步。",
           "title": "第三方平台"
         }
       },
       "subtitle": "你的資料會怎麼處理",
-      "updated": "最後更新:2026 年 7 月"
+      "updated": "最後更新：2026 年 7 月"
     },
     "syncHubScreen": {
       "conflictsTitle": "同步衝突",
@@ -524,7 +554,9 @@
       "noPlatforms": "尚未連結平台，請先連結帳號。",
       "platformsLoading": "正在載入已連結的平台…",
       "platformsError": "無法載入已連結的平台，請下拉重新整理後再試。",
-      "checkCount": "已讀取清單：{count} 部",
+      "checkCount": {
+        "other": "已讀取清單：{count} 部"
+      },
       "checkFailed": "無法讀取清單，請檢查帳號後再試。",
       "backgroundSync": "背景同步",
       "backgroundSyncDesc": "App 開啟時定期更新",
@@ -560,7 +592,7 @@
         "conflict": "衝突處理",
         "linked": "連結的服務"
       },
-      "statusBody": "資料庫變動時,同步會在背景執行。",
+      "statusBody": "資料庫變動時，同步會在背景執行。",
       "syncNow": "立即同步",
       "syncing": "同步中…",
       "wifiOnly": "僅限 Wi-Fi",
@@ -586,7 +618,9 @@
       "jobAnimeId": "項目 ID：{id}",
       "jobAttempts": "嘗試次數：{count}",
       "jobUpdated": "最後更新：{date}",
-      "queueLimited": "顯示最近 {count} 筆失敗工作。",
+      "queueLimited": {
+        "other": "顯示最近 {count} 筆失敗工作。"
+      },
       "autoSync": "開啟 App 時自動同步",
       "failureReason": {
         "notFound": "{platform} 上沒有這部作品",
@@ -599,19 +633,19 @@
       }
     },
     "termsScreen": {
-      "effective": "生效日期:2026 年 5 月",
+      "effective": "生效日期：2026 年 5 月",
       "lead": "使用 Aniseekr 即表示你同意以下條款。",
       "section": {
         "acceptableUse": {
-          "body": "Aniseekr 僅供個人、非商業用途。請勿濫用內建的 API 整合,或試圖繞過平台層級的速率限制。",
+          "body": "Aniseekr 僅供個人、非商業用途。請勿濫用內建的 API 整合，或試圖繞過平台層級的速率限制。",
           "title": "可接受的使用方式"
         },
         "ads": {
-          "body": "部分版面可能顯示第三方廣告。我們不負責廣告內容;你與廣告的互動受廣告主自身條款規範。",
+          "body": "部分版面可能顯示第三方廣告。我們不負責廣告內容；你與廣告的互動受廣告主自身條款規範。",
           "title": "廣告"
         },
         "changes": {
-          "body": "我們可能會不定期更新這些條款。下方的生效日期反映最近一次修訂;重大更新後請再次閱讀本頁。",
+          "body": "我們可能會不定期更新這些條款。下方的生效日期反映最近一次修訂；重大更新後請再次閱讀本頁。",
           "title": "變更"
         },
         "content": {
@@ -619,15 +653,15 @@
           "title": "內容"
         },
         "credentials": {
-          "body": "你需自行負責存放在裝置上的 OAuth 權杖。登出會從本機安全儲存中移除權杖;為完整移除,建議到第三方網站撤銷授權。",
+          "body": "你需自行負責存放在裝置上的 OAuth 權杖。登出會從本機安全儲存中移除權杖；為完整移除，建議到第三方網站撤銷授權。",
           "title": "帳號憑證"
         },
         "noWarranty": {
-          "body": "本 App 依「現狀」提供。雖然我們力求準確,但第三方資料來源可能會無法使用或過時。",
+          "body": "本 App 依「現狀」提供。雖然我們力求準確，但第三方資料來源可能會無法使用或過時。",
           "title": "免責聲明"
         },
         "subscriptions": {
-          "body": "Aniseekr Pro 透過 Apple 提供以下應用內購買:\n\n• Aniseekr Pro 月費版──自動續訂訂閱,每月扣款。\n• Aniseekr Pro 年費版──自動續訂訂閱,每年扣款。\n• Aniseekr Pro 終身版──一次性購買,不會續訂。\n\n付款與帳務:確認購買時,款項會向你的 Apple ID 收取。除非在當期結束至少 24 小時前取消,自動續訂訂閱將以相同價格續訂;Apple ID 會在當期結束後 24 小時內被收取下一期費用。確認購買前,付費頁會顯示當前價格。\n\n管理與取消:你可以隨時在 Apple ID 的帳戶設定中(iOS 為「設定 →〔你的名字〕→ 訂閱」)查看、管理或取消任何訂閱。取消會在當期結束時生效;在此之前你仍可使用 Pro 功能。\n\n退款:購買由 Apple 處理,受 Apple 標準退款政策規範。我們無法直接退款;請聯絡 Apple Support 申請。\n\n還原購買:在付費頁點選「還原購買」,即可在新裝置或重新安裝後還原既有的權益。",
+          "body": "Aniseekr Pro 透過 Apple 提供以下應用內購買：• Aniseekr Pro 月費版──自動續訂訂閱，每月扣款。\n• Aniseekr Pro 年費版──自動續訂訂閱，每年扣款。\n• Aniseekr Pro 終身版──一次性購買，不會續訂。\n\n付款與帳務：確認購買時，款項會向你的 Apple ID 收取。除非在當期結束至少 24 小時前取消，自動續訂訂閱將以相同價格續訂；Apple ID 會在當期結束後 24 小時內被收取下一期費用。確認購買前，付費頁會顯示當前價格。\n\n管理與取消：你可以隨時在 Apple ID 的帳戶設定中（iOS 為「設定 →〔你的名字〕→ 訂閱」）查看、管理或取消任何訂閱。取消會在當期結束時生效；在此之前你仍可使用 Pro 功能。\n\n退款：購買由 Apple 處理，受 Apple 標準退款政策規範。我們無法直接退款；請聯絡 Apple Support 申請。\n\n還原購買：在付費頁點選「還原購買」，即可在新裝置或重新安裝後還原既有的權益。",
           "title": "訂閱與應用內購買"
         }
       },
@@ -653,13 +687,19 @@
     },
     "adultContentAuthPrompt": "驗證身分以開啟成人內容",
     "syncResult": {
-      "updated": "已更新 {count} 部作品",
+      "updated": {
+        "other": "已更新 {count} 部作品"
+      },
       "upToDate": "已經是最新",
-      "conflicts": "{count} 部作品在不同網站的資料不一致",
+      "conflicts": {
+        "other": "{count} 部作品在不同網站的資料不一致"
+      },
       "reauth": "{platform}：需要重新登入",
       "reconnect": "重新連線",
       "fetchFailed": "{platform}：這次讀不到清單",
-      "skipped": "略過 {count} 部（你在這裡移除過，或無法確定是同一部）",
+      "skipped": {
+        "other": "略過 {count} 部（你在這裡移除過，或無法確定是同一部）"
+      },
       "queued": "{platform}：還有修改等待送出",
       "failed": "同步失敗，請再試一次。",
       "rejected": "{platform}：有修改被拒絕，到同步中心看原因",
@@ -764,7 +804,9 @@
       "leaveAdvancedBody": "只保留 {platform} 的讀取。",
       "noRead": "選一個要讀取的平台",
       "readingFrom": "從 {platform} 讀取",
-      "readingFromMany": "從 {count} 個平台讀取",
+      "readingFromMany": {
+        "other": "從 {count} 個平台讀取"
+      },
       "review": {
         "titleSync": "套用前先確認",
         "titleImport": "從 {platform} 帶進來",
@@ -779,7 +821,9 @@
         "pickOne": "選一個",
         "loading": "正在算出會改什麼…",
         "failed": "無法算出變更。",
-        "pending": "有 {count} 項等你確認",
+        "pending": {
+          "other": "有 {count} 項等你確認"
+        },
         "open": "確認",
         "done": "完成。"
       }
@@ -792,7 +836,10 @@
     "japanese": "日本語",
     "chinese": "中文",
     "russian": "Русский",
-    "resetA11y": "改回跟隨 App 語言"
+    "resetA11y": "改回跟隨 App 語言",
+    "spanish": "Español",
+    "french": "Français",
+    "german": "Deutsch"
   },
   "translation": {
     "machineBadge": "機翻",
@@ -824,7 +871,9 @@
       "anime": "部",
       "back": "返回",
       "backToList": "回到清單檢視",
-      "countAnime": "{count} 部動畫",
+      "countAnime": {
+        "other": "{count} 部動畫"
+      },
       "emptyBody": "可從評分畫面把動畫加入這個資料夾。",
       "emptyTitle": "這個資料夾還沒有內容",
       "folder": "資料夾",
@@ -852,7 +901,9 @@
         "picks": "已選 {count} 部"
       },
       "untitled": "未命名",
-      "titleCount": "{count} 部",
+      "titleCount": {
+        "other": "{count} 部"
+      },
       "status": {
         "watching": "在看",
         "wishlist": "想看",
@@ -873,7 +924,9 @@
       },
       "explore": "去探索",
       "episodeProgress": "{progress} / {total}",
-      "episodesWatched": "已看 {count} 集",
+      "episodesWatched": {
+        "other": "已看 {count} 集"
+      },
       "menu": "收藏選項",
       "starter": {
         "title": "收藏還是空的",
@@ -920,7 +973,9 @@
         "chugoku_shikoku": "中國・四國",
         "kyushu_okinawa": "九州・沖繩"
       },
-      "spotCount": "{count} 個場景",
+      "spotCount": {
+        "other": "{count} 個場景"
+      },
       "visitedProgress": "{visited} / {total} 已去",
       "officialPicks": "官方推薦",
       "eventsNow": "進行中活動",
@@ -928,12 +983,20 @@
       "tourism88Title": "動畫聖地 88",
       "tourism88Edition": "{year} 年版",
       "officialMaps": "官方巡禮地圖",
-      "officialMapsCount": "{count} 部作品",
-      "mapCount": "{count} 份官方地圖",
+      "officialMapsCount": {
+        "other": "{count} 部作品"
+      },
+      "mapCount": {
+        "other": "{count} 份官方地圖"
+      },
       "noOfficialMaps": "目前沒有附官方地圖的作品",
       "eventEndsToday": "今天結束",
-      "eventDaysLeft": "剩 {days} 天",
-      "eventStartsIn": "{days} 天後開始",
+      "eventDaysLeft": {
+        "other": "剩 {count} 天"
+      },
+      "eventStartsIn": {
+        "other": "{count} 天後開始"
+      },
       "eventOngoingShort": "常設",
       "eventSource": "來源：{host}",
       "tourism88Source": "アニメツーリズム協會 · {year} 年版",
@@ -955,7 +1018,9 @@
         "seeker": "Seeker",
         "seekerDescription": "自由組合 Explorer 與 Collector 的頁面。",
         "tabsSubtitle": "選擇要顯示在下方導覽列的頁面。",
-        "tabsLimit": "最多 {count} 個頁面，另加個人頁面。",
+        "tabsLimit": {
+          "other": "最多 {count} 個頁面，另加個人頁面。"
+        },
         "tabsTitle": "Seeker 頁面",
         "tabsSeparator": "、",
         "tabsUnlockMore": "第 5 個頁面 · Premium"
@@ -1020,7 +1085,9 @@
       "pickedForYou": "為你挑選",
       "unavailable": "無法載入，請重試。",
       "browseGenres": "依類型探索",
-      "allGenres": "全部 {count} 個類型",
+      "allGenres": {
+        "other": "全部 {count} 個類型"
+      },
       "fewerGenres": "收起",
       "changeSourceA11y": "瀏覽來源：{source}，點一下更換"
     },
@@ -1044,7 +1111,9 @@
       "emptyTracking": "這天沒有正在追的動畫。",
       "emptySeason": "這天沒有排定播出的動畫。",
       "showSeason": "看本季全部",
-      "triageAction": "滑卡片篩選本季 {count} 部",
+      "triageAction": {
+        "other": "滑卡片篩選本季 {count} 部"
+      },
       "deck": "卡片篩選",
       "options": "追番選項",
       "permissionDenied": "提醒已關閉，請在系統設定中允許通知。",
@@ -1098,7 +1167,9 @@
       "endingThemes": "片尾曲",
       "info": {
         "duration": "時長",
-        "durationMins": "{mins} 分鐘",
+        "durationMins": {
+          "other": "{count} 分鐘"
+        },
         "episodes": "集數",
         "format": "類型",
         "startDate": "開始日期",
@@ -1138,8 +1209,11 @@
       "statusDistribution": "狀態分佈",
       "statusUnknown": "未知",
       "synopsis": "簡介",
+      "wikiSource": "摘要來自維基百科〈{title}〉· CC BY-SA",
       "tags": "標籤",
-      "usersCount": "{count} 位使用者",
+      "usersCount": {
+        "other": "{count} 位使用者"
+      },
       "watchNow": "立即觀看",
       "watchOn": "在 {platform} 觀看",
       "watchOnSection": "觀看平台",
@@ -1172,7 +1246,7 @@
       "tv": "TV"
     },
     "hasPilgrimageSpotsA11y": "包含巡禮地點",
-    "noMatchesDescription": "目前篩選下沒有「{query}」的結果,試試其他關鍵字或更換篩選。",
+    "noMatchesDescription": "目前篩選下沒有「{query}」的結果，試試其他關鍵字或更換篩選。",
     "noMatchesTitle": "沒有結果",
     "pilgrimage": {
       "emptyDescription": "用動畫名稱或地名，尋找已有實景資料的場景。",
@@ -1187,8 +1261,10 @@
     },
     "recent": "最近搜尋",
     "recentTermA11y": "搜尋 {term}",
-    "resultCount": "{count} 筆結果",
-    "resultPilgrimageA11y": "{title},有巡禮地點",
+    "resultCount": {
+      "other": "{count} 筆結果"
+    },
+    "resultPilgrimageA11y": "{title}，有巡禮地點",
     "searching": "搜尋中…",
     "sort": {
       "newest": "最新",
@@ -1196,13 +1272,15 @@
       "score": "評分"
     },
     "sortByA11y": "排序方式",
-    "spotsCount": "{count} 個地點"
+    "spotsCount": {
+      "other": "{count} 個地點"
+    }
   },
   "trending": {
     "errorLoadFailed": "無法載入熱門作品。",
     "rangeAllTime": "歷年",
     "rangeWeek": "本週",
-    "rankA11y": "第 {rank} 名,{title}",
+    "rankA11y": "第 {rank} 名，{title}",
     "subtitleAllTime": "歷年前 50",
     "subtitleWeek": "本週前 50",
     "title": "熱門"
@@ -1224,12 +1302,14 @@
       "title": "名人堂"
     },
     "persona": {
-      "axesCount": "{count} 個維度",
+      "axesCount": {
+        "other": "{count} 個維度"
+      },
       "dimensionsTitle": "個性向度",
-      "emptyBody": "加入並評分至少 3 部動畫,即可揭曉你的觀眾類型。",
+      "emptyBody": "加入並評分至少 3 部動畫，即可揭曉你的觀眾類型。",
       "emptyTitle": "觀眾類型尚未準備好",
       "rarityLabel": "稀有度 {rarity}%",
-      "shareMessage": "我的 Aniseekr 觀眾類型:{title}（{match}% 相符）",
+      "shareMessage": "我的 Aniseekr 觀眾類型：{title}（{match}% 相符）",
       "statMatch": "相符度",
       "statSince": "開始於",
       "statViewed": "觀看",
@@ -1238,7 +1318,7 @@
     },
     "topFavorites": {
       "allTimeBadge": "#1 歷年最愛",
-      "emptyBody": "至少評分一部作品,就能誕生你的 #1。",
+      "emptyBody": "至少評分一部作品，就能誕生你的 #1。",
       "emptyTitle": "尚未有最愛",
       "metric": {
         "episodes": "{count} 集",
@@ -1247,8 +1327,10 @@
       },
       "ratingLabel": "評分 {rating}",
       "restTitle": "我最愛的其餘 {count} 部",
-      "shareMessage": "我的 #1 最愛:{title}{score}",
-      "subtitle": "{count} 部歷年精選",
+      "shareMessage": "我的 #1 最愛：{title}{score}",
+      "subtitle": {
+        "other": "{count} 部歷年精選"
+      },
       "title": "最愛排行",
       "untitled": "未命名"
     },
@@ -1268,11 +1350,11 @@
       "emptyTitle": "{year} 年尚未看完任何作品",
       "epsShort": "{count} 集",
       "eyebrow": "# 年度回顧",
-      "heroSubtitle": "故事、評分,以及那些追番的夜晚。",
+      "heroSubtitle": "故事、評分，以及那些追番的夜晚。",
       "heroTitle": "你的 {year} 動畫年",
       "monthlyTitle": "每月觀看時數",
       "scoreLabel": "· 評分 {score}",
-      "shareMessage": "我的 {year} 動畫年 — {shows} 部作品,{hours} 小時。",
+      "shareMessage": "我的 {year} 動畫年 — {shows} 部作品，{hours} 小時。",
       "statHours": "小時",
       "statLongestStreak": "最長連續",
       "statShows": "作品",
@@ -1334,9 +1416,46 @@
         "bgSwatch": "背景 {label}",
         "watermarkPosition": "浮水印位置 {label}",
         "watermarkFont": "浮水印字體 {label}",
-        "watermarkColor": "浮水印顏色 {label}"
+        "watermarkColor": "浮水印顏色 {label}",
+        "ratio": "比例 {ratio}（{hint}）",
+        "template": "範本：{label}"
       },
-      "fullRes": "原圖"
+      "fullRes": "原圖",
+      "toast": {
+        "cropReset": "已還原裁切",
+        "cropped": "已裁切",
+        "warpApplied": "已套用透視校正",
+        "warpReset": "已還原透視校正",
+        "captureFailed": "無法產生圖片",
+        "saveFailed": "無法儲存",
+        "saved": "已存到相簿",
+        "mediaDenied": "沒有相簿存取權限",
+        "cancelledSaved": "已取消分享 · 圖片已儲存",
+        "savedOpened": "圖片已儲存 · 已開啟 {app}",
+        "captionCopied": "已複製文字"
+      },
+      "exportHint": {
+        "720p": "快速",
+        "1080p": "高畫質",
+        "4k": "清晰",
+        "full": "原始畫質"
+      },
+      "filterName": {
+        "none": "原圖",
+        "cinematic": "電影感",
+        "soft": "柔和",
+        "anime": "動畫風",
+        "contrast": "高對比",
+        "warm": "暖色",
+        "cool": "冷色"
+      },
+      "fontName": {
+        "system": "系統",
+        "serif": "襯線",
+        "mono": "等寬",
+        "bold": "粗體",
+        "cursive": "手寫"
+      }
     },
     "album": {
       "compareA11y": "比對 {title}",
@@ -1348,7 +1467,9 @@
       "sceneLabel": "動畫場景",
       "sceneEpisodeLabel": "動畫場景 · {episode}",
       "episodeTime": "第 {episode} 集 · {time}",
-      "folderPhotosCount": "{count} 張照片",
+      "folderPhotosCount": {
+        "other": "{count} 張照片"
+      },
       "folderSummary": "{spots} 個場景 · {photos} 張",
       "emptyJournal": "拍下第一張照片後，足跡會出現在這裡。",
       "segmentPhotos": "照片",
@@ -1370,13 +1491,17 @@
       "importPhotos": "匯入照片",
       "importShort": "匯入",
       "importing": "匯入中…",
-      "importResultTitle": "匯入 {count} 張",
+      "importResultTitle": {
+        "other": "匯入 {count} 張"
+      },
       "importMatched": "{count} 張在聖地",
       "importNoPlace": "{count} 張沒有位置",
       "importNoMatch": "這些照片附近沒有聖地",
       "importDuplicates": "{count} 張已在手帳裡",
       "importFailed": "無法匯入照片",
-      "reviewTitle": "檢視 {count} 張照片",
+      "reviewTitle": {
+        "other": "檢視 {count} 張照片"
+      },
       "reviewHint": "點一下可略過，按匯入才會存",
       "reviewEmpty": "沒有要檢視的照片",
       "reviewMatched": "在聖地 · {count}",
@@ -1389,7 +1514,9 @@
       "reviewFileTime": "{time}（檔案日期）",
       "reviewSave": "匯入 {count} 張",
       "batchUpsell": "Pro 可以一次匯入整趟旅程",
-      "importWorkPhotos": "{count} 張",
+      "importWorkPhotos": {
+        "other": "{count} 張"
+      },
       "dismiss": "關閉",
       "dayLabel": "{month}月{day}日",
       "dateRange": "{start} – {end}",
@@ -1414,7 +1541,9 @@
     "camera": {
       "hdrBasicA11y": "自動 HDR（基本 — 此裝置以 CPU 合成）",
       "importSceneScreenshot": "匯入這一幕的截圖",
-      "referenceHint": "第 {episode} 集 · {time}"
+      "referenceHint": "第 {episode} 集 · {time}",
+      "lensUltraWideBanner": "已切換到超廣角鏡頭 — 構圖比對僅限主鏡頭",
+      "lensTelephotoBanner": "已切換到望遠鏡頭 — 構圖比對僅限主鏡頭"
     },
     "capture": {
       "title": "自由拍攝",
@@ -1465,7 +1594,7 @@
       "deleteMessage": "蓋到的章會保留。",
       "locate": "跟隨我的位置",
       "serviceTitle": "正在記錄巡禮路線",
-      "serviceBody": "打開 AniSeekr 可以暫停或結束。",
+      "serviceBody": "開啟 AniSeekr 可以暫停或結束。",
       "idleTitle": "還在巡禮嗎？",
       "idleBody": "已經一小時沒有移動，記錄還在進行。",
       "visitOrder": "到訪順序",
@@ -1484,7 +1613,9 @@
       "complete": "制霸",
       "stampHere": "蓋這裡的 {count} 個章",
       "stamped": "蓋了現地章",
-      "stampedMany": "蓋了 {count} 個現地章",
+      "stampedMany": {
+        "other": "蓋了 {count} 個現地章"
+      },
       "upgraded": "升級成現地章",
       "removeOnsiteTitle": "要移除這個章嗎？",
       "removeOnsiteMessage": "這是 {date} 在現場蓋的。",
@@ -1588,7 +1719,9 @@
       "sceneDetails": "場景詳情",
       "spotNumber": "{index}",
       "episodeShort": "第 {episode} 集",
-      "sceneOfCount": "第 {index}／{count} 個場景",
+      "sceneOfCount": {
+        "other": "第 {index}／{count} 個場景"
+      },
       "searchA11y": "搜尋巡禮地點或集數",
       "searchPlaceholder": "搜尋地點或集數",
       "shareA11y": "分享",
@@ -1602,8 +1735,8 @@
       "filterA11y": "顯示景點"
     },
     "image": {
-      "sourceLinkA11y": "圖片來源:{origin}。開啟投稿者連結。",
-      "sourceVia": "圖片來源:{origin}",
+      "sourceLinkA11y": "圖片來源：{origin}。開啟投稿者連結。",
+      "sourceVia": "圖片來源：{origin}",
       "unavailable": "無法載入圖片"
     },
     "identify": {
@@ -1673,7 +1806,7 @@
     },
     "series": {
       "loadFailed": "部分系列季數無法載入",
-      "loadFailedRetryA11y": "無法載入完整系列 — 點擊重試"
+      "loadFailedRetryA11y": "無法載入完整系列 — 點選重試"
     },
     "sort": {
       "by": "排序方式",
@@ -1684,7 +1817,9 @@
     },
     "tourism88": {
       "entryA11y": "{title}，動畫聖地巡禮 88 選",
-      "moreCities": "+{count} 個城市",
+      "moreCities": {
+        "other": "+{count} 個城市"
+      },
       "official": "官方"
     },
     "openMapTripPlannerOnWeb": "在網頁開啟地圖與行程規劃",
@@ -1692,7 +1827,7 @@
     "officialMapOpenError": "無法開啟地圖",
     "savedMaps": {
       "title": "已存的地圖",
-      "empty": "打開過的官方地圖會存在這裡，離線也能看。",
+      "empty": "開啟過的官方地圖會存在這裡，離線也能看。",
       "deleteTitle": "刪除這份地圖？"
     },
     "mapPdf": {
@@ -1764,9 +1899,19 @@
     },
     "official": {
       "title": "官方資源",
-      "mapsCount": "地圖 {count}",
-      "eventsCount": "活動 {count}",
+      "mapsCount": {
+        "other": "地圖 {count}"
+      },
+      "eventsCount": {
+        "other": "活動 {count}"
+      },
       "events": "活動"
+    },
+    "bestTime": {
+      "sunset": "夕陽",
+      "sunrise": "日出",
+      "goldenHour": "黃金時刻",
+      "blueHour": "藍調時刻"
     }
   },
   "companion": {
@@ -1784,7 +1929,9 @@
     "cancel": "取消",
     "save": "儲存",
     "count": "{used}/{limit}",
-    "anglesCount": "{count} 個角度",
+    "anglesCount": {
+      "other": "{count} 個角度"
+    },
     "oneAngle": "1 個角度",
     "libraryFull": "相簿已滿（最多 {limit} 張），請先刪除一個角色。",
     "permissionDenied": "需要相簿存取權才能匯入。",
@@ -1854,7 +2001,7 @@
   "achievementsUi": {
     "noBadgesYet": "尚無徽章",
     "reward": "獎勵",
-    "startRatingAnimeToUnlock": "開始評分動畫,解鎖你的第一枚徽章。"
+    "startRatingAnimeToUnlock": "開始評分動畫，解鎖你的第一枚徽章。"
   },
   "ads": {
     "badge": "廣告",
@@ -1902,13 +2049,13 @@
     "notificationSettings": "提醒時間與通知設定",
     "reminderPush": {
       "title": "《{title}》{minutes} 分鐘後開播",
-      "body": "打開 Aniseekr 準備收看。"
+      "body": "開啟 Aniseekr 準備收看。"
     },
     "widget": {
       "heading": "接下來",
       "locked": "升級 Aniseekr Pro 後，這裡會顯示你追的下一集。",
       "empty": "在看的番近期沒有新集數。",
-      "stale": "打開 Aniseekr 更新。",
+      "stale": "開啟 Aniseekr 更新。",
       "itemDetail": "第 {episode} 集 · {when}"
     }
   },
@@ -1969,17 +2116,17 @@
     "shareCollection": "分享收藏",
     "shareWithFriends": "分享給朋友",
     "shareYourTopPicks": "分享你的精選",
-    "startAddingAnimeToYour": "把動畫加入資料夾,即可看到你的收藏統計。",
+    "startAddingAnimeToYour": "把動畫加入資料夾，即可看到你的收藏統計。",
     "starterPack": "入坑套餐",
-    "switchToShareModeAnd": "切換到分享模式並挑選最愛,送出一份漂亮的清單。",
-    "tapIntoAnyExhibitTo": "點進任一展品深入查看,或以卡片分享。",
+    "switchToShareModeAnd": "切換到分享模式並挑選最愛，送出一份漂亮的清單。",
+    "tapIntoAnyExhibitTo": "點進任一展品深入查看，或以卡片分享。",
     "tapToEditEpOr": "點一下編輯集數或分數",
     "top10Picks": "十大精選",
     "trackProgress": "追蹤進度",
     "trophiesMedallionsMilestones": "獎盃、獎章與里程碑",
     "unrated": "未評分",
     "useTheRateShortcutOn": "使用浮動列上的評分捷徑清空待評清單。",
-    "watchHoursEst": "觀看時數(估計)",
+    "watchHoursEst": "觀看時數（估計）",
     "yearInReview": "年度回顧",
     "yourAllTimeFavorites": "你心中的最愛",
     "unlocked": "已解鎖",
@@ -2062,7 +2209,7 @@
     "apiKey": "API 金鑰",
     "connect": "連線",
     "connectionFailed": "連線失敗",
-    "openUpTheCodeFor": "打開這個畫面的程式碼:",
+    "openUpTheCodeFor": "開啟這個畫面的程式碼：",
     "password": "密碼",
     "serverUrl": "伺服器網址"
   },
@@ -2075,13 +2222,13 @@
     "accuracy": "精確度",
     "target": "目標地點",
     "accuracyAndSafetyChecks": "精確度與安全檢查",
-    "addWhereWhyOrWhat": "記下地點、原因,或這張照片想記住的事",
+    "addWhereWhyOrWhat": "記下地點、原因，或這張照片想記住的事",
     "adjustLockedFocusExposure": "調整鎖定的對焦曝光",
     "afLock": "AF 鎖定",
     "albumDescription": "相簿描述",
     "alignWithScene": "對齊場景",
     "aligned": "已對齊 · {percent}",
-    "allowCameraSoYouCan": "允許相機權限,即可對照動畫場景取景。",
+    "allowCameraSoYouCan": "允許相機權限，即可對照動畫場景取景。",
     "altitude": "海拔",
     "animateShutter": "快門動畫",
     "animePilgrimageA11y": "{title} 聖地巡禮",
@@ -2101,21 +2248,21 @@
     "calibrateCompass": "校正指南針",
     "calibrationSteps": "校正步驟",
     "cameraAccessNeeded": "需要相機權限",
-    "cameraAccessNeededOpenSettingsMessage": "前往 設定 → AniSeekr → 相機,即可拍攝巡禮對照照片。",
+    "cameraAccessNeededOpenSettingsMessage": "前往 設定 → AniSeekr → 相機，即可拍攝巡禮對照照片。",
     "cameraAccessNeededOpenSettingsTitle": "需要相機權限",
     "cameraAngle": "相機角度",
     "cameraNeedsRestart": "相機需要重新啟動",
     "cameraSettings": "相機設定",
-    "cameraTemporarilyUnavailable": "相機暫時無法使用,點一下重新啟動。",
+    "cameraTemporarilyUnavailable": "相機暫時無法使用，點一下重新啟動。",
     "cancelCrop": "取消裁切",
     "cancelPerspectiveWarp": "取消透視變形",
     "captureMode": "拍攝模式",
-    "captureModeAutoHint": "偵測高對比場景,必要時包圍曝光",
+    "captureModeAutoHint": "偵測高對比場景，必要時包圍曝光",
     "captureModeAutoHintHdr": "高對比場景 — 此裝置使用硬體 HDR",
     "captureModeAutoLabel": "自動",
-    "captureModeBurstHint": "連拍 6 張,保留對齊最佳的一張",
+    "captureModeBurstHint": "連拍 6 張，保留對齊最佳的一張",
     "captureModeBurstLabel": "連拍",
-    "captureModeHelp": "照片:單張。連拍:6 張,保留對齊最佳的一張。自動:偵測高對比場景,必要時包圍曝光(支援時使用硬體 HDR)。",
+    "captureModeHelp": "照片：單張。連拍：6 張，保留對齊最佳的一張。自動：偵測高對比場景，必要時包圍曝光（支援時使用硬體 HDR）。",
     "captureModeSingleHint": "一張清晰照片",
     "captureModeSingleLabel": "照片",
     "character": "角色",
@@ -2270,7 +2417,7 @@
     "previousOverlayMode": "上一個疊層模式",
     "nextOverlayMode": "下一個疊層模式",
     "peach": "蜜桃色",
-    "photoAccessNeededAllowPhotoMessage": "允許圖庫存取,即可為現有照片評分。",
+    "photoAccessNeededAllowPhotoMessage": "允許圖庫存取，即可為現有照片評分。",
     "photoAccessNeededAllowPhotoTitle": "需要照片權限",
     "photoTips": "拍照訣竅",
     "photoTipsBestFrame": "拍照訣竅與最佳取景",
@@ -2313,7 +2460,9 @@
     "sketch": "素描",
     "sky": "天空藍",
     "spotFromAnimeA11y": "{spot}，來自《{anime}》",
-    "spotsCount": "{count} 個景點",
+    "spotsCount": {
+      "other": "{count} 個景點"
+    },
     "spotsNearYou": "附近的巡禮點",
     "startArCamera": "啟動 AR 相機",
     "startArCamera2": "啟動 AR 相機",
@@ -2336,7 +2485,7 @@
     "visited": "已造訪",
     "walkToTheSpot": "步行前往巡禮點",
     "warp": "變形",
-    "waveThePhoneInA": "若方位漂移,以 8 字形揮動手機",
+    "waveThePhoneInA": "若方位漂移，以 8 字形揮動手機",
     "weather": "天氣",
     "white": "白色",
     "yellow": "黃色",
@@ -2353,14 +2502,18 @@
       "frameLowContrast": "這張照片太平淡，請調整曝光或換個有紋理的場景。",
       "frameAnalysisFailed": "無法分析這張照片，暫時沒有構圖吻合度。",
       "sceneFallback": "場景",
-      "shotsCount": "{count} 張",
+      "shotsCount": {
+        "other": "{count} 張"
+      },
       "modeStacked": "上下",
       "modeSideBySide": "左右",
       "modeOverlay": "疊圖",
       "modeSlider": "滑桿",
       "modeFull": "單張",
       "yourShotFull": "你的照片",
-      "saveCountA11y": "將 {count} 張照片存到相簿",
+      "saveCountA11y": {
+        "other": "將 {count} 張照片存到相簿"
+      },
       "saveA11y": "存到相簿",
       "save": "儲存",
       "saveCount": "儲存 {count} 張",
@@ -2372,7 +2525,8 @@
       "focusShotA11y": "檢視這張照片",
       "selectShotA11y": "選取照片",
       "deselectShotA11y": "取消選取照片",
-      "positionLockPercent": "位置鎖定 {percent}%"
+      "positionLockPercent": "位置鎖定 {percent}%",
+      "shotInfo": "拍攝資訊"
     },
     "referencePicker": {
       "title": "選擇參考圖",
@@ -2380,7 +2534,9 @@
       "importScreenshot": "匯入截圖",
       "searchPlaceholder": "搜尋作品",
       "animeSection": "有巡禮場景的作品",
-      "spotCount": "{count} 個場景",
+      "spotCount": {
+        "other": "{count} 個場景"
+      },
       "allAnime": "所有作品",
       "noScenes": "這部作品還沒有場景。",
       "noAnimeMatch": "找不到符合的作品。",
@@ -2393,7 +2549,9 @@
       "target": "目標地點",
       "tagReference": "參考",
       "loadingScenes": "載入場景中…",
-      "sceneCountInAnime": "這部作品共 {count} 個場景",
+      "sceneCountInAnime": {
+        "other": "這部作品共 {count} 個場景"
+      },
       "noOtherScenes": "這部作品沒有其他場景。"
     },
     "camera": {
@@ -2430,9 +2588,36 @@
         "edge": "無法載入描邊",
         "sketch": "無法載入素描",
         "subject": "無法載入主體"
-      }
+      },
+      "countdownA11y": {
+        "other": "{count} 秒後拍攝，點一下取消"
+      },
+      "autoCaptureA11y": "{seconds} 秒後自動拍攝",
+      "autoCaptureIn": "自動拍攝 {seconds} 秒",
+      "useBackCamera": "切換到後鏡頭",
+      "useFrontCamera": "切換到前鏡頭"
     },
-    "frameLayout": "構圖"
+    "frameLayout": "構圖",
+    "align": {
+      "noGps": "這個景點沒有 GPS 資料",
+      "calibrating": "正在校正指南針…",
+      "accuracyTarget": "精確度在 25 公尺內",
+      "metresToTarget": "距離景點 {metres} 公尺",
+      "moveCloser": "靠近標記的位置",
+      "launchWhenAligned": "對齊後就開啟相機"
+    },
+    "cropSheet": {
+      "hintFree": "不裁切",
+      "hintSquare": "貼文",
+      "hintPortrait": "限時動態",
+      "hintLandscape": "X",
+      "hintMatch": "同動畫畫面",
+      "aspectA11y": "裁切比例 {aspect}"
+    },
+    "locationSheet": {
+      "body": "在「設定」為 AniSeekr 開啟定位，就能在巡禮地圖上看到自己的位置。"
+    },
+    "focusMapOn": "在地圖上顯示{name}"
   },
   "profile": {
     "animeFan": "動畫迷",
@@ -2444,7 +2629,7 @@
     "quickShortcuts": "快速捷徑",
     "replaceShortcut": "更換捷徑",
     "saveFailed": "儲存失敗",
-    "storedOnThisDeviceOnly": "只儲存在這台裝置上,不需帳號。",
+    "storedOnThisDeviceOnly": "只儲存在這台裝置上，不需帳號。",
     "tapAShortcutToPut": "點選捷徑放進這個欄位",
     "shortcut": {
       "characters": "角色",
@@ -2454,7 +2639,7 @@
       "privacy": "隱私",
       "cache": "快取",
       "sources": "資料來源",
-      "otakuDna": "宅力 DNA",
+      "otakuDna": "御宅 DNA",
       "accounts": "帳號同步",
       "trophies": "成就",
       "credits": "致謝",
@@ -2497,7 +2682,7 @@
     "genres": "類型",
     "grandAdventure": "宏大冒險",
     "heartFluttering": "心動",
-    "howDoYouWantTo": "你想要什麼感覺?",
+    "howDoYouWantTo": "你想要什麼感覺？",
     "imageFit": "圖片縮放",
     "inspiring": "勵志",
     "laughOutLoud": "大笑出聲",
@@ -2516,17 +2701,17 @@
     "quietlyMoving": "靜靜感動",
     "rateAFewFirst": "先評幾部吧",
     "rateThisAnime": "評分這部動畫",
-    "ratingButtonsLikeMode": "評分按鈕(喜歡模式)",
+    "ratingButtonsLikeMode": "評分按鈕（喜歡模式）",
     "restartThisGenre": "重置這個類型",
     "restartThisGenreCardsYouMessage": "你在「{genreName}」滑過的卡片會從頭開始。收藏、最愛與追蹤狀態不受影響。",
-    "restartThisGenreCardsYouTitle": "重置這個類型?",
+    "restartThisGenreCardsYouTitle": "重置這個類型？",
     "romantic": "浪漫",
     "saveRating": "儲存評分",
     "season": "季度",
     "shortForm": "短篇",
     "showAiGeneratedRecommendationsOn": "在每張卡片顯示 AI 推薦理由",
     "showAnother": "換一部",
-    "showRomajiOrJapaneseTitles": "以羅馬拼音或日文顯示標題,而非英文",
+    "showRomajiOrJapaneseTitles": "以羅馬拼音或日文顯示標題，而非英文",
     "showcase": "陳列",
     "sliceOfLife": "日常",
     "spotlight": "聚光燈",
@@ -2553,7 +2738,16 @@
       "fall": "10–12 月"
     },
     "imageFill": "填滿",
-    "imageFitMode": "完整"
+    "imageFitMode": "完整",
+    "restartGenreNamed": "從第一張卡片重新開始「{genre}」",
+    "restartGenreDesc": "從第一張卡片重新開始這個類型",
+    "pick": {
+      "finding": "正在幫你找下一部最愛…",
+      "coldStartHint": "按讚或收藏幾部動畫，這裡就會出現為你挑選的作品。"
+    },
+    "seasonPicker": {
+      "confirm": "確認 {year} {season}"
+    }
   },
   "settingsUi": {
     "accent": "強調色",
@@ -2571,14 +2765,14 @@
     "brand": "品牌",
     "cameraDiagnostics": "相機診斷",
     "cancelAllRemindersYouCanMessage": "之後仍可點集數旁的鈴鐺重新開啟個別提醒。",
-    "cancelAllRemindersYouCanTitle": "取消所有提醒?",
+    "cancelAllRemindersYouCanTitle": "取消所有提醒？",
     "chooseHowSurfacesRespondTo": "選擇介面如何跟隨系統外觀",
     "clearAllCachesImageCachesMessage": "將移除圖片快取、API 回應、記憶體快取與預載檔案。收藏、評分與巡禮紀錄不受影響。",
-    "clearAllCachesImageCachesTitle": "清除所有快取?",
-    "clearThisCacheBucketLabelMessage": "將清除「{label}」,需要時會重新下載或計算。",
-    "clearThisCacheBucketLabelTitle": "清除這個快取?",
+    "clearAllCachesImageCachesTitle": "清除所有快取？",
+    "clearThisCacheBucketLabelMessage": "將清除「{label}」，需要時會重新下載或計算。",
+    "clearThisCacheBucketLabelTitle": "清除這個快取？",
     "clearThisCategoryChildLabelMessage": "將清除「{label}」。",
-    "clearThisCategoryChildLabelTitle": "清除這個分類?",
+    "clearThisCategoryChildLabelTitle": "清除這個分類？",
     "cloudModuleNotAvailableRebuildMessage": "請重新建置開發版用戶端以啟用雲端備份。",
     "cloudModuleNotAvailableRebuildTitle": "雲端模組不可用",
     "cloudkitImportComplete": "CloudKit 匯入完成",
@@ -2592,8 +2786,8 @@
     "currentlyWatching": "觀看中",
     "dark": "深色",
     "designTokens": "設計代幣",
-    "disconnectEverythingFromThisDeviceMessage": "這會登出所有已連結平台,並清除這台裝置上儲存的所有 OAuth 權杖。若要刪除各平台保存的資料,請到各平台的帳號設定撤銷授權。若也要清除本機快取,請刪除應用程式。",
-    "disconnectEverythingFromThisDeviceTitle": "解除這台裝置的所有連結?",
+    "disconnectEverythingFromThisDeviceMessage": "這會登出所有已連結平台，並清除這台裝置上儲存的所有 OAuth 權杖。若要刪除各平台保存的資料，請到各平台的帳號設定撤銷授權。若也要清除本機快取，請刪除應用程式。",
+    "disconnectEverythingFromThisDeviceTitle": "解除這台裝置的所有連結？",
     "editProfileName": "編輯個人名稱",
     "manageSubscription": "管理訂閱",
     "manageSubscriptionA11y": "管理訂閱",
@@ -2601,8 +2795,8 @@
     "premiumOnly": "僅限 Premium",
     "premiumPitch": "聖地巡禮旅行工具與進階風格，無廣告",
     "upgradeToPremiumA11y": "升級至 Premium",
-    "enableAdultContentAreYouMessage": "確定要啟用成人內容嗎?",
-    "enableAdultContentAreYouTitle": "啟用成人內容?",
+    "enableAdultContentAreYouMessage": "確定要啟用成人內容嗎？",
+    "enableAdultContentAreYouTitle": "啟用成人內容？",
     "encryptionToggleFailed": "加密切換失敗",
     "export": "匯出",
     "featuredToday": "今日精選",
@@ -2641,7 +2835,7 @@
     "profile": "個人檔案",
     "pullTheLatestFromConnected": "從已連結的來源拉取最新資料",
     "pushFailed": "推送失敗",
-    "pushedToCloudkitWroteResMessage": "寫入 {written} 筆(失敗 {failed})",
+    "pushedToCloudkitWroteResMessage": "寫入 {written} 筆（失敗 {failed}）",
     "pushedToCloudkitWroteResTitle": "已推送到 CloudKit",
     "refreshDeviceSnapshot": "重新整理裝置快照",
     "resetAccentColor": "重設強調色",
@@ -2667,7 +2861,52 @@
     "unknownError": "未知錯誤",
     "unlockThemesSyncNoAds": "解鎖主題與無廣告體驗",
     "upgradeNow": "立即升級",
-    "cameraDiagnosticsSubtitle": "硬體指紋＋相機分組"
+    "cameraDiagnosticsSubtitle": "硬體指紋＋相機分組",
+    "backup": {
+      "confirmRestoreTitle": "確認還原",
+      "nothingToRestoreTitle": "沒有需要還原的資料",
+      "restoreWillAffect": "這次還原會影響：\n{summary}\n\n備份後在這台裝置上修改的資料會保留。要繼續嗎？",
+      "cloudMatches": "雲端資料已和這台裝置一致。",
+      "restoreButton": "還原",
+      "migrateTitle": "要從舊版 aniseeker 匯入嗎？",
+      "alreadyUpToDate": "已是最新",
+      "migrateBody": "在舊版 aniseeker 找到 {total} 筆資料（{counts}）。\n\n這次匯入會：\n{summary}\n\n備份後在這台裝置上修改的資料會保留。要繼續嗎？",
+      "migrateNothing": "找到 {total} 筆資料，但都和這台裝置一致，已標記為匯入完成。",
+      "migrateButton": "匯入",
+      "count": {
+        "anime": "動畫：{count}",
+        "favorites": "最愛：{count}",
+        "ratings": "評分：{count}",
+        "folders": "資料夾：{count}",
+        "prefGroups": "偏好設定群組：{count}",
+        "migrationRatings": "匯入的評分：{count}",
+        "tracking": "追蹤中：{count}",
+        "watched": "看完：{count}",
+        "wishlist": "想看：{count}"
+      },
+      "diffLine": "• {label}：新增 {added}、變更 {changed}",
+      "diffLabel": {
+        "anime": "動畫",
+        "favorites": "最愛",
+        "ratings": "評分",
+        "folders": "資料夾",
+        "folderItems": "資料夾項目"
+      },
+      "unsentEdits": "• 尚未送出的修改：{count}",
+      "prefsLine": "• 偏好設定：新增 {added}、變更 {changed}",
+      "noDifferences": "沒有發現差異。"
+    },
+    "cancelAll": "全部取消",
+    "auth": {
+      "signInTo": "登入 {platform}",
+      "useCredentials": "使用你在該網站的帳號",
+      "enterApiKey": "輸入你的 API 金鑰"
+    },
+    "a11y": {
+      "useColor": "使用顏色 {color}",
+      "proLocked": "{name}，需要 Pro",
+      "clearItem": "清除{name}"
+    }
   },
   "subscription": {
     "allPremiumThemes": "進階主題與外觀：字體、紋理、配套 App 圖示",
@@ -2766,13 +3005,197 @@
         "natsuzora": "夏空"
       },
       "androidTitle": "要換 App 圖示嗎？",
-      "androidBody": "Android 可能會先關掉 Aniseekr 才能套用新圖示，從主畫面再打開就好。",
+      "androidBody": "Android 可能會先關掉 Aniseekr 才能套用新圖示，從主畫面再開啟就好。",
       "confirm": "換",
       "cancel": "取消",
       "failed": "圖示換不了，再試一次。",
       "unsupported": "這台裝置不能換 App 圖示。",
       "themeIcons": "主題圖示",
       "matchesTheme": "配合目前主題"
+    }
+  },
+  "sourceStatus": {
+    "rateLimited": "{source} 請求過於頻繁，約 {seconds} 秒後重試。",
+    "rateLimitedShort": "{source} 請求過於頻繁，請稍候再試。",
+    "fallback": "{source} 暫時無法連線，已自動切換為 {fallback} 備援。",
+    "servingStale": "{source} 回應異常，目前顯示快取資料。",
+    "offline": "{source} 目前暫時無法連線。",
+    "recovered": "{source} 已恢復連線。",
+    "switchSource": "切換來源",
+    "dismiss": "關閉",
+    "retry": "重試",
+    "sectionUnavailable": "暫時無法載入",
+    "detailLoadFailed": "無法載入作品詳情",
+    "detailLoadFailedBody": "資料來源逾時或目前請求過於頻繁。",
+    "detailPartialBanner": "無法更新完整詳情，目前僅顯示基本資訊。",
+    "healthHealthy": "正常",
+    "healthRateLimited": "限速中",
+    "healthDegraded": "回應緩慢",
+    "healthUnavailable": "無法連線"
+  },
+  "sceneAnalysis": {
+    "palette": "色調",
+    "analyzing": "分析場景中…",
+    "analyzingShort": "分析中…",
+    "stepBack": "退後約 {metres} 公尺",
+    "bestTime": {
+      "night": "夜晚",
+      "goldenHour": "黃金時刻",
+      "dusk": "黃昏",
+      "earlyMorning": "清晨",
+      "midday": "正午",
+      "afternoon": "午後"
+    },
+    "weather": {
+      "cloudyRain": "雨天／多雲",
+      "overcast": "陰天",
+      "clearSky": "晴朗",
+      "thinClouds": "晴天／薄雲",
+      "hazyGolden": "霞光／黃昏霧",
+      "partlyCloudy": "多雲"
+    },
+    "angle": {
+      "highAngle": "俯角",
+      "lowAngle": "仰角",
+      "eyeLevel": "平視"
+    },
+    "light": {
+      "even": "光線均勻",
+      "fromLeft": "光從左側來",
+      "fromRight": "光從右側來"
+    },
+    "contrast": {
+      "high": "高對比",
+      "balanced": "均衡對比",
+      "soft": "柔和對比"
+    },
+    "mood": {
+      "moody": "低調幽暗",
+      "warmCinematic": "溫暖電影感",
+      "coolCrisp": "冷冽清新",
+      "vividPop": "繽紛活潑",
+      "pastelSoft": "柔和淡色",
+      "natural": "自然樸實"
+    },
+    "aspect": {
+      "tall": "直幅裁切能強調垂直線條",
+      "wide": "橫幅裁切能順著風景的水平線",
+      "square": "方形裁切能平衡兩個方向"
+    },
+    "exposure": {
+      "brighten": "提亮 {ev} EV",
+      "slightBrighten": "微提亮 {ev} EV",
+      "darken": "壓暗 {ev} EV",
+      "slightDarken": "微壓暗 {ev} EV",
+      "balanced": "不需補償"
+    },
+    "focal": {
+      "topLeft": "左上",
+      "topCenter": "上方中央",
+      "topRight": "右上",
+      "leftCenter": "左側中央",
+      "center": "中央",
+      "rightCenter": "右側中央",
+      "bottomLeft": "左下",
+      "bottomCenter": "下方中央",
+      "bottomRight": "右下"
+    },
+    "tips": {
+      "ruleOfThirds": "使用三分法",
+      "ruleOfThirdsBody": "把主體放在三分線交點，畫面更有電影感。",
+      "placeSubject": "把主體放在{position}",
+      "placeSubjectBody": "把主體對準{position}的三分線交點。",
+      "matchAngleBody": "對齊動畫畫面：{angle}，{light}。",
+      "matchAngleFallback": "對齊參考畫面的鏡頭高度與傾斜角度。",
+      "suggestedRatio": "建議比例 {ratio}",
+      "includeLandmark": "把地標拍進去",
+      "includeLandmarkBody": "讓認得出的地標和周圍輪廓都留在畫面內。"
+    },
+    "warning": {
+      "highlights": {
+        "title": "亮部可能過曝",
+        "body": "亮部可能爆掉，試試包圍曝光或 HDR。"
+      },
+      "shadows": {
+        "title": "暗部可能死黑",
+        "body": "暗部會失去細節，試試 +0.3 EV 或補光。"
+      },
+      "highContrast": {
+        "title": "對比非常高",
+        "body": "動態範圍極大，試試包圍曝光或漸層濾鏡。"
+      },
+      "lowLight": {
+        "title": "弱光下要穩住",
+        "body": "光線不足，把手機靠穩或用三腳架，別開閃光燈。"
+      },
+      "busyScene": {
+        "title": "畫面太雜",
+        "body": "拉近或簡化構圖，讓主體一眼就看得出來。"
+      },
+      "crowds": {
+        "title": "避開人潮高峰",
+        "body": "熱門景點容易擠，清晨或平日通常比較少人。"
+      },
+      "flash": {
+        "title": "關掉閃光燈",
+        "body": "閃光燈會讓畫面失去層次，建議關掉。"
+      }
+    }
+  },
+  "notifications": {
+    "dailyDigest": {
+      "title": "今天的 Aniseekr",
+      "body": "今天的新集數與推薦。",
+      "label": "每日摘要"
+    }
+  },
+  "animeData": {
+    "format": {
+      "TV_SHORT": "短篇動畫",
+      "MOVIE": "劇場版",
+      "SPECIAL": "特別篇",
+      "TV_SPECIAL": "電視特別篇",
+      "MUSIC": "音樂 MV",
+      "ONA": "網路動畫",
+      "MANGA": "漫畫",
+      "NOVEL": "輕小說",
+      "ONE_SHOT": "短篇漫畫"
+    },
+    "relation": {
+      "ADAPTATION": "改編作品",
+      "PREQUEL": "前作",
+      "SEQUEL": "續作",
+      "PARENT": "本篇",
+      "SIDE_STORY": "外傳",
+      "CHARACTER": "同角色作品",
+      "SUMMARY": "總集篇",
+      "ALTERNATIVE": "另一版本",
+      "ALTERNATIVE_SETTING": "不同設定",
+      "SPIN_OFF": "衍生作",
+      "OTHER": "其他",
+      "SOURCE": "原作",
+      "COMPILATION": "剪輯版",
+      "CONTAINS": "收錄",
+      "FULL_STORY": "完整故事"
+    },
+    "role": {
+      "DIRECTOR": "導演",
+      "ORIGINAL_CREATOR": "原作",
+      "ORIGINAL_STORY": "原案",
+      "SERIES_COMPOSITION": "系列構成",
+      "SCRIPT": "劇本",
+      "CHARACTER_DESIGN": "角色設計",
+      "ORIGINAL_CHARACTER_DESIGN": "角色原案",
+      "MUSIC": "音樂",
+      "ART_DIRECTOR": "美術監督",
+      "SOUND_DIRECTOR": "音響監督",
+      "ANIMATION_DIRECTOR": "作畫監督",
+      "CHIEF_ANIMATION_DIRECTOR": "總作畫監督",
+      "STORYBOARD": "分鏡",
+      "EPISODE_DIRECTOR": "演出",
+      "PRODUCER": "製作人",
+      "THEME_SONG_PERFORMANCE": "主題曲演唱",
+      "ASSISTANT_DIRECTOR": "副導演"
     }
   }
 }

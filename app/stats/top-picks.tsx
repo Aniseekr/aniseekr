@@ -5,7 +5,7 @@ import { Radius, Spacing, Typography } from '../../constants/DesignSystem';
 import { ThemedText, Skeleton } from '../../components/themed';
 import { EmptyStateView } from '../../components/common/EmptyStateView';
 import { StatsExhibitFrame } from '../../components/collection/stats/StatsExhibitFrame';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 import {
   formatScore,
   loadUserAnimeRows,
@@ -81,7 +81,7 @@ export default function TopPicksExhibit() {
       </ThemedText>
       <ThemedText variant="captionSmall" tone="tertiary" weight="700" style={{ letterSpacing: 2 }}>
         {t('collectionStats.topPicks.updatedPrefix')} ·{' '}
-        {new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+        {new Date().toLocaleDateString(getAppLanguageSync(), { month: 'short', year: 'numeric' })}
       </ThemedText>
       {picks.map((p, i) => (
         <View

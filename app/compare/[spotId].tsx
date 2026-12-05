@@ -1013,11 +1013,11 @@ export default function CompareCaptureScreen({ tabRoot = false }: { tabRoot?: bo
         // for this shot. Wide-angle captures get no banner (the default
         // flow is unchanged). See `capture-lens-gate.ts` for the policy.
         const gate = captureAnalysisGate({ lensType: photo.lensType });
-        if (gate.bannerMessage) {
+        if (gate.bannerKey) {
           setHud({
             switchToast: {
               icon: 'information-circle-outline',
-              label: gate.bannerMessage,
+              label: t(gate.bannerKey),
             },
           });
         }
@@ -1046,6 +1046,7 @@ export default function CompareCaptureScreen({ tabRoot = false }: { tabRoot?: bo
       maybeCompositeCharacterShot,
       recordShot,
       setHud,
+      t,
     ]
   );
 

@@ -13,7 +13,7 @@ import type { ThemePalette } from '../../../context/ThemeContext';
 import type { ComputedBestTime } from '../../../libs/services/pilgrimage/local-intel/best-time';
 import { resolveLocalIntelText } from '../../../libs/services/pilgrimage/local-intel/local-intel-localization';
 import type { LocalIntelViewingHint } from '../../../libs/services/pilgrimage/local-intel/types';
-import { formatMonthLabel, pickBestTimeLabel } from './intel-format';
+import { formatMonthLabel } from './intel-format';
 import { IntelProvenanceLine } from './IntelProvenanceLine';
 import { localityRepository } from '../../../libs/services/pilgrimage/locality/locality-repository';
 import type { PlaceId } from '../../../libs/services/pilgrimage/locality/types';
@@ -63,7 +63,7 @@ export function BestTimeCard({
       <View style={styles.compactRow}>
         <HintGlyph icon={icon} size={16} color={themeColor} />
         <ThemedText variant="bodySmall" tone="secondary">
-          {bestTime ? pickBestTimeLabel(bestTime, language) : ''}
+          {bestTime ? t(`pilgrimage.bestTime.${bestTime.id}`) : ''}
         </ThemedText>
         <ThemedText variant="bodySmall" weight="700">
           {bestTime?.range ?? ''}
@@ -87,7 +87,7 @@ export function BestTimeCard({
         {bestTime ? (
           <View style={styles.rangeCluster}>
             <ThemedText variant="bodySmall" weight="700" style={{ color: themeColor }}>
-              {`${pickBestTimeLabel(bestTime, language)} ${bestTime.range}`}
+              {`${t(`pilgrimage.bestTime.${bestTime.id}`)} ${bestTime.range}`}
             </ThemedText>
             {bestTime.dayOffset === 1 ? (
               <ThemedText variant="captionSmall" tone="tertiary">

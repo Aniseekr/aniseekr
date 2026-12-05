@@ -16,7 +16,8 @@ import { useTheme, type ThemePalette } from '../../../context/ThemeContext';
 import { ON_DARK, Pictogram, ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
 import { Radius, Spacing, Typography } from '../../../constants/DesignSystem';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
-import { useT } from '../../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../../libs/i18n';
+import { localizeEpisodeLabel } from '../../../libs/services/pilgrimage/episode-label';
 import { useExperienceMode } from '../../../hooks/useExperienceMode';
 import {
   usePilgrimageJournalData,
@@ -508,7 +509,9 @@ function CompareCard({
             </ThemedText>
             {entry.spot?.scenes[0]?.episode ? (
               <ThemedText variant="captionSmall" weight="600" style={{ color: theme.accent }}>
-                {entry.spot.scenes[0].episode}
+                {localizeEpisodeLabel(entry.spot.scenes[0].episode, getAppLanguageSync(), (ep) =>
+                  t('pilgrimage.album.epLabel', { ep })
+                )}
               </ThemedText>
             ) : null}
           </View>

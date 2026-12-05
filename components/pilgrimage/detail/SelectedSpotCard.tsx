@@ -5,7 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Spacing } from '../../../constants/DesignSystem';
 import type { ThemePalette } from '../../../context/ThemeContext';
-import { useT } from '../../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../../libs/i18n';
+import { localizeEpisodeLabel } from '../../../libs/services/pilgrimage/episode-label';
 import { getPilgrimageSpotTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
 import {
@@ -64,7 +65,18 @@ function SelectedSpotCardImpl({
   const titles = getPilgrimageSpotTitles(spot);
   const scene = spot.scenes[0];
   const sceneLine = [
-    scene ? [scene.episode, scene.time].filter(Boolean).join(' · ') : null,
+    scene
+      ? [
+          scene.episode
+            ? localizeEpisodeLabel(scene.episode, getAppLanguageSync(), (ep) =>
+                t('pilgrimage.album.epLabel', { ep })
+              )
+            : null,
+          scene.time,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null,
     distanceKm === null ? null : formatDistanceKm(distanceKm),
   ]
     .filter(Boolean)

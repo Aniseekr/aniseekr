@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { ON_DARK, ThemedText } from '../../themed';
 import { Radius } from '../../../constants/DesignSystem';
+import { useT } from '../../../libs/i18n';
 
 export interface AutoCaptureBadgeProps {
   /** ms remaining before fire; null = not arming, render nothing. */
@@ -18,6 +19,7 @@ export interface AutoCaptureBadgeProps {
 }
 
 function AutoCaptureBadgeComponent({ remainingMs, sustainMs, themeColor }: AutoCaptureBadgeProps) {
+  const t = useT();
   if (remainingMs === null) return null;
 
   // Clamp progress to [0,1]; ms can briefly go slightly negative between the
@@ -33,12 +35,12 @@ function AutoCaptureBadgeComponent({ remainingMs, sustainMs, themeColor }: AutoC
       exiting={FadeOut}
       style={styles.pill}
       accessibilityRole="progressbar"
-      accessibilityLabel={`Auto capture in ${seconds} seconds`}
+      accessibilityLabel={t('pilgrimageUi.camera.autoCaptureA11y', { seconds })}
       accessibilityValue={{ min: 0, max: sustainMs, now: Math.round(sustainMs - safeRemaining) }}
       pointerEvents="none">
       <View style={styles.labelRow}>
         <ThemedText variant="bodySmall" weight="700" style={styles.label}>
-          {`Auto-fire ${seconds}s`}
+          {t('pilgrimageUi.camera.autoCaptureIn', { seconds })}
         </ThemedText>
       </View>
       <View style={styles.barTrack}>

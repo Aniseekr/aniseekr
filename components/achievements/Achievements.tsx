@@ -21,7 +21,7 @@ import {
   AchievementDefinition,
 } from '../../libs/services/achievements/definitions';
 import { AchievementWithProgress } from '../../libs/services/achievements/achievement-service';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 import { CapsText } from '../themed/CapsText';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
@@ -54,7 +54,7 @@ function clampPercent(value: number, target: number): number {
 function formatUnlockDate(timestamp: number | undefined): string | null {
   if (!timestamp) return null;
   try {
-    return new Date(timestamp).toLocaleDateString(undefined, {
+    return new Date(timestamp).toLocaleDateString(getAppLanguageSync(), {
       month: 'short',
       day: 'numeric',
     });

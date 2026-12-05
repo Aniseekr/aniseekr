@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "AniSeekr usa la tua posizione per mostrarti i luoghi di pellegrinaggio anime vicini e, mentre registri una camminata di pellegrinaggio, per tracciare il tuo percorso.",
+    "NSPhotoLibraryUsageDescription": "AniSeekr apre le tue foto per permetterti di importare uno scatto di pellegrinaggio o un'immagine di riferimento da confrontare, oppure di scegliere un'immagine del profilo.",
+    "NSPhotoLibraryAddUsageDescription": "AniSeekr salva le foto di confronto dei pellegrinaggi nella tua libreria così puoi condividerle in seguito.",
+    "NSCameraUsageDescription": "AniSeekr usa la fotocamera per permetterti di inquadrare e scattare una scena di pellegrinaggio accanto al suo riferimento anime.",
+    "NSMotionUsageDescription": "AniSeekr usa la bussola per aiutarti ad allineare il tuo scatto alla direzione della scena originale dell'anime.",
+    "NSFaceIDUsageDescription": "AniSeekr usa Face ID per chiedere conferma prima di mostrare contenuti per adulti."
+  }
+}

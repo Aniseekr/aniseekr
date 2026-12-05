@@ -52,7 +52,6 @@
     "vocabLanguage": "类型与标签语言",
     "vocabLanguageDesc": "默认跟随应用语言。可在此处覆盖为混合语言。",
     "vocabAuto": "自动（跟随应用语言）",
-    "autotranslateSynopsis": "自动翻译简介",
     "showOriginal": "始终显示原文",
     "helpTranslateTitle": "帮助翻译 Aniseekr"
   },

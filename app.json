@@ -440,7 +440,14 @@
       "zh-Hant": "./locales/ios/zh-Hant.json",
       "zh-Hans": "./locales/ios/zh-Hans.json",
       "ja": "./locales/ios/ja.json",
-      "ko": "./locales/ios/ko.json"
+      "ko": "./locales/ios/ko.json",
+      "es": "./locales/ios/es.json",
+      "pt-BR": "./locales/ios/pt-BR.json",
+      "fr": "./locales/ios/fr.json",
+      "ru": "./locales/ios/ru.json",
+      "de": "./locales/ios/de.json",
+      "it": "./locales/ios/it.json",
+      "id": "./locales/ios/id.json"
     }
   }
 }

@@ -309,7 +309,7 @@ export default function CustomColorScreen() {
                     if (next) setHsl(rgbToHsl(next));
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Use ${c}`}
+                  accessibilityLabel={t('settingsUi.a11y.useColor', { color: c })}
                   style={({ pressed }) => [
                     styles.recentDot,
                     {

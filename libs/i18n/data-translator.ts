@@ -1,4 +1,6 @@
+import { toSimplified } from '../utils/chinese-converter';
 import genreDictionary from './data/genres.json';
+import tagDictionary from './data/tags.json';
 import type { LanguageId } from './types';
 
 // Runtime data translation — distinct from UI catalog.
@@ -30,27 +32,43 @@ export interface TranslatedValue {
   source: TranslationSource;
 }
 
-// ── Curated genre dictionary (layer 2) ───────────────────────────────────────
+// ── Curated genre + tag dictionaries (layer 2) ───────────────────────────────
 
-type GenreEntry = Partial<Record<LanguageId, string>>;
+type VocabEntry = Partial<Record<LanguageId, string>>;
 
-const GENRES: Record<string, GenreEntry> = Object.fromEntries(
-  Object.entries(genreDictionary).filter(([key]) => !key.startsWith('$'))
-) as Record<string, GenreEntry>;
+function indexDictionary(dictionary: Record<string, unknown>): Map<string, VocabEntry> {
+  // Case-insensitive: sources disagree on casing ("Slice of life" vs
+  // "Slice of Life"); the dictionary keys are canonical Title Case.
+  const index = new Map<string, VocabEntry>();
+  for (const [key, value] of Object.entries(dictionary)) {
+    if (key.startsWith('$') || !value || typeof value !== 'object') continue;
+    index.set(key.toLowerCase(), value as VocabEntry);
+  }
+  return index;
+}
 
-// Case-insensitive index: sources disagree on casing ("Slice of life" vs
-// "Slice of Life"), the dictionary keys are canonical Title Case.
-const GENRE_INDEX = new Map(Object.keys(GENRES).map((key) => [key.toLowerCase(), key]));
+// Genres win over tags when a name is in both (AniList "Mecha" is both).
+const GENRES = indexDictionary(genreDictionary);
+const TAGS = indexDictionary(tagDictionary);
+
+function lookup(entry: VocabEntry | undefined, language: LanguageId): string | undefined {
+  if (!entry) return undefined;
+  const direct = entry[language];
+  if (direct) return direct;
+  // Simplified Chinese falls back to the Traditional entry via OpenCC.
+  if (language === 'zh-Hans' && entry['zh-Hant']) return toSimplified(entry['zh-Hant']);
+  return undefined;
+}
 
 /**
- * Translate an API genre name into the UI language. English UI keeps the
+ * Translate an API genre or tag name into `language`. English keeps the
  * canonical name (`native`); a dictionary hit is `curated`; anything the
- * dictionary doesn't cover is returned unchanged as `original` — never guessed.
+ * dictionaries don't cover is returned unchanged as `original` — never guessed.
  */
 export function translateGenre(genre: string, language: LanguageId): TranslatedValue {
   if (language === 'en') return { value: genre, source: 'native' };
-  const key = GENRE_INDEX.get(genre.trim().toLowerCase());
-  const translated = key ? GENRES[key]?.[language] : undefined;
+  const key = genre.trim().toLowerCase();
+  const translated = lookup(GENRES.get(key), language) ?? lookup(TAGS.get(key), language);
   return translated
     ? { value: translated, source: 'curated' }
     : { value: genre, source: 'original' };

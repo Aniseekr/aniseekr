@@ -29,7 +29,7 @@ import {
   refreshNotificationPrefs,
   saveNotificationPrefs,
 } from '../../libs/services/notifications/notification-service';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 import { CapsText } from '../../components/themed/CapsText';
 import { ThemedSwitch } from '../../components/themed/ThemedSwitch';
 import { ProBadge } from '../../components/subscription/ProBadge';
@@ -80,20 +80,20 @@ function bucketize(date?: Date): GroupKey {
   return 'later';
 }
 
-const scheduledFormatter = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 function formatScheduled(
   date: Date | undefined,
   t: (k: string, v?: Record<string, string | number>) => string
 ): string {
   if (!date) return t('settings.notificationsScreen.pending');
-  return scheduledFormatter.format(date).replace(',', ' ·');
+  return new Intl.DateTimeFormat(getAppLanguageSync(), {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+    .format(date)
+    .replace(',', ' ·');
 }
 
 function extractScheduled(n: Notifications.NotificationRequest): Date | undefined {
@@ -246,7 +246,7 @@ export default function NotificationsScreen() {
         [
           { text: t('common.cancel'), style: 'cancel' },
           {
-            text: 'Open settings',
+            text: t('tabs.schedule.openSettings'),
             onPress: () => Linking.openSettings(),
           },
         ]
@@ -261,7 +261,7 @@ export default function NotificationsScreen() {
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Cancel all',
+          text: t('settingsUi.cancelAll'),
           style: 'destructive',
           onPress: async () => {
             await Notifications.cancelAllScheduledNotificationsAsync();
@@ -391,7 +391,7 @@ export default function NotificationsScreen() {
                 ) : null}
               </View>
               <Text style={[styles.leadLabel, { color: theme.text.primary }]}>
-                {t('settings.notificationsScreen.leadMinutes', { mins })}
+                {t('settings.notificationsScreen.leadMinutes', { count: mins })}
               </Text>
             </Pressable>
             {idx < LEAD_OPTIONS.length - 1 ? <Divider /> : null}

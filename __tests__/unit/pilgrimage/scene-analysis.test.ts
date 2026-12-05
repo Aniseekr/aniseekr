@@ -3,14 +3,11 @@ import {
   inferAspectRatio,
   inferBestTime,
   inferCameraAngle,
-  inferCameraSettings,
-  inferColorVariety,
   inferContrast,
   inferDistance,
   inferExposureCompensation,
   inferFocalCell,
   inferMood,
-  inferSceneComplexity,
   inferWarnings,
   inferWeather,
   type SceneAnalysis,
@@ -56,21 +53,19 @@ function baseAnalysis(overrides: Partial<SceneAnalysis> = {}): SceneAnalysis {
 
 describe('inferBestTime', () => {
   it('returns 夜晚 when very dark', () => {
-    expect(inferBestTime(baseAnalysis({ brightness: 0.1 })).en).toBe('Night');
+    expect(inferBestTime(baseAnalysis({ brightness: 0.1 })).id).toBe('night');
   });
   it('returns 黃昏 when warm and dim', () => {
-    expect(inferBestTime(baseAnalysis({ warmth: 0.25, brightness: 0.45 })).en).toBe('Golden Hour');
+    expect(inferBestTime(baseAnalysis({ warmth: 0.25, brightness: 0.45 })).id).toBe('goldenHour');
   });
   it('returns 正午 when very bright', () => {
-    expect(inferBestTime(baseAnalysis({ brightness: 0.8 })).en).toBe('Midday');
+    expect(inferBestTime(baseAnalysis({ brightness: 0.8 })).id).toBe('midday');
   });
 });
 
 describe('inferWeather', () => {
   it('detects 陰天 when sky channels are nearly equal', () => {
-    expect(inferWeather(baseAnalysis({ topSkyR: 170, topSkyG: 175, topSkyB: 175 })).en).toBe(
-      'Overcast'
-    );
+    expect(inferWeather(baseAnalysis({ topSkyR: 170, topSkyG: 175, topSkyB: 175 })).id).toBe('overcast');
   });
   it('detects 晴朗 when blue dominates with saturation', () => {
     expect(
@@ -81,39 +76,31 @@ describe('inferWeather', () => {
           topSkyB: 220,
           saturation: 0.5,
         })
-      ).en
-    ).toBe('Clear sky');
+      ).id
+    ).toBe('clearSky');
   });
 });
 
 describe('inferCameraAngle', () => {
   it('returns High-angle when horizon sits near the top of the frame', () => {
     const a = inferCameraAngle(baseAnalysis({ horizonY: 0.2 }));
-    expect(a.en).toBe('High-angle');
-    expect(a.jp).toBe('俯角');
+    expect(a.id).toBe('highAngle');
   });
   it('returns Low-angle when horizon sits near the bottom', () => {
     const a = inferCameraAngle(baseAnalysis({ horizonY: 0.8 }));
-    expect(a.en).toBe('Low-angle');
-    expect(a.jp).toBe('仰角');
+    expect(a.id).toBe('lowAngle');
   });
   it('returns Eye-level when horizon is in the middle band', () => {
-    expect(inferCameraAngle(baseAnalysis({ horizonY: 0.5 })).en).toBe('Eye-level');
+    expect(inferCameraAngle(baseAnalysis({ horizonY: 0.5 })).id).toBe('eyeLevel');
   });
   it('flags left-side light when left half is noticeably brighter', () => {
-    expect(inferCameraAngle(baseAnalysis({ leftLum: 0.7, rightLum: 0.4 })).light).toBe(
-      'Light from left'
-    );
+    expect(inferCameraAngle(baseAnalysis({ leftLum: 0.7, rightLum: 0.4 })).light).toBe('fromLeft');
   });
   it('flags right-side light when right is brighter', () => {
-    expect(inferCameraAngle(baseAnalysis({ leftLum: 0.4, rightLum: 0.7 })).light).toBe(
-      'Light from right'
-    );
+    expect(inferCameraAngle(baseAnalysis({ leftLum: 0.4, rightLum: 0.7 })).light).toBe('fromRight');
   });
   it('flags even lighting when L/R differ by < 0.04', () => {
-    expect(inferCameraAngle(baseAnalysis({ leftLum: 0.5, rightLum: 0.52 })).light).toBe(
-      'Even lighting'
-    );
+    expect(inferCameraAngle(baseAnalysis({ leftLum: 0.5, rightLum: 0.52 })).light).toBe('even');
   });
 });
 
@@ -130,7 +117,7 @@ describe('inferDistance', () => {
         edgeCells: [0.5, 0.5, 0.5, 0.5, 0.3, 0.5, 0.5, 0.5, 0.5], // edges spread, not centered
       })
     );
-    const m = parseFloat(wide.en.replace(/[^0-9.]/g, ''));
+    const m = parseFloat(wide.metres);
     expect(m).toBeGreaterThanOrEqual(3.5);
   });
   it('recommends shorter distance for close-up subjects (edges concentrated centrally)', () => {
@@ -145,7 +132,7 @@ describe('inferDistance', () => {
         edgeCells: [0.1, 0.1, 0.1, 0.1, 1.0, 0.1, 0.1, 0.1, 0.1], // center-heavy
       })
     );
-    const m = parseFloat(close.en.replace(/[^0-9.]/g, ''));
+    const m = parseFloat(close.metres);
     expect(m).toBeLessThanOrEqual(2.5);
   });
   it('clamps to the 1.2–5.5m range', () => {
@@ -160,7 +147,7 @@ describe('inferDistance', () => {
         edgeCells: [1, 1, 1, 1, 0, 1, 1, 1, 1],
       })
     );
-    const m = parseFloat(extremeBright.en.replace(/[^0-9.]/g, ''));
+    const m = parseFloat(extremeBright.metres);
     expect(m).toBeLessThanOrEqual(5.5);
     expect(m).toBeGreaterThanOrEqual(1.2);
   });
@@ -178,15 +165,6 @@ describe('inferContrast', () => {
   });
 });
 
-describe('inferSceneComplexity', () => {
-  it('flags busy scenes when edge magnitude is high', () => {
-    expect(inferSceneComplexity(baseAnalysis({ edgeMagnitude: 0.7 })).en).toBe('Detailed scene');
-  });
-  it('flags minimal scenes when edges are sparse', () => {
-    expect(inferSceneComplexity(baseAnalysis({ edgeMagnitude: 0.1 })).en).toBe('Minimal / clean');
-  });
-});
-
 describe('inferAspectRatio', () => {
   it('recommends 4:5 when vertical edges dominate', () => {
     expect(inferAspectRatio(baseAnalysis({ verticalEdgeRatio: 0.7 })).ratio).toBe('4:5');
@@ -199,26 +177,15 @@ describe('inferAspectRatio', () => {
   });
 });
 
-describe('inferColorVariety', () => {
-  it('flags monochrome when variance is low', () => {
-    expect(inferColorVariety(baseAnalysis({ colorVariance: 0.1 })).en).toBe('Monochrome leaning');
-  });
-  it('flags rich palette when variance is high', () => {
-    expect(inferColorVariety(baseAnalysis({ colorVariance: 0.7 })).en).toBe('Rich palette');
-  });
-});
-
 describe('inferMood', () => {
   it('returns warm cinematic for warm, saturated scenes', () => {
-    expect(inferMood(baseAnalysis({ warmth: 0.25, saturation: 0.4 })).en).toBe('Warm cinematic');
+    expect(inferMood(baseAnalysis({ warmth: 0.25, saturation: 0.4 })).id).toBe('warmCinematic');
   });
   it('returns moody noir for dark, low-variance scenes', () => {
-    expect(inferMood(baseAnalysis({ brightness: 0.18, colorVariance: 0.2 })).en).toBe(
-      'Moody / noir'
-    );
+    expect(inferMood(baseAnalysis({ brightness: 0.18, colorVariance: 0.2 })).id).toBe('moody');
   });
   it('returns cool & crisp for cool, bright scenes', () => {
-    expect(inferMood(baseAnalysis({ warmth: -0.15, brightness: 0.6 })).en).toBe('Cool & crisp');
+    expect(inferMood(baseAnalysis({ warmth: -0.15, brightness: 0.6 })).id).toBe('coolCrisp');
   });
 });
 
@@ -242,15 +209,6 @@ describe('inferExposureCompensation', () => {
   });
 });
 
-describe('inferCameraSettings', () => {
-  it('returns low ISO + narrow aperture for bright scenes', () => {
-    expect(inferCameraSettings(baseAnalysis({ brightness: 0.8 })).iso).toBe('ISO 100');
-  });
-  it('returns high ISO + wide aperture for night scenes', () => {
-    expect(inferCameraSettings(baseAnalysis({ brightness: 0.15 })).iso).toBe('ISO 1600');
-  });
-});
-
 describe('inferFocalCell', () => {
   it('picks the cell with the strongest edges', () => {
     const cells = [0.1, 0.1, 0.9, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1];
@@ -268,7 +226,7 @@ describe('inferFocalCell', () => {
     expect(f.cell).toBe(6);
     expect(f.leftPct).toBeCloseTo(33.33, 1);
     expect(f.topPct).toBeCloseTo(66.66, 1);
-    expect(f.en).toBe('bottom-left');
+    expect(f.id).toBe('bottomLeft');
   });
 });
 

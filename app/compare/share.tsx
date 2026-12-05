@@ -289,7 +289,7 @@ export default function ShareComparisonScreen() {
     hapticsBridge.success();
     const ok = await ensureMediaPerm();
     if (!ok) {
-      flashToast('Media access denied');
+      flashToast(t('pilgrimage.share.toast.mediaDenied'));
       return;
     }
     const saved = await saveShareImage({
@@ -297,14 +297,14 @@ export default function ShareComparisonScreen() {
       saveImage: MediaLibrary.saveToLibraryAsync,
     });
     if (saved.status === 'capture-failed') {
-      flashToast('Capture failed');
+      flashToast(t('pilgrimage.share.toast.captureFailed'));
       return;
     }
     if (saved.status === 'save-failed') {
-      flashToast('Save failed');
+      flashToast(t('pilgrimage.share.toast.saveFailed'));
       return;
     }
-    flashToast('Saved to camera roll');
+    flashToast(t('pilgrimage.share.toast.saved'));
   }, [ensureMediaPerm, captureCard, flashToast]);
 
   const performShare = useCallback(
@@ -312,7 +312,7 @@ export default function ShareComparisonScreen() {
       hapticsBridge.tap();
       const ok = await ensureMediaPerm();
       if (!ok) {
-        flashToast('Media access denied');
+        flashToast(t('pilgrimage.share.toast.mediaDenied'));
         return;
       }
       const caption = buildShareCaption({
@@ -339,7 +339,11 @@ export default function ShareComparisonScreen() {
         },
       });
       if (savedShare.status !== 'shared') {
-        flashToast(savedShare.status === 'capture-failed' ? 'Capture failed' : 'Save failed');
+        flashToast(
+          savedShare.status === 'capture-failed'
+            ? t('pilgrimage.share.toast.captureFailed')
+            : t('pilgrimage.share.toast.saveFailed')
+        );
         return;
       }
       const result = savedShare.result;
@@ -357,7 +361,7 @@ export default function ShareComparisonScreen() {
               onPress: () => {
                 shareToSystem({ imageUri: savedShare.uri, caption })
                   .then((r) => {
-                    const txt = describeShareResult(r);
+                    const txt = describeShareResult(r, t);
                     if (txt) flashToast(txt);
                   })
                   .catch(() => undefined);
@@ -368,7 +372,7 @@ export default function ShareComparisonScreen() {
         );
         return;
       }
-      const toastText = describeShareResult(result);
+      const toastText = describeShareResult(result, t);
       if (toastText) flashToast(toastText);
     },
     [
@@ -466,7 +470,10 @@ export default function ShareComparisonScreen() {
                     setRatio(r.id);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Aspect ratio ${r.label} (${r.hint})`}
+                  accessibilityLabel={t('pilgrimage.share.a11y.ratio', {
+                    ratio: r.label,
+                    hint: t(r.hintKey),
+                  })}
                   accessibilityState={{ selected: active }}
                   style={({ pressed }) => [
                     styles.ratioChip,
@@ -489,7 +496,7 @@ export default function ShareComparisonScreen() {
                       color: active ? accentFg : theme.text.secondary,
                       opacity: 0.85,
                     }}>
-                    {r.hint}
+                    {t(r.hintKey)}
                   </ThemedText>
                 </Pressable>
               );
@@ -512,7 +519,7 @@ export default function ShareComparisonScreen() {
                       setTemplate(tpl.id);
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel={`Template ${tplLabel}`}
+                    accessibilityLabel={t('pilgrimage.share.a11y.template', { label: tplLabel })}
                     accessibilityState={{ selected: active }}
                     style={({ pressed }) => [
                       styles.templateChip,
@@ -694,7 +701,11 @@ export default function ShareComparisonScreen() {
         onApply={(uri) => {
           setCroppedShotUri(uri === shotUri ? null : uri);
           setCropOpen(false);
-          flashToast(uri === shotUri ? 'Crop reset' : 'Cropped');
+          flashToast(
+            uri === shotUri
+              ? t('pilgrimage.share.toast.cropReset')
+              : t('pilgrimage.share.toast.cropped')
+          );
         }}
       />
 
@@ -707,31 +718,30 @@ export default function ShareComparisonScreen() {
         onApply={(corners) => {
           setManualWarpCorners(corners);
           setWarpOpen(false);
-          flashToast(corners ? 'Warp applied' : 'Warp reset');
+          flashToast(
+            corners
+              ? t('pilgrimage.share.toast.warpApplied')
+              : t('pilgrimage.share.toast.warpReset')
+          );
         }}
       />
     </View>
   );
 }
 
-function describeShareResult(result: ShareIntentResult): string | null {
-  if (result.delivered === 'failed') return 'Share cancelled · Image saved';
-  if (result.platform === 'instagram') {
-    return result.captionCopied
-      ? 'Image saved · Instagram opened · Caption copied'
-      : 'Image saved · Instagram opened';
-  }
-  if (result.platform === 'twitter') {
-    return result.captionCopied
-      ? 'Image saved · Share to X · Caption copied'
-      : 'Image saved · Share to X';
-  }
-  if (result.platform === 'line') {
-    return result.captionCopied
-      ? 'Image saved · Share to LINE · Caption copied'
-      : 'Image saved · Share to LINE';
-  }
-  return null;
+function describeShareResult(result: ShareIntentResult, t: ReturnType<typeof useT>): string | null {
+  if (result.delivered === 'failed') return t('pilgrimage.share.toast.cancelledSaved');
+  const app =
+    result.platform === 'instagram'
+      ? 'Instagram'
+      : result.platform === 'twitter'
+        ? 'X'
+        : result.platform === 'line'
+          ? 'LINE'
+          : null;
+  if (!app) return null;
+  const opened = t('pilgrimage.share.toast.savedOpened', { app });
+  return result.captionCopied ? `${opened} · ${t('pilgrimage.share.toast.captionCopied')}` : opened;
 }
 
 function ToggleRow({
