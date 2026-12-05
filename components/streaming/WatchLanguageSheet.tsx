@@ -12,9 +12,13 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Size, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
-import { useT } from '../../libs/i18n';
+import { useT, useUiLanguage } from '../../libs/i18n';
 import type { WatchOption } from '../../libs/services/streaming/streaming-resolver';
-import type { LanguageStatus } from '../../libs/services/streaming/watch-availability';
+import {
+  formatPublisherLabel,
+  formatRegionLabel,
+  type LanguageStatus,
+} from '../../libs/services/streaming/watch-availability';
 import {
   ThemedBottomSheet,
   ThemedIconButton,
@@ -62,6 +66,7 @@ function formatVerifiedDate(iso: string | undefined): string | null {
 export function WatchLanguageSheet({ option, activeRegion, onClose, onReportLanguage }: Props) {
   const { theme } = useTheme();
   const t = useT();
+  const locale = useUiLanguage();
 
   const rows = useMemo(() => {
     if (!option?.languages) return [];
@@ -100,13 +105,13 @@ export function WatchLanguageSheet({ option, activeRegion, onClose, onReportLang
             />
             <View style={styles.headerText}>
               <ThemedText variant="titleLarge" numberOfLines={1}>
-                {option.publisherLabel
-                  ? `${option.displayName} · ${option.publisherLabel}`
+                {formatPublisherLabel(option.publisherId, locale)
+                  ? `${option.displayName} · ${formatPublisherLabel(option.publisherId, locale)}`
                   : option.displayName}
               </ThemedText>
               <ThemedText variant="caption" tone="secondary" numberOfLines={1}>
                 {activeRegion && activeRegion !== 'ALL'
-                  ? `${activeRegion}${verifiedDate ? ` · ${t('anime.watch.verifiedOn', { date: verifiedDate })}` : ''}`
+                  ? `${formatRegionLabel(activeRegion, locale)}${verifiedDate ? ` · ${t('anime.watch.verifiedOn', { date: verifiedDate })}` : ''}`
                   : verifiedDate
                     ? t('anime.watch.verifiedOn', { date: verifiedDate })
                     : t('anime.watch.languageMatrixTitle')}

@@ -9,6 +9,8 @@
  */
 
 import { kvGet, kvSet } from '../storage/app-storage';
+import { getPlatformSites, type PlatformSite } from './bangumi-data';
+import { getStreamingPlatform, type StreamingPlatformId } from './streaming-platforms';
 
 export type WatchAccess = 'free' | 'subscription' | 'freemium' | 'paid' | 'unknown';
 export type LanguageStatus = 'supported' | 'unsupported' | 'unknown';
@@ -79,17 +81,171 @@ const SEASON_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const WORK_TTL_MS = 6 * 60 * 60 * 1000;
 const REGION_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
-export const PUBLISHER_LABELS: Record<string, string> = {
-  'muse-tw': '木棉花',
-  'muse-asia': 'Muse Asia',
-  'anione-zh': 'Ani-One 中文',
-  'anione-asia': 'Ani-One Asia',
-  tropics: '回歸線',
+export const PUBLISHER_LABELS: Record<string, { zh: string; default: string }> = {
+  'muse-tw': { zh: '木棉花', default: 'Muse TW' },
+  'muse-asia': { zh: 'Muse Asia', default: 'Muse Asia' },
+  'anione-zh': { zh: 'Ani-One 中文', default: 'Ani-One Chinese' },
+  'anione-asia': { zh: 'Ani-One Asia', default: 'Ani-One Asia' },
+  tropics: { zh: '回歸線', default: 'Tropics' },
 };
 
-export function formatPublisherLabel(publisherId: string | undefined): string | null {
+export function formatPublisherLabel(
+  publisherId: string | undefined,
+  locale = 'en'
+): string | null {
   if (!publisherId) return null;
-  return PUBLISHER_LABELS[publisherId] ?? publisherId;
+  const entry = PUBLISHER_LABELS[publisherId];
+  if (!entry) return publisherId;
+  return locale.toLowerCase().startsWith('zh') ? entry.zh : entry.default;
+}
+
+const REGION_FALLBACK_EN: Record<string, string> = {
+  TW: 'Taiwan',
+  HK: 'Hong Kong',
+  MO: 'Macau',
+  JP: 'Japan',
+  US: 'United States',
+  SG: 'Singapore',
+  MY: 'Malaysia',
+  TH: 'Thailand',
+  ID: 'Indonesia',
+  PH: 'Philippines',
+  VN: 'Vietnam',
+  KR: 'South Korea',
+  CN: 'China',
+};
+
+const REGION_FALLBACK_ZH: Record<string, string> = {
+  TW: '台灣',
+  HK: '香港',
+  MO: '澳門',
+  JP: '日本',
+  US: '美國',
+  SG: '新加坡',
+  MY: '馬來西亞',
+  TH: '泰國',
+  ID: '印尼',
+  PH: '菲律賓',
+  VN: '越南',
+  KR: '韓國',
+  CN: '中國',
+};
+
+const REGION_FALLBACK_JA: Record<string, string> = {
+  TW: '台湾',
+  HK: '香港',
+  MO: 'マカオ',
+  JP: '日本',
+  US: 'アメリカ',
+  SG: 'シンガポール',
+  MY: 'マレーシア',
+  TH: 'タイ',
+  ID: 'インドネシア',
+  PH: 'フィリピン',
+  VN: 'ベトナム',
+  KR: '韓国',
+  CN: '中国',
+};
+
+const REGION_FALLBACK_KO: Record<string, string> = {
+  TW: '대만',
+  HK: '홍콩',
+  MO: '마카오',
+  JP: '일본',
+  US: '미국',
+  SG: '싱가포르',
+  MY: '말레이시아',
+  TH: '태국',
+  ID: '인도네시아',
+  PH: '필리핀',
+  VN: '베트남',
+  KR: '한국',
+  CN: '중국',
+};
+
+/** Locale-aware region name using Intl.DisplayNames with safe Hermes fallbacks. */
+export function formatRegionLabel(code: string, locale = 'en'): string {
+  const upper = code.trim().toUpperCase();
+  if (!upper) return code;
+  try {
+    const DisplayNames = (
+      Intl as unknown as {
+        DisplayNames?: new (
+          locales: string[],
+          opts: { type: 'region' | 'language' }
+        ) => { of(code: string): string | undefined };
+      }
+    ).DisplayNames;
+    if (DisplayNames) {
+      const name = new DisplayNames([locale], { type: 'region' }).of(upper);
+      if (name && name !== upper) return name;
+    }
+  } catch {
+    // Fallback below when runtime lacks full ICU DisplayNames.
+  }
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('zh')) return REGION_FALLBACK_ZH[upper] ?? upper;
+  if (lower.startsWith('ja')) return REGION_FALLBACK_JA[upper] ?? upper;
+  if (lower.startsWith('ko')) return REGION_FALLBACK_KO[upper] ?? upper;
+  return REGION_FALLBACK_EN[upper] ?? upper;
+}
+
+const SHORT_LANG_ZH: Record<string, string> = {
+  'zh-Hant': '繁中',
+  'zh-Hans': '簡中',
+  ja: '日語',
+  en: '英語',
+  ko: '韓語',
+};
+
+const SHORT_LANG_JA: Record<string, string> = {
+  'zh-Hant': '繁体字',
+  'zh-Hans': '簡体字',
+  ja: '日本語',
+  en: '英語',
+  ko: '韓国語',
+};
+
+const SHORT_LANG_KO: Record<string, string> = {
+  'zh-Hant': '번체',
+  'zh-Hans': '간체',
+  ja: '일본어',
+  en: '영어',
+  ko: '한국어',
+};
+
+const SHORT_LANG_EN: Record<string, string> = {
+  'zh-Hant': 'ZH-T',
+  'zh-Hans': 'ZH-S',
+  ja: 'JP',
+  en: 'EN',
+  ko: 'KO',
+};
+
+/** Compact locale-aware language label for card pills (e.g. '繁中' / 'JP' / '日本語'). */
+export function formatShortLangLabel(langCode: string, locale = 'en'): string {
+  const lower = locale.toLowerCase();
+  if (lower.startsWith('zh') && SHORT_LANG_ZH[langCode]) return SHORT_LANG_ZH[langCode];
+  if (lower.startsWith('ja') && SHORT_LANG_JA[langCode]) return SHORT_LANG_JA[langCode];
+  if (lower.startsWith('ko') && SHORT_LANG_KO[langCode]) return SHORT_LANG_KO[langCode];
+  if (SHORT_LANG_EN[langCode]) return SHORT_LANG_EN[langCode];
+  try {
+    const DisplayNames = (
+      Intl as unknown as {
+        DisplayNames?: new (
+          locales: string[],
+          opts: { type: 'region' | 'language' }
+        ) => { of(code: string): string | undefined };
+      }
+    ).DisplayNames;
+    if (DisplayNames) {
+      const name = new DisplayNames([locale], { type: 'language' }).of(langCode);
+      if (name) return name;
+    }
+  } catch {
+    // Fallback to raw BCP 47 tag.
+  }
+  return langCode;
 }
 
 // ── In-memory mirrors (synchronous reads for Frame 1 paint) ──────────────────
@@ -186,6 +342,38 @@ export function getWatchAvailabilitiesSync(
   const season = hydrateSeasonSync();
   const fromSeason = season?.bundle.items[String(numId)];
   return fromSeason ?? [];
+}
+
+/**
+ * Unified platform-sites lookup for the Schedule tab & auto-episode reminders.
+ * Prefers curated Atlas R2 `broadcast` slots first, then falls back to legacy
+ * `bangumi-data` entries (skipping `acg.gamer.com.tw` encyclopedia pages).
+ */
+export function getMergedPlatformSites(
+  anilistId: string | number | null | undefined
+): PlatformSite[] {
+  const out: PlatformSite[] = [];
+  const seen = new Set<StreamingPlatformId>();
+
+  for (const avail of getWatchAvailabilitiesSync(anilistId)) {
+    const spec = getStreamingPlatform(avail.platformId);
+    if (!spec || seen.has(spec.id)) continue;
+    seen.add(spec.id);
+    out.push(
+      avail.broadcast
+        ? { platform: spec.id, url: avail.url, broadcast: avail.broadcast }
+        : { platform: spec.id, url: avail.url }
+    );
+  }
+
+  for (const legacy of getPlatformSites(anilistId)) {
+    if (seen.has(legacy.platform)) continue;
+    if (legacy.url.includes('acg.gamer.com.tw')) continue;
+    seen.add(legacy.platform);
+    out.push(legacy);
+  }
+
+  return out;
 }
 
 /** Current Atlas watch dataVersion (used when submitting reports). */

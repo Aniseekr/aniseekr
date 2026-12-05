@@ -15,9 +15,14 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Size, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
-import { useT } from '../../libs/i18n';
+import { useT, useUiLanguage } from '../../libs/i18n';
 import type { WatchHubResult, WatchOption } from '../../libs/services/streaming/streaming-resolver';
-import type { WatchLinkType } from '../../libs/services/streaming/watch-availability';
+import {
+  formatPublisherLabel,
+  formatRegionLabel,
+  formatShortLangLabel,
+  type WatchLinkType,
+} from '../../libs/services/streaming/watch-availability';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import {
   ThemedButton,
@@ -41,45 +46,18 @@ interface Props {
   onConfigure: () => void;
 }
 
-const REGION_NAMES_ZH: Record<string, string> = {
-  TW: '台灣',
-  HK: '香港',
-  MO: '澳門',
-  JP: '日本',
-  US: '美國',
-  SG: '新加坡',
-  MY: '馬來西亞',
-  TH: '泰國',
-  ID: '印尼',
-  PH: '菲律賓',
-  VN: '越南',
-  KR: '韓國',
-  CN: '中國',
-};
-
-const SHORT_LANG_LABELS: Record<string, string> = {
-  'zh-Hant': '繁中',
-  'zh-Hans': '簡中',
-  ja: '日語',
-  en: '英語',
-  ko: '韓語',
-};
-
-function formatRegionLabel(code: string): string {
-  return REGION_NAMES_ZH[code] ?? code;
-}
-
 function summarizeLanguages(
   languages: WatchOption['languages'],
+  locale: string,
   t: ReturnType<typeof useT>
 ): string | null {
   if (!languages) return null;
   const audioList = Object.entries(languages.audio)
     .filter(([, s]) => s === 'supported')
-    .map(([k]) => SHORT_LANG_LABELS[k] ?? k);
+    .map(([k]) => formatShortLangLabel(k, locale));
   const subList = Object.entries(languages.subtitles)
     .filter(([, s]) => s === 'supported')
-    .map(([k]) => SHORT_LANG_LABELS[k] ?? k);
+    .map(([k]) => formatShortLangLabel(k, locale));
 
   const parts: string[] = [];
   if (audioList.length > 0) {
@@ -214,6 +192,7 @@ export function WatchHubSection({
 }: Props) {
   const { theme } = useTheme();
   const t = useT();
+  const locale = useUiLanguage();
   const [expanded, setExpanded] = useState(false);
 
   const visibleOthers = expanded ? hub.others : hub.others.slice(0, MAX_SECONDARY_VISIBLE);
@@ -248,7 +227,7 @@ export function WatchHubSection({
               {detectingRegion
                 ? t('anime.watch.detectingRegion')
                 : hub.networkRegion
-                  ? formatRegionLabel(hub.networkRegion)
+                  ? formatRegionLabel(hub.networkRegion, locale)
                   : t('anime.watch.regionUnknown')}
             </ThemedText>
             <Ionicons name="refresh" size={11} color={theme.text.tertiary} />
@@ -302,7 +281,7 @@ export function WatchHubSection({
                   variant="caption"
                   weight={active ? '700' : '600'}
                   style={[styles.tabular, { color: active ? activeFg : theme.text.primary }]}>
-                  {`${formatRegionLabel(tab.code)} (${tab.count})`}
+                  {`${formatRegionLabel(tab.code, locale)} (${tab.count})`}
                 </ThemedText>
               </Pressable>
             );
@@ -323,8 +302,8 @@ export function WatchHubSection({
           <Ionicons name="information-circle-outline" size={16} color={theme.accent} />
           <ThemedText variant="caption" style={[styles.noticeText, { color: theme.text.primary }]}>
             {t('anime.watch.viewingOtherRegionBanner', {
-              current: formatRegionLabel(hub.networkRegion),
-              viewing: formatRegionLabel(hub.activeRegion),
+              current: formatRegionLabel(hub.networkRegion, locale),
+              viewing: formatRegionLabel(hub.activeRegion, locale),
             })}
           </ThemedText>
         </View>
@@ -443,8 +422,10 @@ function HeroWatchCard({
 }) {
   const { theme } = useTheme();
   const t = useT();
+  const locale = useUiLanguage();
   const badge = accessBadgeForOption(option, t);
-  const langSummary = summarizeLanguages(option.languages, t);
+  const langSummary = summarizeLanguages(option.languages, locale, t);
+  const publisherLabel = formatPublisherLabel(option.publisherId, locale) ?? option.publisherLabel;
   const windowPill = formatWindowPill(option, t);
   const hasLanguages = Boolean(
     option.languages &&
@@ -474,9 +455,7 @@ function HeroWatchCard({
         />
         <View style={styles.heroTitleCol}>
           <ThemedText variant="titleMedium" weight="700" numberOfLines={1}>
-            {option.publisherLabel
-              ? `${option.displayName} · ${option.publisherLabel}`
-              : option.displayName}
+            {publisherLabel ? `${option.displayName} · ${publisherLabel}` : option.displayName}
           </ThemedText>
           {option.source === 'curated' && option.verifiedAt ? (
             <ThemedText variant="captionSmall" tone="tertiary">
@@ -610,8 +589,10 @@ function SecondaryWatchRow({
 }) {
   const { theme } = useTheme();
   const t = useT();
+  const locale = useUiLanguage();
   const badge = accessBadgeForOption(option, t);
-  const langSummary = summarizeLanguages(option.languages, t);
+  const langSummary = summarizeLanguages(option.languages, locale, t);
+  const publisherLabel = formatPublisherLabel(option.publisherId, locale) ?? option.publisherLabel;
   const metaParts = [badge?.label, langSummary].filter(Boolean);
   const hasLanguages = Boolean(
     option.languages &&
@@ -638,9 +619,7 @@ function SecondaryWatchRow({
         />
         <View style={styles.secondaryTextCol}>
           <ThemedText variant="bodyMedium" weight="600" numberOfLines={1}>
-            {option.publisherLabel
-              ? `${option.displayName} · ${option.publisherLabel}`
-              : option.displayName}
+            {publisherLabel ? `${option.displayName} · ${publisherLabel}` : option.displayName}
           </ThemedText>
           {metaParts.length > 0 ? (
             <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>

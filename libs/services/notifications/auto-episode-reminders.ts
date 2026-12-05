@@ -8,7 +8,8 @@ import { LocalDB } from '../../db';
 import { AnimeRepository, unifiedToLegacyAnime } from '../../repositories/anime-repository';
 import { getBroadcastSeason } from '../../utils/season-utils';
 import { applyPlatformAiring, dedupeById } from '../bangumi/schedule';
-import { ensureBangumiData, getPlatformSites } from '../streaming/bangumi-data';
+import { ensureBangumiData } from '../streaming/bangumi-data';
+import { ensureWatchSeasonBundle, getMergedPlatformSites } from '../streaming/watch-availability';
 import { loadUserPrefsSync } from '../user-prefs';
 import { loadNotificationPrefs } from './notification-service';
 
@@ -66,6 +67,7 @@ export async function loadWatchingSchedule(): Promise<Anime[]> {
       perPage: 50,
       maxItems: 200,
     }),
+    ensureWatchSeasonBundle(),
     ensureBangumiData(),
   ]);
   const platforms = loadUserPrefsSync().streamingPlatforms;
@@ -76,7 +78,7 @@ export async function loadWatchingSchedule(): Promise<Anime[]> {
   return applyPlatformAiring(
     dedupeById(fetched.map(unifiedToLegacyAnime)).filter((anime) => watchingIds.has(anime.id)),
     order,
-    getPlatformSites
+    getMergedPlatformSites
   );
 }
 

@@ -3,7 +3,11 @@ import {
   resolveWatchHub,
   resolveWatchOptions,
 } from '../../libs/services/streaming/streaming-resolver';
-import type { WatchAvailability } from '../../libs/services/streaming/watch-availability';
+import {
+  formatPublisherLabel,
+  formatRegionLabel,
+  type WatchAvailability,
+} from '../../libs/services/streaming/watch-availability';
 import { DEFAULT_STREAMING_PREFS } from '../../libs/services/user-prefs';
 
 describe('streaming-resolver', () => {
@@ -219,7 +223,11 @@ describe('resolveWatchHub', () => {
     expect(hub.primary?.platformId).toBe('netflix');
     expect(hub.primary?.isSubscribed).toBe(true);
     expect(hub.others[0]?.platformId).toBe('youtube');
-    expect(hub.others[0]?.publisherLabel).toBe('木棉花');
+    expect(hub.others[0]?.publisherId).toBe('muse-tw');
+    expect(formatPublisherLabel('muse-tw', 'zh-Hant')).toBe('木棉花');
+    expect(formatPublisherLabel('muse-tw', 'en')).toBe('Muse TW');
+    expect(formatRegionLabel('TW', 'en')).toBe('Taiwan');
+    expect(formatRegionLabel('JP', 'zh-Hant')).toBe('日本');
     // Curated options never set bare-scheme deepLink (always HTTPS Universal Link)
     expect(hub.primary?.deepLink).toBeUndefined();
   });

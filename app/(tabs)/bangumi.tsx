@@ -33,7 +33,11 @@ import {
   matchesTypeFilter,
   splitSpecialAnime,
 } from '../../libs/services/bangumi/schedule';
-import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
+import {
+  getMergedPlatformSites,
+  getWatchDataVersion,
+  subscribeWatchData,
+} from '../../libs/services/streaming/watch-availability';
 import { useBangumiDataVersion, useWatchPlatformOrder } from '../../hooks/useBangumiData';
 import { SeasonGrid, type SeasonSort } from '../../components/bangumi/schedule/SeasonGrid';
 import { getBroadcastSeason, getSeasonPhase } from '../../libs/utils/season-utils';
@@ -83,12 +87,14 @@ export default function BangumiScreen() {
   const schedule = useSeasonSchedule(selection.season, selection.year, adult);
   const platformOrder = useWatchPlatformOrder();
   const bangumiDataVersion = useBangumiDataVersion();
-  // Times on the user's watch platform (e.g. 巴哈), JP broadcast otherwise.
+  const [watchDataVer, setWatchDataVer] = useState(() => getWatchDataVersion());
+  useEffect(() => subscribeWatchData(() => setWatchDataVer(getWatchDataVersion())), []);
+  // Times on the user's watch platform (Atlas R2 curated slots first, then bangumi-data), JP broadcast otherwise.
   const allAnime = useMemo(
-    () => applyPlatformAiring(schedule.rawAnime, platformOrder, getPlatformSites),
-    // bangumiDataVersion: recompute once the platform index loads.
+    () => applyPlatformAiring(schedule.rawAnime, platformOrder, getMergedPlatformSites),
+    // bangumiDataVersion & watchDataVer: recompute once platform indexes load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [schedule.rawAnime, platformOrder, bangumiDataVersion]
+    [schedule.rawAnime, platformOrder, bangumiDataVersion, watchDataVer]
   );
   const actions = useScheduleActions(selection.season, selection.year, () =>
     setSheet('notifications')

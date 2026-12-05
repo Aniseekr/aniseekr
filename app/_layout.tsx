@@ -3,13 +3,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import '../global.css';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import {
-  Stack,
-  useNavigationContainerRef,
-  usePathname,
-  useRouter,
-  useSegments,
-} from 'expo-router';
+import { Stack, useNavigationContainerRef, usePathname, useRouter, useSegments } from 'expo-router';
 import { Platform } from 'react-native';
 import { runAfterInteractions } from '../libs/utils/after-interactions';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -35,6 +29,7 @@ import { isOnboardingCompleteSync } from '../libs/services/onboarding-service';
 import { loadUserPrefs } from '../libs/services/user-prefs';
 import { idMappingService } from '../libs/services/sync/id-mapping-service';
 import { ensureBangumiData } from '../libs/services/streaming/bangumi-data';
+import { ensureWatchSeasonBundle } from '../libs/services/streaming/watch-availability';
 import { localityRepository } from '../libs/services/pilgrimage/locality/locality-repository';
 import { titleLocalizationService } from '../libs/services/title-localization-service';
 import { atlasClient } from '../libs/services/pilgrimage/atlas/atlas-client';
@@ -144,7 +139,8 @@ export default function RootLayout() {
         })
         .catch((e) => console.warn('[updateMappings]', e));
       void atlasClient.works().catch((e) => console.warn('[hydrateAtlas]', e));
-      // Official watch pages (巴哈 etc.) + per-platform release slots.
+      // Official watch pages (Atlas R2 season bundle + bangumi-data fallback).
+      void ensureWatchSeasonBundle();
       void ensureBangumiData();
       // Events / stamp rallies / Anime Tourism 88 from R2; screens re-render via subscribe.
       void localityRepository.refresh().catch((e) => console.warn('[locality.refresh]', e));
