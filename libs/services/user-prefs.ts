@@ -67,6 +67,15 @@ export interface StreamingPrefs {
   primary: StreamingPlatformId | null;
   /** When true, the linker probes the platform's deep-link scheme before opening the web URL. */
   preferAppDeepLink: boolean;
+  /**
+   * Platforms the user actively subscribes to (e.g. Netflix, 動畫瘋 VIP, Crunchyroll).
+   * Subscribed platforms rank above generic free/ad-supported options in the Watch Hub.
+   */
+  subscribed?: StreamingPlatformId[];
+  /** Preferred subtitle language in BCP 47 (e.g. 'zh-Hant', 'ja', 'en'), or null for any. */
+  preferredSubtitleLang?: string | null;
+  /** Fallback home region ISO 3166-1 alpha-2 (e.g. 'TW', 'JP'), or null for auto. */
+  homeRegion?: string | null;
 }
 
 export const DEFAULT_STREAMING_PREFS: StreamingPrefs = {
@@ -146,7 +155,37 @@ export function normalizeStreamingPrefs(input: unknown): StreamingPrefs {
       ? obj.preferAppDeepLink
       : DEFAULT_STREAMING_PREFS.preferAppDeepLink;
 
-  return { enabled, primary, preferAppDeepLink };
+  const result: StreamingPrefs = { enabled, primary, preferAppDeepLink };
+
+  if (Array.isArray(obj.subscribed)) {
+    const subSeen = new Set<StreamingPlatformId>();
+    const subscribed: StreamingPlatformId[] = [];
+    for (const id of obj.subscribed) {
+      if (typeof id !== 'string') continue;
+      if (!getStreamingPlatform(id)) continue;
+      const valid = id as StreamingPlatformId;
+      if (subSeen.has(valid)) continue;
+      subSeen.add(valid);
+      subscribed.push(valid);
+    }
+    result.subscribed = subscribed;
+  }
+
+  if (obj.preferredSubtitleLang === null) {
+    result.preferredSubtitleLang = null;
+  } else if (typeof obj.preferredSubtitleLang === 'string') {
+    const trimmed = obj.preferredSubtitleLang.trim();
+    if (trimmed) result.preferredSubtitleLang = trimmed;
+  }
+
+  if (obj.homeRegion === null) {
+    result.homeRegion = null;
+  } else if (typeof obj.homeRegion === 'string') {
+    const code = obj.homeRegion.trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(code)) result.homeRegion = code;
+  }
+
+  return result;
 }
 
 /**

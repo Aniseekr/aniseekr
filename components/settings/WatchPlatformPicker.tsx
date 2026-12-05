@@ -20,7 +20,7 @@ import { deviceRegion, servesRegion } from '../../libs/services/streaming/region
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { PlatformLogo } from '../streaming/PlatformLogo';
 import { SettingsRow, SettingsSection } from '../setting/SettingsScreenLayout';
-import { ThemedSwitch, ThemedText, readableTextOn } from '../themed';
+import { ThemedText, readableTextOn } from '../themed';
 
 /** Streaming prefs seeded synchronously and kept in sync with other screens. */
 export function useWatchPlatforms() {
@@ -32,13 +32,26 @@ export function useWatchPlatforms() {
   // never race each other.
   const toggle = useCallback(async (id: StreamingPlatformId) => {
     const current = loadUserPrefsSync().streamingPlatforms;
-    const enabled = current.enabled.includes(id)
-      ? current.enabled.filter((x) => x !== id)
-      : [...current.enabled, id];
+    const isRemoving = current.enabled.includes(id);
+    const enabled = isRemoving ? current.enabled.filter((x) => x !== id) : [...current.enabled, id];
     const primary =
       current.primary && enabled.includes(current.primary) ? current.primary : (enabled[0] ?? null);
+    const prevSubscribed = current.subscribed ?? [];
+    const subscribed = isRemoving ? prevSubscribed.filter((x) => x !== id) : prevSubscribed;
     hapticsBridge.selection();
-    setPrefs(await patchStreamingPrefs({ enabled, primary }));
+    setPrefs(await patchStreamingPrefs({ enabled, primary, subscribed }));
+  }, []);
+
+  const toggleSubscribed = useCallback(async (id: StreamingPlatformId) => {
+    const current = loadUserPrefsSync().streamingPlatforms;
+    const prevSubscribed = current.subscribed ?? [];
+    const isSub = prevSubscribed.includes(id);
+    const subscribed = isSub ? prevSubscribed.filter((x) => x !== id) : [...prevSubscribed, id];
+    // Subscribing automatically enables the platform too.
+    const enabled = current.enabled.includes(id) ? current.enabled : [...current.enabled, id];
+    const primary = current.primary ?? enabled[0] ?? null;
+    hapticsBridge.selection();
+    setPrefs(await patchStreamingPrefs({ enabled, primary, subscribed }));
   }, []);
 
   const makePrimary = useCallback(async (id: StreamingPlatformId) => {
@@ -49,19 +62,35 @@ export function useWatchPlatforms() {
     setPrefs(await patchStreamingPrefs({ enabled, primary: id }));
   }, []);
 
+  const setPreferredSubtitleLang = useCallback(async (lang: string | null) => {
+    hapticsBridge.selection();
+    setPrefs(await patchStreamingPrefs({ preferredSubtitleLang: lang }));
+  }, []);
+
   const setPreferApp = useCallback(async (preferAppDeepLink: boolean) => {
     setPrefs(await patchStreamingPrefs({ preferAppDeepLink }));
   }, []);
 
-  return { prefs, toggle, makePrimary, setPreferApp };
+  return { prefs, toggle, toggleSubscribed, makePrimary, setPreferredSubtitleLang, setPreferApp };
 }
 
-/** Pick where you watch. Tap = on/off, long-press = primary. Saves on tap. */
+const SUBTITLE_LANG_CHOICES: { code: string | null; labelKey?: string; label?: string }[] = [
+  { code: null, labelKey: 'anime.watch.langAny' },
+  { code: 'zh-Hant', label: '繁體中文' },
+  { code: 'zh-Hans', label: '簡體中文' },
+  { code: 'ja', label: '日本語' },
+  { code: 'en', label: 'English' },
+];
+
+/** Pick where you watch, mark subscribed platforms, and pick preferred subtitle language. */
 export function WatchPlatformPicker() {
+  const { theme } = useTheme();
   const t = useT();
-  const { prefs, toggle, makePrimary, setPreferApp } = useWatchPlatforms();
+  const { prefs, toggle, toggleSubscribed, makePrimary, setPreferredSubtitleLang } =
+    useWatchPlatforms();
   const region = useMemo(() => deviceRegion(), []);
   const enabled = useMemo(() => new Set(prefs.enabled), [prefs.enabled]);
+  const subscribed = useMemo(() => new Set(prefs.subscribed ?? []), [prefs.subscribed]);
   const [showAll, setShowAll] = useState(false);
   const { local, other } = useMemo(() => {
     const all = listStreamingPlatforms();
@@ -73,6 +102,7 @@ export function WatchPlatformPicker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [region]);
   const rows = showAll ? [...local, ...other] : local;
+  const activeSubLang = prefs.preferredSubtitleLang ?? null;
 
   return (
     <>
@@ -82,8 +112,10 @@ export function WatchPlatformPicker() {
             key={spec.id}
             spec={spec}
             enabled={enabled.has(spec.id)}
+            isSubscribed={subscribed.has(spec.id)}
             isPrimary={prefs.primary === spec.id}
             onToggle={() => void toggle(spec.id)}
+            onToggleSubscribed={() => void toggleSubscribed(spec.id)}
             onPrimary={() => void makePrimary(spec.id)}
           />
         ))}
@@ -96,21 +128,38 @@ export function WatchPlatformPicker() {
         ) : null}
       </SettingsSection>
       <ThemedText variant="caption" tone="tertiary" style={styles.hint}>
-        {t('settings.watchPlatformsScreen.primaryHint')}
+        {t('anime.watch.subscribedRankingHint')}
       </ThemedText>
-      <SettingsSection>
-        <SettingsRow
-          icon="open-in-new"
-          label={t('settings.watchPlatformsScreen.openInApp')}
-          rightSlot={
-            <ThemedSwitch
-              accessibilityLabel={t('settings.watchPlatformsScreen.openInApp')}
-              value={prefs.preferAppDeepLink}
-              onValueChange={(v) => void setPreferApp(v)}
-            />
-          }
-        />
-      </SettingsSection>
+
+      <View style={styles.langSection}>
+        <ThemedText variant="caption" tone="secondary" weight="700">
+          {t('anime.watch.preferredSubtitleTitle')}
+        </ThemedText>
+        <View style={styles.langChips}>
+          {SUBTITLE_LANG_CHOICES.map((choice) => {
+            const active = activeSubLang === choice.code;
+            const fg = active ? readableTextOn(theme.accent) : theme.text.primary;
+            return (
+              <Pressable
+                key={choice.code ?? 'any'}
+                onPress={() => void setPreferredSubtitleLang(choice.code)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                style={[
+                  styles.langChip,
+                  {
+                    backgroundColor: active ? theme.accent : theme.background.secondary,
+                    borderColor: active ? theme.accent : theme.glassBorder,
+                  },
+                ]}>
+                <ThemedText variant="caption" weight={active ? '700' : '600'} style={{ color: fg }}>
+                  {choice.label ?? t(choice.labelKey as Parameters<typeof t>[0])}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
     </>
   );
 }
@@ -118,73 +167,104 @@ export function WatchPlatformPicker() {
 function PlatformRow({
   spec,
   enabled,
+  isSubscribed,
   isPrimary,
   onToggle,
+  onToggleSubscribed,
   onPrimary,
 }: {
   spec: StreamingPlatformSpec;
   enabled: boolean;
+  isSubscribed: boolean;
   isPrimary: boolean;
   onToggle: () => void;
+  onToggleSubscribed: () => void;
   onPrimary: () => void;
 }) {
   const { theme } = useTheme();
   const t = useT();
   return (
-    <Pressable
-      onPress={onToggle}
-      onLongPress={onPrimary}
-      delayLongPress={350}
-      accessibilityRole="checkbox"
-      accessibilityLabel={spec.displayName}
-      accessibilityHint={t('settings.watchPlatformsScreen.makePrimaryA11y', {
-        platform: spec.displayName,
-      })}
-      accessibilityState={{ checked: enabled, selected: isPrimary }}
-      accessibilityActions={[
-        {
-          name: 'longpress',
-          label: t('settings.watchPlatformsScreen.makePrimaryA11y', { platform: spec.displayName }),
-        },
-      ]}
-      onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === 'longpress') onPrimary();
-      }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <PlatformLogo
-        size={32}
-        logoDomain={resolveLogoDomain(spec)}
-        iconUrl={spec.iconUrl}
-        monogram={spec.monogram}
-        brandColor={spec.color}
-      />
-      <View style={styles.rowText}>
-        <ThemedText variant="titleMedium" numberOfLines={1}>
-          {spec.displayName}
-        </ThemedText>
-      </View>
-      {isPrimary ? (
-        <ThemedText variant="caption" tone="accent" weight="700">
-          {t('settings.watchPlatformsScreen.primaryBadge')}
-        </ThemedText>
+    <View style={styles.row}>
+      <Pressable
+        onPress={onToggle}
+        onLongPress={onPrimary}
+        delayLongPress={350}
+        accessibilityRole="checkbox"
+        accessibilityLabel={spec.displayName}
+        accessibilityState={{ checked: enabled, selected: isPrimary }}
+        style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
+        <PlatformLogo
+          size={32}
+          logoDomain={resolveLogoDomain(spec)}
+          iconUrl={spec.iconUrl}
+          monogram={spec.monogram}
+          brandColor={spec.color}
+        />
+        <View style={styles.rowText}>
+          <ThemedText variant="titleMedium" numberOfLines={1}>
+            {spec.displayName}
+          </ThemedText>
+        </View>
+      </Pressable>
+
+      {enabled ? (
+        <Pressable
+          onPress={onToggleSubscribed}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: isSubscribed }}
+          accessibilityLabel={t('anime.watch.toggleSubscribedA11y', { platform: spec.displayName })}
+          style={[
+            styles.subPill,
+            {
+              backgroundColor: isSubscribed ? theme.accent : theme.background.tertiary,
+              borderColor: isSubscribed ? theme.accent : theme.glassBorder,
+            },
+          ]}>
+          <ThemedText
+            variant="captionSmall"
+            weight="700"
+            style={{ color: isSubscribed ? readableTextOn(theme.accent) : theme.text.secondary }}>
+            {t('anime.watch.badgeSubscribed')}
+          </ThemedText>
+        </Pressable>
       ) : null}
-      <View
-        style={[
-          styles.check,
-          {
-            backgroundColor: enabled ? theme.accent : 'transparent',
-            borderColor: enabled ? theme.accent : theme.glassBorder,
-          },
-        ]}>
-        {enabled ? (
+
+      {enabled ? (
+        <Pressable
+          onPress={onPrimary}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.watchPlatformsScreen.makePrimaryA11y', {
+            platform: spec.displayName,
+          })}
+          hitSlop={6}
+          style={styles.starBtn}>
           <Ionicons
-            name={isPrimary ? 'star' : 'checkmark'}
-            size={13}
-            color={readableTextOn(theme.accent)}
+            name={isPrimary ? 'star' : 'star-outline'}
+            size={18}
+            color={isPrimary ? theme.accent : theme.text.tertiary}
           />
-        ) : null}
-      </View>
-    </Pressable>
+        </Pressable>
+      ) : null}
+
+      <Pressable
+        onPress={onToggle}
+        hitSlop={8}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: enabled }}>
+        <View
+          style={[
+            styles.check,
+            {
+              backgroundColor: enabled ? theme.accent : 'transparent',
+              borderColor: enabled ? theme.accent : theme.glassBorder,
+            },
+          ]}>
+          {enabled ? (
+            <Ionicons name="checkmark" size={13} color={readableTextOn(theme.accent)} />
+          ) : null}
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
@@ -194,10 +274,32 @@ const styles = StyleSheet.create({
     minHeight: Size.minTouchTarget,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs,
+  },
+  rowMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.sm,
-    padding: Spacing.sm + 2,
+    minHeight: Size.minTouchTarget,
   },
   rowText: { flex: 1 },
+  subPill: {
+    minHeight: 28,
+    paddingHorizontal: Spacing.xs + 2,
+    borderRadius: Radius.chip,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  starBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   check: {
     width: 22,
     height: 22,
@@ -207,4 +309,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hint: { paddingHorizontal: Spacing.md, marginTop: -Spacing.xs, marginBottom: Spacing.sm },
+  langSection: {
+    paddingHorizontal: Spacing.md,
+    gap: Spacing.xs,
+    paddingBottom: Spacing.sm,
+  },
+  langChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+  },
+  langChip: {
+    minHeight: 36,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.chip,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

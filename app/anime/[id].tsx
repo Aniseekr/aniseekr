@@ -49,6 +49,12 @@ import {
 } from '../../components/themed';
 import { useTheme } from '../../context/ThemeContext';
 import { PlatformLogo } from '../../components/streaming/PlatformLogo';
+import { WatchHubSection } from '../../components/streaming/WatchHubSection';
+import { WatchLanguageSheet } from '../../components/streaming/WatchLanguageSheet';
+import {
+  WatchReportSheet,
+  type WatchReportTarget,
+} from '../../components/streaming/WatchReportSheet';
 import { AnimePilgrimageCard } from '../../components/pilgrimage/AnimePilgrimageCard';
 import type { PilgrimageWork } from '../../libs/services/pilgrimage/types';
 import { AddToCollectionSheet } from '../../components/collection/AddToCollectionSheet';
@@ -64,9 +70,19 @@ import {
   type StreamingPrefs,
 } from '../../libs/services/user-prefs';
 import {
-  resolveWatchOptions,
+  resolveWatchHub,
   type WatchOption,
 } from '../../libs/services/streaming/streaming-resolver';
+import {
+  detectNetworkRegion,
+  ensureWatchSeasonBundle,
+  fetchWatchWorkBundle,
+  getCachedNetworkRegionSync,
+  getWatchAvailabilitiesSync,
+  getWatchDataVersion,
+  subscribeWatchData,
+} from '../../libs/services/streaming/watch-availability';
+import { deviceRegion } from '../../libs/services/streaming/region-defaults';
 import { openWatchOption } from '../../libs/services/streaming/streaming-linker';
 import { trackClarityEvent } from '../../libs/services/analytics/clarity';
 import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
@@ -258,6 +274,14 @@ export default function AnimeDetailScreen() {
   const [syncVersion, setSyncVersion] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [platformSheet, setPlatformSheet] = useState(false);
+  const [languageOption, setLanguageOption] = useState<WatchOption | null>(null);
+  const [reportTarget, setReportTarget] = useState<WatchReportTarget | null>(null);
+  const [networkRegion, setNetworkRegion] = useState<string | null>(() =>
+    getCachedNetworkRegionSync()
+  );
+  const [detectingRegion, setDetectingRegion] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [watchDataVer, setWatchDataVer] = useState(() => getWatchDataVersion());
   // Seed streaming prefs synchronously from MMKV so the "Watch on" rail
   // renders the user's chosen primary on frame 1, instead of flashing
   // through `DEFAULT_STREAMING_PREFS` (empty list, no CTA) first.
@@ -281,22 +305,73 @@ export default function AnimeDetailScreen() {
   }, []);
 
   const bangumiDataVersion = useBangumiDataVersion();
-  const watchOptions: WatchOption[] = useMemo(
+
+  useEffect(() => {
+    const unsub = subscribeWatchData(() => setWatchDataVer(getWatchDataVersion()));
+    void ensureWatchSeasonBundle();
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (!detailAniListId) return;
+    void fetchWatchWorkBundle(detailAniListId);
+  }, [detailAniListId]);
+
+  const handleRefreshRegion = useCallback(async (force = true) => {
+    setDetectingRegion(true);
+    const detected = await detectNetworkRegion(force);
+    setDetectingRegion(false);
+    if (detected) {
+      setNetworkRegion(detected);
+      if (force) setSelectedRegion(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!networkRegion) {
+      void handleRefreshRegion(false);
+    }
+  }, [networkRegion, handleRefreshRegion]);
+
+  const homeRegion = useMemo(
+    () => streamingPrefs.homeRegion ?? deviceRegion(),
+    [streamingPrefs.homeRegion]
+  );
+
+  const watchHub = useMemo(
     () =>
-      resolveWatchOptions({
+      resolveWatchHub({
         animeTitle: anime?.titleEnglish || anime?.title || '',
+        curatedAvailabilities: getWatchAvailabilitiesSync(detailAniListId),
         anilistStreaming: streaming,
         platformSites: getPlatformSites(detailAniListId),
         prefs: streamingPrefs,
+        networkRegion,
+        homeRegion,
+        selectedRegion,
       }),
-    // bangumiDataVersion: re-resolve once the on-disk index finishes loading.
+    // bangumiDataVersion & watchDataVer: re-resolve once background indexes load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [anime, streaming, streamingPrefs, detailAniListId, bangumiDataVersion]
+    [
+      anime,
+      streaming,
+      streamingPrefs,
+      detailAniListId,
+      bangumiDataVersion,
+      watchDataVer,
+      networkRegion,
+      homeRegion,
+      selectedRegion,
+    ]
   );
-  // The hero CTA only ever opens a page we know carries this title. Search
-  // fallbacks for the user's platforms stay in the watch section, labelled.
-  const primaryOption = watchOptions.find((o) => o.source === 'official') ?? null;
-  const searchOnly = !primaryOption && watchOptions.length > 0;
+
+  // Hero CTA opens the #1 live option directly when it matches current network
+  // region; otherwise scrolls smoothly down to the Watch Hub so the user sees
+  // regional availability or search options clearly.
+  const primaryOption = !watchHub.isViewingOtherRegion ? watchHub.primary : null;
+  const hasAnyWatchSection =
+    watchHub.primary !== null || watchHub.others.length > 0 || watchHub.searches.length > 0;
+  const searchOnly = !primaryOption && hasAnyWatchSection;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const watchSectionRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -482,13 +557,22 @@ export default function AnimeDetailScreen() {
       openWatchFiredRef.current = false;
       return;
     }
-    if (!primaryOption) return;
     if (openWatchFiredRef.current) return;
     openWatchFiredRef.current = true;
-    void openOption(primaryOption);
-    // Drop the query param so a back/forward doesn't re-trigger the jump.
+    // Refresh current network region on notification arrival and scroll to the
+    // Watch Hub so the user sees live regional availability before launching.
+    void handleRefreshRegion(false);
+    const timer = setTimeout(() => {
+      const content = scrollRef.current?.getInnerViewRef();
+      if (content && watchSectionRef.current) {
+        watchSectionRef.current.measureLayout(content, (_x: number, y: number) => {
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 80), animated: true });
+        });
+      }
+    }, 280);
     router.setParams({ openWatch: undefined } as never);
-  }, [openWatch, primaryOption, openOption, router]);
+    return () => clearTimeout(timer);
+  }, [openWatch, handleRefreshRegion, router]);
 
   const openSheet = useCallback(() => {
     if (!anime) return;
@@ -831,11 +915,36 @@ export default function AnimeDetailScreen() {
                 </View>
               ) : null}
 
-              {watchOptions.length > 0 ? (
+              {hasAnyWatchSection ? (
                 <View ref={watchSectionRef}>
-                  <WatchOptionsSection
-                    items={watchOptions}
+                  <WatchHubSection
+                    hub={watchHub}
+                    detectingRegion={detectingRegion}
+                    onRefreshRegion={() => void handleRefreshRegion(true)}
+                    onSelectRegion={(code) => setSelectedRegion(code)}
                     onOpen={(opt) => void openOption(opt)}
+                    onInspectLanguages={(opt) => setLanguageOption(opt)}
+                    onReportOption={(opt) => {
+                      const numId = Number(detailAniListId ?? id);
+                      if (Number.isFinite(numId) && numId > 0) {
+                        setReportTarget({
+                          animeId: numId,
+                          option: opt,
+                          reportedRegion: networkRegion,
+                        });
+                      }
+                    }}
+                    onReportMissing={() => {
+                      const numId = Number(detailAniListId ?? id);
+                      if (Number.isFinite(numId) && numId > 0) {
+                        setReportTarget({
+                          animeId: numId,
+                          option: null,
+                          defaultReason: 'missing_platform',
+                          reportedRegion: networkRegion,
+                        });
+                      }
+                    }}
                     onConfigure={() => setPlatformSheet(true)}
                   />
                 </View>
@@ -950,6 +1059,23 @@ export default function AnimeDetailScreen() {
         pref={platformSheet ? 'watchPlatforms' : null}
         onClose={() => setPlatformSheet(false)}
       />
+      <WatchLanguageSheet
+        option={languageOption}
+        activeRegion={watchHub.activeRegion}
+        onClose={() => setLanguageOption(null)}
+        onReportLanguage={(opt) => {
+          const numId = Number(detailAniListId ?? id);
+          if (Number.isFinite(numId) && numId > 0) {
+            setReportTarget({
+              animeId: numId,
+              option: opt,
+              defaultReason: 'wrong_language',
+              reportedRegion: networkRegion,
+            });
+          }
+        }}
+      />
+      <WatchReportSheet target={reportTarget} onClose={() => setReportTarget(null)} />
       <AddToCollectionSheet
         visible={sheetOpen}
         anime={anime ? { id: anime.id, title: anime.title, image: anime.image } : null}
@@ -1040,134 +1166,6 @@ function InfoItem({ label, value }: { label: string; value: string }) {
     <View className="mb-4 w-1/2 pr-2">
       <Text className="mb-1 text-xs font-medium text-zinc-500">{label}</Text>
       <Text className="text-sm font-semibold text-white">{value}</Text>
-    </View>
-  );
-}
-
-// MARK: - Watch options
-
-function WatchOptionsSection({
-  items,
-  onOpen,
-  onConfigure,
-}: {
-  items: WatchOption[];
-  onOpen: (option: WatchOption) => void;
-  onConfigure: () => void;
-}) {
-  const t = useT();
-  // Confirmed pages get logos; search fallbacks are a labelled line so a
-  // search URL never looks like "this title is on that platform".
-  const official = items.filter((o) => o.source === 'official');
-  const searches = items.filter((o) => o.source === 'search');
-  // Mirror the Staff section's horizontal avatar+caption layout. Each
-  // platform is a round brand-tinted disc (icon only) with the name
-  // underneath — no rectangular chip backgrounds competing with Synopsis/
-  // Tags/Information panels.
-  return (
-    <View className="mt-8">
-      <View className="mb-3 flex-row items-center justify-between">
-        <Text className="text-lg font-bold text-white">{t('anime.detail.watchOnSection')}</Text>
-        <Pressable
-          onPress={onConfigure}
-          accessibilityLabel={t('anime.detail.configureWatchA11y')}
-          hitSlop={8}>
-          <ThemedText variant="caption" tone="accent" weight="700">
-            {t('anime.detail.configure')}
-          </ThemedText>
-        </Pressable>
-      </View>
-      {official.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: 6, paddingBottom: 2 }}>
-          <View className="flex-row gap-4 pr-5">
-            {official.map((opt, idx) => (
-              <Pressable
-                key={`${opt.platformId ?? 'unknown'}:${opt.url}:${idx}`}
-                onPress={() => onOpen(opt)}
-                accessibilityLabel={
-                  opt.source === 'official'
-                    ? t('anime.detail.openPlatformA11y', { platform: opt.displayName })
-                    : t('anime.detail.searchPlatformA11y', { platform: opt.displayName })
-                }
-                style={{
-                  width: 72,
-                  opacity: opt.isEnabled || opt.source === 'official' ? 1 : 0.7,
-                  alignItems: 'center',
-                }}>
-                <View
-                  style={{
-                    position: 'relative',
-                    width: 56,
-                    height: 56,
-                    overflow: 'visible',
-                  }}>
-                  <PlatformLogo
-                    size={56}
-                    logoDomain={opt.logoDomain}
-                    iconUrl={opt.iconUrl}
-                    monogram={opt.monogram}
-                    brandColor={opt.color}
-                    containerStyle={
-                      opt.isPrimary ? { borderWidth: 2, borderColor: opt.color } : undefined
-                    }
-                  />
-                  {opt.isPrimary ? (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: -4,
-                        right: -4,
-                        width: 20,
-                        height: 20,
-                        borderRadius: 10,
-                        backgroundColor: '#000',
-                        borderWidth: 1.5,
-                        borderColor: opt.color,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        overflow: 'visible',
-                        shadowColor: '#000',
-                        shadowOpacity: 0.4,
-                        shadowRadius: 3,
-                        shadowOffset: { width: 0, height: 1 },
-                        elevation: 2,
-                      }}>
-                      <Ionicons name="star" size={11} color="#FFD60A" />
-                    </View>
-                  ) : null}
-                </View>
-                <Text numberOfLines={2} className="mt-2 text-center text-xs font-medium text-white">
-                  {opt.displayName}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
-      ) : null}
-      {searches.length > 0 ? (
-        <View style={{ marginTop: official.length > 0 ? Spacing.md : 0 }}>
-          <ThemedText variant="caption" tone="secondary">
-            {t('anime.detail.searchSection')}
-          </ThemedText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: Spacing.xs }}>
-            {searches.map((opt) => (
-              <ThemedButton
-                key={`search:${opt.platformId ?? opt.displayName}`}
-                variant="ghost"
-                size="sm"
-                label={opt.displayName}
-                accessibilityLabel={t('anime.detail.searchPlatformA11y', {
-                  platform: opt.displayName,
-                })}
-                onPress={() => onOpen(opt)}
-              />
-            ))}
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }

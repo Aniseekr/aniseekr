@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'bun:test';
-import { resolveWatchOptions } from '../../libs/services/streaming/streaming-resolver';
+import {
+  resolveWatchHub,
+  resolveWatchOptions,
+} from '../../libs/services/streaming/streaming-resolver';
+import type { WatchAvailability } from '../../libs/services/streaming/watch-availability';
 import { DEFAULT_STREAMING_PREFS } from '../../libs/services/user-prefs';
 
 describe('streaming-resolver', () => {
@@ -160,5 +164,147 @@ describe('streaming-resolver', () => {
     const unknown = got.find((o) => o.platformId === null);
     expect(unknown?.monogram).toBe('RT'); // "Random TV" → R + T
     expect(unknown?.logoDomain).toBe('random.example');
+  });
+});
+
+function makeAvail(partial: Partial<WatchAvailability>): WatchAvailability {
+  return {
+    id: 'w-1',
+    animeId: 178025,
+    platformId: 'bahamut',
+    url: 'https://ani.gamer.com.tw/animeRef.php?sn=110001',
+    linkType: 'title',
+    access: 'freemium',
+    regions: ['TW'],
+    languages: {
+      audio: { ja: 'supported' },
+      subtitles: { 'zh-Hant': 'supported' },
+    },
+    verifiedAt: '2026-12-05T00:00:00Z',
+    ...partial,
+  };
+}
+
+describe('resolveWatchHub', () => {
+  it('WH-001 ranks subscribed platforms above generic free sources', () => {
+    const hub = resolveWatchHub({
+      animeTitle: 'Frieren',
+      curatedAvailabilities: [
+        makeAvail({
+          id: 'yt-muse',
+          platformId: 'youtube',
+          publisherId: 'muse-tw',
+          url: 'https://www.youtube.com/playlist?list=PL123',
+          linkType: 'playlist',
+          access: 'free',
+        }),
+        makeAvail({
+          id: 'nf-tw',
+          platformId: 'netflix',
+          url: 'https://www.netflix.com/title/81726714',
+          linkType: 'title',
+          access: 'subscription',
+        }),
+      ],
+      anilistStreaming: [],
+      prefs: {
+        enabled: ['netflix', 'youtube'],
+        subscribed: ['netflix'],
+        primary: null,
+        preferAppDeepLink: true,
+      },
+      networkRegion: 'TW',
+    });
+
+    expect(hub.primary?.platformId).toBe('netflix');
+    expect(hub.primary?.isSubscribed).toBe(true);
+    expect(hub.others[0]?.platformId).toBe('youtube');
+    expect(hub.others[0]?.publisherLabel).toBe('木棉花');
+    // Curated options never set bare-scheme deepLink (always HTTPS Universal Link)
+    expect(hub.primary?.deepLink).toBeUndefined();
+  });
+
+  it('WH-002 filters out legacy acg.gamer.com.tw Bahamut encyclopedia links', () => {
+    const hub = resolveWatchHub({
+      animeTitle: 'Frieren',
+      curatedAvailabilities: [],
+      anilistStreaming: [],
+      platformSites: [
+        { platform: 'bahamut', url: 'https://acg.gamer.com.tw/acgDetail.php?s=123456' },
+      ],
+      prefs: {
+        enabled: ['bahamut'],
+        primary: 'bahamut',
+        preferAppDeepLink: true,
+      },
+      networkRegion: 'TW',
+    });
+
+    expect(hub.primary).toBeNull();
+    expect(hub.searches).toHaveLength(1);
+    expect(hub.searches[0].url).toContain('ani.gamer.com.tw/search.php');
+  });
+
+  it('WH-003 handles free_end transition and license_end expiration accurately', () => {
+    const nowMs = Date.parse('2026-12-21T00:00:00Z');
+    const hub = resolveWatchHub({
+      animeTitle: 'Frieren',
+      curatedAvailabilities: [
+        makeAvail({
+          id: 'expired-lic',
+          platformId: 'youtube',
+          url: 'https://www.youtube.com/playlist?list=PL_EXPIRED',
+          access: 'free',
+          endsAt: '2026-12-20T00:00:00Z',
+          endsKind: 'license_end',
+        }),
+        makeAvail({
+          id: 'free-ended',
+          platformId: 'bahamut',
+          url: 'https://ani.gamer.com.tw/animeRef.php?sn=110002',
+          access: 'free',
+          endsAt: '2026-12-20T00:00:00Z',
+          endsKind: 'free_end',
+          afterFreeEnd: { access: 'subscription' },
+        }),
+      ],
+      anilistStreaming: [],
+      prefs: DEFAULT_STREAMING_PREFS,
+      networkRegion: 'TW',
+      nowMs,
+    });
+
+    expect(hub.primary?.availabilityId).toBe('free-ended');
+    expect(hub.primary?.access).toBe('subscription');
+    expect(hub.others).toHaveLength(0);
+  });
+
+  it('WH-004 exposes multi-region tabs and flags viewing another region', () => {
+    const hub = resolveWatchHub({
+      animeTitle: 'Frieren',
+      curatedAvailabilities: [
+        makeAvail({
+          id: 'baha-tw',
+          platformId: 'bahamut',
+          regions: ['TW'],
+        }),
+        makeAvail({
+          id: 'abema-jp',
+          platformId: 'abema',
+          url: 'https://abema.tv/video/title/123',
+          regions: ['JP'],
+          access: 'free',
+        }),
+      ],
+      anilistStreaming: [],
+      prefs: DEFAULT_STREAMING_PREFS,
+      networkRegion: 'TW',
+      selectedRegion: 'JP',
+    });
+
+    expect(hub.regionTabs.map((r) => r.code)).toEqual(['TW', 'JP']);
+    expect(hub.activeRegion).toBe('JP');
+    expect(hub.isViewingOtherRegion).toBe(true);
+    expect(hub.primary?.platformId).toBe('abema');
   });
 });
