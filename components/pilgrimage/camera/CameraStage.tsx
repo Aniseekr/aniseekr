@@ -230,6 +230,14 @@ export function CameraStage({
 }: CameraStageProps) {
   const { theme } = useTheme();
   const cameraRef = useRef<CameraRef>(null);
+  // Mount <Camera> only once the stage has been active. A stage mounted while
+  // its screen is hidden (remounted behind the preview or another tab) gets its
+  // PreviewView while detached: CameraX sets the preview transform with no
+  // window, nothing re-applies it on attach, and Android shows the raw
+  // 1440×1080 buffer — only the top half of the viewfinder. Mounting on the
+  // first active render creates the view attached, like a cold open.
+  const [hasBeenActive, setHasBeenActive] = useState(active);
+  if (active && !hasBeenActive) setHasBeenActive(true);
   const enableShutterSoundRef = useRef(enableShutterSound);
   enableShutterSoundRef.current = enableShutterSound;
   const lookIsProRef = useRef(lookIsPro);
@@ -682,7 +690,7 @@ export function CameraStage({
             store={lookStore}
             isPro={lookIsPro}
             iosPreview={IOS_LOOK_FILTER ? iosLookPreview : null}>
-          {device ? (
+          {device && hasBeenActive ? (
             <Animated.View style={[StyleSheet.absoluteFill, cameraAnimatedStyle]}>
               <Camera
                 ref={cameraRef}

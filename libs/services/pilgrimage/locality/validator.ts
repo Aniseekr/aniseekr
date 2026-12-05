@@ -151,6 +151,24 @@ function validateEventShape(event: LocalityEvent): void {
   assertUniqueStrings(event.placeRefs, `event ${event.id} placeRefs`);
   assertUniqueStrings(event.areaRefs, `event ${event.id} areaRefs`);
   assertProvenance(event.provenance, `event ${event.id}`);
+  if (event.image !== undefined) {
+    const label = `event ${event.id} image`;
+    const image: unknown = event.image;
+    assertRecord(image, label);
+    if (image.kind !== 'venue_photo' && image.kind !== 'event_artwork') {
+      throw new Error(`${label} has an invalid kind`);
+    }
+    assertLocalizedText(image.title, `${label} title`);
+    assertNonEmptyString(image.credit, `${label} credit`);
+    assertNonEmptyString(image.license, `${label} license`);
+    assertIsoDate(image.verifiedAt, `${label} verifiedAt`);
+    assertHttpUrl(image.imageUrl, `${label} imageUrl`, true);
+    assertHttpUrl(image.sourceUrl, `${label} sourceUrl`, true);
+    assertHttpUrl(image.licenseUrl, `${label} licenseUrl`, true);
+    if (image.fallbackUrl !== undefined) {
+      assertHttpUrl(image.fallbackUrl, `${label} fallbackUrl`, true);
+    }
+  }
 }
 
 function validateAreaShape(area: AreaDestination): void {
@@ -287,19 +305,29 @@ function assertPositiveInteger(value: unknown, label: string): asserts value is 
   }
 }
 
-function assertHttpUrl(value: unknown, label: string): void {
+function assertHttpUrl(value: unknown, label: string, httpsOnly = false): void {
   assertNonEmptyString(value, label);
   try {
     const parsed = new URL(value);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
+    if (parsed.protocol !== 'https:' && (httpsOnly || parsed.protocol !== 'http:')) {
+      throw new Error('protocol');
+    }
+    if (httpsOnly && (parsed.username || parsed.password)) throw new Error('credentials');
   } catch {
-    throw new Error(`${label} must be an http(s) URL`);
+    throw new Error(
+      `${label} must be ${httpsOnly ? 'an https URL without credentials' : 'an http(s) URL'}`
+    );
   }
 }
 
 function assertIsoDate(value: unknown, label: string): void {
   assertNonEmptyString(value, label);
-  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value) || !Number.isFinite(Date.parse(`${value}T00:00:00Z`))) {
+  const time = Date.parse(`${value}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/u.test(value) ||
+    !Number.isFinite(time) ||
+    new Date(time).toISOString().slice(0, 10) !== value
+  ) {
     throw new Error(`${label} must be an ISO date`);
   }
 }

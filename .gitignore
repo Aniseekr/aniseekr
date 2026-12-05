@@ -1,4 +1,5 @@
-node_modules/
+# no trailing slash: also ignores the node_modules symlink a worktree points at the main checkout
+node_modules
 .expo/
 dist/
 npm-debug.*
@@ -21,6 +22,7 @@ web-build/
 
 # Temporary files created by Metro to check the health of the file watcher
 .metro-health-check*
+.screenmap/out/
 
 # Build files
 *.aab

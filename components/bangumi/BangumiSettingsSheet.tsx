@@ -18,10 +18,18 @@ import {
   ThemedText,
 } from '../themed';
 import { ThemedSwitch } from '../themed/ThemedSwitch';
+import { BrowseSourcePicker } from '../settings/BrowseSourcePicker';
 export type BangumiViewMode = 'calendar' | 'list' | 'cards';
 export type BangumiBaseViewMode = 'calendar' | 'list';
 export type BangumiFilterMode = 'all' | 'tracking';
 export type BangumiTypeFilter = 'all' | 'tv' | 'movie' | 'ova' | 'special';
+export const TYPE_FILTER_LABELS = {
+  all: 'search.filter.all',
+  tv: 'search.filter.tv',
+  movie: 'bangumiTab.movie',
+  ova: 'tabs.schedule.ova',
+  special: 'bangumiTab.special',
+} as const satisfies Record<BangumiTypeFilter, string>;
 
 export interface BangumiPreferences {
   viewMode: BangumiViewMode;
@@ -71,19 +79,13 @@ export const BangumiSettingsSheet = memo(function BangumiSettingsSheet({
     saveNotificationPrefs(next);
     void refreshNotificationPrefs();
   };
-  const openSetting = (pathname: '/(setting)/data-source' | '/(setting)/notifications') => {
+  const openSetting = (pathname: '/(setting)/notifications') => {
     onClose();
     setTimeout(() => router.push(pathname), 280);
   };
   const update = <K extends keyof BangumiPreferences>(key: K, value: BangumiPreferences[K]) =>
     onChange({ ...preferences, [key]: value });
-  const filters = {
-    all: 'search.filter.all',
-    tv: 'search.filter.tv',
-    movie: 'bangumiTab.movie',
-    ova: 'tabs.schedule.ova',
-    special: 'bangumiTab.special',
-  } as const;
+  const filters = TYPE_FILTER_LABELS;
   return (
     <ThemedBottomSheet visible={visible} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -132,13 +134,10 @@ export const BangumiSettingsSheet = memo(function BangumiSettingsSheet({
           iconRight={<MaterialIcons name="chevron-right" size={18} color={theme.text.secondary} />}
           onPress={() => openSetting('/(setting)/notifications')}
         />
-        <ThemedButton
-          variant="secondary"
-          fullWidth
-          label={t('commonUi.dataSource')}
-          iconRight={<MaterialIcons name="chevron-right" size={18} color={theme.text.secondary} />}
-          onPress={() => openSetting('/(setting)/data-source')}
-        />
+        <ThemedText variant="titleSmall" tone="secondary">
+          {t('commonUi.dataSource')}
+        </ThemedText>
+        <BrowseSourcePicker variant="chips" />
         {skippedCount > 0 && onRestoreSkipped ? (
           <ThemedButton
             variant="ghost"

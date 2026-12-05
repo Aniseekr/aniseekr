@@ -13,8 +13,10 @@ The client reads `https://atlas.aniseekr.moe/meta.json`, then resolves assets
 from its versioned `/v/<dataVersion>/` paths. The works index has rows with
 `key`, `ja`, `en`, localized `zh`, `mal`, optional `bgm`, `n`, `conf`, and
 `cities`. A work document has `spots`; each spot carries Japanese name and
-address, confidence, optional coordinates, scenes, and source records. The
-spots-lite document uses column names plus positional rows. `moved.json` maps
+address, confidence, optional coordinates, scenes, and source records. A work
+may include `officialMaps` with the publisher, HTTPS destination and format
+(`page` or `pdf`). The work screen opens these destinations externally.
+The spots-lite document uses column names plus positional rows. `moved.json` maps
 old spot ids to a replacement id or `null` when the spot was removed.
 
 The bundled works snapshot seeds the first frame. All network-backed payloads
@@ -101,3 +103,46 @@ update; when the latest version is unknown it claims neither. The map engine
 loads the pack's on-device style (local tiles, glyphs, sprite) while a probe of
 the Atlas host fails or when the user forces cached tiles. Size, update and
 delete are listed in Settings → Cache.
+
+## 9. Multi-day pilgrimage itinerary
+
+The local itinerary stores one to fourteen ordered days, the active day, and
+ordered stop IDs. Each planned intent provides its stop's immutable-at-add
+metadata snapshot. Existing and newly planned stops without a day join the
+active day. A stop can be assigned once, moved or reordered. Removing a day
+preserves its stops by moving them to the neighboring day. Removing a planned
+intent removes its itinerary assignment when the plan is read.
+
+Decoding rejects unsupported plan versions and invalid day lists, discards
+duplicate or invalid assignments, and falls back to the first valid day when
+the active day is unavailable. Stops with unavailable or legacy coordinates
+remain editable but do not contribute to distance, maps or directions.
+Optimization keeps the first located stop and visits the nearest remaining
+located stop at each step. Leg hints use great-circle distance and the same
+walking and local transit estimates as the web itinerary.
+
+## 10. Real-place photos near a spot
+
+Spot rows and the spot card show a freely licensed Wikimedia Commons photo
+taken near the spot, labelled as a nearby real-place photo with author,
+licence and distance — never as the anime scene. Area-precision and
+unlocated spots never look one up. The search radius follows precision
+(exact 60 m, address 80 m, landmark 120 m). Maps, logos, diagrams, SVGs,
+non-HTTPS thumbnails and files without a licence are skipped; the nearest
+remaining photo wins. Found and empty answers are cached for 30 days; request
+failures are not cached. With no photo the UI shows an explicit "no photo"
+tile.
+
+## 11. Official picks on the hub
+
+The hub's first screen recommends official material: dated events that are
+running or start within 45 days, the Anime Tourism 88 selection, and works
+whose page offers official pilgrimage maps. Running events with an end date
+come first, ending soonest at the front, then ongoing campaigns, then
+upcoming events by start. Days left count to the end of the last day in the
+event timezone; the last 14 days are flagged as ending soon. Ended,
+unannounced and far-off events are never shown, so an event drops off on the
+day after it ends without a data change. Each event shows its period and
+the official source host. Official-map works are ordered by map count, then
+spot count. When the live works index predates the `maps` field the bundled
+snapshot's counts are kept.

@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { memo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { ThemedText, readableTextOn } from '../../themed';
+import { Pictogram, ThemedText, readableTextOn } from '../../themed';
 import { PaywallSheet } from '../../subscription/PaywallSheet';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { useT, type TranslationKey } from '../../../libs/i18n';
@@ -62,11 +62,7 @@ function LookButtonComponent({ store, isPro, open, themeColor, onPress }: LookBu
         (open || tinted) && { borderColor: themeColor },
         pressed && { backgroundColor: CameraChrome.pressedFill },
       ]}>
-      <Ionicons
-        name="color-filter-outline"
-        size={CameraChrome.iconSize}
-        color={tinted ? themeColor : CameraChrome.fg}
-      />
+      <Pictogram name="look" size={CameraChrome.iconSize + 2} ink={CameraChrome.fg} accent={themeColor} />
       {tinted ? (
         <ThemedText variant="captionSmall" weight="700" numberOfLines={1} style={styles.buttonText}>
           {t(LOOK_LABEL[look.id])}

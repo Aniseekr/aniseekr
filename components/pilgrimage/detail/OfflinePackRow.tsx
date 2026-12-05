@@ -1,13 +1,13 @@
-// Offline trip pack status + action for one work, shown in the work sheet.
-// Viewing stays free; only "Download for offline" is Pro (PaywallSheet).
-// Every state is real: estimate from the actual tile plan, live progress,
-// the stored copy's date, an update offer only when Atlas says so.
-import { memo, useMemo, useState } from 'react';
+// Offline trip pack for one work. The action lives in the map's tools menu
+// (useOfflinePackItem); the sheet title only carries a small status glyph
+// (OfflinePackBadge) once a pack exists or is downloading, so the sheet has
+// nothing to read until it matters. Viewing stays free; downloading is Pro.
+// Every state is real: estimate from the actual tile plan, live progress, the
+// stored copy's date, an update offer only when Atlas says so. Deleting lives
+// in Settings → Cache.
+import { memo, useMemo } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-
-import { Radius, Spacing } from '../../../constants/DesignSystem';
-import type { ThemePalette } from '../../../context/ThemeContext';
 import { useSubscription } from '../../../context/SubscriptionContext';
 import { useT } from '../../../libs/i18n';
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
@@ -21,29 +21,42 @@ import {
   formatPackBytes,
   formatPackDate,
 } from '../../../libs/services/pilgrimage/offline-pack/pack-format';
-import { ThemedButton, ThemedText } from '../../themed';
-import { PaywallSheet } from '../../subscription/PaywallSheet';
+import { Pictogram, ThemedText } from '../../themed';
 
-interface OfflinePackRowProps {
-  anime: PilgrimageWork;
-  themeColor: string;
-  theme: ThemePalette;
+export interface OfflinePackItem {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  /** One or two words for the action row (Offline / 42% / Saved / Retry). */
+  short: string;
+  /** Size, progress, date — one short line. */
+  detail: string | null;
+  /** Shows the Pro tag (not downloaded yet, not Pro). */
+  pro: boolean;
+  /** A copy is on the device. */
+  saved: boolean;
+  /** Null while downloading or when there is nothing to do. */
+  onPress: (() => void) | null;
 }
 
-function OfflinePackRowImpl({ anime, themeColor, theme }: OfflinePackRowProps) {
+/** The tools-menu row for this work's offline pack; null when there is no work. */
+export function useOfflinePackItem(
+  anime: PilgrimageWork | null,
+  onNeedPro: () => void
+): OfflinePackItem | null {
   const t = useT();
   const { isPro } = useSubscription();
-  const [paywallVisible, setPaywallVisible] = useState(false);
-  const status = useOfflinePackStatus(anime.key);
-
+  const status = useOfflinePackStatus(anime?.key ?? null);
   const estimateBytes = useMemo(() => {
+    if (!anime) return 0;
     const plan = planPackTiles(anime.spots);
     return estimatePackBytes(plan.tiles.length, JSON.stringify(anime.spots).length);
-  }, [anime.spots]);
+  }, [anime]);
+  if (!anime) return null;
 
+  const retry = () => void offlinePackStore.download(anime.key).catch(() => undefined);
   const start = () => {
     if (!isPro) {
-      setPaywallVisible(true);
+      onNeedPro();
       return;
     }
     Alert.alert(
@@ -54,57 +67,41 @@ function OfflinePackRowImpl({ anime, themeColor, theme }: OfflinePackRowProps) {
       }),
       [
         { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('pilgrimage.offlinePack.download'),
-          onPress: () => void offlinePackStore.download(anime.key).catch(() => undefined),
-        },
+        { text: t('pilgrimage.offlinePack.download'), onPress: retry },
       ]
     );
   };
-  const retry = () => void offlinePackStore.download(anime.key).catch(() => undefined);
-
-  let icon: keyof typeof Ionicons.glyphMap = 'cloud-download-outline';
-  let iconColor = theme.text.secondary;
-  let title = t('pilgrimage.offlinePack.title');
-  let detail: string | null = t('pilgrimage.offlinePack.pitch', {
-    size: formatPackBytes(estimateBytes),
-  });
-  let action: { label: string; onPress: () => void } | null = {
-    label: t('pilgrimage.offlinePack.download'),
-    onPress: start,
-  };
-  let progress: number | null = null;
 
   switch (status.kind) {
     case 'downloading': {
-      icon = 'cloud-download';
-      iconColor = themeColor;
       const { done, total } = status.progress;
-      progress = total > 0 ? done / total : null;
-      title =
-        total > 0
-          ? t('pilgrimage.offlinePack.downloading', { percent: Math.floor((done / total) * 100) })
-          : t('pilgrimage.offlinePack.preparing');
-      detail = total > 0 ? formatPackBytes(status.progress.bytes) : null;
-      action = null;
-      break;
+      return {
+        icon: 'cloud-download',
+        label:
+          total > 0
+            ? t('pilgrimage.offlinePack.downloading', { percent: Math.floor((done / total) * 100) })
+            : t('pilgrimage.offlinePack.preparing'),
+        short: `${total > 0 ? Math.floor((done / total) * 100) : 0}%`,
+        detail: total > 0 ? formatPackBytes(status.progress.bytes) : null,
+        pro: false,
+        saved: false,
+        onPress: null,
+      };
     }
     case 'failed':
-      icon = 'alert-circle-outline';
-      iconColor = theme.text.primary;
-      title = t('pilgrimage.offlinePack.failed');
-      detail = status.error;
-      action = { label: t('pilgrimage.offlinePack.retry'), onPress: retry };
-      break;
+      return {
+        icon: 'alert-circle-outline',
+        label: t('pilgrimage.offlinePack.failed'),
+        short: t('pilgrimage.detail.rail.packRetry'),
+        detail: t('pilgrimage.offlinePack.retry'),
+        pro: false,
+        saved: false,
+        onPress: retry,
+      };
     case 'ready':
     case 'update-available': {
       const { manifest } = status;
-      icon = 'cloud-done-outline';
-      iconColor = themeColor;
       const date = formatPackDate(manifest.downloadedAt);
-      title = anime.offlineCopy
-        ? t('pilgrimage.offlinePack.servedOffline', { date })
-        : t('pilgrimage.offlinePack.ready', { date });
       const parts = [
         t('pilgrimage.offlinePack.readyDetail', {
           size: formatPackBytes(manifest.bytes),
@@ -113,107 +110,86 @@ function OfflinePackRowImpl({ anime, themeColor, theme }: OfflinePackRowProps) {
       ];
       if (manifest.mapCoverage === 'partial') parts.push(t('pilgrimage.offlinePack.partial'));
       if (manifest.mapCoverage === 'none') parts.push(t('pilgrimage.offlinePack.noMap'));
-      if (status.kind === 'update-available') {
-        parts.push(t('pilgrimage.offlinePack.updateAvailable'));
-      }
-      detail = parts.join(' · ');
-      action =
-        status.kind === 'update-available'
-          ? { label: t('pilgrimage.offlinePack.update'), onPress: retry }
-          : null;
-      break;
+      if (status.kind === 'update-available') parts.push(t('pilgrimage.offlinePack.update'));
+      return {
+        icon: 'cloud-done-outline',
+        label: anime.offlineCopy
+          ? t('pilgrimage.offlinePack.servedOffline', { date })
+          : t('pilgrimage.offlinePack.ready', { date }),
+        short: t(
+          status.kind === 'update-available'
+            ? 'pilgrimage.detail.rail.packUpdate'
+            : 'pilgrimage.detail.rail.packReady'
+        ),
+        detail: parts.join(' · '),
+        pro: false,
+        saved: true,
+        onPress: status.kind === 'update-available' ? retry : null,
+      };
     }
     case 'none':
-      break;
+      return {
+        icon: 'cloud-download-outline',
+        label: t('pilgrimage.offlinePack.title'),
+        short: t('pilgrimage.detail.rail.pack'),
+        detail: formatPackBytes(estimateBytes),
+        pro: !isPro,
+        saved: false,
+        onPress: start,
+      };
   }
+}
 
+/** A glyph beside the work title: downloading (with %), saved, update, failed. Nothing otherwise. */
+function OfflinePackBadgeImpl({ workKey, themeColor }: { workKey: string; themeColor: string }) {
+  const t = useT();
+  const status = useOfflinePackStatus(workKey);
+  if (status.kind === 'none') return null;
+  if (status.kind === 'downloading') {
+    const { done, total } = status.progress;
+    const percent = total > 0 ? Math.floor((done / total) * 100) : 0;
+    return (
+      <View
+        style={styles.badge}
+        accessible
+        accessibilityLabel={t('pilgrimage.offlinePack.downloading', { percent })}>
+        <Pictogram name="download" size={16} ink={themeColor} accent={themeColor} plain />
+        <ThemedText
+          variant="captionSmall"
+          weight="700"
+          style={[styles.percent, { color: themeColor }]}>
+          {`${percent}%`}
+        </ThemedText>
+      </View>
+    );
+  }
+  if (status.kind === 'failed') {
+    return (
+      <View style={styles.badge} accessible accessibilityLabel={t('pilgrimage.offlinePack.failed')}>
+        <Ionicons name="alert-circle-outline" size={15} color={themeColor} />
+      </View>
+    );
+  }
+  const date = formatPackDate(status.manifest.downloadedAt);
   return (
     <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
-      ]}>
-      <View style={styles.row}>
-        <Ionicons name={icon} size={20} color={iconColor} />
-        <View style={styles.text}>
-          <View style={styles.titleLine}>
-            <ThemedText variant="bodySmall" weight="700" numberOfLines={2} style={styles.flex}>
-              {title}
-            </ThemedText>
-            {status.kind === 'none' && !isPro ? (
-              <View style={[styles.badge, { borderColor: themeColor }]}>
-                <ThemedText variant="captionSmall" weight="800" style={{ color: themeColor }}>
-                  {t('pilgrimage.offlinePack.proBadge')}
-                </ThemedText>
-              </View>
-            ) : null}
-          </View>
-          {detail ? (
-            <ThemedText variant="captionSmall" tone="secondary" numberOfLines={2}>
-              {detail}
-            </ThemedText>
-          ) : null}
-        </View>
-        {action ? (
-          <ThemedButton
-            size="sm"
-            variant="secondary"
-            label={action.label}
-            onPress={action.onPress}
-          />
-        ) : null}
-      </View>
-      {progress !== null ? (
-        <View style={[styles.track, { backgroundColor: theme.background.tertiary }]}>
-          <View
-            style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: themeColor }]}
-          />
-        </View>
-      ) : null}
-      <PaywallSheet visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
+      style={styles.badge}
+      accessible
+      accessibilityLabel={t('pilgrimage.offlinePack.ready', { date })}>
+      <Pictogram
+        name={status.kind === 'update-available' ? 'download' : 'pack'}
+        size={16}
+        ink={themeColor}
+        accent={themeColor}
+        plain
+      />
     </View>
   );
 }
 
-export const OfflinePackRow = memo(OfflinePackRowImpl);
+export const OfflinePackBadge = memo(OfflinePackBadgeImpl);
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    gap: Spacing.xs,
-  },
-  row: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  text: {
-    flex: 1,
-    gap: 2,
-  },
-  titleLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  flex: {
-    flexShrink: 1,
-  },
-  badge: {
-    borderWidth: 1,
-    borderRadius: Radius.sm,
-    paddingHorizontal: 6,
-  },
-  track: {
-    height: 3,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: 3,
-  },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  percent: { fontVariant: ['tabular-nums'] },
 });

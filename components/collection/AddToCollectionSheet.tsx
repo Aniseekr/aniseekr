@@ -2,9 +2,10 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, ActivityIndicator } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from 'expo-router';
 
 import { Radius, Spacing } from '../../constants/DesignSystem';
-import { useT } from '../../libs/i18n';
+import { useT, type TranslationKey } from '../../libs/i18n';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemedText, readableTextOn } from '../themed';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
@@ -42,6 +43,9 @@ interface FolderRowProps {
 
 function FolderRow({ folder, selected, busy, onPress }: FolderRowProps) {
   const { theme } = useTheme();
+  const t = useT();
+  const labelKey = SYSTEM_FOLDER_LABEL[folder.id];
+  const name = labelKey ? t(labelKey) : folder.name;
   const fallbackIcon: IoniconName = 'folder';
   const icon = FOLDER_ICONS[folder.id] ?? ((folder.icon as IoniconName) || fallbackIcon);
   const checkColor = readableTextOn(theme.accent);
@@ -58,7 +62,7 @@ function FolderRow({ folder, selected, busy, onPress }: FolderRowProps) {
       ]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
-      accessibilityLabel={folder.name}>
+      accessibilityLabel={name}>
       <View
         style={[
           styles.rowIcon,
@@ -71,11 +75,11 @@ function FolderRow({ folder, selected, busy, onPress }: FolderRowProps) {
       </View>
       <View style={styles.rowText}>
         <ThemedText variant="titleSmall" weight={selected ? '700' : '500'}>
-          {folder.name}
+          {name}
         </ThemedText>
         {folder.animeCount > 0 ? (
           <ThemedText variant="caption" tone="tertiary">
-            {folder.animeCount} items
+            {t('tabs.collectionScreen.titleCount', { count: folder.animeCount })}
           </ThemedText>
         ) : null}
       </View>
@@ -111,7 +115,18 @@ const STATUS_FOLDER_TO_DB: Record<string, AnimeStatus> = {
   system_watching: 'watching',
   system_completed: 'completed',
   system_dropped: 'dropped',
+  system_on_hold: 'on_hold',
   system_plan_to_watch: 'planned',
+};
+
+/** System folders carry English names in the DB; show the localized status label. */
+const SYSTEM_FOLDER_LABEL: Record<string, TranslationKey> = {
+  system_favorites: 'tabs.collectionScreen.status.favorites',
+  system_watching: 'tabs.collectionScreen.status.watching',
+  system_on_hold: 'tabs.collectionScreen.status.on_hold',
+  system_completed: 'tabs.collectionScreen.status.completed',
+  system_dropped: 'tabs.collectionScreen.status.dropped',
+  system_plan_to_watch: 'tabs.collectionScreen.status.wishlist',
 };
 
 const FOLDER_ICONS: Record<string, IoniconName> = {
@@ -119,6 +134,7 @@ const FOLDER_ICONS: Record<string, IoniconName> = {
   system_watching: 'play-circle',
   system_completed: 'checkmark-circle',
   system_dropped: 'close-circle',
+  system_on_hold: 'pause-circle',
   system_plan_to_watch: 'calendar',
 };
 
@@ -137,6 +153,14 @@ function AddToCollectionSheetComponent({
   const [currentStatus, setCurrentStatus] = useState<AnimeStatus | null>(null);
   const [customMembership, setCustomMembership] = useState<Set<string>>(new Set());
   const [busyFolder, setBusyFolder] = useState<string | null>(null);
+  // A Modal is its own native window: if the screen under it navigates away
+  // (deep link, notification), the sheet would stay on top of the new screen.
+  const isFocused = useIsFocused();
+  const shown = visible && isFocused;
+
+  useEffect(() => {
+    if (visible && !isFocused) onClose();
+  }, [visible, isFocused, onClose]);
 
   useEffect(() => {
     if (!visible || !anime) return;
@@ -198,12 +222,13 @@ function AddToCollectionSheetComponent({
           setCurrentStatus(next);
           remember(folderId);
         } else {
-          // Clearing status; keep the row but null it out so it disappears from
-          // status-folder queries.
-          const db = await LocalDB.getDatabase();
-          await db.runAsync('DELETE FROM user_anime WHERE anime_id = ?', anime.id);
+          // Clearing the status untracks the title. Go through the tracking
+          // service so a sync tombstone is written and remote lists are updated;
+          // a raw DELETE let the next pull resurrect it.
+          await trackingService.removeTracking(anime.id);
           trackingService.invalidateTrackingCache();
           setCurrentStatus(null);
+          setCustomMembership(new Set());
         }
         hapticsBridge.selection();
         onChanged?.();
@@ -281,7 +306,7 @@ function AddToCollectionSheetComponent({
 
   return (
     <Modal
-      visible={visible}
+      visible={shown}
       transparent
       animationType="fade"
       onRequestClose={onClose}

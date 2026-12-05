@@ -1,0 +1,41 @@
+{
+  "url": "https://navi.city.chichibu.lg.jp/wp/wp-content/themes/chichibunavi/images/cycling/chichibutabi/rent-a-cycle_chichibutabi_03.pdf",
+  "anchors": [
+    {
+      "spotIds": ["sora-ao-tomoe-river-bridge"],
+      "page": 1,
+      "text": "❶巴川橋",
+      "region": [364, 0, 729, 516]
+    },
+    {
+      "spotIds": ["sora-ao-sakura-bridge"],
+      "page": 1,
+      "text": "❷佐久良橋",
+      "region": [364, 0, 729, 516]
+    },
+    {
+      "spotIds": [
+        "anohana-kyu-chichibu-bridge",
+        "anohana-chichibu-bridge-riverside",
+        "her-blue-sky-old-chichibu-bridge",
+        "sora-no-aosa-o-shiru-hito-yo-秩父橋-新"
+      ],
+      "page": 1,
+      "text": "❹秩父橋",
+      "region": [364, 0, 729, 516]
+    },
+    {
+      "spotIds": ["sora-ao-chichibu-hospital-front"],
+      "page": 1,
+      "text": "市立病院入口",
+      "region": [364, 0, 729, 516]
+    },
+    {
+      "spotIds": ["anohana-seibu-chichibu-station", "her-blue-sky-seibu-chichibu-station"],
+      "page": 1,
+      "text": "西武秩父",
+      "region": [364, 0, 729, 516]
+    },
+    { "spotIds": ["anohana-御花畑駅"], "page": 1, "text": "御花畑", "region": [364, 0, 729, 516] }
+  ]
+}

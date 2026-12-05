@@ -1,7 +1,11 @@
 import { LocalDB } from '../../db';
 import type * as SQLite from 'expo-sqlite';
 import { AnimeStatus, PlatformType, UniversalAnimeItem } from '../auth/types';
-import { multiPlatformSyncService, type LocalAnimeChanges } from '../sync/multi-platform-sync-service';
+import {
+  multiPlatformSyncService,
+  type LocalAnimeChanges,
+} from '../sync/multi-platform-sync-service';
+import { trackClarityEvent } from '../analytics/clarity';
 import { refreshTrackedIdsSafely } from './tracking-refresh';
 
 const PLATFORM_ID_PREFIXES: [string, PlatformType][] = [
@@ -20,9 +24,7 @@ const PLATFORM_ID_PREFIXES: [string, PlatformType][] = [
  * their explicit platform prefix. Never infer a platform from the selected
  * primary account or from a title.
  */
-export function platformIdsForLocalAnimeId(
-  animeId: string
-): Partial<Record<PlatformType, string>> {
+export function platformIdsForLocalAnimeId(animeId: string): Partial<Record<PlatformType, string>> {
   const id = animeId.trim();
   const prefixed = PLATFORM_ID_PREFIXES.find(([prefix]) => id.startsWith(prefix));
   if (prefixed) {
@@ -57,9 +59,10 @@ export function changedLocalAnimeFields(
 }
 
 function isPositiveIntegerId(id: string): boolean {
-  return id.length > 0 && id[0] !== '0' && Array.from(id).every((digit) => digit >= '0' && digit <= '9');
+  return (
+    id.length > 0 && id[0] !== '0' && Array.from(id).every((digit) => digit >= '0' && digit <= '9')
+  );
 }
-
 
 export interface UserAnimeStatus {
   animeId: string;
@@ -258,6 +261,7 @@ class TrackingService {
       };
     });
 
+    trackClarityEvent('tracking_status_set');
     this.invalidateTrackedIds();
     refreshTrackedIdsSafely(() => this.getTrackedIdSet());
   }
@@ -302,10 +306,7 @@ class TrackingService {
         status: string;
         score: number | null;
         progress: number | null;
-      }>(
-        'SELECT status, score, progress FROM user_anime WHERE anime_id = ?',
-        input.animeId
-      );
+      }>('SELECT status, score, progress FROM user_anime WHERE anime_id = ?', input.animeId);
 
       await tx.runAsync(
         `INSERT INTO user_anime (
@@ -358,7 +359,7 @@ class TrackingService {
   /** Apply a selected conflict value and queue it even when the local value already matches. */
   async applyConflictResolution(input: {
     conflictId: number;
-    picked: PlatformType;
+    picked: PlatformType | 'local';
     animeId: string;
     valuesJson: string;
     field: 'progress' | 'status' | 'score';
@@ -368,11 +369,14 @@ class TrackingService {
   }): Promise<void> {
     const db = await LocalDB.getDatabase();
     const placeholders = input.aliases.map(() => '?').join(', ');
-    const findMatches = (tx: SQLite.SQLiteDatabase) => tx.getAllAsync<{ anime_id: string }>(
-      `SELECT anime_id FROM user_anime WHERE anime_id IN (${placeholders})`, ...input.aliases
-    );
+    const findMatches = (tx: SQLite.SQLiteDatabase) =>
+      tx.getAllAsync<{ anime_id: string }>(
+        `SELECT anime_id FROM user_anime WHERE anime_id IN (${placeholders})`,
+        ...input.aliases
+      );
     const matches = await findMatches(db);
-    if (matches.length !== 1) throw new Error('Cannot uniquely identify the local anime for this conflict');
+    if (matches.length !== 1)
+      throw new Error('Cannot uniquely identify the local anime for this conflict');
     const localId = matches[0].anime_id;
     const now = Date.now();
     const item = this.makeSyncItem(localId, { platformIds: input.platformIds }, 'watching', 0, now);
@@ -384,21 +388,68 @@ class TrackingService {
       const result = await tx.runAsync(
         `UPDATE sync_conflicts SET resolved = 1, resolution = ?, resolved_at = ?
          WHERE id = ? AND resolved = 0 AND anime_id = ? AND field = ? AND values_json = ?`,
-        `manual:${input.picked}`, now, input.conflictId, input.animeId, input.field, input.valuesJson
+        `manual:${input.picked}`,
+        now,
+        input.conflictId,
+        input.animeId,
+        input.field,
+        input.valuesJson
       );
       if (result.changes !== 1) throw new Error('Conflict changed while resolving it');
-      const localValue = input.field === 'score'
-        ? (input.value === 0 ? null : Math.round((input.value as number) * 10))
-        : input.value;
+      const localValue =
+        input.field === 'score'
+          ? input.value === 0
+            ? null
+            : Math.round((input.value as number) * 10)
+          : input.value;
       await tx.runAsync(
         `UPDATE user_anime SET ${input.field} = ?, updated_at = ? WHERE anime_id = ?`,
-        localValue, now, localId
+        localValue,
+        now,
+        localId
       );
-      const changes: LocalAnimeChanges = input.field === 'status'
-        ? { status: input.value as AnimeStatus }
-        : input.field === 'progress'
-          ? { progress: input.value as number }
-          : { score: input.value === 0 ? null : input.value as number };
+      const changes: LocalAnimeChanges =
+        input.field === 'status'
+          ? { status: input.value as AnimeStatus }
+          : input.field === 'progress'
+            ? { progress: input.value as number }
+            : { score: input.value === 0 ? null : (input.value as number) };
+      return { changes };
+    });
+    this.invalidateTrackingCache();
+  }
+
+  /**
+   * A value the user picked where the platforms they read from disagree.
+   * Saved on the device and sent like any edit, so the written platforms
+   * end up agreeing. `value` is on the device's scale (score 0–100).
+   */
+  async applyPickedValue(input: {
+    animeId: string;
+    field: 'progress' | 'status' | 'score';
+    value: string | number;
+  }): Promise<void> {
+    const now = Date.now();
+    const item = this.makeSyncItem(
+      input.animeId,
+      { platformIds: platformIdsForLocalAnimeId(input.animeId) },
+      'watching',
+      0,
+      now
+    );
+    await multiPlatformSyncService.syncLocalMutation(item, async (tx) => {
+      await tx.runAsync(
+        `UPDATE user_anime SET ${input.field} = ?, updated_at = ? WHERE anime_id = ?`,
+        input.value,
+        now,
+        input.animeId
+      );
+      const changes: LocalAnimeChanges =
+        input.field === 'status'
+          ? { status: input.value as AnimeStatus }
+          : input.field === 'progress'
+            ? { progress: Number(input.value) }
+            : { score: Number(input.value) / 10 };
       return { changes };
     });
     this.invalidateTrackingCache();
@@ -411,10 +462,7 @@ class TrackingService {
       progress: number | null;
       title: string | null;
       image_url: string | null;
-    }>(
-      'SELECT status, progress, title, image_url FROM user_anime WHERE anime_id = ?',
-      animeId
-    );
+    }>('SELECT status, progress, title, image_url FROM user_anime WHERE anime_id = ?', animeId);
     const removeLocal = async (tx: SQLite.SQLiteDatabase) => {
       await tx.runAsync('DELETE FROM user_anime WHERE anime_id = ?', animeId);
       await tx.runAsync('DELETE FROM collection_folder_items WHERE anime_id = ?', animeId);

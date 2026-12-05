@@ -6,7 +6,7 @@ import { Radius, Size, Spacing, Typography } from '../../../constants/DesignSyst
 import type { ThemePalette } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import type { PilgrimageSpotFilter } from '../../../libs/services/pilgrimage/pilgrimage-detail-filter';
-import { ThemedButton, ThemedIconButton } from '../../themed';
+import { DropdownButton, ThemedIconButton } from '../../themed';
 
 type MainFilter = 'all' | 'unvisited' | 'visited';
 const FILTERS: readonly MainFilter[] = ['all', 'unvisited', 'visited'];
@@ -68,28 +68,17 @@ function PilgrimageDetailControlsImpl({
   }
 
   return (
-    <View style={styles.segments}>
-      {FILTERS.map((filter) => {
-        const label = t(`pilgrimage.detail.filter.${filter}`);
-        return (
-          <View key={filter} style={styles.segmentWrap}>
-            <ThemedButton
-              label={`${label} ${groupedCounts[filter]}`}
-              accessibilityLabel={`${label} ${groupedCounts[filter]}`}
-              variant={activeFilter === filter ? 'primary' : 'ghost'}
-              accent={themeColor}
-              size="md"
-              shape="rounded"
-              fullWidth
-              haptic="selection"
-              onPress={() => onSpotFilterChange(filter)}
-              style={styles.segmentButton}
-              textStyle={Typography.captionSmall}
-            />
-          </View>
-        );
-      })}
-    </View>
+    <DropdownButton
+      accessibilityLabel={t('pilgrimage.detail.filterA11y')}
+      tint={themeColor}
+      value={activeFilter}
+      onChange={onSpotFilterChange}
+      options={FILTERS.map((filter) => ({
+        value: filter,
+        label: t(`pilgrimage.detail.filter.${filter}`),
+        detail: String(groupedCounts[filter]),
+      }))}
+    />
   );
 }
 
@@ -114,15 +103,5 @@ function makeStyles(theme: ThemePalette) {
       paddingVertical: 0,
       ...Typography.bodyMedium,
     },
-    segments: {
-      flexDirection: 'row',
-      padding: 3,
-      borderRadius: Radius.lg,
-      backgroundColor: theme.background.secondary,
-      borderColor: theme.glassBorder,
-      borderWidth: StyleSheet.hairlineWidth,
-    },
-    segmentWrap: { flex: 1 },
-    segmentButton: { paddingHorizontal: 2 },
   });
 }

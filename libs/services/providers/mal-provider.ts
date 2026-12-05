@@ -3,6 +3,7 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem, PLATFORM_CONFIGS } from '../auth/types';
@@ -27,6 +28,7 @@ interface MALAnimeListItem {
     finish_date?: string;
     comments?: string;
     num_times_rewatched: number;
+    updated_at?: string;
   };
 }
 
@@ -163,6 +165,7 @@ export class MALProvider implements WritableAnimeProvider {
       notes: list_status.comments,
       rewatchCount: list_status.num_times_rewatched,
       updatedAt: new Date(),
+      remoteUpdatedAt: parseRemoteTime(list_status.updated_at),
       source: 'myanimelist',
     };
   }

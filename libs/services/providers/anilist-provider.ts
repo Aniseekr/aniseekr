@@ -3,10 +3,12 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem, PLATFORM_CONFIGS } from '../auth/types';
 import { authService } from '../auth/auth-service';
+import { acquireAniListSlot, registerAniListBlock } from '../../clients/anilist-client';
 
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 const ANILIST_USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
@@ -29,6 +31,8 @@ interface AniListEntry {
   completedAt: { year: number | null; month: number | null; day: number | null } | null;
   notes: string | null;
   repeat: number;
+  /** Unix seconds. */
+  updatedAt?: number;
   media: AniListMedia;
 }
 
@@ -52,11 +56,13 @@ export class AniListProvider implements WritableAnimeProvider {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
+    await acquireAniListSlot();
     const response = await fetch(ANILIST_ENDPOINT, {
       method: 'POST',
       headers,
       body: JSON.stringify({ query, variables }),
     });
+    registerAniListBlock(response);
 
     if (!response.ok) {
       throw new Error(`AniList API Error: ${response.status}`);
@@ -91,6 +97,7 @@ export class AniListProvider implements WritableAnimeProvider {
               completedAt { year month day }
               notes
               repeat
+              updatedAt
               media {
                 id
                 title { romaji english native }
@@ -235,6 +242,7 @@ export class AniListProvider implements WritableAnimeProvider {
       notes: entry.notes || undefined,
       rewatchCount: entry.repeat,
       updatedAt: new Date(),
+      remoteUpdatedAt: parseRemoteTime(entry.updatedAt),
       source: 'anilist',
     };
   }

@@ -53,48 +53,17 @@
     "vocabLanguageDesc": "默认跟随应用语言。可在此处覆盖为混合语言。",
     "vocabAuto": "自动（跟随应用语言）",
     "autotranslateSynopsis": "自动翻译简介",
-    "autotranslateSynopsisDesc": "缺少官方翻译时，使用设备本地翻译生成简介",
     "showOriginal": "始终显示原文",
-    "showOriginalDesc": "在译文下方显示原文。长按任意译文也可临时切换。",
-    "helpTranslateTitle": "帮助翻译 Aniseekr",
-    "helpTranslateBody": "Aniseekr 是开源项目，翻译由社区贡献。请参考 CONTRIBUTING.md 了解如何新增或改进语言。"
+    "helpTranslateTitle": "帮助翻译 Aniseekr"
   },
   "onboarding": {
     "skip": "跳过",
     "skipA11y": "跳过引导",
-    "welcome": {
-      "tagline": "发现、评分、收藏，全部存在你的设备上。",
-      "subtitle": "不需要账号。",
-      "cta": "继续"
-    },
-    "browseSource": {
-      "title": "选择浏览来源",
-      "body": "Aniseekr 会从你选择的平台获取热门、新番和搜索结果。之后可在「设置」中更改。",
-      "cta": "继续"
-    },
-    "notifications": {
-      "title": "要开启播出提醒吗？",
-      "body": "我们可以在你追的番开播前几分钟提醒你。完全本地处理，没有第三方参与。",
-      "allowed": "已允许通知",
-      "maybeLater": "暂不",
-      "allow": "允许",
-      "asking": "请求中…"
-    },
-    "adult": {
-      "title": "显示 R18 内容吗？",
-      "body": "关闭时，成人分级条目会在列表和搜索中隐藏。之后可在「设置」中切换。",
-      "toggleTitle": "显示成人内容",
-      "toggleSubtitle": "默认：关闭",
-      "cta": "继续"
-    },
     "mode": {
       "title": "你想怎么用 Aniseekr？",
-      "mixMyOwn": "自己配",
-      "cta": "继续"
+      "mixMyOwn": "自己配"
     },
     "done": {
-      "title": "一切就绪",
-      "body": "开始评分、收藏、探索吧。",
       "cta": "开始使用",
       "busy": "加载中…"
     }
@@ -112,9 +81,7 @@
     "cache": "缓存",
     "backup": "备份与恢复",
     "backupShort": "备份",
-    "syncHub": "同步中心",
     "achievements": "成就",
-    "connectedPlatforms": "已关联平台",
     "watchPlatforms": "观看平台",
     "reminders": "提醒",
     "attribution": "致谢",
@@ -137,13 +104,10 @@
       "allowR18": "允许 R18 内容",
       "allowR18Desc": "在季番和搜索中显示 18+ 条目",
       "includeGames": "包含游戏",
-      "includeGamesDesc": "在 Bangumi 日历显示视频游戏",
-      "showScore": "突出评分",
-      "showScoreDesc": "在卡片标题栏显示评分"
+      "showScore": "突出评分"
     }
   },
   "titleLanguage": {
-    "intro": "标题将以你优先级最高、且该作品提供的语言显示。点击箭头可调整顺序。",
     "english": "English",
     "romaji": "Romaji",
     "japanese": "日本語",
@@ -160,6 +124,12 @@
     "rate": "探索",
     "collection": "收藏",
     "pilgrimage": "巡礼",
+    "pilgrimageHome": {
+      "collectionOnly": "只看收藏",
+      "showAllPins": "显示所有景点",
+      "noCollectionPins": "你的收藏作品目前没有可显示的巡礼景点。",
+      "collectionPinsUnavailable": "无法加载收藏作品的巡礼景点。"
+    },
     "explorerCamera": "相机",
     "explorerJournal": "足迹",
     "bangumi": "追番",

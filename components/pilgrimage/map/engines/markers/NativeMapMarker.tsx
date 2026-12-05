@@ -15,6 +15,7 @@ import {
   type MarkerVisual,
 } from '../../../../../libs/services/pilgrimage/map-engine/marker-style';
 import { readableTextOn } from '../../../../themed/contrast';
+import { Pictogram } from '../../../../themed/Pictogram';
 import { sanitizeImageUri } from '../../../spot-image-uri';
 
 export interface MarkerChrome {
@@ -211,7 +212,7 @@ function AreaMarker({
           borderColor: visual.ringColor,
         },
       ]}>
-      <Ionicons name="map-outline" size={13} color={visual.ringColor} />
+      <Pictogram name="area" size={16} ink={visual.ringColor} accent={visual.ringColor} plain />
       <Text style={[styles.areaText, { color: chrome.badgeForeground }]} numberOfLines={1}>
         {marker.title}
       </Text>

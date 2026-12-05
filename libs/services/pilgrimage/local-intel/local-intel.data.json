@@ -1,7 +1,7 @@
 {
-  "generatedAt": 1793855158000,
+  "generatedAt": 1796117730358,
   "source": "hand-curated (docs/spec/pilgrimage_spec.md §13); every entry web-verified at verifiedAt",
-  "count": 20,
+  "count": 25,
   "entries": [
     {
       "kind": "viewing_hint",
@@ -351,9 +351,9 @@
         "zhHant": "沼津街歩集章"
       },
       "description": {
-        "ja": "沼津市内130店舗以上がキャラクター別のスタンプを設置する常設スタンプラリー。スタンプ帳は500円。",
-        "en": "A permanent stamp rally across 130+ Numazu shops, each hosting a character stamp. Stamp book ¥500.",
-        "zhHant": "沼津市內超過 130 間店家常設的角色集章活動，集章本 500 日圓。"
+        "ja": "沼津の施設を巡るキャラクタースタンプ企画。スタンプ帳は税込500円。提供終了や設置場所の変更があるため、訪問前に公式一覧をご確認ください。",
+        "en": "Collect character stamps at participating Numazu venues. The stamp book costs ¥500 including tax. Check the official directory for closures and changes before visiting.",
+        "zhHant": "在沼津的參與場地收集角色章。集章本含稅 500 日圓。部分站點已停止供章或搬遷，出發前可查官方名單。"
       },
       "geo": null,
       "schedule": {
@@ -361,7 +361,7 @@
       },
       "sourceUrl": "https://www.llsunshine-numazu.jp/",
       "officialUrl": "https://www.llsunshine-numazu.jp/",
-      "verifiedAt": "2026-07-17",
+      "verifiedAt": "2026-12-01",
       "stampSpots": [
         {
           "name": {
@@ -371,7 +371,8 @@
             35.10157,
             138.856807
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "gamers-numazu"
         },
         {
           "name": {
@@ -381,7 +382,8 @@
             35.020424,
             138.897573
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:002"
         },
         {
           "name": {
@@ -391,7 +393,8 @@
             35.022259,
             138.897925
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:003"
         },
         {
           "name": {
@@ -401,7 +404,8 @@
             35.101993,
             138.85974
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:004"
         },
         {
           "name": {
@@ -411,7 +415,8 @@
             35.024921,
             138.785853
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:005"
         },
         {
           "name": {
@@ -421,7 +426,8 @@
             35.035569,
             138.886633
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:006"
         },
         {
           "name": {
@@ -431,7 +437,8 @@
             35.019483,
             138.895966
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:007"
         },
         {
           "name": {
@@ -441,7 +448,8 @@
             35.017716,
             138.893394
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:008"
         },
         {
           "name": {
@@ -451,7 +459,8 @@
             35.02111,
             138.897731
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:009"
         },
         {
           "name": {
@@ -461,7 +470,8 @@
             35.083155,
             138.869577
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:010"
         },
         {
           "name": {
@@ -471,7 +481,8 @@
             35.033052,
             138.893556
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:011"
         },
         {
           "name": {
@@ -481,7 +492,8 @@
             35.096953,
             138.857443
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:012"
         },
         {
           "name": {
@@ -491,7 +503,8 @@
             35.096591,
             138.858317
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:013"
         },
         {
           "name": {
@@ -501,7 +514,8 @@
             35.098125,
             138.858202
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:014"
         },
         {
           "name": {
@@ -511,7 +525,8 @@
             35.020868,
             138.897674
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:015"
         },
         {
           "name": {
@@ -521,7 +536,10 @@
             35.10074,
             138.858482
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:016",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -531,7 +549,8 @@
             35.100309,
             138.85804
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:017"
         },
         {
           "name": {
@@ -541,7 +560,10 @@
             35.10201,
             138.860483
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:018",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -551,7 +573,8 @@
             35.021958,
             138.897459
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:019"
         },
         {
           "name": {
@@ -561,7 +584,8 @@
             35.019499,
             138.860342
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:020"
         },
         {
           "name": {
@@ -571,7 +595,8 @@
             35.102279,
             138.860691
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:021"
         },
         {
           "name": {
@@ -581,7 +606,8 @@
             35.024134,
             138.786384
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:022"
         },
         {
           "name": {
@@ -591,7 +617,8 @@
             35.097567,
             138.858073
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:023"
         },
         {
           "name": {
@@ -601,7 +628,8 @@
             35.08137,
             138.854661
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:024"
         },
         {
           "name": {
@@ -611,7 +639,8 @@
             35.090777,
             138.858059
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:025"
         },
         {
           "name": {
@@ -621,7 +650,8 @@
             35.03984,
             138.947322
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:026"
         },
         {
           "name": {
@@ -631,7 +661,8 @@
             35.026522,
             138.896212
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:027"
         },
         {
           "name": {
@@ -641,7 +672,8 @@
             35.083846,
             138.858154
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:028"
         },
         {
           "name": {
@@ -651,7 +683,10 @@
             35.083528,
             138.857787
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:029",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -661,7 +696,8 @@
             35.083143,
             138.858552
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:030"
         },
         {
           "name": {
@@ -671,7 +707,8 @@
             35.101258,
             138.858657
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:031"
         },
         {
           "name": {
@@ -681,7 +718,8 @@
             35.097773,
             138.858068
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:032"
         },
         {
           "name": {
@@ -691,7 +729,10 @@
             35.107992,
             138.858105
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:033",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -701,7 +742,8 @@
             35.102241,
             138.858328
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:034"
         },
         {
           "name": {
@@ -711,7 +753,8 @@
             35.102706,
             138.860356
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:035"
         },
         {
           "name": {
@@ -721,7 +764,8 @@
             35.017427,
             138.886892
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:036"
         },
         {
           "name": {
@@ -731,7 +775,8 @@
             35.081146,
             138.855657
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:037"
         },
         {
           "name": {
@@ -741,7 +786,8 @@
             35.098337,
             138.857017
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:038"
         },
         {
           "name": {
@@ -751,7 +797,8 @@
             35.096781,
             138.858201
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:039"
         },
         {
           "name": {
@@ -761,7 +808,8 @@
             35.097173,
             138.856659
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:040"
         },
         {
           "name": {
@@ -771,7 +819,8 @@
             35.082178,
             138.857672
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:041"
         },
         {
           "name": {
@@ -781,7 +830,10 @@
             35.097713,
             138.858705
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:042",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -791,7 +843,8 @@
             35.076665,
             138.872541
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:043"
         },
         {
           "name": {
@@ -801,7 +854,8 @@
             35.083771,
             138.857469
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:044"
         },
         {
           "name": {
@@ -811,7 +865,8 @@
             35.083175,
             138.858557
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:045"
         },
         {
           "name": {
@@ -821,7 +876,8 @@
             35.022913,
             138.898393
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:046"
         },
         {
           "name": {
@@ -831,7 +887,8 @@
             35.017144,
             138.888261
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:047"
         },
         {
           "name": {
@@ -841,7 +898,8 @@
             35.019432,
             138.879731
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:048"
         },
         {
           "name": {
@@ -851,7 +909,8 @@
             35.025526,
             138.898479
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:049"
         },
         {
           "name": {
@@ -861,7 +920,8 @@
             35.104978,
             138.862159
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:050"
         },
         {
           "name": {
@@ -871,7 +931,8 @@
             35.08281,
             138.857912
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:051"
         },
         {
           "name": {
@@ -881,7 +942,8 @@
             35.096621,
             138.857725
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:052"
         },
         {
           "name": {
@@ -891,7 +953,8 @@
             35.074958,
             138.870794
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:053"
         },
         {
           "name": {
@@ -901,7 +964,8 @@
             35.097517,
             138.85859
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:054"
         },
         {
           "name": {
@@ -911,7 +975,8 @@
             35.100587,
             138.860726
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:055"
         },
         {
           "name": {
@@ -921,7 +986,8 @@
             35.033784,
             138.894838
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:056"
         },
         {
           "name": {
@@ -931,7 +997,8 @@
             35.100096,
             138.858079
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:057"
         },
         {
           "name": {
@@ -941,7 +1008,8 @@
             35.135079,
             138.871641
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:058"
         },
         {
           "name": {
@@ -951,7 +1019,8 @@
             35.083739,
             138.857361
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:059"
         },
         {
           "name": {
@@ -961,7 +1030,8 @@
             35.101712,
             138.858041
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:060"
         },
         {
           "name": {
@@ -971,7 +1041,8 @@
             35.099529,
             138.859081
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:061"
         },
         {
           "name": {
@@ -981,7 +1052,8 @@
             35.096936,
             138.858445
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:062"
         },
         {
           "name": {
@@ -991,7 +1063,8 @@
             35.024138,
             138.899123
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:063"
         },
         {
           "name": {
@@ -1001,7 +1074,8 @@
             35.104825,
             138.858473
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:064"
         },
         {
           "name": {
@@ -1011,7 +1085,8 @@
             35.023908,
             138.786498
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:065"
         },
         {
           "name": {
@@ -1021,7 +1096,8 @@
             35.092849,
             138.854874
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:066"
         },
         {
           "name": {
@@ -1031,7 +1107,8 @@
             35.095101,
             138.857812
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:067"
         },
         {
           "name": {
@@ -1041,7 +1118,8 @@
             35.082152,
             138.858588
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:068"
         },
         {
           "name": {
@@ -1051,7 +1129,8 @@
             35.101031,
             138.857184
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:069"
         },
         {
           "name": {
@@ -1061,7 +1140,8 @@
             35.082292,
             138.858301
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:070"
         },
         {
           "name": {
@@ -1071,7 +1151,10 @@
             35.085808,
             138.856802
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:071",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1081,7 +1164,8 @@
             34.971345,
             138.786619
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:072"
         },
         {
           "name": {
@@ -1091,7 +1175,8 @@
             35.093046,
             138.85152
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:073"
         },
         {
           "name": {
@@ -1101,7 +1186,8 @@
             35.083406,
             138.858668
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:074"
         },
         {
           "name": {
@@ -1111,7 +1197,8 @@
             35.10152,
             138.859544
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:075"
         },
         {
           "name": {
@@ -1121,7 +1208,8 @@
             35.079038,
             138.876068
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:076"
         },
         {
           "name": {
@@ -1131,7 +1219,8 @@
             35.10404,
             138.861082
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:077"
         },
         {
           "name": {
@@ -1141,7 +1230,8 @@
             35.084098,
             138.85709
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:078"
         },
         {
           "name": {
@@ -1151,7 +1241,8 @@
             35.072566,
             138.872769
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:079"
         },
         {
           "name": {
@@ -1161,7 +1252,10 @@
             35.108764,
             138.866884
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:080",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1171,7 +1265,8 @@
             35.023108,
             138.898113
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:081"
         },
         {
           "name": {
@@ -1181,7 +1276,8 @@
             35.104961,
             138.862078
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:082"
         },
         {
           "name": {
@@ -1191,7 +1287,8 @@
             35.105617,
             138.860173
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:083"
         },
         {
           "name": {
@@ -1201,7 +1298,8 @@
             35.083888,
             138.85745
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:084"
         },
         {
           "name": {
@@ -1211,7 +1309,8 @@
             35.053071,
             138.884147
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:085"
         },
         {
           "name": {
@@ -1221,7 +1320,8 @@
             35.049734,
             138.885672
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:086"
         },
         {
           "name": {
@@ -1231,7 +1331,8 @@
             35.104107,
             138.861738
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:087"
         },
         {
           "name": {
@@ -1241,7 +1342,8 @@
             35.10068,
             138.859267
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:088"
         },
         {
           "name": {
@@ -1251,7 +1353,8 @@
             35.095756,
             138.856385
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:089"
         },
         {
           "name": {
@@ -1261,7 +1364,8 @@
             35.102019,
             138.860675
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:090"
         },
         {
           "name": {
@@ -1271,7 +1375,8 @@
             35.028125,
             138.893072
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:091"
         },
         {
           "name": {
@@ -1281,7 +1386,8 @@
             35.075375,
             138.881354
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:092"
         },
         {
           "name": {
@@ -1291,7 +1397,8 @@
             35.079953,
             138.871267
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:093"
         },
         {
           "name": {
@@ -1301,7 +1408,8 @@
             35.096859,
             138.857093
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:094"
         },
         {
           "name": {
@@ -1311,7 +1419,8 @@
             35.024557,
             138.786045
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:095"
         },
         {
           "name": {
@@ -1321,7 +1430,8 @@
             35.104195,
             138.858907
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:096"
         },
         {
           "name": {
@@ -1331,7 +1441,8 @@
             35.039861,
             138.947318
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:097"
         },
         {
           "name": {
@@ -1341,7 +1452,8 @@
             35.065221,
             138.881736
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:098"
         },
         {
           "name": {
@@ -1351,7 +1463,8 @@
             35.098579,
             138.858338
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:099"
         },
         {
           "name": {
@@ -1361,7 +1474,8 @@
             35.0756,
             138.862348
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:100"
         },
         {
           "name": {
@@ -1371,7 +1485,8 @@
             35.102614,
             138.859637
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:101"
         },
         {
           "name": {
@@ -1381,7 +1496,10 @@
             35.084226,
             138.856484
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:102",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1391,7 +1509,8 @@
             35.100269,
             138.858696
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:103"
         },
         {
           "name": {
@@ -1401,7 +1520,10 @@
             35.108155,
             138.858152
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:104",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1411,7 +1533,8 @@
             35.096861,
             138.85118
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:105"
         },
         {
           "name": {
@@ -1421,7 +1544,8 @@
             35.014262,
             138.847224
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:106"
         },
         {
           "name": {
@@ -1431,7 +1555,8 @@
             35.102731,
             138.859553
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:107"
         },
         {
           "name": {
@@ -1441,7 +1566,8 @@
             35.082864,
             138.857896
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:108"
         },
         {
           "name": {
@@ -1451,7 +1577,8 @@
             35.08229,
             138.858439
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:109"
         },
         {
           "name": {
@@ -1461,7 +1588,8 @@
             35.09975,
             138.868543
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:110"
         },
         {
           "name": {
@@ -1471,7 +1599,8 @@
             35.10021,
             138.85756
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:111"
         },
         {
           "name": {
@@ -1481,7 +1610,8 @@
             35.094509,
             138.856088
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:112"
         },
         {
           "name": {
@@ -1491,7 +1621,8 @@
             35.04815,
             138.886015
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:113"
         },
         {
           "name": {
@@ -1501,7 +1632,8 @@
             35.098629,
             138.857818
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:114"
         },
         {
           "name": {
@@ -1511,7 +1643,8 @@
             34.97297,
             138.77722
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:115"
         },
         {
           "name": {
@@ -1521,7 +1654,8 @@
             35.12042,
             138.841906
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:116"
         },
         {
           "name": {
@@ -1531,7 +1665,8 @@
             35.115115,
             138.831758
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:117"
         },
         {
           "name": {
@@ -1541,7 +1676,8 @@
             35.103956,
             138.860899
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:118"
         },
         {
           "name": {
@@ -1551,7 +1687,8 @@
             35.120624,
             138.857148
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:119"
         },
         {
           "name": {
@@ -1561,7 +1698,8 @@
             35.096311,
             138.856624
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:120"
         },
         {
           "name": {
@@ -1571,7 +1709,8 @@
             35.10507,
             138.859351
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:121"
         },
         {
           "name": {
@@ -1581,7 +1720,8 @@
             35.102255,
             138.860914
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:122"
         },
         {
           "name": {
@@ -1591,7 +1731,10 @@
             35.099026,
             138.852385
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:123",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1601,7 +1744,8 @@
             35.097649,
             138.858188
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:124"
         },
         {
           "name": {
@@ -1611,7 +1755,10 @@
             35.100728,
             138.859277
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:125",
+          "availability": "unavailable",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1621,7 +1768,8 @@
             35.101365,
             138.861357
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:126"
         },
         {
           "name": {
@@ -1631,7 +1779,8 @@
             35.019071,
             138.809919
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:127"
         },
         {
           "name": {
@@ -1641,7 +1790,8 @@
             35.101205,
             138.868857
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:128"
         },
         {
           "name": {
@@ -1651,7 +1801,8 @@
             35.0714,
             138.873187
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:129"
         },
         {
           "name": {
@@ -1661,7 +1812,8 @@
             35.132705,
             138.76856
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:130"
         },
         {
           "name": {
@@ -1671,7 +1823,8 @@
             35.100149,
             138.858191
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:131"
         },
         {
           "name": {
@@ -1681,7 +1834,8 @@
             35.101028,
             138.858776
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:132"
         },
         {
           "name": {
@@ -1691,7 +1845,8 @@
             35.104003,
             138.860966
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:133"
         },
         {
           "name": {
@@ -1701,7 +1856,8 @@
             35.101284,
             138.859
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:134"
         },
         {
           "name": {
@@ -1711,7 +1867,8 @@
             35.101517,
             138.859445
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:135"
         },
         {
           "name": {
@@ -1721,7 +1878,38 @@
             35.101892,
             138.856242
           ],
-          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html"
+          "sourceUrl": "https://www.llsunshine-numazu.jp/worldwide/index.html",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:136"
+        },
+        {
+          "name": {
+            "ja": "重要文化財 松城家住宅"
+          },
+          "address": "静岡県沼津市戸田72",
+          "geo": null,
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:137",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "name": {
+            "ja": "プラサ ヴェルデ"
+          },
+          "address": "静岡県沼津市大手町1-1-4 2階",
+          "geo": null,
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:138",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "name": {
+            "ja": "幻のから揚げ（愛鷹競技場 ホーム戦の日のみ）"
+          },
+          "address": "静岡県沼津市足高202 愛鷹広域公園多目的競技場 場外イベント広場",
+          "geo": null,
+          "sourceUrl": "https://www.llsunshine-numazu.jp/shop1.pdf",
+          "placeId": "stamp-place:numazu-machiaruki-stamp:139",
+          "verifiedAt": "2026-12-01"
         }
       ]
     },
@@ -1758,7 +1946,9 @@
             35.384991,
             138.413788
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:001",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1769,7 +1959,9 @@
             35.473095,
             138.564758
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:002",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1780,7 +1972,9 @@
             35.702126,
             138.665771
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:003",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1791,7 +1985,9 @@
             35.458172,
             138.803375
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:004",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1802,7 +1998,9 @@
             35.458633,
             138.802582
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:005",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1813,7 +2011,9 @@
             35.437622,
             138.491684
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:006",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1824,7 +2024,9 @@
             35.418892,
             138.439026
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:007",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1835,7 +2037,9 @@
             35.375111,
             138.429321
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:008",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1846,7 +2050,9 @@
             35.472012,
             138.522705
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:009",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1857,7 +2063,9 @@
             35.43515,
             138.435043
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:010",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1868,7 +2076,9 @@
             35.437622,
             138.491684
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:011",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1879,7 +2089,9 @@
             35.36087,
             138.45285
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:012",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1890,7 +2102,9 @@
             35.437622,
             138.491684
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:013",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1901,7 +2115,9 @@
             35.668056,
             138.570923
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:014",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1912,7 +2128,9 @@
             35.650417,
             138.614365
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:015",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1923,7 +2141,9 @@
             35.359417,
             138.450943
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:016",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1934,7 +2154,9 @@
             35.375111,
             138.429321
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:017",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1945,7 +2167,9 @@
             35.219273,
             138.441086
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:018",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1956,7 +2180,9 @@
             35.229652,
             138.52092
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:019",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1967,7 +2193,9 @@
             34.859779,
             137.819901
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:020",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1978,7 +2206,9 @@
             34.825447,
             138.1371
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:021",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -1989,7 +2219,9 @@
             34.69936,
             137.606384
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:022",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -2000,7 +2232,9 @@
             35.219273,
             138.441086
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:023",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -2011,7 +2245,9 @@
             34.866508,
             138.9207
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:024",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -2022,7 +2258,9 @@
             34.964218,
             138.800659
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:025",
+          "verifiedAt": "2026-12-01"
         },
         {
           "name": {
@@ -2033,12 +2271,40 @@
             34.674786,
             138.95105
           ],
-          "sourceUrl": "https://yurumeguristamp.com/spot/"
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "placeId": "stamp-place:yuru-meguri-stamp:026",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:yuru-meguri-stamp:027",
+          "name": {
+            "ja": "堂ヶ島食堂"
+          },
+          "address": "静岡県賀茂郡西伊豆町仁科2045-3",
+          "geo": [
+            34.781845,
+            138.768459
+          ],
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:yuru-meguri-stamp:028",
+          "name": {
+            "ja": "かんざんじロープウェイ"
+          },
+          "address": "静岡県浜松市中央区舘山寺町1891",
+          "geo": [
+            34.762024,
+            137.617142
+          ],
+          "sourceUrl": "https://yurumeguristamp.com/spot/",
+          "verifiedAt": "2026-12-01"
         }
       ],
       "sourceUrl": "https://yurumeguristamp.com/spot/",
       "officialUrl": "https://yurumeguristamp.com/spot/",
-      "verifiedAt": "2026-07-18"
+      "verifiedAt": "2026-12-01"
     },
     {
       "kind": "event",
@@ -2073,7 +2339,8 @@
             36.309238,
             140.568924
           ],
-          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3126/"
+          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3126/",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:001"
         },
         {
           "name": {
@@ -2084,7 +2351,8 @@
             36.309238,
             140.568924
           ],
-          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3157/"
+          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3157/",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:002"
         },
         {
           "name": {
@@ -2095,7 +2363,8 @@
             36.310379,
             140.570724
           ],
-          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3127/"
+          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3127/",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:003"
         },
         {
           "name": {
@@ -2106,7 +2375,8 @@
             36.31501,
             140.575531
           ],
-          "sourceUrl": "https://www.kenshinbank.co.jp/area/kenou/index.html"
+          "sourceUrl": "https://www.kenshinbank.co.jp/area/kenou/index.html",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:004"
         },
         {
           "name": {
@@ -2117,7 +2387,8 @@
             36.311722,
             140.568909
           ],
-          "sourceUrl": "https://www.oarai-info.jp/spot/postid_2896/"
+          "sourceUrl": "https://www.oarai-info.jp/spot/postid_2896/",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:005"
         },
         {
           "name": {
@@ -2128,7 +2399,8 @@
             36.3241,
             140.588028
           ],
-          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3105/"
+          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3105/",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:006"
         },
         {
           "name": {
@@ -2139,7 +2411,8 @@
             36.315758,
             140.587097
           ],
-          "sourceUrl": "https://www.oarai-info.jp/spot/postid_2917/"
+          "sourceUrl": "https://www.oarai-info.jp/spot/postid_2917/",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:007"
         },
         {
           "name": {
@@ -2150,7 +2423,8 @@
             36.315166,
             140.562668
           ],
-          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3158/"
+          "sourceUrl": "https://www.oarai-info.jp/spot/postid_3158/",
+          "placeId": "stamp-place:oarai-gup-mini-event-stamp:008"
         }
       ],
       "sourceUrl": "https://www.oarai-info.jp/essay/postid_4868/",
@@ -2172,13 +2446,15 @@
         "zhHant": "JR東海 Love Live! Sunshine!! 原創集章"
       },
       "description": {
-        "ja": "沼津の街で9つのJR東海オリジナル『ラブライブ！サンシャイン!!』スタンプを集める企画。",
-        "en": "A Numazu walking campaign collecting nine JR Central original Love Live! Sunshine!! stamps.",
-        "zhHant": "在沼津市區收集 9 個 JR 東海原創《Love Live! Sunshine!!》印章的活動。"
+        "ja": "2023年のJR東海公式企画。沼津の9か所にオリジナルスタンプを設置。企画は終了。個別のスタンプ台の撤去日は未確認。",
+        "en": "JR Central’s 2023 campaign placed nine original stamps around Numazu. The campaign has ended. Individual stamp removal dates are unconfirmed.",
+        "zhHant": "JR 東海於 2023 年在沼津 9 站舉辦的官方集章。活動已結束，各站實體印章的撤除日期尚未確認。"
       },
       "geo": null,
       "schedule": {
-        "kind": "ongoing"
+        "kind": "fixed",
+        "startsAt": "2023-03-25",
+        "endsAt": "2023-08-31"
       },
       "stampSpots": [
         {
@@ -2190,7 +2466,9 @@
             35.103424,
             138.861343
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "stamp-place:ll-sunshine-jr-central-stamp:001"
         },
         {
           "name": {
@@ -2201,7 +2479,9 @@
             35.103424,
             138.861343
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "stamp-place:ll-sunshine-jr-central-stamp:002"
         },
         {
           "name": {
@@ -2212,7 +2492,9 @@
             35.103424,
             138.861343
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "stamp-place:ll-sunshine-jr-central-stamp:003"
         },
         {
           "name": {
@@ -2223,7 +2505,9 @@
             35.101505,
             138.856827
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "gamers-numazu"
         },
         {
           "name": {
@@ -2234,7 +2518,9 @@
             35.097504,
             138.858673
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "numazu-riverside-hotel"
         },
         {
           "name": {
@@ -2245,7 +2531,9 @@
             35.096767,
             138.847366
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "stamp-place:ll-sunshine-jr-central-stamp:006"
         },
         {
           "name": {
@@ -2256,7 +2544,9 @@
             35.076717,
             138.871735
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "numazu-goyotei-memorial-park"
         },
         {
           "name": {
@@ -2267,7 +2557,9 @@
             35.033142,
             138.888184
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "awashima-marine-park"
         },
         {
           "name": {
@@ -2278,12 +2570,14 @@
             35.016956,
             138.891922
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
+          "verifiedAt": "2026-07-18",
+          "placeId": "sannoura-information-center"
         }
       ],
-      "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
-      "officialUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/stamprally/",
-      "verifiedAt": "2026-07-18"
+      "sourceUrl": "https://jr-central.co.jp/news/release/_pdf/000042573.pdf",
+      "officialUrl": "https://recommend.jr-central.co.jp/oshi-tabi/lovelive_sunshine/",
+      "verifiedAt": "2026-11-30"
     },
     {
       "kind": "event",
@@ -2319,7 +2613,8 @@
             35.103424,
             138.861343
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "stamp-place:yohane-jr-central-numazu-stamp:001"
         },
         {
           "name": {
@@ -2330,7 +2625,8 @@
             35.103424,
             138.861343
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "stamp-place:yohane-jr-central-numazu-stamp:002"
         },
         {
           "name": {
@@ -2341,7 +2637,8 @@
             35.103424,
             138.861343
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "stamp-place:yohane-jr-central-numazu-stamp:003"
         },
         {
           "name": {
@@ -2352,7 +2649,8 @@
             35.103424,
             138.861343
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "stamp-place:yohane-jr-central-numazu-stamp:004"
         },
         {
           "name": {
@@ -2363,7 +2661,8 @@
             35.101505,
             138.856827
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "gamers-numazu"
         },
         {
           "name": {
@@ -2374,7 +2673,8 @@
             35.097504,
             138.858673
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "numazu-riverside-hotel"
         },
         {
           "name": {
@@ -2385,7 +2685,8 @@
             35.083679,
             138.857895
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "stamp-place:yohane-jr-central-numazu-stamp:007"
         },
         {
           "name": {
@@ -2396,7 +2697,8 @@
             35.076717,
             138.871735
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "numazu-goyotei-memorial-park"
         },
         {
           "name": {
@@ -2407,7 +2709,8 @@
             35.033142,
             138.888184
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "awashima-marine-park"
         },
         {
           "name": {
@@ -2418,7 +2721,8 @@
             35.016956,
             138.891922
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
+          "placeId": "sannoura-information-center"
         }
       ],
       "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/yohane/",
@@ -2459,7 +2763,8 @@
             35.17075,
             136.883423
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html",
+          "placeId": "stamp-place:jujutsu-jr-central-nagoya-stamp:001"
         },
         {
           "name": {
@@ -2470,7 +2775,8 @@
             35.18449,
             136.897583
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html",
+          "placeId": "stamp-place:jujutsu-jr-central-nagoya-stamp:002"
         },
         {
           "name": {
@@ -2481,7 +2787,8 @@
             35.182224,
             136.89917
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html",
+          "placeId": "stamp-place:jujutsu-jr-central-nagoya-stamp:003"
         },
         {
           "name": {
@@ -2492,7 +2799,8 @@
             35.189415,
             136.903809
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html",
+          "placeId": "stamp-place:jujutsu-jr-central-nagoya-stamp:004"
         },
         {
           "name": {
@@ -2503,7 +2811,8 @@
             35.180855,
             136.957047
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html",
+          "placeId": "stamp-place:jujutsu-jr-central-nagoya-stamp:005"
         },
         {
           "name": {
@@ -2514,7 +2823,8 @@
             35.172157,
             136.90773
           ],
-          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html"
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html",
+          "placeId": "stamp-place:jujutsu-jr-central-nagoya-stamp:006"
         }
       ],
       "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/jujutanbo03/nagoya.html",
@@ -2555,7 +2865,8 @@
             35.699116,
             139.744629
           ],
-          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/"
+          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/",
+          "placeId": "stamp-place:watakon-chiyoda-sakura-stamp-2026:001"
         },
         {
           "name": {
@@ -2566,7 +2877,8 @@
             35.700886,
             139.746704
           ],
-          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/"
+          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/",
+          "placeId": "stamp-place:watakon-chiyoda-sakura-stamp-2026:002"
         },
         {
           "name": {
@@ -2577,7 +2889,8 @@
             35.699528,
             139.746902
           ],
-          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/"
+          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/",
+          "placeId": "stamp-place:watakon-chiyoda-sakura-stamp-2026:003"
         },
         {
           "name": {
@@ -2588,7 +2901,8 @@
             35.69471,
             139.751511
           ],
-          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/"
+          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/",
+          "placeId": "stamp-place:watakon-chiyoda-sakura-stamp-2026:004"
         },
         {
           "name": {
@@ -2599,7 +2913,8 @@
             35.690361,
             139.75444
           ],
-          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/"
+          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/",
+          "placeId": "stamp-place:watakon-chiyoda-sakura-stamp-2026:005"
         },
         {
           "name": {
@@ -2610,7 +2925,8 @@
             35.693642,
             139.753052
           ],
-          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/"
+          "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/",
+          "placeId": "stamp-place:watakon-chiyoda-sakura-stamp-2026:006"
         }
       ],
       "sourceUrl": "https://visit-chiyoda.tokyo/sakura/watakon/",
@@ -2630,9 +2946,9 @@
         "zhHant": "《日本三國》四都市巡覽記 集章"
       },
       "description": {
-        "ja": "大阪・石川・福井・愛媛の舞台を巡るデジタルスタンプラリー（アプリ「furari」）。全20か所。石川・福井・愛媛の終了日は予定。",
-        "en": "A digital stamp rally (furari app) across 20 checkpoints in Osaka, Ishikawa, Fukui and Ehime. End dates outside Osaka are provisional.",
-        "zhHant": "用 furari App 巡遊大阪、石川、福井、愛媛共 20 處的數位集章。大阪以外三地的結束日期為預定。"
+        "ja": "「furari」で大阪5・石川5・福井6・愛媛4の計20スタンプ。大阪城エリアは対象地点のうち1か所で達成。石川・福井・愛媛の終了日は予定。公式サイトでは福井の各チェックポイント景品と愛媛コンプリート景品の配布終了を案内。",
+        "en": "Use furari to collect 20 stamps across Osaka (5), Ishikawa (5), Fukui (6), and Ehime (4). One qualifying Osaka Castle location completes that checkpoint. End dates outside Osaka are provisional. The organizer lists Fukui checkpoint giveaways and the Ehime completion prize as out of stock.",
+        "zhHant": "用 furari 在大阪 5 站、石川 5 站、福井 6 站、愛媛 4 站集章。大阪城區任一指定地點可完成該站。大阪以外三地的結束日期為預定。主辦方已公告福井各站贈品與愛媛完走獎發完。"
       },
       "geo": null,
       "schedule": {
@@ -2646,11 +2962,13 @@
             "ja": "通天閣"
           },
           "address": "大阪府大阪市浪速区恵美須東1-18-6",
-          "sourceUrl": "https://osaka-info.jp/event/Nipponsangoku-stamprally/",
+          "sourceUrl": "https://www.nipponsangoku.com/stamp-junranki/",
           "geo": [
             34.65239,
             135.506393
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:001"
         },
         {
           "name": {
@@ -2661,7 +2979,9 @@
           "geo": [
             34.686523,
             135.523422
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:002"
         },
         {
           "name": {
@@ -2672,7 +2992,9 @@
           "geo": [
             34.669415,
             135.502563
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:003"
         },
         {
           "name": {
@@ -2683,7 +3005,9 @@
           "geo": [
             34.705437,
             135.490128
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:004"
         },
         {
           "name": {
@@ -2694,7 +3018,9 @@
           "geo": [
             34.653755,
             135.429184
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:005"
         },
         {
           "name": {
@@ -2705,7 +3031,9 @@
           "geo": [
             36.577168,
             136.647675
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:006"
         },
         {
           "name": {
@@ -2716,7 +3044,9 @@
           "geo": [
             36.56575,
             136.659271
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:007"
         },
         {
           "name": {
@@ -2727,7 +3057,9 @@
           "geo": [
             36.572277,
             136.665802
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:008"
         },
         {
           "name": {
@@ -2738,7 +3070,9 @@
           "geo": [
             36.405926,
             136.420837
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:009"
         },
         {
           "name": {
@@ -2749,7 +3083,9 @@
           "geo": [
             36.320061,
             136.353027
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:010"
         },
         {
           "name": {
@@ -2760,7 +3096,9 @@
           "geo": [
             36.065617,
             136.221283
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:011"
         },
         {
           "name": {
@@ -2771,7 +3109,9 @@
           "geo": [
             35.645054,
             136.075653
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:012"
         },
         {
           "name": {
@@ -2782,17 +3122,22 @@
           "geo": [
             36.152279,
             136.272598
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:013"
         },
         {
           "name": {
             "ja": "九頭竜橋"
           },
+          "address": "福井県福井市舟橋町～稲多元町・稲多浜町",
           "sourceUrl": "https://www.nipponsangoku.com/stamp-junranki/",
           "geo": [
             36.1007495,
             136.2257028
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:014"
         },
         {
           "name": {
@@ -2803,7 +3148,9 @@
           "geo": [
             36.057327,
             136.518463
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:015"
         },
         {
           "name": {
@@ -2814,7 +3161,9 @@
           "geo": [
             36.081306,
             136.50621
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:016"
         },
         {
           "name": {
@@ -2825,7 +3174,9 @@
           "geo": [
             33.981476,
             133.542923
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:017"
         },
         {
           "name": {
@@ -2836,7 +3187,9 @@
           "geo": [
             33.980072,
             133.549286
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:018"
         },
         {
           "name": {
@@ -2847,7 +3200,9 @@
           "geo": [
             33.983818,
             133.543655
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:019"
         },
         {
           "name": {
@@ -2858,12 +3213,14 @@
           "geo": [
             33.920326,
             133.527557
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nipponsangoku-yonto-junranki-2026:020"
         }
       ],
       "sourceUrl": "https://www.nipponsangoku.com/stamp-junranki/",
       "officialUrl": "https://www.nipponsangoku.com/stamp-junranki/",
-      "verifiedAt": "2026-11-05"
+      "verifiedAt": "2026-11-30"
     },
     {
       "kind": "event",
@@ -2876,9 +3233,9 @@
         "zhHant": "中野×杉並×豐島 數位集章"
       },
       "description": {
-        "ja": "中野区・杉並区・豊島区のアニメ・マンガゆかりのスポットとデザインマンホールを巡るデジタルスタンプラリー。全9か所。",
-        "en": "A digital stamp rally through 9 anime and manga spots (and design manholes) in Nakano, Suginami and Toshima.",
-        "zhHant": "巡遊中野、杉並、豐島三區 9 處動畫・漫畫相關地點與設計人孔蓋的數位集章。"
+        "ja": "中野・杉並・豊島の全9か所を巡るデジタルスタンプラリー。1スタンプで数量限定ステッカー、全9か所・区内全か所・3種のデザインマンホールの達成でそれぞれ抽選に応募できます。",
+        "en": "Collect digital stamps across nine stops in Nakano, Suginami, and Toshima. One stamp earns a sticker while supplies last. Completing all nine, all stops in one ward, or all three design manholes qualifies for the corresponding prize draw.",
+        "zhHant": "巡遊中野、杉並、豐島三區共 9 站。取得任一章可領限量貼紙。集滿全 9 站、單一區全站或 3 款設計人孔蓋，可報名相應的抽獎。"
       },
       "geo": null,
       "schedule": {
@@ -2896,7 +3253,9 @@
           "geo": [
             35.709118,
             139.662613
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:001"
         },
         {
           "name": {
@@ -2907,7 +3266,9 @@
           "geo": [
             35.709923,
             139.665665
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:002"
         },
         {
           "name": {
@@ -2918,7 +3279,9 @@
           "geo": [
             35.704842,
             139.671417
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:003"
         },
         {
           "name": {
@@ -2929,7 +3292,9 @@
           "geo": [
             35.710491,
             139.607574
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:004"
         },
         {
           "name": {
@@ -2940,7 +3305,9 @@
           "geo": [
             35.705551,
             139.640991
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:005"
         },
         {
           "name": {
@@ -2951,7 +3318,9 @@
           "geo": [
             35.704391,
             139.651291
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:006"
         },
         {
           "name": {
@@ -2962,7 +3331,9 @@
           "geo": [
             35.731491,
             139.715378
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:007"
         },
         {
           "name": {
@@ -2973,7 +3344,9 @@
           "geo": [
             35.727566,
             139.712799
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:008"
         },
         {
           "name": {
@@ -2984,12 +3357,14 @@
           "geo": [
             35.724731,
             139.686386
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:nakano-suginami-toshima-digital-stamp-2026:009"
         }
       ],
       "sourceUrl": "https://www.city.tokyo-nakano.lg.jp/kanko/city-promotion/stamp.html",
       "officialUrl": "https://www.city.tokyo-nakano.lg.jp/kanko/city-promotion/stamp.html",
-      "verifiedAt": "2026-11-05"
+      "verifiedAt": "2026-11-30"
     },
     {
       "kind": "event",
@@ -3008,9 +3383,9 @@
         "zhHant": "文豪野犬 橫濱降誕祭 2026 數位集章"
       },
       "description": {
-        "ja": "横浜の街の6スポットでチェックインしてデジタル壁紙を集めるスタンプラリー。",
-        "en": "Check in at 6 spots around Yokohama to collect digital wallpapers.",
-        "zhHant": "在橫濱市區 6 個地點打卡收集數位桌布的集章活動。"
+        "ja": "横浜の6か所でチェックインすると各スポットのデジタル壁紙を獲得。全6か所達成で集合壁紙がもらえ、特典セットの抽選対象になります。チェックインは施設への入場不要です。",
+        "en": "Check in at six Yokohama stops for individual digital wallpapers. Completing all six earns a group wallpaper and qualifies for a prize draw. Venue admission is unnecessary for check-in.",
+        "zhHant": "在橫濱 6 站打卡，每站可領數位桌布。集滿可得全員桌布並取得特典組抽獎資格。打卡可在場館外完成。"
       },
       "geo": null,
       "schedule": {
@@ -3023,60 +3398,1156 @@
           "name": {
             "ja": "神奈川近代文学館"
           },
-          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026",
-          "geo": null
+          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026-stamprally",
+          "geo": null,
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:bungo-yokohama-kotansai-stamp-2026:001"
         },
         {
           "name": {
             "ja": "THE WHARF HOUSE 山下公園"
           },
-          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026",
+          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026-stamprally",
           "geo": [
             35.4476634,
             139.6465675
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:bungo-yokohama-kotansai-stamp-2026:002"
         },
         {
           "name": {
             "ja": "横浜中華街 インフォメーションセンター"
           },
-          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026",
-          "geo": null
+          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026-stamprally",
+          "geo": null,
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:bungo-yokohama-kotansai-stamp-2026:003"
         },
         {
           "name": {
             "ja": "横浜赤レンガ倉庫 2号館付近"
           },
-          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026",
+          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026-stamprally",
           "geo": [
             35.4526242,
             139.6429333
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:bungo-yokohama-kotansai-stamp-2026:004"
         },
         {
           "name": {
             "ja": "外交官の家"
           },
-          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026",
+          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026-stamprally",
           "geo": [
             35.436634,
             139.6432579
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:bungo-yokohama-kotansai-stamp-2026:005"
         },
         {
           "name": {
             "ja": "象の鼻テラス"
           },
-          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026",
+          "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026-stamprally",
           "geo": [
             35.4496278,
             139.6432073
-          ]
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:bungo-yokohama-kotansai-stamp-2026:006"
         }
       ],
-      "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026",
+      "sourceUrl": "https://event.sukiplus.com/bungo-yokohama2026-stamprally",
       "officialUrl": "https://event.sukiplus.com/bungo-yokohama2026",
-      "verifiedAt": "2026-11-05"
+      "verifiedAt": "2026-11-30",
+      "image": {
+        "kind": "venue_photo",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Yokohama_Red_Brick_Warehouse.jpg/960px-Yokohama_Red_Brick_Warehouse.jpg",
+        "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Yokohama_Red_Brick_Warehouse.jpg/500px-Yokohama_Red_Brick_Warehouse.jpg",
+        "title": {
+          "ja": "横浜赤レンガ倉庫",
+          "en": "Yokohama Red Brick Warehouse",
+          "zhHant": "橫濱紅磚倉庫"
+        },
+        "credit": "Fred Cherrygarden / Wikimedia Commons",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yokohama_Red_Brick_Warehouse.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "verifiedAt": "2026-12-01"
+      }
+    },
+    {
+      "kind": "event",
+      "id": "makeine-jr-central-toyohashi-voice-rally-2026",
+      "bangumiIds": [
+        464376
+      ],
+      "category": "stamp_rally",
+      "name": {
+        "ja": "負けヒロインのボイスが多すぎる！ ～ピクニック in 豊橋～",
+        "en": "Makeine × JR Central: Picnic in Toyohashi Voice Rally",
+        "zhHant": "《敗犬女主太多了！》JR 東海豐橋野餐語音集章"
+      },
+      "description": {
+        "ja": "豊橋の4か所で位置情報を使ってチェックイン。全4か所で特別ボイスと、在庫限りのポストカード。引換は豊橋観光案内所または精文館書店 豊橋本店。飯田線 本長篠駅はクリア条件外の追加スポット。",
+        "en": "Check in by location at four Toyohashi stops for a bonus voice track and a postcard while supplies last. Redeem at the Toyohashi Tourist Information Center or Seibunkan’s Toyohashi flagship. Hon-Nagashino Station is an optional bonus stop.",
+        "zhHant": "在豐橋 4 站以定位打卡，集滿可解鎖特別語音及兌換限量明信片。兌換處為豐橋觀光案內所或精文館書店豐橋本店。飯田線本長篠站是額外語音點。"
+      },
+      "geo": null,
+      "schedule": {
+        "kind": "fixed",
+        "startsAt": "2026-10-30",
+        "endsAt": "2027-01-31"
+      },
+      "stampSpots": [
+        {
+          "name": {
+            "ja": "emCAMPUS"
+          },
+          "geo": null,
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/makeine5th/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:makeine-jr-central-toyohashi-voice-rally-2026:001"
+        },
+        {
+          "name": {
+            "ja": "ヤマサちくわ 本店"
+          },
+          "address": "愛知県豊橋市魚町97",
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/makeine5th/",
+          "geo": [
+            34.765228,
+            137.389679
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:makeine-jr-central-toyohashi-voice-rally-2026:002"
+        },
+        {
+          "name": {
+            "ja": "ときわ通り商店街"
+          },
+          "geo": null,
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/makeine5th/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:makeine-jr-central-toyohashi-voice-rally-2026:003"
+        },
+        {
+          "name": {
+            "ja": "カルミア"
+          },
+          "geo": null,
+          "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/makeine5th/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:makeine-jr-central-toyohashi-voice-rally-2026:004"
+        }
+      ],
+      "sourceUrl": "https://recommend.jr-central.co.jp/oshi-tabi/makeine5th/",
+      "officialUrl": "https://recommend.jr-central.co.jp/oshi-tabi/makeine5th/",
+      "verifiedAt": "2026-11-30"
+    },
+    {
+      "kind": "event",
+      "id": "liella-sagamihara-stamp-rally-2026",
+      "bangumiIds": [
+        306742
+      ],
+      "category": "stamp_rally",
+      "name": {
+        "ja": "ラブライブ！スーパースター!!×相模原市 コラボスタンプラリー",
+        "en": "Love Live! Superstar!! × Sagamihara Stamp Rally",
+        "zhHant": "《Love Live! Superstar!!》× 相模原市集章活動"
+      },
+      "description": {
+        "ja": "相模原市内4か所のスタンプを集めると、相模原市立博物館かsagamixで特製ステッカーを受け取れます。台紙は各設置場所で配布。各施設の開館日・営業時間は公式サイトを確認してください。",
+        "en": "Collect four stamps around Sagamihara and redeem a sticker at the city museum or sagamix. Pick up a rally sheet at any stop and check each venue’s opening hours before visiting.",
+        "zhHant": "在相模原市內集滿 4 個章，可在相模原市立博物館或 sagamix 領取限定貼紙。各站提供集章紙，出發前請查各場館開放時間。"
+      },
+      "geo": null,
+      "schedule": {
+        "kind": "fixed",
+        "startsAt": "2026-11-07",
+        "endsAt": "2026-12-27"
+      },
+      "stampSpots": [
+        {
+          "name": {
+            "ja": "相模湖観光案内所"
+          },
+          "address": "神奈川県相模原市緑区与瀬1183",
+          "sourceUrl": "https://sg-fansite.jp/news/15519/",
+          "geo": [
+            35.617519,
+            139.189041
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:liella-sagamihara-stamp-rally-2026:001"
+        },
+        {
+          "name": {
+            "ja": "JAXA相模原キャンパス 宇宙科学探査交流棟"
+          },
+          "address": "神奈川県相模原市中央区由野台3-1-1",
+          "sourceUrl": "https://sg-fansite.jp/news/15519/",
+          "geo": [
+            35.558235,
+            139.393341
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:liella-sagamihara-stamp-rally-2026:002"
+        },
+        {
+          "name": {
+            "ja": "相模原市立博物館"
+          },
+          "address": "神奈川県相模原市中央区高根3-1-15",
+          "sourceUrl": "https://sg-fansite.jp/news/15519/",
+          "geo": [
+            35.558784,
+            139.393295
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:liella-sagamihara-stamp-rally-2026:003"
+        },
+        {
+          "name": {
+            "ja": "さがみはらアンテナショップsagamix"
+          },
+          "address": "神奈川県相模原市南区相模大野3-2-1",
+          "sourceUrl": "https://sg-fansite.jp/news/15519/",
+          "geo": [
+            35.531738,
+            139.435242
+          ],
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:liella-sagamihara-stamp-rally-2026:004"
+        }
+      ],
+      "sourceUrl": "https://sg-fansite.jp/news/15519/",
+      "officialUrl": "https://sg-fansite.jp/news/15519/",
+      "verifiedAt": "2026-11-30",
+      "image": {
+        "kind": "venue_photo",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Sagamihara_City_Museum_the_front_in_Spring.jpg/960px-Sagamihara_City_Museum_the_front_in_Spring.jpg",
+        "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Sagamihara_City_Museum_the_front_in_Spring.jpg/500px-Sagamihara_City_Museum_the_front_in_Spring.jpg",
+        "title": {
+          "ja": "相模原市立博物館",
+          "en": "Sagamihara City Museum",
+          "zhHant": "相模原市立博物館"
+        },
+        "credit": "Nmspec / Wikimedia Commons",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sagamihara_City_Museum_the_front_in_Spring.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "verifiedAt": "2026-12-01"
+      }
+    },
+    {
+      "kind": "event",
+      "id": "oregairu-chiba-15th-stamp-rally-2026",
+      "bangumiIds": [
+        54433,
+        102134,
+        277954
+      ],
+      "category": "stamp_rally",
+      "name": {
+        "ja": "俺ガイル15周年 スタンプラリー in 千葉市",
+        "en": "Oregairu 15th Anniversary Stamp Rally in Chiba",
+        "zhHant": "《果然我的青春戀愛喜劇搞錯了。》15 週年千葉集章"
+      },
+      "description": {
+        "ja": "550円の台紙で千葉市内の5か所を巡る。京成ローザ10と千葉ポートタワーで特典を引換。1月31日までと2月1日以降で特典が異なり、台紙・特典はなくなり次第終了。千城台駅は別の記念印。",
+        "en": "Collect five stamps with a ¥550 booklet. Redeem at Keisei Rosa 10 or Chiba Port Tower while supplies last. The reward changes on February 1. Chishirodai Station has a separate commemorative stamp.",
+        "zhHant": "集章手冊 550 日圓。集滿千葉市內 5 站，可在京成 Rosa 10 或千葉港塔換特典，送完為止。2 月 1 日起更換特典款式。千城台站紀念章另計。"
+      },
+      "geo": null,
+      "schedule": {
+        "kind": "fixed",
+        "startsAt": "2026-11-21",
+        "endsAt": "2027-03-31"
+      },
+      "stampSpots": [
+        {
+          "name": {
+            "ja": "千葉都市モノレール 千葉駅"
+          },
+          "geo": null,
+          "sourceUrl": "https://oregairu.15th.chibaevent.anicarm.com/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:oregairu-chiba-15th-stamp-rally-2026:001"
+        },
+        {
+          "name": {
+            "ja": "京成ローザ10"
+          },
+          "address": "千葉県千葉市中央区本千葉町15-1",
+          "sourceUrl": "https://oregairu.15th.chibaevent.anicarm.com/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:oregairu-chiba-15th-stamp-rally-2026:002",
+          "geo": [
+            35.607456,
+            140.11763
+          ]
+        },
+        {
+          "name": {
+            "ja": "マリンピア（内未来屋書店）"
+          },
+          "geo": null,
+          "sourceUrl": "https://oregairu.15th.chibaevent.anicarm.com/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:oregairu-chiba-15th-stamp-rally-2026:003"
+        },
+        {
+          "name": {
+            "ja": "千葉ポートタワー"
+          },
+          "geo": null,
+          "sourceUrl": "https://oregairu.15th.chibaevent.anicarm.com/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:oregairu-chiba-15th-stamp-rally-2026:004"
+        },
+        {
+          "name": {
+            "ja": "パティスリー タルブ"
+          },
+          "geo": null,
+          "sourceUrl": "https://oregairu.15th.chibaevent.anicarm.com/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:oregairu-chiba-15th-stamp-rally-2026:005"
+        }
+      ],
+      "sourceUrl": "https://oregairu.15th.chibaevent.anicarm.com/",
+      "officialUrl": "https://oregairu.15th.chibaevent.anicarm.com/",
+      "verifiedAt": "2026-11-30"
+    },
+    {
+      "kind": "event",
+      "id": "shizuoka-anime-model-places-stamp-rally-2026",
+      "bangumiIds": [
+        29883,
+        207195,
+        9270,
+        165553
+      ],
+      "category": "stamp_rally",
+      "name": {
+        "ja": "静岡県アニメモデル地スタンプラリー",
+        "en": "Shizuoka Anime Model Locations Digital Stamp Rally",
+        "zhHant": "靜岡縣動畫場景數位集章"
+      },
+      "description": {
+        "ja": "静岡県内16か所でQRコードを読み取るデジタルラリー。『シン・エヴァンゲリオン劇場版』『ゆるキャン△』『ちびまる子ちゃん』『ラブライブ！サンシャイン!!』の4作品とコラボ。特典と休館日は公式サイトで確認。",
+        "en": "Scan QR codes at 16 Shizuoka stops in a digital rally featuring Evangelion, Laid-Back Camp, Chibi Maruko-chan and Love Live! Sunshine!!. Check the organizer for venue closures and rewards.",
+        "zhHant": "在靜岡縣內 16 站掃描 QR 碼集章。聯動《新・福音戰士劇場版》、《搖曳露營△》、《櫻桃小丸子》和《Love Live! Sunshine!!》。休館日及特典以活動官網為準。"
+      },
+      "geo": null,
+      "schedule": {
+        "kind": "fixed",
+        "startsAt": "2026-11-06",
+        "endsAt": "2027-02-28"
+      },
+      "stampSpots": [
+        {
+          "name": {
+            "ja": "天竜浜名湖鉄道 天竜二俣駅"
+          },
+          "address": "静岡県浜松市天竜区二俣町阿蔵114-2",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:001",
+          "geo": [
+            34.859779,
+            137.819901
+          ]
+        },
+        {
+          "name": {
+            "ja": "漁師カフェ「堂ヶ島食堂」"
+          },
+          "address": "静岡県賀茂郡西伊豆町仁科2045-3",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:002",
+          "geo": [
+            34.781197,
+            138.774338
+          ]
+        },
+        {
+          "name": {
+            "ja": "富士山本宮浅間大社（観光案内所寄って宮）"
+          },
+          "address": "静岡県富士宮市宮町1-1",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:003",
+          "geo": [
+            35.225037,
+            138.610535
+          ]
+        },
+        {
+          "name": {
+            "ja": "蓬莱橋897.4茶屋"
+          },
+          "geo": null,
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:004"
+        },
+        {
+          "name": {
+            "ja": "浜松市渚園"
+          },
+          "address": "静岡県浜松市中央区舞阪町弁天島5005-1",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:005",
+          "geo": [
+            34.69936,
+            137.606384
+          ]
+        },
+        {
+          "name": {
+            "ja": "道の駅 伊東マリンタウン"
+          },
+          "address": "静岡県伊東市湯川571-19",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:006",
+          "geo": [
+            34.984665,
+            139.093628
+          ]
+        },
+        {
+          "name": {
+            "ja": "ちびまる子ちゃんランド"
+          },
+          "address": "静岡県静岡市清水区入船町13-15",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:007",
+          "geo": [
+            35.01041,
+            138.492599
+          ]
+        },
+        {
+          "name": {
+            "ja": "追分羊かん 本店"
+          },
+          "address": "静岡県静岡市清水区追分2-13-21",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:008",
+          "geo": [
+            35.014477,
+            138.472214
+          ]
+        },
+        {
+          "name": {
+            "ja": "伊豆半島ジオパークミュージアム ジオリア"
+          },
+          "address": "静岡県伊豆市修善寺838-1",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:009",
+          "geo": [
+            34.97308,
+            138.934738
+          ]
+        },
+        {
+          "name": {
+            "ja": "道の駅伊豆ゲートウェイ函南"
+          },
+          "address": "静岡県田方郡函南町塚本887-1",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:010",
+          "geo": [
+            35.077698,
+            138.931534
+          ]
+        },
+        {
+          "name": {
+            "ja": "掛川花鳥園"
+          },
+          "address": "静岡県掛川市南西郷1517",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:011",
+          "geo": [
+            34.760254,
+            138.01506
+          ]
+        },
+        {
+          "name": {
+            "ja": "沼津観光案内所"
+          },
+          "address": "静岡県沼津市大手町1-1-1",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:012",
+          "geo": [
+            35.103424,
+            138.861343
+          ]
+        },
+        {
+          "name": {
+            "ja": "三の浦総合案内所"
+          },
+          "address": "静岡県沼津市内浦長浜83-124",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:013",
+          "geo": [
+            35.016956,
+            138.891922
+          ]
+        },
+        {
+          "name": {
+            "ja": "道の駅 花の三聖苑伊豆松崎"
+          },
+          "address": "静岡県賀茂郡松崎町大沢20-1",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:014",
+          "geo": [
+            34.765472,
+            138.838333
+          ]
+        },
+        {
+          "name": {
+            "ja": "静岡浅間神社"
+          },
+          "address": "静岡県静岡市葵区宮ヶ崎町102-1",
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:015",
+          "geo": [
+            34.983501,
+            138.375397
+          ]
+        },
+        {
+          "name": {
+            "ja": "今切体験の里 海湖館"
+          },
+          "geo": null,
+          "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+          "verifiedAt": "2026-11-30",
+          "placeId": "stamp-place:shizuoka-anime-model-places-stamp-rally-2026:016",
+          "address": "静岡県湖西市新居町新居官有無番地"
+        }
+      ],
+      "sourceUrl": "https://shizuoka-anime.com/stamprally2026/",
+      "officialUrl": "https://shizuoka-anime.com/stamprally2026/",
+      "verifiedAt": "2026-11-30"
+    },
+    {
+      "kind": "event",
+      "id": "makeine-toyohashi-machiaruki-stamp",
+      "category": "stamp_rally",
+      "bangumiIds": [
+        464376
+      ],
+      "name": {
+        "ja": "負けヒロインが多すぎる！ 豊橋まちあるきスタンプ",
+        "en": "Too Many Losing Heroines! Toyohashi Walking Stamps",
+        "zhHant": "《敗北女角太多了！》豐橋街走集章"
+      },
+      "description": {
+        "ja": "豊橋周辺の参加施設を巡る常設スタンプ企画。主催者案内のスタンプ帳は税込550円。中央図書館には2種類のスタンプがあり、設置先の営業日は公式一覧で確認。",
+        "en": "Visit participating locations around Toyohashi. The organizer lists the stamp book at ¥550. The central library hosts two stamps. Check venue hours on the official list.",
+        "zhHant": "走訪豐橋周邊的常設集章點。主辦方公告集章冊含稅 550 日圓。中央圖書館有兩款章，各站開放時間請看官方名單。"
+      },
+      "image": {
+        "kind": "venue_photo",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Toyohashi-City-Kodomo-Miraikan-1.jpg/960px-Toyohashi-City-Kodomo-Miraikan-1.jpg",
+        "fallbackUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Toyohashi-City-Kodomo-Miraikan-1.jpg/500px-Toyohashi-City-Kodomo-Miraikan-1.jpg",
+        "title": {
+          "ja": "こども未来館 ここにこ（2022年撮影）",
+          "en": "Coconico Children’s Future Center (2022)",
+          "zhHant": "豐橋兒童未來館 Coconico（攝於 2022 年）"
+        },
+        "credit": "Evelyn-rose / Wikimedia Commons",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toyohashi-City-Kodomo-Miraikan-1.jpg",
+        "license": "CC0 1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "verifiedAt": "2026-12-01"
+      },
+      "geo": null,
+      "schedule": {
+        "kind": "ongoing"
+      },
+      "stampSpots": [
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:001",
+          "name": {
+            "ja": "花職人 和び咲び"
+          },
+          "address": "愛知県豊橋市駅前大通２丁目 大豊ビルC-1",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:002",
+          "name": {
+            "ja": "ボンとらや"
+          },
+          "address": "愛知県豊橋市羽田町６６",
+          "geo": [
+            34.763969,
+            137.377884
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:003",
+          "name": {
+            "ja": "精文館書店本店"
+          },
+          "address": "愛知県豊橋市広小路１丁目６",
+          "geo": [
+            34.764496,
+            137.383881
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:004",
+          "name": {
+            "ja": "三河屋"
+          },
+          "address": "愛知県豊橋市広小路１丁目１１",
+          "geo": [
+            34.764496,
+            137.383881
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:005",
+          "name": {
+            "ja": "道の駅とよはし"
+          },
+          "address": "愛知県豊橋市東七根町一の沢１１３−２",
+          "geo": [
+            34.6956503,
+            137.4147297
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:006",
+          "name": {
+            "ja": "豊橋市視聴覚教育センター・地下資源館"
+          },
+          "address": "愛知県豊橋市大岩町火打坂19−１６",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:007",
+          "name": {
+            "ja": "こども未来館 ココニコ"
+          },
+          "address": "愛知県豊橋市松葉町３丁目１−１",
+          "geo": [
+            34.76844,
+            137.383804
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:008",
+          "name": {
+            "ja": "豊橋駅ビル「カルミア」"
+          },
+          "address": "愛知県豊橋市花田町西宿無番地",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-jr-central-toyohashi-voice-rally-2026:002",
+          "name": {
+            "ja": "ヤマサちくわ 本店"
+          },
+          "address": "愛知県豊橋市魚町９７",
+          "geo": [
+            34.765228,
+            137.389679
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:010",
+          "name": {
+            "ja": "お仕事ありますプラザ"
+          },
+          "address": "愛知県豊橋市柱六番町１２８",
+          "geo": [
+            34.747494,
+            137.374741
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:011",
+          "name": {
+            "ja": "時計・宝飾品・メガネ 太陽堂"
+          },
+          "address": "愛知県豊橋市松葉町１丁目７",
+          "geo": [
+            34.765022,
+            137.383438
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:012",
+          "name": {
+            "ja": "ワルツ豊橋トキワ店"
+          },
+          "address": "愛知県豊橋市松葉町1丁目17",
+          "geo": [
+            34.76516,
+            137.383957
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:013",
+          "name": {
+            "ja": "豊橋鉄道 市内線営業所"
+          },
+          "address": "愛知県豊橋市東田町１番地",
+          "geo": [
+            34.765308,
+            137.417221
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:014",
+          "name": {
+            "ja": "JR豊橋駅 PLUSTA Gift豊橋観光案内所横"
+          },
+          "address": "愛知県豊橋市花田町西宿無番地",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:015",
+          "name": {
+            "ja": "道の駅もっくる新城"
+          },
+          "address": "愛知県新城市八束穂五反田329-7",
+          "geo": [
+            34.917327,
+            137.533625
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:016",
+          "name": {
+            "ja": "モカとチャイ"
+          },
+          "address": "愛知県豊橋市三ノ輪町本興寺3-57",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:017",
+          "name": {
+            "ja": "豊橋鉄道 渥美線高師駅"
+          },
+          "address": "愛知県豊橋市高師町字北新切116番地の6",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:018",
+          "name": {
+            "ja": "八町もちや"
+          },
+          "address": "愛知県豊橋市八町通5丁目73",
+          "geo": [
+            34.765636,
+            137.399445
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:019",
+          "name": {
+            "ja": "お亀堂"
+          },
+          "address": "愛知県豊橋市南小池164番地",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:020",
+          "name": {
+            "ja": "TORINGO（設置場所：牛タンしゃぶしゃぶお椀）"
+          },
+          "address": "愛知県豊橋市駅前大通1-109",
+          "geo": [
+            34.761986,
+            137.384995
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:021",
+          "name": {
+            "ja": "珈琲とカヌレ 豊橋本店"
+          },
+          "address": "愛知県豊橋市駅前大通1丁目114",
+          "geo": [
+            34.761986,
+            137.384995
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:022",
+          "name": {
+            "ja": "ソラカナホビー"
+          },
+          "address": "愛知県豊橋市草間町平東130",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:023",
+          "name": {
+            "ja": "ジャストインプレミアム豊橋駅新幹線口"
+          },
+          "address": "愛知県豊橋市白河町31-2",
+          "geo": [
+            34.761608,
+            137.380966
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:024",
+          "name": {
+            "ja": "ゆーもあねっと(臨時営業中)"
+          },
+          "address": "愛知県豊橋市東小池町151-2",
+          "geo": [
+            34.749763,
+            137.395309
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:025",
+          "name": {
+            "ja": "キッチンにんじん"
+          },
+          "address": "愛知県豊橋市牛川通一丁目19-1 A号",
+          "geo": [
+            34.776691,
+            137.42189
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:026",
+          "name": {
+            "ja": "蕎麦匠まつや"
+          },
+          "address": "愛知県豊橋市松葉町3-63-4",
+          "geo": [
+            34.76722,
+            137.383942
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:027",
+          "name": {
+            "ja": "炎の祭典実行委員会×豊橋商工会議所"
+          },
+          "address": "愛知県豊橋市花田町字石塚42-1",
+          "geo": [
+            34.767181,
+            137.382492
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:028",
+          "name": {
+            "ja": "ひとひとCAFE"
+          },
+          "address": "愛知県豊橋市駅前大通2丁目81番地",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:029",
+          "name": {
+            "ja": "八雲だんご直売所"
+          },
+          "address": "愛知県豊橋市高田町字下地25番地1",
+          "geo": [
+            34.721298,
+            137.417419
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:030",
+          "name": {
+            "ja": "こすたりかシティガーデン"
+          },
+          "address": "愛知県豊橋市今橋町1",
+          "geo": [
+            34.769783,
+            137.392181
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:031",
+          "name": {
+            "ja": "お亀堂 岩田店"
+          },
+          "address": "愛知県豊橋市西岩田4丁目3-17",
+          "geo": [
+            34.754078,
+            137.4198
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:032",
+          "name": {
+            "ja": "精文館書店 三ノ輪店"
+          },
+          "address": "愛知県豊橋市三ノ輪町字本興寺16-1",
+          "geo": [
+            34.747932,
+            137.408783
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:033",
+          "name": {
+            "ja": "豊橋総合動植物公園のんほいパーク"
+          },
+          "address": "愛知県豊橋市大岩町字大穴1-238",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:034",
+          "name": {
+            "ja": "豊橋市中央図書館（中央・まちなか図書館の2種）"
+          },
+          "address": "愛知県豊橋市羽根井町48",
+          "geo": [
+            34.754124,
+            137.376099
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:035",
+          "name": {
+            "ja": "株式会社ヤマウチ建材"
+          },
+          "address": "愛知県豊橋市三ノ輪町4丁目22-1",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:036",
+          "name": {
+            "ja": "Wien Cafe BrÜder"
+          },
+          "address": "愛知県豊橋市草間町平東130",
+          "geo": null,
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:037",
+          "name": {
+            "ja": "焼芋専門 芋ひさ 岩田店"
+          },
+          "address": "愛知県豊橋市平川本町1-3-9",
+          "geo": [
+            34.759777,
+            137.422546
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:038",
+          "name": {
+            "ja": "やぶ寅"
+          },
+          "address": "愛知県豊橋市大国町52",
+          "geo": [
+            34.760891,
+            137.391617
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:039",
+          "name": {
+            "ja": "精文館書店 汐田橋店"
+          },
+          "address": "愛知県豊橋市牟呂町字扇田85",
+          "geo": [
+            34.751431,
+            137.378342
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/2%E3%83%9A%E3%83%BC%E3%82%B8%E7%9B%AE/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:040",
+          "name": {
+            "ja": "ワルツ豊橋藤沢店"
+          },
+          "address": "愛知県豊橋市東小浜町55",
+          "geo": [
+            34.742405,
+            137.37439
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/2%E3%83%9A%E3%83%BC%E3%82%B8%E7%9B%AE/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:041",
+          "name": {
+            "ja": "お亀堂 藤沢店"
+          },
+          "address": "愛知県豊橋市東小浜町65",
+          "geo": [
+            34.742828,
+            137.375198
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/2%E3%83%9A%E3%83%BC%E3%82%B8%E7%9B%AE/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:042",
+          "name": {
+            "ja": "杉本屋製菓直売店「アミエット」"
+          },
+          "address": "愛知県豊橋市鍵田町48番地",
+          "geo": [
+            34.752789,
+            137.390594
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/2%E3%83%9A%E3%83%BC%E3%82%B8%E7%9B%AE/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:043",
+          "name": {
+            "ja": "株式会社マッターホルン"
+          },
+          "address": "愛知県豊橋市松葉町2-3",
+          "geo": [
+            34.766171,
+            137.383438
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/2%E3%83%9A%E3%83%BC%E3%82%B8%E7%9B%AE/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:044",
+          "name": {
+            "ja": "ユタカ自動車学校"
+          },
+          "address": "愛知県豊橋市中野町字平北80番地",
+          "geo": [
+            34.7384,
+            137.377884
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/2%E3%83%9A%E3%83%BC%E3%82%B8%E7%9B%AE/",
+          "verifiedAt": "2026-12-01"
+        },
+        {
+          "placeId": "stamp-place:makeine-toyohashi-machiaruki-stamp:045",
+          "name": {
+            "ja": "中国料理 新珠飯店"
+          },
+          "address": "愛知県豊橋市駅前大通1-83",
+          "geo": [
+            34.762478,
+            137.384933
+          ],
+          "sourceUrl": "https://makeine-toyohashi.jimdofree.com/2%E3%83%9A%E3%83%BC%E3%82%B8%E7%9B%AE/",
+          "verifiedAt": "2026-12-01"
+        }
+      ],
+      "sourceUrl": "https://makeine-toyohashi.jimdofree.com/",
+      "officialUrl": "https://makeine-toyohashi.jimdofree.com/",
+      "verifiedAt": "2026-12-01"
     }
   ]
 }

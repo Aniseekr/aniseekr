@@ -5,6 +5,8 @@
 import { mock } from 'bun:test';
 import * as React from 'react';
 
+mock.module('./assets/seekr/puck.webp', () => ({ default: 1 }));
+
 (globalThis as { __DEV__?: boolean }).__DEV__ = false;
 
 const animatedPassthrough = (tag: string) => (props: any) => React.createElement(tag, props);
@@ -830,6 +832,20 @@ mock.module('@shopify/react-native-skia', () => ({
     Paint: () => ({}),
   },
 }));
+
+// react-native-svg: Pictogram (components/themed) draws with it, and the real
+// module calls processColor at import. Element stubs are enough for tree tests.
+mock.module('react-native-svg', () => {
+  const El = (tag: string) => (props: any) => React.createElement(`Svg:${tag}`, props);
+  return {
+    default: El('Svg'),
+    Svg: El('Svg'),
+    G: El('G'),
+    Path: El('Path'),
+    Rect: El('Rect'),
+    Circle: El('Circle'),
+  };
+});
 
 mock.module('expo-linear-gradient', () => {
   return {

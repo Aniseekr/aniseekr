@@ -76,6 +76,22 @@ function offsetForPage(page: number | undefined): number {
   return Math.min((p - 1) * KITSU_PAGE_SIZE, KITSU_MAX_OFFSET);
 }
 
+/**
+ * Kitsu's `filter[season]` returns nothing for every season (checked
+ * 2026-12-03), while `filter[year]` works. A season list is the year's most
+ * followed titles whose start date falls in that season.
+ */
+const KITSU_SEASON_SCAN_PAGES = 5;
+const SEASON_START_MONTH: Record<string, number> = { WINTER: 1, SPRING: 4, SUMMER: 7, FALL: 10 };
+
+function startsInSeason(startDate: string | null | undefined, season: string, year: number): boolean {
+  const first = SEASON_START_MONTH[season.toUpperCase()];
+  const match = /^(\d{4})-(\d{2})/.exec(startDate ?? '');
+  if (!first || !match) return false;
+  const month = Number(match[2]);
+  return Number(match[1]) === year && month >= first && month < first + 3;
+}
+
 /** Parse the Kitsu rating string ("82.4") to a number. NaN → null. */
 function parseKitsuScore(raw: string | null | undefined): number | null {
   if (raw == null || raw === '') return null;
@@ -237,14 +253,30 @@ export class KitsuDataSource implements AnimeDataSource {
     season?: string,
     year?: number
   ): Promise<UnifiedAnimeItem[]> {
-    const offset = offsetForPage(page);
+    if (season && year != null) {
+      // One logical page: the scan already covers the year's top titles.
+      if ((page ?? 1) > 1) return [];
+      const pages = await Promise.all(
+        Array.from({ length: KITSU_SEASON_SCAN_PAGES }, (_, index) =>
+          KitsuClient.get<KitsuJsonApi<KitsuAnimeResource[]>>('/anime', {
+            sort: '-userCount',
+            'filter[year]': year,
+            'page[limit]': KITSU_PAGE_SIZE,
+            'page[offset]': index * KITSU_PAGE_SIZE,
+          })
+        )
+      );
+      return pages
+        .flatMap((response) => response.data ?? [])
+        .filter((resource) => startsInSeason(resource.attributes?.startDate, season, year))
+        .map(buildKitsuItem);
+    }
     const params: Record<string, string | number | undefined> = {
       sort: '-userCount',
       'page[limit]': KITSU_PAGE_SIZE,
-      'page[offset]': offset,
+      'page[offset]': offsetForPage(page),
     };
-    if (season) params['filter[season]'] = season.toLowerCase();
-    if (year != null) params['filter[seasonYear]'] = year;
+    if (year != null) params['filter[year]'] = year;
     const response = await KitsuClient.get<KitsuJsonApi<KitsuAnimeResource[]>>('/anime', params);
     return (response.data ?? []).map(buildKitsuItem);
   }

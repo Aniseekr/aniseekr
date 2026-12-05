@@ -53,6 +53,26 @@ it('PILG-062 counts only collected route stops and does not complete an empty ra
   expect(summarizeRallyProgress([], {})).toEqual({ collected: 0, total: 0, complete: false });
 });
 
+it('PILG-062 omits retired stops from the current route and keeps collected ones in the stamp book', () => {
+  const detail = rallyDetail();
+  const [retired, active] = detail.stops;
+  if (retired.role.kind !== 'stamp_stop') throw new Error('Expected a stamp stop');
+  const row: LocalityEventListRow = {
+    ...detail,
+    stops: [
+      { ...retired, role: { ...retired.role, availability: { kind: 'unavailable' } } },
+      active,
+    ],
+    state: { state: 'active', occurrence: null },
+  };
+  expect(buildRallyRoute(row).map((stop) => stop.id)).toEqual([active.id]);
+  const books = buildStampBooks([row], (id) => (id === retired.id ? 42 : null));
+  expect(books[0]?.stamps.map(({ roleId, collectedAt }) => [roleId, collectedAt])).toEqual([
+    [retired.id, 42],
+    [active.id, null],
+  ]);
+});
+
 function row(
   id: string,
   state: LocalityEventListRow['state'],

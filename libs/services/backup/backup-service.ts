@@ -11,8 +11,13 @@ import {
   type BackupEnvelopeV1,
   type BackupFavoriteRow,
   type BackupRatingRow,
+  type BackupSyncStateV1,
   type BackupUserAnimeRow,
 } from './schema';
+import { canonicalizeLegacyAniListKeys } from '../tracking/local-anime-key';
+import { exportTracksJson, restoreTracksJson } from '../pilgrimage/track/track-store';
+import { exportStampRecords, restoreStampRecords } from '../pilgrimage/visited-prefs';
+import { TRACK_INDEX_STORAGE_KEY, VISITED_SPOTS_STORAGE_KEY_V2 } from '../storage/keys';
 
 const USER_PREFS_KEY = 'aniseekr.user.prefs.v1';
 const COLLECTION_SORT_MODE_KEY = 'aniseekr.collection.sortMode.v1';
@@ -35,6 +40,8 @@ export interface RestoreSummary {
   userAnime: number;
   collectionFolders: number;
   collectionFolderItems: number;
+  /** Unsent edits added to the queue (ones already queued here are skipped). */
+  pendingEdits: number;
   prefsRestored: string[];
 }
 
@@ -57,8 +64,20 @@ export interface RestoreDiff {
   collectionFolders: RowDiff;
   collectionFolderItems: RowDiff;
   prefsChanges: PrefsDiff;
+  /** Unsent edits in the backup that this device has not queued yet. */
+  pendingEdits: number;
   hasChanges: boolean;
 }
+
+const REPLACED_TABLES = [
+  'collection_folder_items',
+  'collection_folders',
+  'favorites',
+  'ratings',
+  'user_anime',
+  'tracking_tombstones',
+  'sync_dirty_records',
+] as const;
 
 export class BackupService {
   constructor(private readonly deps: BackupServiceDeps) {}
@@ -67,13 +86,14 @@ export class BackupService {
     const db = await this.deps.getDb();
     const storage = this.deps.getStorage();
 
-    const [favorites, ratings, userAnime, collectionFolders, collectionFolderItems] =
+    const [favorites, ratings, userAnime, collectionFolders, collectionFolderItems, sync] =
       await Promise.all([
         readFavorites(db),
         readRatings(db),
         readUserAnime(db),
         readFolders(db),
         readFolderItems(db),
+        readSyncState(db),
       ]);
 
     const [userPrefs, sortMode, bangumiPrefs] = await Promise.all([
@@ -86,16 +106,27 @@ export class BackupService {
       version: BACKUP_SCHEMA_VERSION,
       app: BACKUP_APP_ID,
       createdAt: Date.now(),
-      db: { favorites, ratings, userAnime, collectionFolders, collectionFolderItems },
+      db: { favorites, ratings, userAnime, collectionFolders, collectionFolderItems, sync },
       prefs: {
         user: userPrefs,
         collectionSortMode: sortMode,
         bangumi: bangumiPrefs,
+        pilgrimageStamps: exportStampRecords(),
+        pilgrimageTracks: await exportTracksJson(),
       },
     };
   }
 
-  async restoreSnapshot(env: BackupEnvelopeV1): Promise<RestoreSummary> {
+  /**
+   * `merge` (default, cloud restore): add and update rows, never remove any.
+   * `replace` (undo a sync from a local snapshot): the device's list, ratings,
+   * favorites and folders become exactly the snapshot's; queued edits stay.
+   */
+  async restoreSnapshot(
+    env: BackupEnvelopeV1,
+    options: { mode?: 'merge' | 'replace' } = {}
+  ): Promise<RestoreSummary> {
+    const replace = options.mode === 'replace';
     if (env.version !== BACKUP_SCHEMA_VERSION) {
       throw new Error(
         `Cannot restore: unsupported backup version ${env.version}, expected ${BACKUP_SCHEMA_VERSION}`
@@ -111,10 +142,14 @@ export class BackupService {
       userAnime: 0,
       collectionFolders: 0,
       collectionFolderItems: 0,
+      pendingEdits: 0,
       prefsRestored: [],
     };
 
     const work = async () => {
+      if (replace) {
+        for (const table of REPLACED_TABLES) await db.runAsync(`DELETE FROM ${table}`);
+      }
       for (const row of env.db.favorites) {
         await writeFavorite(db, row);
         summary.favorites++;
@@ -135,6 +170,17 @@ export class BackupService {
         await writeFolderItem(db, row);
         summary.collectionFolderItems++;
       }
+      // Replace keeps today's send queue: re-queuing a snapshot's old jobs would
+      // push stale edits over newer values on the platforms.
+      if (env.db.sync) {
+        summary.pendingEdits = await writeSyncState(
+          db,
+          replace ? { ...env.db.sync, jobs: [] } : env.db.sync
+        );
+      }
+      // Older backups carry `anilist_N` keys; fold them into the AniList id so
+      // the restore does not leave a second copy beside an existing row.
+      await canonicalizeLegacyAniListKeys(db);
     };
 
     if (typeof db.withTransactionAsync === 'function') {
@@ -143,6 +189,11 @@ export class BackupService {
       await work();
     }
 
+    if (replace) {
+      // A sync never touches preferences; leave them as they are now.
+      Logger.info('[BackupService] replace restore summary', summary);
+      return summary;
+    }
     if (env.prefs.user !== null) {
       await storage.setItem(USER_PREFS_KEY, env.prefs.user);
       summary.prefsRestored.push(USER_PREFS_KEY);
@@ -154,6 +205,15 @@ export class BackupService {
     if (env.prefs.bangumi !== null) {
       await storage.setItem(BANGUMI_PREFS_KEY, env.prefs.bangumi);
       summary.prefsRestored.push(BANGUMI_PREFS_KEY);
+    }
+    if (env.prefs.pilgrimageStamps?.visited) {
+      // Merged with what is on the device, so stamps made since the backup survive.
+      restoreStampRecords(env.prefs.pilgrimageStamps);
+      summary.prefsRestored.push(VISITED_SPOTS_STORAGE_KEY_V2);
+    }
+    if (env.prefs.pilgrimageTracks) {
+      await restoreTracksJson(env.prefs.pilgrimageTracks);
+      summary.prefsRestored.push(TRACK_INDEX_STORAGE_KEY);
     }
 
     Logger.info('[BackupService] restoreSnapshot summary', summary);
@@ -194,6 +254,7 @@ export class BackupService {
         (r) => `${r.folder_id}#${r.anime_id}`
       ),
       prefsChanges: await diffPrefs(storage, env),
+      pendingEdits: env.db.sync ? await countNewSyncJobs(db, env.db.sync) : 0,
       hasChanges: false,
     };
 
@@ -203,7 +264,8 @@ export class BackupService {
       diff.userAnime.added + diff.userAnime.changed > 0 ||
       diff.collectionFolders.added + diff.collectionFolders.changed > 0 ||
       diff.collectionFolderItems.added + diff.collectionFolderItems.changed > 0 ||
-      diff.prefsChanges.added.length + diff.prefsChanges.changed.length > 0;
+      diff.prefsChanges.added.length + diff.prefsChanges.changed.length > 0 ||
+      diff.pendingEdits > 0;
 
     return diff;
   }
@@ -313,6 +375,95 @@ async function readFolderItems(db: SQLiteDatabase): Promise<BackupCollectionFold
   return rows.map((r) => ({ ...r }));
 }
 
+async function readSyncState(db: SQLiteDatabase): Promise<BackupSyncStateV1> {
+  const [jobs, dirty, tombstones] = await Promise.all([
+    db.getAllAsync<BackupSyncStateV1['jobs'][number] & { state: string }>(
+      `SELECT job_type, platform, payload, state, attempts, last_error
+         FROM sync_jobs WHERE state IN ('pending', 'running', 'dead') ORDER BY id`
+    ),
+    db.getAllAsync<BackupSyncStateV1['dirty'][number]>(
+      'SELECT anime_id, platform, field, marked_at FROM sync_dirty_records'
+    ),
+    db.getAllAsync<BackupSyncStateV1['tombstones'][number]>(
+      'SELECT anime_id, platform_ids, created_at FROM tracking_tombstones'
+    ),
+  ]);
+  return {
+    jobs: jobs.map((j) => ({
+      job_type: j.job_type,
+      platform: j.platform,
+      payload: j.payload,
+      state: j.state === 'dead' ? 'dead' : 'pending',
+      attempts: j.attempts ?? 0,
+      last_error: j.last_error ?? null,
+    })),
+    dirty: dirty.map((r) => ({ ...r })),
+    tombstones: tombstones.map((r) => ({ ...r })),
+  };
+}
+
+/** Returns how many edits were queued. Idempotent: an identical outstanding job is not added twice. */
+/** Same match `writeSyncState` uses to skip a job the device already has. */
+async function hasQueuedJob(db: SQLiteDatabase, job: BackupSyncStateV1['jobs'][number]) {
+  const existing = await db.getFirstAsync<{ id: number }>(
+    `SELECT id FROM sync_jobs WHERE job_type = ? AND platform = ? AND payload = ?
+       AND state IN ('pending', 'running', 'dead') LIMIT 1`,
+    job.job_type,
+    job.platform,
+    job.payload
+  );
+  return existing != null;
+}
+
+async function countNewSyncJobs(db: SQLiteDatabase, sync: BackupSyncStateV1): Promise<number> {
+  let count = 0;
+  for (const job of sync.jobs) if (!(await hasQueuedJob(db, job))) count++;
+  return count;
+}
+
+async function writeSyncState(db: SQLiteDatabase, sync: BackupSyncStateV1): Promise<number> {
+  const now = Date.now();
+  let queued = 0;
+  for (const job of sync.jobs) {
+    if (await hasQueuedJob(db, job)) continue;
+    await db.runAsync(
+      `INSERT INTO sync_jobs (job_type, platform, payload, attempts, next_attempt_at, last_error, state, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      job.job_type,
+      job.platform,
+      job.payload,
+      job.attempts,
+      now,
+      job.last_error,
+      job.state,
+      now,
+      now
+    );
+    queued++;
+  }
+  for (const row of sync.dirty) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO sync_dirty_records (anime_id, platform, field, marked_at) VALUES (?, ?, ?, ?)',
+      row.anime_id,
+      row.platform,
+      row.field,
+      row.marked_at ?? now
+    );
+  }
+  for (const row of sync.tombstones) {
+    // A title tracked after the restore was not removed; its tombstone is stale.
+    await db.runAsync(
+      `INSERT OR IGNORE INTO tracking_tombstones (anime_id, platform_ids, created_at)
+       SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM user_anime WHERE anime_id = ?)`,
+      row.anime_id,
+      row.platform_ids,
+      row.created_at ?? now,
+      row.anime_id
+    );
+  }
+  return queued;
+}
+
 async function writeFavorite(db: SQLiteDatabase, row: BackupFavoriteRow): Promise<void> {
   await db.runAsync(
     'INSERT OR REPLACE INTO favorites (id, title, image, addedAt) VALUES (?, ?, ?, ?)',
@@ -332,12 +483,22 @@ async function writeRating(db: SQLiteDatabase, row: BackupRatingRow): Promise<vo
   );
 }
 
+// A row edited on this device after the backup was taken wins: its unsent edit
+// reads the current row when it is sent, so replacing it would send the old value.
 async function writeUserAnime(db: SQLiteDatabase, row: BackupUserAnimeRow): Promise<void> {
   await db.runAsync(
-    `INSERT OR REPLACE INTO user_anime
+    `INSERT INTO user_anime
       (anime_id, title, image_url, status, score, progress, total_episodes,
        started_at, completed_at, notes, rewatch_count, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(anime_id) DO UPDATE SET
+       title = excluded.title, image_url = excluded.image_url, status = excluded.status,
+       score = excluded.score, progress = excluded.progress,
+       total_episodes = excluded.total_episodes, started_at = excluded.started_at,
+       completed_at = excluded.completed_at, notes = excluded.notes,
+       rewatch_count = excluded.rewatch_count, updated_at = excluded.updated_at
+     WHERE user_anime.updated_at IS NULL
+        OR COALESCE(excluded.updated_at, 0) >= user_anime.updated_at`,
     row.anime_id,
     row.title,
     row.image_url,

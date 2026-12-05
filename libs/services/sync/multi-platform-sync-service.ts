@@ -1,13 +1,26 @@
 import { PlatformType, UniversalAnimeItem, AnimeStatus, PLATFORM_CONFIGS } from '../auth/types';
 import { authService } from '../auth/auth-service';
 import { getProvider } from '../providers';
-import { isWritableProvider } from '../providers/base-provider';
+import { isWritableProvider, type WritableAnimeProvider } from '../providers/base-provider';
+import { isUnauthorizedApiError } from '../auth/auth-errors';
 import { idMappingService } from './id-mapping-service';
 import { conflictResolutionService } from './conflict-resolution-service';
 import { offlineQueueService, SyncJob } from './offline-queue-service';
-import { similarTitles } from './title-normalize';
+import { SyncAccountUnavailableError } from './sync-error';
+import { normalizeTitle, similarTitles } from './title-normalize';
+import { AniListClient, type AniListAnime } from '../../clients/anilist-client';
 import { LocalDB } from '../../db';
+import { rekeyLocalAnime } from '../tracking/local-anime-key';
+import { noteListChange, recordPulledList, targetsHoldingTitle } from './remote-list-membership';
 import type * as SQLite from 'expo-sqlite';
+import { trackClarityEvent } from '../analytics/clarity';
+import {
+  combineReadValues,
+  decidePulledField,
+  decideReadField,
+  type PulledField,
+} from './pull-merge-rules';
+import { readPlatforms, writePlatforms } from './sync-roles';
 
 export type MergeMethod = 'id' | 'title' | 'no';
 
@@ -19,11 +32,70 @@ export interface MappingStats {
   coverageMissByPlatform: Record<PlatformType, number>;
 }
 
+/**
+ * - `reauth`: the provider no longer accepts this account's login.
+ * - `fetch`: the account's list could not be read this time.
+ * - `item`: one pulled title was skipped to protect local data.
+ * - `queue`: local edits are still waiting to be sent.
+ * - `rejected`: the platform refused some edits; Sync hub shows why.
+ */
+export type SyncErrorKind = 'reauth' | 'fetch' | 'item' | 'queue' | 'rejected';
+
+export interface SyncError {
+  platform: PlatformType;
+  error: string;
+  kind: SyncErrorKind;
+}
+
+/** One title a pull added, changed, or left for the user to decide. */
+export interface SyncChange {
+  animeId: string;
+  title: string;
+  imageUrl?: string;
+  /** `disagree`: platforms read in advanced mode hold different values; the user picks. */
+  kind: 'added' | 'updated' | 'conflict' | 'disagree';
+  field?: PulledField;
+  before?: string | number | null;
+  after?: string | number | null;
+  candidates?: { platform: PlatformType; value: string | number }[];
+}
+
+/** Stable key of one change, so a review can name which changes to apply. */
+export function syncChangeKey(change: Pick<SyncChange, 'animeId' | 'field'>): string {
+  return `${change.animeId}:${change.field ?? 'added'}`;
+}
+
+export interface SyncRunOptions {
+  /** Work out the changes and roll everything back: nothing is written or sent. */
+  dryRun?: boolean;
+  /** Apply only these changes (`syncChangeKey`); everything else is left as it is. */
+  only?: ReadonlySet<string>;
+  /** Read these platforms instead of the read set (bringing a list in from one platform). */
+  from?: PlatformType[];
+  /** `read`: the read platform's values stand. `import`: only fill what the device lacks. */
+  policy?: 'read' | 'import';
+}
+
+class DryRunRollback extends Error {}
+
+interface PendingPullConflict {
+  item: UniversalAnimeItem;
+  field: PulledField;
+  local: string | number;
+  remote: string | number;
+  localUpdatedAt: number;
+  remoteUpdatedAt: number;
+}
+
 export interface SyncResult {
   items: UniversalAnimeItem[];
-  errors: { platform: PlatformType; error: string }[];
+  errors: SyncError[];
+  /** What this run did to the device's list, title by title. */
+  changes: SyncChange[];
   conflictIds: number[];
   queuedJobs: number;
+  /** Titles written into the local collection by this run. */
+  imported: number;
   mappingStats: MappingStats;
 }
 
@@ -57,6 +129,23 @@ interface WritableTarget {
 }
 
 const ALL_PLATFORMS = Object.keys(PLATFORM_CONFIGS) as PlatformType[];
+const MAX_TITLE_LOOKUPS_PER_SYNC = 20;
+
+function exactNativeMatch(
+  item: UniversalAnimeItem,
+  results: Pick<AniListAnime, 'id' | 'title' | 'startDate'>[]
+): string | null {
+  const want = normalizeTitle(item.titleJapanese ?? '');
+  if (!want.base) return null;
+  const year = item.startDate?.getFullYear();
+  const hits = results.filter((media) => {
+    const got = normalizeTitle(media.title?.native ?? '');
+    if (got.base !== want.base || got.seasonNum !== want.seasonNum) return false;
+    const mediaYear = media.startDate?.year;
+    return !year || !mediaYear || mediaYear === year;
+  });
+  return hits.length === 1 ? String(hits[0].id) : null;
+}
 
 function isAnimeStatus(value: unknown): value is AnimeStatus {
   return (
@@ -102,10 +191,45 @@ export class MultiPlatformSyncService {
     );
   }
 
-  async syncAll(): Promise<SyncResult> {
+  private syncInFlight: Promise<SyncResult> | null = null;
+
+  /**
+   * One full sync at a time: the Sync hub button and the Pro auto-sync can
+   * ask at the same moment, and both then get the same run.
+   */
+  syncAll(options: SyncRunOptions = {}): Promise<SyncResult> {
+    // Previews, reviewed applies and imports are asked for one at a time by
+    // the review screen; only the plain sync is shared between callers.
+    if (options.dryRun || options.only || options.from || options.policy) {
+      return this.runSyncAll(options);
+    }
+    if (!this.syncInFlight) {
+      this.syncInFlight = this.runSyncAll()
+        .then(
+          (result) => {
+            trackClarityEvent(result.errors.length > 0 ? 'sync_with_errors' : 'sync_ok');
+            return result;
+          },
+          (error: unknown) => {
+            trackClarityEvent('sync_failed');
+            throw error;
+          }
+        )
+        .finally(() => {
+          this.syncInFlight = null;
+        });
+    }
+    return this.syncInFlight;
+  }
+
+  private async runSyncAll(options: SyncRunOptions = {}): Promise<SyncResult> {
     await authService.initialize();
-    const platforms = authService.getConnectedPlatforms();
-    const errors: { platform: PlatformType; error: string }[] = [];
+    const connected = authService.getConnectedPlatforms();
+    const platforms = (options.from ?? readPlatforms(connected)).filter((p) =>
+      connected.includes(p)
+    );
+    const policy = options.policy ?? 'read';
+    const errors: SyncError[] = [];
     const allItems: UniversalAnimeItem[] = [];
     const snapshotStartedAt = Date.now();
 
@@ -115,59 +239,87 @@ export class MultiPlatformSyncService {
           const provider = getProvider(platform);
           const creds = await authService.getValidCredentials(platform);
           if (!creds) {
-            errors.push({ platform, error: 'Missing valid credentials' });
+            errors.push({ platform, error: 'Missing valid credentials', kind: 'reauth' });
             return;
           }
 
           const items = await provider.fetchUserList(creds.token.accessToken);
           allItems.push(...items);
+          // Not fatal: without it, edits keep going to this platform as before.
+          await recordPulledList(
+            platform,
+            items.flatMap((item) => {
+              const id = reliablePlatformId(item.platformIds[platform]);
+              return id ? [id] : [];
+            })
+          ).catch((error) => console.warn(`[sync] list membership for ${platform}:`, error));
         } catch (error: any) {
           console.error(`Failed to sync ${platform}:`, error);
-          errors.push({ platform, error: error.message });
+          if (isUnauthorizedApiError(error)) {
+            authService.markReauthRequired(platform);
+            errors.push({ platform, error: error.message, kind: 'reauth' });
+          } else {
+            errors.push({ platform, error: error.message, kind: 'fetch' });
+          }
         }
       })
     );
 
-    const mergeResult = await this.mergeItems(allItems);
+    const mergeResult = await this.mergeItems(allItems, { combine: policy === 'read' });
     const { merged, conflictIds } = mergeResult;
 
     for (const item of mergeResult.unsafeToPersist) {
       errors.push({
         platform: item.source,
         error: `Cannot safely merge pulled item: ${item.title}`,
+        kind: 'item',
       });
     }
-    await this.persistPulledItems(
+    const changes: SyncChange[] = [];
+    const imported = await this.persistPulledItems(
       mergeResult.safeToPersist,
       errors,
       snapshotStartedAt,
-      mergeResult.conflictFields
+      mergeResult.conflictFields,
+      changes,
+      {
+        policy,
+        dryRun: options.dryRun === true,
+        only: options.only,
+        disagreements: mergeResult.disagreements,
+      }
     );
 
     // Pull/merge results are not write intent. Only explicit local edits enqueue
     // remote mutations; this prevents conflict resolution or title fallback
     // from silently changing a platform's list.
     const queuedJobs = 0;
-    await this.drainOfflineQueue();
+    if (!options.dryRun) await this.drainOfflineQueue();
     const outstandingJobs = await offlineQueueService.getOutstandingByPlatform();
+    const writable = new Set(this.writablePlatforms());
     for (const [platform, counts] of Object.entries(outstandingJobs)) {
-      if (!counts) continue;
+      // Parked jobs of a disconnected account, or one already reported as
+      // needing reconnect, are not a new failure.
+      if (!counts || !writable.has(platform as PlatformType)) continue;
       if (counts.pending > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.pending} sync jobs remain queued for retry`,
+          kind: 'queue',
         });
       }
       if (counts.running > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.running} sync jobs are still running`,
+          kind: 'queue',
         });
       }
       if (counts.dead > 0) {
         errors.push({
           platform: platform as PlatformType,
           error: `${counts.dead} sync jobs are in the dead-letter queue`,
+          kind: 'rejected',
         });
       }
     }
@@ -180,16 +332,58 @@ export class MultiPlatformSyncService {
       coverageMissByPlatform: mergeResult.coverageMissByPlatform,
     };
 
-    return { items: merged, errors, conflictIds, queuedJobs, mappingStats };
+    return { items: merged, errors, changes, conflictIds, queuedJobs, imported, mappingStats };
+  }
+
+  /**
+   * An entry the ID mapping does not know would be imported under its own
+   * platform key next to the same show already tracked by AniList id. When
+   * AniList rows exist locally, look the native title up on AniList and take
+   * the id only on one exact match (same base title, same season, same start
+   * year when both know it). Anything less stays unresolved, as before.
+   */
+  private async resolveUnmappedAniListIds(items: UniversalAnimeItem[]): Promise<void> {
+    const unmapped = items.filter(
+      (item) =>
+        item.source !== 'anilist' &&
+        !reliablePlatformId(item.platformIds.anilist) &&
+        item.titleJapanese?.trim()
+    );
+    if (unmapped.length === 0) return;
+    try {
+      const db = await LocalDB.getDatabase();
+      const local = await db.getFirstAsync<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM user_anime WHERE anime_id <> '' AND anime_id NOT GLOB '*[^0-9]*'"
+      );
+      if (!local?.n) return;
+      for (const item of unmapped.slice(0, MAX_TITLE_LOOKUPS_PER_SYNC)) {
+        const results = await AniListClient.searchAnime(item.titleJapanese!.trim(), 1, 5);
+        const id = exactNativeMatch(item, results);
+        if (id) item.platformIds.anilist = id;
+      }
+    } catch (error) {
+      // AniList unreachable or rate-limited: the rest keep their own key.
+      console.warn('[sync] AniList title lookup stopped:', error);
+    }
   }
 
   private async persistPulledItems(
     items: UniversalAnimeItem[],
     errors: SyncResult['errors'],
     snapshotStartedAt: number,
-    conflictFields: Map<UniversalAnimeItem, string[]>
-  ): Promise<void> {
-    if (items.length === 0) return;
+    conflictFields: Map<UniversalAnimeItem, string[]>,
+    changes: SyncChange[] = [],
+    run: {
+      policy: 'read' | 'import';
+      dryRun: boolean;
+      only?: ReadonlySet<string>;
+      disagreements?: Map<UniversalAnimeItem, Map<PulledField, SyncChange['candidates']>>;
+    } = { policy: 'import', dryRun: false }
+  ): Promise<number> {
+    if (items.length === 0) return 0;
+    const chosen = (animeId: string, field?: PulledField) =>
+      !run.only || run.only.has(syncChangeKey({ animeId, field }));
+    const pendingConflicts: PendingPullConflict[] = [];
     const prefixes: Partial<Record<PlatformType, string>> = {
       anilist: 'anilist_',
       myanimelist: 'mal_',
@@ -201,166 +395,306 @@ export class MultiPlatformSyncService {
       kavita: 'kavita_',
     };
     const db = await LocalDB.getDatabase();
-    let wroteItems = false;
-    await db.withExclusiveTransactionAsync(async (tx) => {
-      for (const item of items) {
-        const aliases = new Set<string>();
-        for (const [platform, value] of Object.entries(item.platformIds)) {
-          const id = reliablePlatformId(value);
-          const prefix = prefixes[platform as PlatformType];
-          if (!id || !prefix) continue;
-          aliases.add(`${prefix}${id}`);
-          if (platform === 'anilist') aliases.add(id);
-        }
-        const sourceId = reliablePlatformId(item.platformIds[item.source]);
-        const sourcePrefix = prefixes[item.source];
-        if (!sourceId || !sourcePrefix) {
-          errors.push({
-            platform: item.source,
-            error: `Cannot identify pulled item: ${item.title}`,
+    let written = 0;
+    try {
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        for (const item of items) {
+          const aliases = new Set<string>();
+          for (const [platform, value] of Object.entries(item.platformIds)) {
+            const id = reliablePlatformId(value);
+            const prefix = prefixes[platform as PlatformType];
+            if (!id || !prefix) continue;
+            aliases.add(`${prefix}${id}`);
+            if (platform === 'anilist') aliases.add(id);
+          }
+          const sourceId = reliablePlatformId(item.platformIds[item.source]);
+          const sourcePrefix = prefixes[item.source];
+          if (!sourceId || !sourcePrefix) {
+            errors.push({
+              platform: item.source,
+              error: `Cannot identify pulled item: ${item.title}`,
+              kind: 'item',
+            });
+            continue;
+          }
+          const ids = [...aliases];
+          const placeholders = ids.map(() => '?').join(', ');
+          const existing = await tx.getAllAsync<{ anime_id: string }>(
+            `SELECT anime_id FROM user_anime WHERE anime_id IN (${placeholders})`,
+            ...ids
+          );
+          // Screens key tracking by the raw AniList id, so that is the local key
+          // whenever the entry has one; older rows under other aliases are folded
+          // into it below rather than reported as ambiguous forever.
+          const anilistId = reliablePlatformId(item.platformIds.anilist);
+          if (existing.length > 1 && !anilistId) {
+            errors.push({
+              platform: item.source,
+              error: `Ambiguous local matches for pulled item: ${item.title}`,
+              kind: 'item',
+            });
+            continue;
+          }
+          const tombstones = await tx.getAllAsync<{ anime_id: string; platform_ids: string }>(
+            'SELECT anime_id, platform_ids FROM tracking_tombstones'
+          );
+          const matchingTombstones: string[] = [];
+          for (const tombstone of tombstones) {
+            if (await this.matchesTombstone(item, tombstone))
+              matchingTombstones.push(tombstone.anime_id);
+          }
+          const blocked = matchingTombstones.length > 0;
+          if (blocked) {
+            errors.push({
+              platform: item.source,
+              error: `Local removal or unresolved identity prevents restoring: ${item.title}`,
+              kind: 'item',
+            });
+            continue;
+          }
+          const removals = await tx.getAllAsync<{ platform: string; payload: string }>(
+            `SELECT platform, payload FROM sync_jobs WHERE job_type = 'remove' AND (state IN ('pending', 'running', 'dead') OR (state = 'done' AND updated_at >= ?))`,
+            snapshotStartedAt
+          );
+          const pendingRemoval = removals.some((row) => {
+            try {
+              const payload = JSON.parse(row.payload) as {
+                animeId?: string;
+                localAnimeId?: string;
+              };
+              return (
+                (payload.localAnimeId && ids.includes(payload.localAnimeId)) ||
+                (payload.animeId &&
+                  reliablePlatformId(item.platformIds[row.platform as PlatformType]) ===
+                    payload.animeId)
+              );
+            } catch {
+              return true;
+            }
           });
-          continue;
-        }
-        const ids = [...aliases];
-        const placeholders = ids.map(() => '?').join(', ');
-        const existing = await tx.getAllAsync<{ anime_id: string }>(
-          `SELECT anime_id FROM user_anime WHERE anime_id IN (${placeholders})`,
-          ...ids
-        );
-        if (existing.length > 1) {
-          errors.push({
-            platform: item.source,
-            error: `Ambiguous local matches for pulled item: ${item.title}`,
-          });
-          continue;
-        }
-        const tombstones = await tx.getAllAsync<{ anime_id: string; platform_ids: string }>(
-          'SELECT anime_id, platform_ids FROM tracking_tombstones'
-        );
-        const matchingTombstones: string[] = [];
-        for (const tombstone of tombstones) {
-          if (await this.matchesTombstone(item, tombstone))
-            matchingTombstones.push(tombstone.anime_id);
-        }
-        const blocked = matchingTombstones.length > 0;
-        if (blocked) {
-          errors.push({
-            platform: item.source,
-            error: `Local removal or unresolved identity prevents restoring: ${item.title}`,
-          });
-          continue;
-        }
-        const removals = await tx.getAllAsync<{ platform: string; payload: string }>(
-          `SELECT platform, payload FROM sync_jobs WHERE job_type = 'remove' AND (state IN ('pending', 'running', 'dead') OR (state = 'done' AND updated_at >= ?))`,
-          snapshotStartedAt
-        );
-        const pendingRemoval = removals.some((row) => {
-          try {
-            const payload = JSON.parse(row.payload) as { animeId?: string; localAnimeId?: string };
-            return (
-              (payload.localAnimeId && ids.includes(payload.localAnimeId)) ||
-              (payload.animeId &&
-                reliablePlatformId(item.platformIds[row.platform as PlatformType]) ===
-                  payload.animeId)
+          if (pendingRemoval) {
+            errors.push({
+              platform: item.source,
+              error: `Pending local removal prevents restoring: ${item.title}`,
+              kind: 'item',
+            });
+            continue;
+          }
+          if (anilistId) {
+            for (const row of existing) await rekeyLocalAnime(tx, row.anime_id, anilistId);
+          }
+          const localId = anilistId ?? existing[0]?.anime_id ?? `${sourcePrefix}${sourceId}`;
+          const dirty = await tx.getAllAsync<{ field: string }>(
+            'SELECT field FROM sync_dirty_records WHERE anime_id = ?',
+            localId
+          );
+          const protectedFields = new Set(dirty.map((row) => row.field));
+          // Existing installations may contain jobs created before dirty records
+          // used local IDs. Derive protection from the outstanding work as well.
+          const outstanding = await tx.getAllAsync<{
+            platform: string;
+            payload: string;
+            job_type: string;
+          }>(
+            `SELECT platform, payload, job_type FROM sync_jobs WHERE state IN ('pending', 'running', 'dead') OR (state = 'done' AND updated_at >= ?)`,
+            snapshotStartedAt
+          );
+          for (const row of outstanding) {
+            try {
+              const payload = JSON.parse(row.payload) as {
+                animeId?: string;
+                localAnimeId?: string;
+              };
+              if (
+                payload.localAnimeId !== localId &&
+                (!payload.animeId ||
+                  reliablePlatformId(item.platformIds[row.platform as PlatformType]) !==
+                    payload.animeId)
+              )
+                continue;
+              const field =
+                row.job_type === 'remove'
+                  ? 'all'
+                  : row.job_type === 'add'
+                    ? 'status'
+                    : row.job_type === 'score-clear'
+                      ? 'score'
+                      : row.job_type;
+              protectedFields.add(field);
+            } catch {
+              throw new Error('Cannot read outstanding sync job while applying snapshot');
+            }
+          }
+          // A pending deletion must not be recreated by an older remote snapshot.
+          if (!existing.length && protectedFields.size > 0) {
+            errors.push({
+              platform: item.source,
+              error: `Pending local change prevents restoring: ${item.title}`,
+              kind: 'item',
+            });
+            continue;
+          }
+          for (const field of conflictFields.get(item) ?? []) protectedFields.add(field);
+          const isProtected = (field: string) =>
+            protectedFields.has('all') || protectedFields.has(field);
+          const remoteScore =
+            typeof item.score === 'number' &&
+            Number.isFinite(item.score) &&
+            item.score > 0 &&
+            item.score <= 10
+              ? Math.round(item.score * 10)
+              : null;
+          const remoteEditAt = (item.remoteUpdatedAt ?? item.updatedAt).getTime();
+          const [local] = await tx.getAllAsync<{
+            status: string | null;
+            progress: number | null;
+            score: number | null;
+            updated_at: number | null;
+          }>(
+            'SELECT status, progress, score, updated_at FROM user_anime WHERE anime_id = ?',
+            localId
+          );
+          if (!local) {
+            if (!chosen(localId)) continue;
+            await tx.runAsync(
+              `INSERT INTO user_anime (anime_id, title, image_url, status, progress, score, total_episodes, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+              localId,
+              item.title,
+              item.imageUrl,
+              item.status,
+              item.progress,
+              remoteScore,
+              item.totalEpisodes ?? null,
+              remoteEditAt
             );
-          } catch {
-            return true;
+            changes.push({
+              animeId: localId,
+              title: item.title,
+              imageUrl: item.imageUrl,
+              kind: 'added',
+            });
+            written += 1;
+            continue;
           }
-        });
-        if (pendingRemoval) {
-          errors.push({
-            platform: item.source,
-            error: `Pending local removal prevents restoring: ${item.title}`,
-          });
-          continue;
-        }
-        const localId = existing[0]?.anime_id ?? `${sourcePrefix}${sourceId}`;
-        const dirty = await tx.getAllAsync<{ field: string }>(
-          'SELECT field FROM sync_dirty_records WHERE anime_id = ?',
-          localId
-        );
-        const protectedFields = new Set(dirty.map((row) => row.field));
-        // Existing installations may contain jobs created before dirty records
-        // used local IDs. Derive protection from the outstanding work as well.
-        const outstanding = await tx.getAllAsync<{
-          platform: string;
-          payload: string;
-          job_type: string;
-        }>(
-          `SELECT platform, payload, job_type FROM sync_jobs WHERE state IN ('pending', 'running', 'dead') OR (state = 'done' AND updated_at >= ?)`,
-          snapshotStartedAt
-        );
-        for (const row of outstanding) {
-          try {
-            const payload = JSON.parse(row.payload) as { animeId?: string; localAnimeId?: string };
-            if (
-              payload.localAnimeId !== localId &&
-              (!payload.animeId ||
-                reliablePlatformId(item.platformIds[row.platform as PlatformType]) !==
-                  payload.animeId)
-            )
+          const disagree = run.disagreements?.get(item);
+          // Gap-fill only: a pull never erases or lowers what the device has, and
+          // replaces a value the user already has only with a provably newer edit.
+          const remoteNewer =
+            item.remoteUpdatedAt !== undefined
+              ? item.remoteUpdatedAt.getTime() > (local.updated_at ?? 0)
+              : null;
+          const next = { status: local.status, progress: local.progress, score: local.score };
+          let applied = false;
+          const fields: [PulledField, string | number | null, string | number | null][] = [
+            ['status', local.status, item.status ?? null],
+            ['progress', local.progress, item.progress ?? null],
+            ['score', local.score, remoteScore],
+          ];
+          for (const [field, before, after] of fields) {
+            const candidates = disagree?.get(field);
+            if (candidates) {
+              // Platforms read in advanced mode disagree: nothing changes until the user picks.
+              changes.push({
+                animeId: localId,
+                title: item.title,
+                imageUrl: item.imageUrl,
+                kind: 'disagree',
+                field,
+                before,
+                candidates,
+              });
               continue;
-            const field =
-              row.job_type === 'remove'
-                ? 'all'
-                : row.job_type === 'add'
-                  ? 'status'
-                  : row.job_type === 'score-clear'
-                    ? 'score'
-                    : row.job_type;
-            protectedFields.add(field);
-          } catch {
-            throw new Error('Cannot read outstanding sync job while applying snapshot');
+            }
+            const decision =
+              run.policy === 'read'
+                ? decideReadField({
+                    field,
+                    local: before,
+                    remote: after,
+                    pendingLocalEdit: isProtected(field),
+                    remoteEditedAfterLocal: remoteNewer,
+                  })
+                : decidePulledField({
+                    field,
+                    local: before,
+                    remote: after,
+                    pendingLocalEdit: isProtected(field),
+                    remoteNewer,
+                  });
+            // A difference the user ticked in a review is their choice: take the platform's value.
+            const picked =
+              decision === 'conflict' &&
+              run.only?.has(syncChangeKey({ animeId: localId, field })) === true;
+            if (decision === 'apply' && !chosen(localId, field)) continue;
+            if (decision === 'apply' || picked) {
+              (next as Record<string, string | number | null>)[field] = after;
+              applied = true;
+              changes.push({
+                animeId: localId,
+                title: item.title,
+                imageUrl: item.imageUrl,
+                kind: 'updated',
+                field,
+                before,
+                after,
+              });
+            } else if (decision === 'conflict') {
+              pendingConflicts.push({
+                item,
+                field,
+                local: field === 'score' ? Number(before) / 10 : (before as string | number),
+                remote: field === 'score' ? Number(after) / 10 : (after as string | number),
+                localUpdatedAt: local.updated_at ?? 0,
+                remoteUpdatedAt: remoteEditAt,
+              });
+              changes.push({
+                animeId: localId,
+                title: item.title,
+                imageUrl: item.imageUrl,
+                kind: 'conflict',
+                field,
+                before,
+                after,
+              });
+            }
           }
+          await tx.runAsync(
+            `UPDATE user_anime SET
+             title = COALESCE(NULLIF(?, ''), title),
+             image_url = COALESCE(NULLIF(?, ''), image_url),
+             status = ?, progress = ?, score = ?,
+             total_episodes = COALESCE(?, total_episodes),
+             updated_at = CASE WHEN ? THEN MAX(COALESCE(updated_at, 0), ?) ELSE updated_at END
+           WHERE anime_id = ?`,
+            item.title,
+            item.imageUrl,
+            next.status,
+            next.progress,
+            next.score,
+            item.totalEpisodes ?? null,
+            applied ? 1 : 0,
+            remoteEditAt,
+            localId
+          );
+          if (applied) written += 1;
         }
-        // A pending deletion must not be recreated by an older remote snapshot.
-        if (!existing.length && protectedFields.size > 0) {
-          errors.push({
-            platform: item.source,
-            error: `Pending local change prevents restoring: ${item.title}`,
-          });
-          continue;
-        }
-        for (const field of conflictFields.get(item) ?? []) protectedFields.add(field);
-        const isProtected = (field: string) =>
-          protectedFields.has('all') || protectedFields.has(field);
-        const score =
-          typeof item.score === 'number' &&
-          Number.isFinite(item.score) &&
-          item.score > 0 &&
-          item.score <= 10
-            ? Math.round(item.score * 10)
-            : null;
-        await tx.runAsync(
-          `INSERT INTO user_anime (anime_id, title, image_url, status, progress, score, total_episodes, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(anime_id) DO UPDATE SET
-             title = COALESCE(NULLIF(excluded.title, ''), user_anime.title),
-             image_url = COALESCE(NULLIF(excluded.image_url, ''), user_anime.image_url),
-             status = CASE WHEN ? THEN user_anime.status ELSE excluded.status END,
-             progress = CASE WHEN ? THEN user_anime.progress ELSE excluded.progress END,
-             score = CASE WHEN ? THEN user_anime.score ELSE excluded.score END,
-             total_episodes = COALESCE(excluded.total_episodes, user_anime.total_episodes),
-             updated_at = MAX(COALESCE(user_anime.updated_at, 0), excluded.updated_at)`,
-          localId,
-          item.title,
-          item.imageUrl,
-          item.status,
-          item.progress,
-          score,
-          item.totalEpisodes ?? null,
-          item.updatedAt.getTime(),
-          isProtected('status') ? 1 : 0,
-          isProtected('progress') ? 1 : 0,
-          isProtected('score') ? 1 : 0
-        );
-        wroteItems = true;
-      }
-    });
-    if (wroteItems) {
+        // A preview runs every rule against the real rows, then undoes it all.
+        if (run.dryRun) throw new DryRunRollback();
+      });
+    } catch (error) {
+      if (!(error instanceof DryRunRollback)) throw error;
+      return written;
+    }
+    // Recorded after the exclusive transaction: the conflict store uses its own handle.
+    for (const conflict of pendingConflicts) {
+      await conflictResolutionService.recordPullConflict(conflict);
+    }
+    if (written > 0) {
       const { trackingService } = await import('../tracking/tracking-service');
       trackingService.invalidateTrackingCache();
     }
+    return written;
   }
 
   async syncLocalChanges(
@@ -420,8 +754,12 @@ export class MultiPlatformSyncService {
         await tx.runAsync('DELETE FROM tracking_tombstones WHERE anime_id = ?', tombstoneId);
       }
       const fields = this.validChangedFields(mutation.changes);
+      // Adding a title goes to every platform; an edit only to lists that hold it.
+      const editTargets = mutation.options?.ensureListEntry
+        ? targets
+        : await targetsHoldingTitle(tx, targets);
       return this.buildLocalChangeJobs(
-        targets,
+        editTargets,
         fields,
         mutation.changes,
         mutation.options ?? {},
@@ -457,7 +795,11 @@ export class MultiPlatformSyncService {
       for (const [targetPlatform, rawTargetId] of Object.entries(stored)) {
         const targetId = reliablePlatformId(rawTargetId);
         if (!targetId) continue;
-        if (sourcePlatform === targetPlatform && sourceId === targetId) return true;
+        if (sourcePlatform === targetPlatform) {
+          // Same platform: ids are authoritative, never fall through to the mapper.
+          if (sourceId === targetId) return true;
+          continue;
+        }
         const mapped = reliablePlatformId(
           await idMappingService.mapID(sourcePlatform, sourceId, targetPlatform as PlatformType)
         );
@@ -470,26 +812,163 @@ export class MultiPlatformSyncService {
 
   private async resolveWritableTargets(item: UniversalAnimeItem): Promise<WritableTarget[]> {
     const targets: WritableTarget[] = [];
-    for (const platform of authService.getConnectedPlatforms()) {
-      const provider = getProvider(platform);
-      if (!isWritableProvider(provider)) continue;
-      let targetId: string | undefined;
-      try {
-        targetId = await this.resolveId(item, platform);
-      } catch {
-        // Keep the edit and retry mapping with the queued job.
-      }
-      targets.push({
-        platform,
-        targetId: targetId ?? `unresolved:${item.id}`,
-        unresolvedPlatformIds: targetId ? undefined : item.platformIds,
-        supportsProgressUpdates: provider.supportsProgressUpdates !== false,
-        supportsScoreUpdates: provider.supportsScoreUpdates !== false,
-        supportsScoreClearing:
-          provider.supportsScoreClearing === true && typeof provider.clearScore === 'function',
-      });
+    // Only platforms whose write switch is on hear about the device's edits.
+    for (const platform of writePlatforms(authService.getConnectedPlatforms())) {
+      const target = await this.targetFor(item, platform);
+      if (target) targets.push(target);
     }
     return targets;
+  }
+
+  private async targetFor(
+    item: UniversalAnimeItem,
+    platform: PlatformType
+  ): Promise<WritableTarget | null> {
+    const provider = getProvider(platform);
+    if (!isWritableProvider(provider)) return null;
+    let targetId: string | undefined;
+    try {
+      targetId = await this.resolveId(item, platform);
+    } catch {
+      // Keep the edit and retry mapping with the queued job.
+    }
+    return {
+      platform,
+      targetId: targetId ?? `unresolved:${item.id}`,
+      unresolvedPlatformIds: targetId ? undefined : item.platformIds,
+      supportsProgressUpdates: provider.supportsProgressUpdates !== false,
+      supportsScoreUpdates: provider.supportsScoreUpdates !== false,
+      supportsScoreClearing:
+        provider.supportsScoreClearing === true && typeof provider.clearScore === 'function',
+    };
+  }
+
+  /**
+   * What sending the device's list to one platform would do: titles it does
+   * not have (`added`) and fields where it differs (`updated`, before = the
+   * platform's value, after = the device's). Titles that cannot be matched to
+   * that platform are counted, not guessed.
+   */
+  async planPush(target: PlatformType): Promise<{ changes: SyncChange[]; unmatched: number }> {
+    await authService.initialize();
+    const provider = getProvider(target);
+    const creds = await authService.getValidCredentials(target);
+    if (!creds || !isWritableProvider(provider)) throw new Error(`Cannot write to ${target}`);
+    const remote = await provider.fetchUserList(creds.token.accessToken);
+    const byId = new Map<string, UniversalAnimeItem>();
+    for (const item of remote) {
+      const id = reliablePlatformId(item.platformIds[target]);
+      if (id) byId.set(id, item);
+    }
+    const { platformIdsForLocalAnimeId } = await import('../tracking/tracking-service');
+    const db = await LocalDB.getDatabase();
+    const rows = await db.getAllAsync<{
+      anime_id: string;
+      title: string | null;
+      image_url: string | null;
+      status: string;
+      progress: number | null;
+      score: number | null;
+    }>('SELECT anime_id, title, image_url, status, progress, score FROM user_anime');
+    const changes: SyncChange[] = [];
+    let unmatched = 0;
+    for (const row of rows) {
+      const lookup = { id: row.anime_id, platformIds: platformIdsForLocalAnimeId(row.anime_id) };
+      const id = await this.resolveId(lookup as UniversalAnimeItem, target).catch(() => undefined);
+      if (!id) {
+        unmatched += 1;
+        continue;
+      }
+      const base = {
+        animeId: row.anime_id,
+        title: row.title ?? row.anime_id,
+        imageUrl: row.image_url ?? undefined,
+      };
+      const there = byId.get(id);
+      if (!there) {
+        changes.push({ ...base, kind: 'added', after: row.status });
+        continue;
+      }
+      const remoteScore =
+        typeof there.score === 'number' && there.score > 0 ? Math.round(there.score * 10) : null;
+      const fields: [PulledField, string | number | null, string | number | null, boolean][] = [
+        ['status', there.status, row.status, true],
+        [
+          'progress',
+          there.progress || null,
+          row.progress || null,
+          provider.supportsProgressUpdates !== false,
+        ],
+        ['score', remoteScore, row.score || null, provider.supportsScoreUpdates !== false],
+      ];
+      for (const [field, before, after, supported] of fields) {
+        if (!supported || after === null || before === after) continue;
+        if (field === 'score' && before !== null && Math.abs(Number(before) - Number(after)) < 10) {
+          continue;
+        }
+        changes.push({ ...base, kind: 'updated', field, before, after });
+      }
+    }
+    return { changes, unmatched };
+  }
+
+  /** Send the ticked changes from `planPush` to that one platform, whatever its write switch says. */
+  async applyPush(target: PlatformType, picked: SyncChange[]): Promise<number> {
+    const { platformIdsForLocalAnimeId } = await import('../tracking/tracking-service');
+    const jobs: Parameters<typeof offlineQueueService.enqueueBatch>[0] = [];
+    const byTitle = new Map<string, SyncChange[]>();
+    for (const change of picked) {
+      byTitle.set(change.animeId, [...(byTitle.get(change.animeId) ?? []), change]);
+    }
+    const db = await LocalDB.getDatabase();
+    for (const [animeId, list] of byTitle) {
+      const row = await db.getFirstAsync<{
+        title: string | null;
+        status: AnimeStatus;
+        progress: number | null;
+        score: number | null;
+      }>('SELECT title, status, progress, score FROM user_anime WHERE anime_id = ?', animeId);
+      if (!row) continue;
+      const item: UniversalAnimeItem = {
+        id: animeId,
+        platformIds: platformIdsForLocalAnimeId(animeId),
+        title: row.title ?? '',
+        imageUrl: '',
+        status: row.status,
+        progress: row.progress ?? 0,
+        score: row.score ? row.score / 10 : undefined,
+        updatedAt: new Date(),
+        source: target,
+      };
+      const t = await this.targetFor(item, target);
+      if (!t) continue;
+      const adding = list.some((c) => c.kind === 'added');
+      const changes: LocalAnimeChanges = {};
+      if (adding) {
+        changes.status = row.status;
+        if (row.progress) changes.progress = row.progress;
+        if (row.score) changes.score = row.score / 10;
+      } else {
+        for (const c of list) {
+          if (c.field === 'status') changes.status = c.after as AnimeStatus;
+          if (c.field === 'progress') changes.progress = Number(c.after);
+          if (c.field === 'score') changes.score = Number(c.after) / 10;
+        }
+      }
+      jobs.push(
+        ...this.buildLocalChangeJobs(
+          [t],
+          this.validChangedFields(changes),
+          changes,
+          { ensureListEntry: adding },
+          item
+        )
+      );
+    }
+    if (jobs.length === 0) return 0;
+    await offlineQueueService.enqueueBatch(jobs);
+    await this.drainOfflineQueue();
+    return byTitle.size;
   }
 
   private validChangedFields(changes: LocalAnimeChanges): ('progress' | 'status' | 'score')[] {
@@ -597,7 +1076,7 @@ export class MultiPlatformSyncService {
     removeLocal: (tx: SQLite.SQLiteDatabase) => Promise<void>
   ): Promise<void> {
     await authService.initialize();
-    const connectedPlatforms = new Set(authService.getConnectedPlatforms());
+    const connectedPlatforms = new Set(writePlatforms(authService.getConnectedPlatforms()));
     const queueJobs: Parameters<typeof offlineQueueService.enqueueBatch>[0] = [];
     const cancelTargets: Parameters<typeof offlineQueueService.enqueueBatchWithMutation>[2] = [];
     const tombstoneIds = { ...item.platformIds };
@@ -648,23 +1127,44 @@ export class MultiPlatformSyncService {
     });
   }
 
+  /** Only accounts that can write now; the rest keep their jobs for when they are back. */
+  private writablePlatforms(): PlatformType[] {
+    return authService
+      .getConnectedPlatforms()
+      .filter((platform) => !authService.requiresReauth(platform));
+  }
+
   async drainOfflineQueue() {
-    return offlineQueueService.drain((job) => this.executeJob(job));
+    await authService.initialize();
+    return offlineQueueService.drain(
+      (job) => this.executeJob(job),
+      undefined,
+      this.writablePlatforms()
+    );
   }
 
   private async executeJob(job: SyncJob): Promise<void> {
     let animeId = reliablePlatformId(job.payload?.animeId);
+    let knownElsewhere = false;
     if (!animeId && job.payload.unresolvedPlatformIds) {
       const candidates = new Set<string>();
       for (const [source, sourceId] of Object.entries(job.payload.unresolvedPlatformIds)) {
         const validSource = reliablePlatformId(sourceId);
         if (!validSource) continue;
+        knownElsewhere = true;
         const mapped = reliablePlatformId(
           await idMappingService.mapID(source, validSource, job.platform)
         );
         if (mapped) candidates.add(mapped);
       }
       if (candidates.size === 1) animeId = candidates.values().next().value;
+    }
+    // Known on other platforms but no id here: the title is not in this
+    // platform's catalogue (Annict only has Japanese TV), so it cannot be on
+    // that list. Retrying cannot help and calling it a rejection misleads.
+    if (!animeId && knownElsewhere) {
+      console.info(`[sync] ${job.platform} has no id for job ${job.id}; skipped`);
+      return;
     }
     if (!animeId) throw new Error(`Cannot resolve ${job.platform} ID for local edit`);
     const provider = getProvider(job.platform);
@@ -679,12 +1179,24 @@ export class MultiPlatformSyncService {
     }
 
     const creds = await authService.getValidCredentials(job.platform);
-    if (!creds) {
-      throw new Error(`Platform ${job.platform} is not connected`);
+    // The account may have dropped out mid-drain (a 401 on an earlier job):
+    // keep the job for when it is reconnected rather than dead-lettering it.
+    if (!creds) throw new SyncAccountUnavailableError(job.platform);
+    try {
+      await this.runJob(job, provider, animeId, localState, creds.token.accessToken);
+    } catch (error) {
+      if (isUnauthorizedApiError(error)) authService.markReauthRequired(job.platform);
+      throw error;
     }
+  }
 
-    const token = creds.token.accessToken;
-
+  private async runJob(
+    job: SyncJob,
+    provider: WritableAnimeProvider,
+    animeId: string,
+    localState: Awaited<ReturnType<MultiPlatformSyncService['getCurrentLocalAnime']>>,
+    token: string
+  ): Promise<void> {
     switch (job.jobType) {
       case 'progress': {
         if (provider.supportsProgressUpdates === false) return;
@@ -726,11 +1238,13 @@ export class MultiPlatformSyncService {
         const status = localState?.status ?? job.payload.status;
         if (!isAnimeStatus(status)) throw new Error('add job missing a valid status');
         await provider.addToList(animeId, status, token);
+        await noteListChange(job.platform, animeId, true);
         return;
       }
       case 'remove':
         if (provider.supportsListRemoval === false) return;
         await provider.removeFromList(animeId, token);
+        await noteListChange(job.platform, animeId, false);
         return;
       default:
         throw new Error(`Unknown sync job type: ${job.jobType}`);
@@ -750,8 +1264,13 @@ export class MultiPlatformSyncService {
     }>('SELECT status, progress, score FROM user_anime WHERE anime_id = ?', localAnimeId);
   }
 
-  async mergeItems(items: UniversalAnimeItem[]): Promise<{
+  async mergeItems(
+    items: UniversalAnimeItem[],
+    options: { combine?: boolean } = {}
+  ): Promise<{
     merged: UniversalAnimeItem[];
+    /** With `combine`: fields the read platforms disagree on, per merged item. */
+    disagreements: Map<UniversalAnimeItem, Map<PulledField, SyncChange['candidates']>>;
     safeToPersist: UniversalAnimeItem[];
     unsafeToPersist: UniversalAnimeItem[];
     conflictFields: Map<UniversalAnimeItem, string[]>;
@@ -787,6 +1306,7 @@ export class MultiPlatformSyncService {
         return newItem;
       })
     );
+    await this.resolveUnmappedAniListIds(enrichedItems);
 
     const groups: UniversalAnimeItem[][] = [];
     const groupMethods: MergeMethod[] = [];
@@ -831,7 +1351,46 @@ export class MultiPlatformSyncService {
     const safeToPersist: UniversalAnimeItem[] = [];
     const unsafeToPersist: UniversalAnimeItem[] = [];
     const conflictFields = new Map<UniversalAnimeItem, string[]>();
+    const disagreements = new Map<UniversalAnimeItem, Map<PulledField, SyncChange['candidates']>>();
     for (const [index, group] of groups.entries()) {
+      if (options.combine && group.length > 1) {
+        // Several read platforms: one value where they agree, the user's pick where not.
+        const combined = { ...group[0], platformIds: { ...group[0].platformIds } };
+        for (const other of group.slice(1)) {
+          for (const [p, id] of Object.entries(other.platformIds)) {
+            const key = p as PlatformType;
+            if (id && !combined.platformIds[key]) combined.platformIds[key] = id;
+          }
+        }
+        const fields = new Map<PulledField, SyncChange['candidates']>();
+        for (const field of ['status', 'progress', 'score'] as const) {
+          const values = group.map((i) =>
+            field === 'score' && typeof i.score === 'number' ? Math.round(i.score * 10) : i[field]
+          );
+          const result = combineReadValues(field, values);
+          if (result.kind === 'disagree') {
+            fields.set(
+              field,
+              group.flatMap((i, n) =>
+                values[n] === null || values[n] === undefined || values[n] === 0
+                  ? []
+                  : [{ platform: i.source, value: values[n] as string | number }]
+              )
+            );
+          } else if (result.kind === 'value') {
+            (combined as Record<string, unknown>)[field] =
+              field === 'score' ? Number(result.value) / 10 : result.value;
+          }
+        }
+        merged.push(combined);
+        if (groupMethods[index] === 'title') unsafeToPersist.push(combined);
+        else {
+          safeToPersist.push(combined);
+          conflictFields.set(combined, []);
+          if (fields.size > 0) disagreements.set(combined, fields);
+        }
+        continue;
+      }
       const result = await conflictResolutionService.mergeGroup(group);
       merged.push(result.merged);
       conflictIds.push(...result.conflictIds);
@@ -847,6 +1406,7 @@ export class MultiPlatformSyncService {
 
     return {
       merged,
+      disagreements,
       safeToPersist,
       unsafeToPersist,
       conflictFields,

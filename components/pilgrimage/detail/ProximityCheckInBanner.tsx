@@ -9,7 +9,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Shadow, Spacing } from '../../../constants/DesignSystem';
-import { ThemedButton, ThemedSurface, ThemedText } from '../../themed';
+import { Pictogram, ThemedButton, ThemedSurface, ThemedText } from '../../themed';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import type { useT } from '../../../libs/i18n';
 import { formatDistanceKm } from './_helpers';
@@ -19,6 +19,8 @@ const ENTER_MS = 220;
 export interface ProximityCheckInBannerProps {
   spotName: string;
   distanceMeters: number;
+  /** Unstamped scenes of this work at this place; the button stamps them all. */
+  count?: number;
   theme: ThemePalette;
   t: ReturnType<typeof useT>;
   onCheckIn: () => void;
@@ -28,6 +30,7 @@ export interface ProximityCheckInBannerProps {
 export function ProximityCheckInBanner({
   spotName,
   distanceMeters,
+  count = 1,
   theme,
   t,
   onCheckIn,
@@ -51,7 +54,7 @@ export function ProximityCheckInBanner({
   return (
     <Animated.View style={[styles.wrap, animatedStyle]} pointerEvents="box-none">
       <ThemedSurface variant="elevated" radius={Radius.lg} style={[styles.surface, Shadow.subtle]}>
-        <Ionicons name="location" size={16} color={theme.accent} />
+        <Pictogram name="checkin" size={20} ink={theme.text.primary} accent={theme.accent} />
         <ThemedText
           variant="bodySmall"
           weight="700"
@@ -61,10 +64,11 @@ export function ProximityCheckInBanner({
           {distanceLabel ? `${spotName} · ${distanceLabel}` : spotName}
         </ThemedText>
         <ThemedButton
-          label={t('pilgrimageUi.checkIn')}
+          label={
+            count > 1 ? t('pilgrimage.stamps.stampHere', { count }) : t('pilgrimageUi.checkIn')
+          }
           size="sm"
           onPress={onCheckIn}
-          accessibilityLabel={t('pilgrimageUi.checkIn')}
         />
         <Pressable
           onPress={onDismiss}

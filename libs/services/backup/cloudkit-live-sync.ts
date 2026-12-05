@@ -53,15 +53,19 @@ export interface CloudKitBridgeLike {
 export interface CloudKitLiveSyncOptions {
   bridge: CloudKitBridgeLike;
   backupService: BackupService;
+  /** Saves a copy of the device's data before iCloud records are merged in. */
+  beforeRestore?: () => Promise<unknown>;
 }
 
 export class CloudKitLiveSync {
   private readonly bridge: CloudKitBridgeLike;
   private readonly backup: BackupService;
+  private readonly beforeRestore: () => Promise<unknown>;
 
   constructor(opts: CloudKitLiveSyncOptions) {
     this.bridge = opts.bridge;
     this.backup = opts.backupService;
+    this.beforeRestore = opts.beforeRestore ?? (async () => undefined);
   }
 
   async isAvailable(): Promise<boolean> {
@@ -74,6 +78,7 @@ export class CloudKitLiveSync {
     await this.ensureReady();
     const records = await this.bridge.fetchAllRecords();
     const env = cloudKitRecordsToEnvelope(records);
+    await this.beforeRestore();
     return this.backup.restoreSnapshot(env);
   }
 
@@ -139,6 +144,7 @@ export class CloudKitLiveSync {
     const snap = await this.fetchLegacySnapshot();
     if (!snap || !hasLegacyContent(snap)) return null;
     const env = swiftDataSnapshotToEnvelope(snap);
+    await this.beforeRestore();
     const summary = await this.backup.restoreSnapshot(env);
     // Mark imported only AFTER restoreSnapshot resolves — if the SQLite write
     // throws partway through, the flag stays unset and the user can retry.

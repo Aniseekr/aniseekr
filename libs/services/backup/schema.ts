@@ -56,12 +56,49 @@ export interface BackupCollectionFolderItemRow {
   added_at: number | null;
 }
 
+/** A local edit not yet accepted by a platform. `payload` is the job's raw JSON. */
+export interface BackupSyncJobRow {
+  job_type: string;
+  platform: string;
+  payload: string;
+  state: 'pending' | 'dead';
+  attempts: number;
+  last_error: string | null;
+}
+
+export interface BackupSyncDirtyRow {
+  anime_id: string;
+  platform: string;
+  field: string;
+  marked_at: number | null;
+}
+
+/** A title the user removed; `platform_ids` (JSON) keeps a sync from pulling it back. */
+export interface BackupTombstoneRow {
+  anime_id: string;
+  platform_ids: string;
+  created_at: number | null;
+}
+
+/**
+ * Sync state that cannot be rebuilt from the platforms. Absent in backups made
+ * before it existed. The global `id_mappings` table is not here: it is
+ * re-downloaded, while each title's own platform ids live in its key and its
+ * tombstone.
+ */
+export interface BackupSyncStateV1 {
+  jobs: BackupSyncJobRow[];
+  dirty: BackupSyncDirtyRow[];
+  tombstones: BackupTombstoneRow[];
+}
+
 export interface BackupDbV1 {
   favorites: BackupFavoriteRow[];
   ratings: BackupRatingRow[];
   userAnime: BackupUserAnimeRow[];
   collectionFolders: BackupCollectionFolderRow[];
   collectionFolderItems: BackupCollectionFolderItemRow[];
+  sync?: BackupSyncStateV1;
 }
 
 export interface BackupPrefsV1 {
@@ -69,6 +106,13 @@ export interface BackupPrefsV1 {
   user: string | null; // aniseekr.user.prefs.v1
   collectionSortMode: string | null; // aniseekr.collection.sortMode.v1
   bangumi: string | null; // aniseekr.bangumi.prefs.v1
+  /**
+   * Pilgrimage check-ins and their stamp details, raw JSON. Absent in backups
+   * made before stamps existed. Restored by merging, never by overwriting.
+   */
+  pilgrimageStamps?: { visited: string | null; details: string | null };
+  /** Recorded pilgrimage walks (JSON array). Restore adds the ones this device lacks. */
+  pilgrimageTracks?: string | null;
 }
 
 export interface BackupLegacyMeta {
@@ -190,11 +234,85 @@ function normalizeFolderItem(raw: Record<string, unknown>): BackupCollectionFold
   };
 }
 
+const SYNC_PLATFORMS = new Set([
+  'anilist',
+  'myanimelist',
+  'bangumi',
+  'kitsu',
+  'shikimori',
+  'simkl',
+  'annict',
+  'kavita',
+]);
+const SYNC_JOB_TYPES = new Set(['progress', 'status', 'score', 'score-clear', 'add', 'remove']);
+
+function isJsonObjectString(v: unknown): v is string {
+  if (typeof v !== 'string') return false;
+  try {
+    return isPlainObject(JSON.parse(v));
+  } catch {
+    return false;
+  }
+}
+
+function normalizeSyncJob(raw: Record<string, unknown>): BackupSyncJobRow | null {
+  const state =
+    raw.state === 'dead'
+      ? 'dead'
+      : raw.state === 'pending' || raw.state === 'running'
+        ? 'pending'
+        : null;
+  if (
+    !state ||
+    !SYNC_JOB_TYPES.has(asString(raw.job_type)) ||
+    !SYNC_PLATFORMS.has(asString(raw.platform)) ||
+    !isJsonObjectString(raw.payload)
+  ) {
+    return null;
+  }
+  const attempts = asNullableNumber(raw.attempts);
+  return {
+    job_type: asString(raw.job_type),
+    platform: asString(raw.platform),
+    payload: raw.payload,
+    state,
+    attempts: attempts !== null && attempts >= 0 ? Math.floor(attempts) : 0,
+    last_error: asNullableString(raw.last_error),
+  };
+}
+
+function normalizeSyncState(raw: unknown): BackupSyncStateV1 | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const jobs: BackupSyncJobRow[] = [];
+  if (Array.isArray(raw.jobs)) {
+    for (const item of raw.jobs) {
+      const job = isPlainObject(item) ? normalizeSyncJob(item) : null;
+      if (job) jobs.push(job);
+    }
+  }
+  return {
+    jobs,
+    dirty: asArray(raw.dirty, (r) => ({
+      anime_id: asString(r.anime_id),
+      platform: asString(r.platform),
+      field: asString(r.field),
+      marked_at: asNullableNumber(r.marked_at),
+    })).filter((r) => !!r.anime_id && SYNC_PLATFORMS.has(r.platform) && !!r.field),
+    tombstones: asArray(raw.tombstones, (r) => ({
+      anime_id: asString(r.anime_id),
+      platform_ids: asString(r.platform_ids),
+      created_at: asNullableNumber(r.created_at),
+    })).filter((r) => !!r.anime_id && isJsonObjectString(r.platform_ids)),
+  };
+}
+
 function normalizeDb(raw: unknown): BackupDbV1 {
   if (!isPlainObject(raw)) {
     throw new Error('Invalid backup envelope: "db" must be an object');
   }
+  const sync = normalizeSyncState(raw.sync);
   return {
+    ...(sync ? { sync } : {}),
     favorites: asArray(raw.favorites, normalizeFavorite).filter((r) => !!r.id),
     ratings: asArray(raw.ratings, normalizeRating).filter((r) => !!r.id),
     userAnime: asArray(raw.userAnime, normalizeUserAnime).filter((r) => !!r.anime_id),
@@ -209,11 +327,19 @@ function normalizePrefs(raw: unknown): BackupPrefsV1 {
   if (!isPlainObject(raw)) {
     return { user: null, collectionSortMode: null, bangumi: null };
   }
-  return {
+  const prefs: BackupPrefsV1 = {
     user: asNullableString(raw.user),
     collectionSortMode: asNullableString(raw.collectionSortMode),
     bangumi: asNullableString(raw.bangumi),
   };
+  if (isPlainObject(raw.pilgrimageStamps)) {
+    prefs.pilgrimageStamps = {
+      visited: asNullableString(raw.pilgrimageStamps.visited),
+      details: asNullableString(raw.pilgrimageStamps.details),
+    };
+  }
+  if (typeof raw.pilgrimageTracks === 'string') prefs.pilgrimageTracks = raw.pilgrimageTracks;
+  return prefs;
 }
 
 function normalizeLegacyMeta(raw: unknown): BackupLegacyMeta | undefined {

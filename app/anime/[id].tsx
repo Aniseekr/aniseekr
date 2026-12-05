@@ -1,7 +1,16 @@
 /* eslint-disable no-restricted-syntax -- Existing detail screen styles predate token lint; Phase 3 only swaps loaders and adds resolved-content fade. */
 import { useLocalSearchParams, useNavigation, useRouter, Stack } from 'expo-router';
 import { useEffect, useMemo, useReducer, useRef, useState, useCallback } from 'react';
-import { View, Text, ScrollView, Pressable, Linking, Share, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  Linking,
+  Share,
+  StyleSheet,
+  type ScrollViewInstance,
+} from 'react-native';
 import { runAfterInteractions } from '../../libs/utils/after-interactions';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Image } from 'expo-image';
@@ -33,6 +42,7 @@ import {
   ThemedButton,
   ThemedIconButton,
   ThemedText,
+  TranslatedText,
   readableTextOn,
   withAlpha,
 } from '../../components/themed';
@@ -41,6 +51,9 @@ import { PlatformLogo } from '../../components/streaming/PlatformLogo';
 import { AnimePilgrimageCard } from '../../components/pilgrimage/AnimePilgrimageCard';
 import type { PilgrimageWork } from '../../libs/services/pilgrimage/types';
 import { AddToCollectionSheet } from '../../components/collection/AddToCollectionSheet';
+import { TitleSyncStatus } from '../../components/collection/TitleSyncStatus';
+import { QuickPrefSheet } from '../../components/settings/QuickPrefSheet';
+import { InlineNativeAd, type InlineNativeAdRef } from '../../components/ads/InlineNativeAd';
 import { trackingService } from '../../libs/services/tracking/tracking-service';
 import { collectionService } from '../../libs/services/collection/collection-service';
 import {
@@ -54,11 +67,16 @@ import {
   type WatchOption,
 } from '../../libs/services/streaming/streaming-resolver';
 import { openWatchOption } from '../../libs/services/streaming/streaming-linker';
+import { trackClarityEvent } from '../../libs/services/analytics/clarity';
+import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
+import { useBangumiDataVersion } from '../../hooks/useBangumiData';
 import {
   animeNotificationService,
   useIsAnimeScheduled,
 } from '../../modules/notifications/animeNotificationService';
 import { useT } from '../../libs/i18n';
+import { airingStatusLabel } from '../../libs/utils/airing-status';
+import { useTranslatedGenre } from '../../libs/i18n/use-translated-genre';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
 import { Ink, Radius, Size, Spacing } from '../../constants/DesignSystem';
 
@@ -225,7 +243,9 @@ export default function AnimeDetailScreen() {
   } = media;
   const [favorite, setFavorite] = useState(false);
   const [inCollection, setInCollection] = useState(false);
+  const [syncVersion, setSyncVersion] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [platformSheet, setPlatformSheet] = useState(false);
   // Seed streaming prefs synchronously from MMKV so the "Watch on" rail
   // renders the user's chosen primary on frame 1, instead of flashing
   // through `DEFAULT_STREAMING_PREFS` (empty list, no CTA) first.
@@ -248,16 +268,25 @@ export default function AnimeDetailScreen() {
     };
   }, []);
 
+  const bangumiDataVersion = useBangumiDataVersion();
   const watchOptions: WatchOption[] = useMemo(
     () =>
       resolveWatchOptions({
         animeTitle: anime?.titleEnglish || anime?.title || '',
         anilistStreaming: streaming,
+        platformSites: getPlatformSites(detailAniListId),
         prefs: streamingPrefs,
       }),
-    [anime, streaming, streamingPrefs]
+    // bangumiDataVersion: re-resolve once the on-disk index finishes loading.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [anime, streaming, streamingPrefs, detailAniListId, bangumiDataVersion]
   );
-  const primaryOption = watchOptions[0] ?? null;
+  // The hero CTA only ever opens a page we know carries this title. Search
+  // fallbacks for the user's platforms stay in the watch section, labelled.
+  const primaryOption = watchOptions.find((o) => o.source === 'official') ?? null;
+  const searchOnly = !primaryOption && watchOptions.length > 0;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const watchSectionRef = useRef<React.ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -293,6 +322,7 @@ export default function AnimeDetailScreen() {
     if (!flags) return;
     setFavorite(flags.favorite);
     setInCollection(flags.inCollection);
+    setSyncVersion((v) => v + 1);
   }, [id]);
 
   useEffect(() => {
@@ -382,6 +412,7 @@ export default function AnimeDetailScreen() {
   const openOption = useCallback(
     async (option: WatchOption | null) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      trackClarityEvent('watch_opened');
       if (option) {
         await openWatchOption(option, {
           preferAppDeepLink: streamingPrefs.preferAppDeepLink,
@@ -401,8 +432,17 @@ export default function AnimeDetailScreen() {
   );
 
   const handleWatch = useCallback(() => {
+    if (searchOnly) {
+      const content = scrollRef.current?.getInnerViewRef();
+      if (content && watchSectionRef.current) {
+        watchSectionRef.current.measureLayout(content, (_x: number, y: number) => {
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 80), animated: true });
+        });
+      }
+      return;
+    }
     void openOption(primaryOption);
-  }, [openOption, primaryOption]);
+  }, [openOption, primaryOption, searchOnly]);
 
   // When the user arrives via a notification tap (openWatch=1), surface the
   // primary platform once the resolver has something real. We only fire it
@@ -414,6 +454,8 @@ export default function AnimeDetailScreen() {
   // back to something other than '1' we reset the latch so a second
   // notification arriving while the page is still mounted still works.
   const openWatchFiredRef = useRef(false);
+  // The ad sits mid-page; it is only requested once the user starts scrolling.
+  const inlineAdRef = useRef<InlineNativeAdRef>(null);
   useEffect(() => {
     if (openWatch !== '1') {
       openWatchFiredRef.current = false;
@@ -544,7 +586,11 @@ export default function AnimeDetailScreen() {
     <View className="flex-1 bg-black">
       <Stack.Screen options={{ headerShown: false }} />
 
-      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 120 }}>
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: 120 }}
+        onScrollBeginDrag={() => inlineAdRef.current?.load()}>
         <View className="relative h-64 w-full">
           <Image
             source={{ uri: anime.bannerImage || anime.image }}
@@ -605,7 +651,9 @@ export default function AnimeDetailScreen() {
                 ) : null}
                 <GlassCard intensity={20} className="rounded px-2 py-1">
                   <Text className="text-xs font-bold text-white/90">
-                    {anime.status || t('anime.detail.statusUnknown')}
+                    {anime.status
+                      ? airingStatusLabel(anime.status, t)
+                      : t('anime.detail.statusUnknown')}
                   </Text>
                 </GlassCard>
               </View>
@@ -621,7 +669,9 @@ export default function AnimeDetailScreen() {
                 accessibilityLabel={
                   primaryOption
                     ? t('anime.detail.watchOn', { platform: primaryOption.displayName })
-                    : t('anime.detail.watchOpenAniListA11y')
+                    : searchOnly
+                      ? t('anime.detail.whereToWatch')
+                      : t('anime.detail.watchOpenAniListA11y')
                 }
                 icon={
                   primaryOption ? (
@@ -634,13 +684,19 @@ export default function AnimeDetailScreen() {
                       background="transparent"
                     />
                   ) : (
-                    <Ionicons name="play" size={20} color={readableTextOn(theme.accent)} />
+                    <Ionicons
+                      name={searchOnly ? 'chevron-down' : 'play'}
+                      size={20}
+                      color={readableTextOn(theme.accent)}
+                    />
                   )
                 }
                 label={
                   primaryOption
                     ? t('anime.detail.watchOn', { platform: primaryOption.displayName })
-                    : t('anime.detail.watchNow')
+                    : searchOnly
+                      ? t('anime.detail.whereToWatch')
+                      : t('anime.detail.watchNow')
                 }
               />
             </View>
@@ -696,6 +752,9 @@ export default function AnimeDetailScreen() {
               <Ionicons name="share-outline" size={22} color={theme.text.primary} />
             </Pressable>
           </View>
+          {id ? (
+            <TitleSyncStatus animeId={id} tracked={inCollection} version={syncVersion} />
+          ) : null}
 
           {loading ? (
             <AnimeDetailResolvedSkeleton />
@@ -717,20 +776,20 @@ export default function AnimeDetailScreen() {
                   </Text>
                   <View className="flex-row flex-wrap gap-2">
                     {anime.tags.map((tag) => (
-                      <View key={tag} style={[styles.tag, actionTileColors]}>
-                        <Text className="text-sm text-zinc-300">{tag}</Text>
-                      </View>
+                      <TagChip key={tag} tag={tag} style={[styles.tag, actionTileColors]} />
                     ))}
                   </View>
                 </View>
               ) : null}
 
               {watchOptions.length > 0 ? (
-                <WatchOptionsSection
-                  items={watchOptions}
-                  onOpen={(opt) => void openOption(opt)}
-                  onConfigure={() => router.push('/(setting)/watch-platforms')}
-                />
+                <View ref={watchSectionRef}>
+                  <WatchOptionsSection
+                    items={watchOptions}
+                    onOpen={(opt) => void openOption(opt)}
+                    onConfigure={() => setPlatformSheet(true)}
+                  />
+                </View>
               ) : null}
 
               {pilgrimage ? (
@@ -744,6 +803,8 @@ export default function AnimeDetailScreen() {
                   />
                 </View>
               ) : null}
+
+              <InlineNativeAd ref={inlineAdRef} variant="card" deferred style={styles.inlineAd} />
 
               {relations.length > 0 ? <RelationsSection items={relations} /> : null}
 
@@ -780,7 +841,10 @@ export default function AnimeDetailScreen() {
                       mins: anime.durationMinutes || '?',
                     })}
                   />
-                  <InfoItem label={t('anime.detail.info.status')} value={anime.status || '?'} />
+                  <InfoItem
+                    label={t('anime.detail.info.status')}
+                    value={anime.status ? airingStatusLabel(anime.status, t) : '?'}
+                  />
                   <InfoItem
                     label={t('anime.detail.info.startDate')}
                     value={anime.startDate?.year ? String(anime.startDate.year) : '?'}
@@ -796,6 +860,10 @@ export default function AnimeDetailScreen() {
         </View>
       </ScrollView>
 
+      <QuickPrefSheet
+        pref={platformSheet ? 'watchPlatforms' : null}
+        onClose={() => setPlatformSheet(false)}
+      />
       <AddToCollectionSheet
         visible={sheetOpen}
         anime={anime ? { id: anime.id, title: anime.title, image: anime.image } : null}
@@ -830,7 +898,6 @@ async function refreshCollectionFlags(
   }
 }
 
-
 function AnimeDetailResolvedSkeleton() {
   return (
     <View className="mt-8 gap-6">
@@ -861,6 +928,27 @@ function AnimeDetailMediaSkeleton() {
   );
 }
 
+function TagChip({
+  tag,
+  style,
+}: {
+  tag: string;
+  style: React.ComponentProps<typeof View>['style'];
+}) {
+  const label = useTranslatedGenre(tag);
+  return (
+    <View style={style}>
+      <TranslatedText
+        original={tag}
+        translated={label.value}
+        source={label.source}
+        variant="bodySmall"
+        tone="secondary"
+      />
+    </View>
+  );
+}
+
 function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <View className="mb-4 w-1/2 pr-2">
@@ -882,6 +970,10 @@ function WatchOptionsSection({
   onConfigure: () => void;
 }) {
   const t = useT();
+  // Confirmed pages get logos; search fallbacks are a labelled line so a
+  // search URL never looks like "this title is on that platform".
+  const official = items.filter((o) => o.source === 'official');
+  const searches = items.filter((o) => o.source === 'search');
   // Mirror the Staff section's horizontal avatar+caption layout. Each
   // platform is a round brand-tinted disc (icon only) with the name
   // underneath — no rectangular chip backgrounds competing with Synopsis/
@@ -899,82 +991,97 @@ function WatchOptionsSection({
           </ThemedText>
         </Pressable>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 6, paddingBottom: 2 }}>
-        <View className="flex-row gap-4 pr-5">
-          {items.map((opt, idx) => (
-            <Pressable
-              key={`${opt.platformId ?? 'unknown'}:${opt.url}:${idx}`}
-              onPress={() => onOpen(opt)}
-              accessibilityLabel={
-                opt.source === 'official'
-                  ? t('anime.detail.openPlatformA11y', { platform: opt.displayName })
-                  : t('anime.detail.searchPlatformA11y', { platform: opt.displayName })
-              }
-              style={{
-                width: 72,
-                opacity: opt.isEnabled || opt.source === 'official' ? 1 : 0.7,
-                alignItems: 'center',
-              }}>
-              <View
+      {official.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingTop: 6, paddingBottom: 2 }}>
+          <View className="flex-row gap-4 pr-5">
+            {official.map((opt, idx) => (
+              <Pressable
+                key={`${opt.platformId ?? 'unknown'}:${opt.url}:${idx}`}
+                onPress={() => onOpen(opt)}
+                accessibilityLabel={
+                  opt.source === 'official'
+                    ? t('anime.detail.openPlatformA11y', { platform: opt.displayName })
+                    : t('anime.detail.searchPlatformA11y', { platform: opt.displayName })
+                }
                 style={{
-                  position: 'relative',
-                  width: 56,
-                  height: 56,
-                  overflow: 'visible',
+                  width: 72,
+                  opacity: opt.isEnabled || opt.source === 'official' ? 1 : 0.7,
+                  alignItems: 'center',
                 }}>
-                <PlatformLogo
-                  size={56}
-                  logoDomain={opt.logoDomain}
-                  iconUrl={opt.iconUrl}
-                  monogram={opt.monogram}
-                  brandColor={opt.color}
-                  containerStyle={
-                    opt.isPrimary ? { borderWidth: 2, borderColor: opt.color } : undefined
-                  }
-                />
-                {opt.isPrimary ? (
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: -4,
-                      right: -4,
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
-                      backgroundColor: '#000',
-                      borderWidth: 1.5,
-                      borderColor: opt.color,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      overflow: 'visible',
-                      shadowColor: '#000',
-                      shadowOpacity: 0.4,
-                      shadowRadius: 3,
-                      shadowOffset: { width: 0, height: 1 },
-                      elevation: 2,
-                    }}>
-                    <Ionicons name="star" size={11} color="#FFD60A" />
-                  </View>
-                ) : null}
-              </View>
-              <Text numberOfLines={2} className="mt-2 text-center text-xs font-medium text-white">
-                {opt.displayName}
-              </Text>
-              {opt.source === 'search' ? (
-                <Text
-                  numberOfLines={1}
-                  className="text-center text-zinc-500"
-                  style={{ fontSize: 10 }}>
-                  {t('anime.detail.searchLabel')}
+                <View
+                  style={{
+                    position: 'relative',
+                    width: 56,
+                    height: 56,
+                    overflow: 'visible',
+                  }}>
+                  <PlatformLogo
+                    size={56}
+                    logoDomain={opt.logoDomain}
+                    iconUrl={opt.iconUrl}
+                    monogram={opt.monogram}
+                    brandColor={opt.color}
+                    containerStyle={
+                      opt.isPrimary ? { borderWidth: 2, borderColor: opt.color } : undefined
+                    }
+                  />
+                  {opt.isPrimary ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: -4,
+                        right: -4,
+                        width: 20,
+                        height: 20,
+                        borderRadius: 10,
+                        backgroundColor: '#000',
+                        borderWidth: 1.5,
+                        borderColor: opt.color,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'visible',
+                        shadowColor: '#000',
+                        shadowOpacity: 0.4,
+                        shadowRadius: 3,
+                        shadowOffset: { width: 0, height: 1 },
+                        elevation: 2,
+                      }}>
+                      <Ionicons name="star" size={11} color="#FFD60A" />
+                    </View>
+                  ) : null}
+                </View>
+                <Text numberOfLines={2} className="mt-2 text-center text-xs font-medium text-white">
+                  {opt.displayName}
                 </Text>
-              ) : null}
-            </Pressable>
-          ))}
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+      ) : null}
+      {searches.length > 0 ? (
+        <View style={{ marginTop: official.length > 0 ? Spacing.md : 0 }}>
+          <ThemedText variant="caption" tone="secondary">
+            {t('anime.detail.searchSection')}
+          </ThemedText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: Spacing.xs }}>
+            {searches.map((opt) => (
+              <ThemedButton
+                key={`search:${opt.platformId ?? opt.displayName}`}
+                variant="ghost"
+                size="sm"
+                label={opt.displayName}
+                accessibilityLabel={t('anime.detail.searchPlatformA11y', {
+                  platform: opt.displayName,
+                })}
+                onPress={() => onOpen(opt)}
+              />
+            ))}
+          </View>
         </View>
-      </ScrollView>
+      ) : null}
     </View>
   );
 }
@@ -1325,6 +1432,9 @@ function PlatformRatingCard({
 }
 
 const styles = StyleSheet.create({
+  inlineAd: {
+    marginTop: Spacing.xxl,
+  },
   actionTile: {
     width: Size.minTouchTarget,
     height: Size.minTouchTarget,

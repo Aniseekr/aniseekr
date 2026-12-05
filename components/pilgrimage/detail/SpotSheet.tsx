@@ -16,7 +16,7 @@ import BottomSheet, {
 } from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
-import { ON_DARK, ThemedIconButton, ThemedText } from '../../themed';
+import { ON_DARK, Pictogram, ThemedIconButton, ThemedText } from '../../themed';
 import { useT } from '../../../libs/i18n';
 import type { TranslationKey } from '../../../libs/i18n';
 import type { ThemePalette } from '../../../context/ThemeContext';
@@ -33,6 +33,10 @@ import {
   type CardinalKey,
 } from './_helpers';
 import { StreetViewCard } from '../street-view/StreetViewCard';
+import { SpotImage } from '../SpotImage';
+import { ShimmerEffect } from '../../common/ShimmerEffect';
+import { SpotPhotoCredit, spotPhotoEmptyKey, useSpotPhoto } from '../SpotPhoto';
+import { getRememberedSpotReference } from '../../../libs/services/pilgrimage/spot-reference-memory';
 import { BestTimeCard } from './BestTimeCard';
 import { IntelEventBanner } from './IntelEventBanner';
 import { IntelShopsSection } from './IntelShopsSection';
@@ -115,12 +119,14 @@ function SpotSheetImpl({
   const styles = useMemo(() => makeSheetStyles(theme), [theme]);
   const sheetRef = useRef<BottomSheet>(null);
   const sheetIndexRef = useRef(-1);
-  const streetViewGateKey =
-    spot ? `${spot.id}:${spot.lat}:${spot.lon}` : null;
+  const streetViewGateKey = spot ? `${spot.id}:${spot.lat}:${spot.lon}` : null;
   const [streetViewEnabledKey, setStreetViewEnabledKey] = useState<string | null>(null);
   const streetViewEnabled = streetViewEnabledKey === streetViewGateKey;
   const streetView = useStreetView(spot, { enabled: streetViewEnabled });
   const snapPoints = useMemo(() => ['62%', '92%'], []);
+  const photo = useSpotPhoto(spot, 'high');
+  // The user's own scene screenshot for this spot (Atlas carries no scene images).
+  const sceneShot = spot ? getRememberedSpotReference(spot.id) : null;
 
   // Open / close the sheet imperatively when `spot` flips. The parent owns the
   // active-spot state; we mirror it into snap-point control so the sheet
@@ -231,7 +237,25 @@ function SpotSheetImpl({
         ) : (
           <>
             <View style={styles.hero}>
-              <View style={[styles.cover, { backgroundColor: theme.background.tertiary }]} />
+              {photo.status === 'ready' ? (
+                <SpotImage uri={photo.photo.thumbUrl} style={styles.cover} />
+              ) : photo.status === 'loading' ? (
+                <ShimmerEffect width="100%" height="100%" borderRadius={0} />
+              ) : (
+                <View style={[styles.cover, styles.coverEmpty]}>
+                  <ThemedText variant="captionSmall" tone="tertiary">
+                    {t(spotPhotoEmptyKey(spot, photo))}
+                  </ThemedText>
+                </View>
+              )}
+              {sceneShot ? (
+                <View
+                  style={styles.sceneInset}
+                  accessible
+                  accessibilityLabel={t('pilgrimage.photo.yourScene')}>
+                  <SpotImage uri={sceneShot.uri} style={styles.sceneInsetImage} />
+                </View>
+              ) : null}
               <LinearGradient
                 colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.76)']}
                 style={styles.sheetHeroGradient}
@@ -254,7 +278,9 @@ function SpotSheetImpl({
                 ) : null}
               </View>
               <ThemedIconButton
-                icon={(color) => <Ionicons name="scan-outline" size={17} color={color} />}
+                icon={(color) => (
+                  <Pictogram name="identify" size={18} ink={color} accent={themeColor} plain />
+                )}
                 accessibilityLabel={t('pilgrimage.identify.scanSceneA11y')}
                 onPress={handleIdentifyScene}
                 variant="solid"
@@ -265,6 +291,9 @@ function SpotSheetImpl({
                 <Ionicons name="close" size={18} color={ON_DARK} />
               </Pressable>
             </View>
+            {photo.status === 'ready' ? (
+              <SpotPhotoCredit photo={photo.photo} name={titles.primary} />
+            ) : null}
 
             <View style={styles.sceneRail}>
               {sceneStack.map((scene, index) => (
@@ -290,7 +319,7 @@ function SpotSheetImpl({
             ) : null}
 
             <View style={styles.distanceRow}>
-              <Ionicons name="location-outline" size={15} color={theme.text.tertiary} />
+              <Pictogram name="location" size={16} ink={theme.text.tertiary} accent={themeColor} plain />
               <ThemedText variant="bodySmall" tone="secondary">
                 {distanceKm != null
                   ? t('pilgrimage.detail.distanceAway', { distance: formatDistanceKm(distanceKm) })
@@ -344,7 +373,6 @@ function SpotSheetImpl({
               <IntelShopsSection rows={intel.shopRows} theme={theme} onOpenShop={handleOpenShop} />
             ) : null}
 
-
             <View style={styles.intentActions}>
               <Pressable
                 onPress={handleToggleVisited}
@@ -361,10 +389,12 @@ function SpotSheetImpl({
                       },
                   pressed && { opacity: 0.84 },
                 ]}>
-                <Ionicons
-                  name={visited ? 'checkmark-circle' : 'flag-outline'}
-                  size={16}
-                  color={visited ? theme.status.success : theme.text.secondary}
+                <Pictogram
+                  name="checkin"
+                  size={18}
+                  ink={visited ? theme.status.success : theme.text.secondary}
+                  accent={themeColor}
+                  plain
                 />
                 <ThemedText
                   variant="bodySmall"
@@ -385,10 +415,12 @@ function SpotSheetImpl({
                       },
                   pressed && { opacity: 0.84 },
                 ]}>
-                <Ionicons
-                  name={saved ? 'bookmark' : 'bookmark-outline'}
-                  size={16}
-                  color={saved ? theme.status.info : theme.text.secondary}
+                <Pictogram
+                  name="bookmark"
+                  size={18}
+                  ink={saved ? theme.status.info : theme.text.secondary}
+                  accent={themeColor}
+                  plain
                 />
                 <ThemedText
                   variant="bodySmall"
@@ -412,10 +444,12 @@ function SpotSheetImpl({
                       },
                   pressed && { opacity: 0.84 },
                 ]}>
-                <Ionicons
-                  name={planned ? 'flag' : 'flag-outline'}
-                  size={16}
-                  color={planned ? theme.status.warning : theme.text.secondary}
+                <Pictogram
+                  name="flag"
+                  size={18}
+                  ink={planned ? theme.status.warning : theme.text.secondary}
+                  accent={themeColor}
+                  plain
                 />
                 <ThemedText
                   variant="bodySmall"
@@ -433,7 +467,7 @@ function SpotSheetImpl({
                 { backgroundColor: themeColor },
                 pressed && { opacity: 0.86 },
               ]}>
-              <Ionicons name="camera" size={18} color={themeColorFg} />
+              <Pictogram name="camera" size={20} ink={themeColorFg} accent={themeColor} plain />
               <ThemedText variant="bodyMedium" weight="800" style={{ color: themeColorFg }}>
                 {visited ? t('pilgrimageUi.startArCamera2') : t('pilgrimageUi.checkInPhoto')}
               </ThemedText>
@@ -446,7 +480,7 @@ function SpotSheetImpl({
                 { borderColor: hasCapture ? themeColor : theme.glassBorder },
                 pressed && { opacity: 0.82 },
               ]}>
-              <Ionicons name="image-outline" size={18} color={theme.text.primary} />
+              <Pictogram name="tip" size={20} ink={theme.text.primary} accent={themeColor} />
               <ThemedText variant="bodyMedium" weight="700">
                 {t('pilgrimageUi.photoTipsBestFrame')}
               </ThemedText>
@@ -461,7 +495,7 @@ function SpotSheetImpl({
                   !hasGeo && { opacity: 0.45 },
                   pressed && hasGeo && { opacity: 0.72 },
                 ]}>
-                <Ionicons name="location-outline" size={15} color={theme.text.tertiary} />
+                <Pictogram name="map" size={16} ink={theme.text.tertiary} accent={themeColor} plain />
                 <ThemedText variant="bodySmall" weight="700" tone="secondary">
                   {t('pilgrimageUi.openInMaps')}
                 </ThemedText>
@@ -536,7 +570,7 @@ function makeSheetStyles(theme: ThemePalette) {
       paddingBottom: Spacing.lg,
     },
     hero: {
-      height: 140,
+      height: 200,
       borderRadius: Radius.lg,
       overflow: 'hidden',
       marginBottom: Spacing.md,
@@ -547,6 +581,19 @@ function makeSheetStyles(theme: ThemePalette) {
       height: '100%',
       backgroundColor: theme.background.tertiary,
     },
+    coverEmpty: { alignItems: 'center', justifyContent: 'flex-start', paddingTop: Spacing.md },
+    sceneInset: {
+      position: 'absolute',
+      top: Spacing.sm,
+      left: Spacing.sm,
+      width: 96,
+      height: 64,
+      borderRadius: Radius.card,
+      borderWidth: 1,
+      borderColor: theme.glassBorder,
+      overflow: 'hidden',
+    },
+    sceneInsetImage: { width: '100%', height: '100%' },
     sheetHeroGradient: {
       ...StyleSheet.absoluteFill,
     },

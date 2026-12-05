@@ -101,7 +101,9 @@ export class QueryClient {
     promise = (async () => {
       try {
         const value = await fetcher();
-        if (generationAtStart === this.generation) {
+        // A platform invalidation drops this promise from `inFlight`; a late
+        // resolve must not write the previous source's data back into cache.
+        if (generationAtStart === this.generation && this.inFlight.get(serialized) === promise) {
           this.cache.delete(serialized);
           this.cache.set(serialized, {
             value,
@@ -148,6 +150,11 @@ export class QueryClient {
     for (const [serialized] of this.cache) {
       if (serialized.includes(platform)) {
         this.cache.delete(serialized);
+      }
+    }
+    for (const [serialized] of this.inFlight) {
+      if (serialized.includes(platform)) {
+        this.inFlight.delete(serialized);
       }
     }
   }

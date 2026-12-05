@@ -1,0 +1,76 @@
+{
+  "url": "https://www.oarai-info.jp/wp/wp-content/uploads/2024/04/garupan04_01.pdf",
+  "ocr": true,
+  "anchors": [
+    {
+      "spotIds": ["girls-und-panzer-at-10-38"],
+      "page": 1,
+      "text": "ゆっくら健康館北"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-10"],
+      "page": 1,
+      "text": "マリンタワー南"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-7"],
+      "page": 1,
+      "text": "居下"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-39"],
+      "page": 1,
+      "text": "文化センター前"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-2"],
+      "page": 1,
+      "text": "若見屋"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-22"],
+      "page": 1,
+      "text": "福本楼"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-8", "girls-und-panzer-at-10-4"],
+      "page": 1,
+      "text": "大洗マリンタワー"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-5", "girls-und-panzer-src-iza-yoi-036"],
+      "page": 1,
+      "text": "大洗リゾートアウトレット"
+    },
+    {
+      "spotIds": ["girls-und-panzer-iso-sakijinja"],
+      "page": 1,
+      "text": "大洗磯前神社"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-20"],
+      "page": 1,
+      "text": "肴屋本店"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-19"],
+      "page": 1,
+      "text": "加藤豆腐店"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-1"],
+      "page": 1,
+      "text": "ムライ"
+    },
+    {
+      "spotIds": ["girls-und-panzer-at-10-13"],
+      "page": 1,
+      "text": "酒井屋"
+    },
+    {
+      "spotIds": ["girls-und-panzer-oarai-hotel"],
+      "page": 1,
+      "text": "洗ホテル"
+    }
+  ]
+}

@@ -1,13 +1,12 @@
 // Journal stamp book: one booklet per rally the user has started, stamps inked
 // in as they're collected (エキタグ-style). Reads sync snapshots only, so the
 // Journal paints its book on frame 1 and refreshes silently on focus.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { readableTextOn, ThemedSurface, ThemedText } from '@/components/themed';
+import { Pictogram, readableTextOn, ThemedSurface, ThemedText } from '@/components/themed';
 import { Radius, Shadow, Spacing } from '@/constants/DesignSystem';
 import { useTheme } from '@/context/ThemeContext';
 import { listItemEnter } from '@/libs/animations/presets';
@@ -27,6 +26,7 @@ import { EventStateChip } from '../detail/IntelEventBanner';
 import { formatStampDate } from '../rally/rally-format';
 import { StampMark } from '../rally/StampMark';
 import { useStampRallyRows } from '../rally/useStampRallyRows';
+import { useWorkStampBooks, WorkStampBooks } from './WorkStampBooks';
 
 const STAMP = 52;
 const STAMPS_PER_ROW = 4;
@@ -77,7 +77,10 @@ export function StampBookSection({ onBrowseRallies }: { onBrowseRallies: () => v
     [router]
   );
 
+  const workBooks = useWorkStampBooks();
+
   if (books.length === 0) {
+    if (workBooks.length > 0) return <WorkStampBooks books={workBooks} />;
     if (joinable === 0) return null;
     return (
       <Pressable
@@ -86,7 +89,7 @@ export function StampBookSection({ onBrowseRallies }: { onBrowseRallies: () => v
         accessibilityLabel={t('explorer.stampBook.browse')}
         style={({ pressed }) => [pressed && styles.pressed]}>
         <ThemedSurface padded radius={LOCALITY_CARD_RADIUS} style={styles.emptyRow}>
-          <Ionicons name="ticket-outline" size={20} color={theme.accent} />
+          <Pictogram name="stamp" size={22} ink={theme.text.primary} accent={theme.accent} />
           <ThemedText variant="bodySmall" tone="secondary" style={styles.flex}>
             {t('explorer.stampBook.emptyJoinable', { count: joinable })}
           </ThemedText>
@@ -108,6 +111,7 @@ export function StampBookSection({ onBrowseRallies }: { onBrowseRallies: () => v
           <StampBookCard book={book} onOpen={openBook} />
         </Animated.View>
       ))}
+      <WorkStampBooks books={workBooks} />
     </View>
   );
 }

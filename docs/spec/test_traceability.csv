@@ -1,4 +1,8 @@
 case_id,test_file,test_name,status
+PPLAN-001,__tests__/unit/pilgrimage-plan-state.test.ts,decodes only a supported plan with unique assignments,covered
+PPLAN-002,__tests__/unit/pilgrimage-plan-state.test.ts,reconciles legacy and newly planned stops against the active day,covered
+PPLAN-003,__tests__/unit/pilgrimage-plan-state.test.ts,moves and reorders stops and preserves them when deleting a day,covered
+PPLAN-004,__tests__/unit/pilgrimage-plan-state.test.ts,optimizes the located stops and estimates a walking leg,covered
 UAI-001,__tests__/unit/unified-anime-item.test.ts,constructs minimal item with UUID id,covered
 UAI-002,__tests__/unit/unified-anime-item.test.ts,bangumi platform data wins as id,covered
 UAI-003,__tests__/unit/unified-anime-item.test.ts,mal platform data is second priority,covered
@@ -70,6 +74,7 @@ QC-003,__tests__/unit/query-client.test.ts,cache hit within stale time,covered
 QC-004,__tests__/unit/query-client.test.ts,refresh after stale,covered
 QC-005,__tests__/unit/query-client.test.ts,failed fetch removes inflight,covered
 QC-006,__tests__/unit/query-client.test.ts,invalidate by platform,covered
+QC-007,__tests__/unit/query-client.test.ts,late fetch after platform invalidate,covered
 CACHE-001,__tests__/unit/cache-service.test.ts,set then get returns value,covered
 CACHE-002,__tests__/unit/cache-service.test.ts,get returns null after TTL,covered
 CACHE-003,__tests__/unit/cache-service.test.ts,get returns null for unknown key,covered
@@ -146,10 +151,11 @@ LOC-004,__tests__/unit/anime-localization-service.test.ts,search keywords includ
 PILG-020,__tests__/unit/pilgrimage/street-view-service.test.ts,resolves Look Around first on iOS and falls back to Mapillary,covered
 PILG-021,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,missing token returns null without fetch,covered
 PILG-022,__tests__/unit/pilgrimage/street-view-service.test.ts,reuses cached Look Around availability without provider call,covered
-PILG-023,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,falls back from radius to bbox and sorts parsed images,covered
+PILG-023,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,searches only within 50 m credits the photographer and sorts parsed images,covered
 PILG-024,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,returns null for rate limit network and malformed payloads,covered
 PILG-026,__tests__/unit/pilgrimage/street-view-service.test.ts,peeks cached verdicts synchronously for warm opens,covered
 PILG-027,__tests__/unit/pilgrimage/street-view-service.test.ts,caches successful empty Mapillary answers but never errors,covered
+PILG-027,__tests__/unit/pilgrimage/street-view-service.test.ts,caches only image ids for found coverage and fetches a fresh URL on every open,covered
 PILG-028,__tests__/unit/pilgrimage/use-street-view.test.ts,scene unavailable corrects the verdict and re-resolves,covered
 PILG-029,__tests__/unit/pilgrimage/scene-id-trace-moe-client.test.ts,decodes valid results and rejects low similarity,covered
 PILG-030,__tests__/unit/pilgrimage/scene-id-trace-moe-client.test.ts,serializes requests and maps shared service limits,covered
@@ -179,7 +185,9 @@ PILG-053,__tests__/unit/pilgrimage/locality-migration.test.ts,conserves bundled 
 PILG-054,__tests__/unit/pilgrimage/locality-migration.test.ts,dedupes Gamers and rejects invalid snapshots or refreshes,covered
 PILG-056,__tests__/unit/pilgrimage/locality-event-detail.test.ts,joins event stops places map targets and provenance,covered
 PILG-056,__tests__/unit/pilgrimage/pilgrimage-navigation.test.ts,routes event rows to first-class detail with chrome seed,covered
+PILG-056,__tests__/unit/pilgrimage/locality-remote-loader.test.ts,keeps licensed event images optional and rejects unsafe image provenance,covered
 PILG-057,__tests__/unit/pilgrimage/visited-prefs.test.ts,namespaces and persists canonical stamp-stop role progress,covered
+PILG-057,__tests__/unit/pilgrimage/locality-remote-loader.test.ts,keeps stable stamp roles across reorder and rejects repeated stop identities,covered
 PILG-058,__tests__/unit/pilgrimage/locality-map-markers.test.ts,projects exact typed role pins and honest Anime88 areas,covered
 PILG-058,__tests__/unit/pilgrimage/native-map-markers.test.tsx,renders distinct native shapes icons and area labels,covered
 PILG-059,__tests__/unit/pilgrimage/locality-event-calendar.test.ts,expands only real active or upcoming occurrences into clipped month day keys,covered
@@ -201,7 +209,7 @@ E2E-002,__tests__/integration/e2e-flow.test.ts,browse switch invalidates cache,c
 E2E-003,__tests__/integration/e2e-flow.test.ts,detail to pilgrimage,covered
 E2E-004,__tests__/integration/e2e-flow.test.ts,cross-platform id resolution,covered
 PILG-061,__tests__/unit/pilgrimage/stamp-rally.test.ts,published route and distances,covered
-PILG-062,__tests__/unit/pilgrimage/stamp-rally.test.ts,route progress,covered
+PILG-062,__tests__/unit/pilgrimage/stamp-rally.test.ts,route progress and preservation of stamps from retired stops,covered
 PILG-063,__tests__/unit/pilgrimage/stamp-rally.test.ts,discover selection and joinable count,covered
 PILG-064,__tests__/unit/pilgrimage/stamp-rally.test.ts,stamp book filtering and sorting,covered
 PILG-065,__tests__/unit/pilgrimage/captures.test.ts,capture upsert by uri,covered
@@ -257,9 +265,49 @@ PILG-111,__tests__/unit/pilgrimage/offline-pack.test.ts,rewrites every remote re
 PILG-112,__tests__/unit/pilgrimage/offline-pack.test.ts,serves the stored pack labelled with its download date when Atlas is unreachable,covered
 PILG-112,__tests__/unit/pilgrimage/offline-pack.test.ts,never labels live Atlas data as an offline copy,covered
 PILG-113,__tests__/unit/pilgrimage/offline-pack.test.ts,without a pack an unreachable Atlas stays an error,covered
+PILG-114,__tests__/unit/pilgrimage/offline-pack.test.ts,re-points a stored style when the app container has moved,covered
+PILG-115,__tests__/unit/pilgrimage/stamps.test.ts,on-site needs a recent accurate fix inside the spot radius,covered
+PILG-116,__tests__/unit/pilgrimage/stamps.test.ts,an on-site proof upgrades a manual note and is never downgraded or re-dated,covered
+PILG-117,__tests__/unit/pilgrimage/stamps.test.ts,restoring a backup keeps every stamp the earlier time and the on-site proof,covered
+PILG-118,__tests__/unit/pilgrimage/stamps.test.ts,old check-ins get their spot snapshot from Atlas and unknown ones stay unknown,covered
+PILG-119,__tests__/unit/pilgrimage/stamps.test.ts,a photo proves a spot only with its own coordinates near the spot,covered
+PILG-120,__tests__/unit/pilgrimage/stamps.test.ts,the footprint groups stamps by prefecture and city and never guesses a place,covered
+PILG-121,__tests__/unit/pilgrimage/track.test.ts,keeps only trustworthy points and measures the walk without counting stops or pauses,covered
+PILG-122,__tests__/unit/pilgrimage/track.test.ts,finds the spots a recorded point is standing at,covered
+PILG-123,__tests__/unit/pilgrimage/track.test.ts,a day with only a walk or an on-site stamp still appears in the timeline,covered
+PILG-124,__tests__/unit/pilgrimage/track.test.ts,a trip route is the recorded walk else the stamps in visit order with no distance,covered
+PILG-125,__tests__/unit/pilgrimage/track.test.ts,a walk exports as GPX 1.1 with one segment per recorded stretch and escaped names,covered
 SHIK-006,__tests__/unit/providers/shikimori-data-source.test.ts,seasonal sends season as <season>_<year>,covered
 SIMKL-007,__tests__/unit/providers/simkl-data-source.test.ts,premieres simkl_id stable id poster suffix one page season filter,covered
 REPO-063,__tests__/unit/repositories/anime-repository.test.ts,non-AniList seasonal rows anchored to AniList; unmatched dropped,covered
 REPO-064,__tests__/unit/repositories/anime-repository.test.ts,legacy mapping keys rows by AniList id,covered
 REPO-065,__tests__/unit/repositories/anime-repository.test.ts,detail media for an AniList id queries AniList even when browsing another source,covered
 ANIL-012,__tests__/unit/providers/anilist-data-source.test.ts,relations are keyed by AniList id,covered
+RL-007,__tests__/unit/rate-limiter.test.ts,a registered cooldown survives an app relaunch,covered
+ANIL-013,__tests__/unit/providers/anilist-data-source.test.ts,an edge 403 cools AniList down and the next request fails fast without fetching,covered
+ANIL-014,__tests__/unit/providers/anilist-data-source.test.ts,a GraphQL JSON 403 is an API error not an IP block,covered
+REPO-066,__tests__/unit/repositories/anime-repository.test.ts,a failed seasonal page falls back to the kept copy without re-saving it as fresh,covered
+RL-008,__tests__/unit/rate-limiter.test.ts,a windowed channel waits for the oldest request to leave the window,covered
+PILG-126,__tests__/unit/pilgrimage/pilgrimage-repository-malformed-atlas.test.ts,keeps reviewed HTTPS map links and drops invalid destinations,covered
+PILG-127,__tests__/unit/pilgrimage/spot-photos.test.ts,never looks up area-precision or unlocated spots,covered
+PILG-128,__tests__/unit/pilgrimage/spot-photos.test.ts,picks the nearest credited photo and skips maps logos SVGs and unlicensed files,covered
+PILG-129,__tests__/unit/pilgrimage/spot-photos.test.ts,treats a malformed response or non-https thumbnail as no data,covered
+PILG-130,__tests__/unit/pilgrimage/spot-photos.test.ts,caches found and empty answers but not request failures,covered
+PILG-131,__tests__/unit/pilgrimage/official-picks.test.ts,picks running and soon-starting events ending soonest first never ended or far ones,covered
+PILG-132,__tests__/unit/pilgrimage/official-picks.test.ts,counts days left to the end of the last JST day and flags the last two weeks,covered
+PILG-133,__tests__/unit/pilgrimage/official-picks.test.ts,recommends works with official maps and keeps bundled counts when the live index lacks them,covered
+PILG-134,__tests__/unit/pilgrimage/spot-photos.test.ts,ends a lookup that never answers in error and frees its slot,covered
+PILG-135,__tests__/unit/pilgrimage/spot-photos.test.ts,runs the open spot's photo before queued thumbnails,covered
+REPO-067,__tests__/unit/repositories/anime-repository.test.ts,the Explore season rail reads back the page the browse source wrote,covered
+KITSU-007,__tests__/unit/providers/kitsu-data-source.test.ts,seasonal lists filter by year and keep titles that start inside the season,covered
+REPO-068,__tests__/unit/repositories/anime-repository.test.ts,a full season page with no AniList matches does not end the fetch early,covered
+SYNC-010,__tests__/unit/sync/pull-merge-rules.test.ts,takes the platform value when the device has nothing unsent, even lower progress,covered
+SYNC-011,__tests__/unit/sync/pull-merge-rules.test.ts,never lets an empty or zero platform value erase the device value,covered
+SYNC-012,__tests__/unit/sync/pull-merge-rules.test.ts,keeps the device score when the platform only rounded it,covered
+SYNC-013,__tests__/unit/sync/pull-merge-rules.test.ts,keeps an unsent device edit unless the platform was edited after it,covered
+SYNC-014,__tests__/unit/sync/pull-merge-rules.test.ts,reports a disagreement instead of picking a winner,covered
+SYNC-014,__tests__/unit/sync/pull-merge-rules.test.ts,treats scores within one point as the same score,covered
+SYNC-015,__tests__/unit/sync/local-edit-sync.test.ts,writes only the edited field to each platform with an exact mapped ID,covered
+PILG-136,__tests__/unit/pilgrimage/work-shortcuts.test.ts,recent list dedupes by key keeps latest chrome and caps at twelve,covered
+PILG-137,__tests__/unit/pilgrimage/work-shortcuts.test.ts,pin toggles and opening refreshes pinned chrome,covered
+PILG-138,__tests__/unit/pilgrimage/work-shortcuts.test.ts,rail orders pinned then recent then collection once each and tolerates bad storage,covered

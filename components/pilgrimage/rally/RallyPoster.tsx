@@ -1,10 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { IconSize } from '@/constants/DesignSystem';
 import { useTheme } from '@/context/ThemeContext';
+import { Pictogram } from '@/components/themed';
 import { bangumiSubjectImageUrl } from '@/libs/clients/bangumi-client';
 
 /**
@@ -36,7 +36,7 @@ export function RallyPoster({
           onError={() => setFailed(true)}
         />
       ) : (
-        <Ionicons name="image-outline" size={IconSize.md} color={theme.text.tertiary} />
+        <Pictogram name="album" size={IconSize.md} ink={theme.text.tertiary} accent={theme.accent} plain />
       )}
     </View>
   );

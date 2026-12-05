@@ -12,12 +12,18 @@ function useResource<T>(readSync: () => T[] | null, fetchData: (force: boolean) 
   });
   const request = useRef(0);
   const load = useCallback(
-    async (force = false) => {
+    // `reset`: after a browse-source switch the shown list belongs to the old
+    // source. Swap in the new source's cached page (or a skeleton) so the old
+    // list never stays up while, or because, the new one fails to load.
+    async (force = false, reset = false) => {
       const id = ++request.current;
+      const seeded = reset ? readSync() : null;
       setResource((prev) =>
-        prev.status === 'ready' || prev.data.length > 0
-          ? { ...prev, status: 'ready' }
-          : { ...prev, status: 'loading' }
+        reset
+          ? { data: seeded ?? [], status: seeded === null ? 'loading' : 'ready' }
+          : prev.status === 'ready' || prev.data.length > 0
+            ? { ...prev, status: 'ready' }
+            : { ...prev, status: 'loading' }
       );
       try {
         const data = await fetchData(force);
@@ -30,7 +36,7 @@ function useResource<T>(readSync: () => T[] | null, fetchData: (force: boolean) 
           }));
       }
     },
-    [fetchData]
+    [fetchData, readSync]
   );
   useEffect(() => {
     void load();
@@ -42,11 +48,10 @@ function useResource<T>(readSync: () => T[] | null, fetchData: (force: boolean) 
 }
 
 const readGenres = () => AnimeRepository.getGenresSync();
-const readSeasonal = () => AnimeRepository.getSeasonalAnimeSync();
+const readSeasonal = () => AnimeRepository.getBrowseSeasonalSync();
 const readWeekly = () => AnimeRepository.getTrendingAnimeSync();
 const fetchGenres = (force: boolean) => AnimeRepository.getGenres(force);
-const fetchSeasonal = (force: boolean) =>
-  AnimeRepository.getSeasonalAnime(undefined, undefined, 1, { forceRefresh: force });
+const fetchSeasonal = (force: boolean) => AnimeRepository.getBrowseSeasonal(force);
 const fetchWeekly = (force: boolean) => AnimeRepository.getTrendingAnime(1, 20, force);
 
 export function useRateData() {

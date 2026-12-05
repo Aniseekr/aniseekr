@@ -10,7 +10,11 @@ import { StyleSheet } from 'react-native';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
 import type { ThemePalette } from '../../../context/ThemeContext';
 
-export function makePilgrimageDetailStyles(theme: ThemePalette, topInset: number) {
+export function makePilgrimageDetailStyles(
+  theme: ThemePalette,
+  topInset: number,
+  bottomInset = 0
+) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.background.primary },
     loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -57,6 +61,14 @@ export function makePilgrimageDetailStyles(theme: ThemePalette, topInset: number
       paddingTop: topInset + Spacing.xs,
       paddingHorizontal: Spacing.screenPadding,
       gap: Spacing.sm,
+    },
+    bottomOverlay: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: Spacing.screenPadding,
+      paddingBottom: bottomInset + Spacing.sm,
     },
     headerActions: {
       flexDirection: 'row',

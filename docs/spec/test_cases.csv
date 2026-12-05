@@ -1,4 +1,8 @@
 case_id,domain,execution_group,priority,title,description,edge_class,status
+PPLAN-001,Pilgrimage,deterministic,P0,Decode itinerary,Reject unsupported layouts and recover a usable active day and unique assignments,parsing,active
+PPLAN-002,Pilgrimage,deterministic,P0,Reconcile planned intents,Keep assignments for existing intents and add newly planned stops to the active day,migration,active
+PPLAN-003,Pilgrimage,deterministic,P0,Edit day assignments,Move and reorder stops without duplicates and keep them when removing a day,state,active
+PPLAN-004,Pilgrimage,deterministic,P1,Estimate route,Keep the first stop and unlocated slots when optimizing and estimate legs from real coordinates,ordering,active
 UAI-001,UnifiedAnimeItem,deterministic,P0,Construct minimal item,Item built with only title has UUID id and null sourcePlatform,nullability,active
 UAI-002,UnifiedAnimeItem,deterministic,P0,Bangumi platformData wins id,When platformData has bangumi entry the item id equals bangumi id,mapping,active
 UAI-003,UnifiedAnimeItem,deterministic,P0,MAL second priority,When only myanimelist platformData provided id equals MAL id,mapping,active
@@ -70,6 +74,7 @@ QC-003,QueryClient,deterministic,P0,Cache hit within stale time,Second sequentia
 QC-004,QueryClient,deterministic,P0,Refresh after stale,Second sequential call after stale time invokes fetcher,timing,active
 QC-005,QueryClient,deterministic,P0,Failed fetch removes inflight,Rejected fetcher does not poison cache,error-handling,active
 QC-006,QueryClient,deterministic,P0,Invalidate platform key,invalidateForPlatform clears all entries for platform,mapping,active
+QC-007,QueryClient,deterministic,P0,Late fetch after platform invalidate,A fetch in flight during invalidateForPlatform does not write the old source back into cache,timing,active
 CACHE-001,CacheService,deterministic,P0,Set then get returns value,SetGetValue retrieves stored JSON value,mapping,active
 CACHE-002,CacheService,deterministic,P0,Get returns null after TTL,Get returns null when entry expired,timing,active
 CACHE-003,CacheService,deterministic,P0,Get returns null for unknown key,Unknown key returns null,nullability,active
@@ -128,6 +133,7 @@ KITSU-003,Kitsu,deterministic,P0,Search uses filter[text],searchAnime uses filte
 KITSU-004,Kitsu,deterministic,P0,Pagination offset based,Page 2 calls page[offset]=20,mapping,active
 KITSU-005,Kitsu,deterministic,P0,Top uses sort minus averageRating,fetchTopAnime uses sort=-averageRating,mapping,active
 KITSU-006,Kitsu,deterministic,P0,Score 0-100 string parsed,averageRating string parsed to number,mapping,active
+KITSU-007,Kitsu,deterministic,P0,Season list via year filter,Seasonal lists use filter[year] (Kitsu filter[season] returns nothing) and keep titles whose startDate falls in the season; one logical page,mapping,active
 SHIK-001,Shikimori,deterministic,P0,User-Agent header set,All requests include User-Agent,mapping,active
 SHIK-002,Shikimori,deterministic,P0,Detail uses /animes/{id},fetchAnimeDetail hits /animes/{id},mapping,active
 SHIK-003,Shikimori,deterministic,P0,Image base prefixed,Relative image URL prefixed with https://shikimori.one,mapping,active
@@ -146,10 +152,10 @@ LOC-004,Localization,deterministic,P1,Search includes synonyms,searchKeywords in
 PILG-020,Pilgrimage,deterministic,P0,Street view provider chain,iOS uses Look Around first and falls back to Mapillary while Android starts with Mapillary,fallback,active
 PILG-021,Pilgrimage,deterministic,P0,Mapillary token missing disables quietly,Missing EXPO_PUBLIC_MAPILLARY_TOKEN returns null without network I/O,nullability,active
 PILG-022,Pilgrimage,deterministic,P0,Look Around availability cache hit,Resolver reuses cached Look Around availability by rounded coordinate without rechecking native provider,timing,active
-PILG-023,Pilgrimage,deterministic,P0,Mapillary radius then bbox parsing,Mapillary client tries 50m radius then bbox fallback and orders parsed images by distance quality and panorama preference,mapping,active
+PILG-023,Pilgrimage,deterministic,P0,Mapillary 50m search parsing,Mapillary client searches only Mapillary's 50m radius (no wider fallback) keeps the photographer username for CC BY-SA credit and orders images by distance quality and panorama preference,mapping,active
 PILG-024,Pilgrimage,deterministic,P0,Mapillary errors are null,HTTP 429 network failures and malformed Mapillary payloads return null,error-handling,active
-PILG-026,Pilgrimage,deterministic,P0,Warm street view peek is synchronous,peekStreetView returns cached verdicts from the sync mirror so warm opens never show a skeleton,timing,active
-PILG-027,Pilgrimage,deterministic,P0,Mapillary empty answers cached errors not,Successful empty Mapillary results are cached for the TTL while null errors are never cached,error-handling,active
+PILG-026,Pilgrimage,deterministic,P0,Warm street view peek is synchronous,peekStreetView returns cached Look Around and no-coverage verdicts from the sync mirror; known Mapillary coverage stays unknown because its URLs must be fetched fresh,timing,active
+PILG-027,Pilgrimage,deterministic,P0,Mapillary caches coverage not URLs,Only image ids are cached for the TTL (empty = no coverage); short-lived thumbnail URLs are never cached and are fetched fresh on every open; null errors are never cached,error-handling,active
 PILG-028,Pilgrimage,deterministic,P0,Scene unavailable corrects stale verdict,Look Around scene-unavailable overwrites the cached availability to false and the resolver re-resolves to Mapillary,fallback,active
 PILG-029,Pilgrimage,deterministic,P0,Trace result decoding,Valid trace results normalize episode and timestamp while similarity below 0.9 is rejected,mapping,active
 PILG-030,Pilgrimage,deterministic,P0,Trace rate limit boundaries,Trace requests serialize and HTTP 402 or 429 returns a limited state without automatic retry,timing,active
@@ -199,7 +205,7 @@ E2E-002,EndToEnd,integration,P0,Browse switch invalidates cache,Switching browse
 E2E-003,EndToEnd,integration,P0,Detail to pilgrimage,Anime detail with bangumi id navigates to pilgrimage list,mapping,active
 E2E-004,EndToEnd,integration,P0,Cross-platform ID resolution,Detail by Bangumi id resolves staff via Jikan fallback,fallback,active
 PILG-061,Pilgrimage,deterministic,P0,Rally route derivation,Published stamp order and honest straight-line legs with missing geo handling,mapping,active
-PILG-062,Pilgrimage,deterministic,P0,Rally progress,Counts only collected route stops and handles an empty route,mapping,active
+PILG-062,Pilgrimage,deterministic,P0,Rally progress,Counts available route stops and preserves historical collection at retired stops,mapping,active
 PILG-063,Pilgrimage,deterministic,P0,Discover rally selection,Only active or upcoming stamp rallies retain input order and obey cap,mapping,active
 PILG-064,Pilgrimage,deterministic,P0,Stamp book derivation,Collected rally books preserve labels timestamps and order by completion recency and ended state,mapping,active
 PILG-065,Pilgrimage,deterministic,P0,Capture upsert by uri,Recording a capture whose uri already exists updates it in place and moving it between a spot and the free bucket leaves exactly one record,boundary,active
@@ -250,9 +256,47 @@ PILG-110,Pilgrimage,deterministic,P0,Offline pack bounded download,Tile download
 PILG-111,Pilgrimage,deterministic,P0,Offline pack map style,Offline style references only on-device tiles glyphs and sprites and drops sources the pack does not store,mapping,active
 PILG-112,Pilgrimage,deterministic,P0,Offline pack read fallback,When Atlas network and cache fail a stored pack answers with an offline-copy date; live data is never labelled offline,error-handling,active
 PILG-113,Pilgrimage,deterministic,P0,No pack and no network,Without a stored pack an unreachable Atlas stays an error,error-handling,active
+PILG-114,Pilgrimage,deterministic,P0,Offline style after the app container moves,A stored offline style is re-pointed at the current pack directory when the app data path has changed,mapping,active
+PILG-115,Pilgrimage,deterministic,P0,On-site stamp rule,A check-in is on-site only with a recent accurate fix inside the spot radius (wider for area spots) and stamps every spot at that place,mapping,active
+PILG-116,Pilgrimage,deterministic,P0,Stamp detail upgrade,An on-site proof upgrades a manual note and is never downgraded or re-dated; visited spots without detail are manual notes,mapping,active
+PILG-117,Pilgrimage,deterministic,P0,Stamp backup merge,Restoring a backup keeps every stamp with the earlier known time and the on-site proof,mapping,active
+PILG-118,Pilgrimage,deterministic,P0,Stamp snapshot backfill,Check-ins without a spot snapshot get work name coordinates and municipality from Atlas and stay unknown when Atlas cannot answer,fallback,active
+PILG-119,Pilgrimage,deterministic,P0,Photo stamps,A photo stamps a spot on site only when the photo carries coordinates within the photo match radius of a non-legacy spot,mapping,active
+PILG-120,Pilgrimage,deterministic,P0,Footprint by prefecture,Stamps are grouped by prefecture and municipality from the spot snapshot and stamps without a known municipality are counted as unplaced,mapping,active
+PILG-121,Pilgrimage,deterministic,P0,Track point filter and totals,A recorded walk keeps only accurate moving points and its distance and moving time exclude stops pauses and GPS jumps,mapping,active
+PILG-122,Pilgrimage,deterministic,P0,Track spot lookup,A recorded point finds every Atlas spot within the stamp radius including across grid cell borders,mapping,active
+PILG-123,Pilgrimage,deterministic,P1,Timeline days from walks and stamps,A journal day exists when it has only a recorded walk or an on-site stamp and its trip carries the walk totals,mapping,active
+PILG-124,Pilgrimage,deterministic,P1,Trip route source,A trip route is the recorded walk when one exists and otherwise the on-site stamps in visit order with no distance,mapping,active
+PILG-125,Pilgrimage,deterministic,P1,GPX export,A saved walk exports as GPX 1.1 with one segment per recorded stretch UTC times and XML-escaped names,parsing,active
+PILG-126,Pilgrimage,deterministic,P0,Official map links,Work detail exposes reviewed HTTPS map links and drops invalid destinations,parsing,active
 SHIK-006,Shikimori,deterministic,P0,Seasonal season param format,fetchSeasonalAnime sends season=<season>_<year> (e.g. fall_2026); year-first is rejected with 422,mapping,active
 SIMKL-007,Simkl,deterministic,P0,Premieres as one season page,Premieres read ids.simkl_id as the stable id; bare poster keys get _m.jpg; page>1 is empty; rows outside the requested JST broadcast cour are dropped,mapping,active
 REPO-063,Repository,deterministic,P0,Seasonal rows anchored to AniList,Non-AniList seasonal rows resolve their AniList id via ID mapping then AniList idMal and take nextAiringEpisode; rows with no AniList entry are dropped,mapping,active
 REPO-064,Repository,deterministic,P0,Legacy anime keyed by AniList id,unifiedToLegacyAnime uses the AniList id when present even if another platform id wins priority,mapping,active
 REPO-065,Repository,deterministic,P0,Detail media follows id platform,Staff/relations/streaming/themes/statistics query the source named by sourcePlatform instead of the browse source,mapping,active
 ANIL-012,AniList,deterministic,P0,Relations keyed by AniList id,fetchAnimeRelations returns node.id (AniList) not idMal so detail navigation opens the right title,mapping,active
+RL-007,RateLimiter,deterministic,P0,Cooldown survives relaunch,A registered cooldown is persisted and a new limiter instance still honours it,timing,active
+ANIL-013,AniList,deterministic,P0,Edge 403 cools down and fails fast,A non-JSON 403 registers an AniList cooldown and the next request throws RATE_LIMITED without fetching,error-handling,active
+ANIL-014,AniList,deterministic,P1,GraphQL 403 is not an IP block,A JSON GraphQL 403 does not register a cooldown,error-handling,active
+REPO-066,Repository,deterministic,P0,Seasonal page kept copy on failure,A failed seasonal page serves the cached copy within STALE_RETENTION_MS without re-saving it; with no copy the error propagates,fallback,active
+REPO-067,Repository,deterministic,P0,Explore season rail follows browse source,The first-paint sync read of the Explore season rail returns the page the current browse source wrote (AniList-keyed) and never another source's page,mapping,active
+REPO-068,Repository,deterministic,P0,Season fetch survives unmatched pages,A full source page whose rows all lack an AniList entry does not end the season fetch; it stops on the source end or after 3 empty pages in a row,fallback,active
+RL-008,RateLimiter,deterministic,P0,Rolling window cap,A channel with maxPerWindow waits until the oldest request in the window ages out,timing,active
+PILG-127,Pilgrimage,deterministic,P1,Spot photo eligibility,Area-precision and unlocated spots never query Commons,boundary,active
+PILG-128,Pilgrimage,deterministic,P1,Spot photo selection,Nearest credited raster place photo within radius; skip maps logos SVG unlicensed,parsing,active
+PILG-129,Pilgrimage,deterministic,P1,Spot photo malformed response,Malformed Commons response or non-https thumbnail yields no data,parsing,active
+PILG-130,Pilgrimage,deterministic,P1,Spot photo cache,Cache found and empty answers 30 days; never cache request failures,fallback,active
+PILG-131,Pilgrimage,deterministic,P1,Official event picks,Running events ending soonest first then ongoing then upcoming within 45 days; never ended unannounced or far,timing,active
+PILG-132,Pilgrimage,deterministic,P1,Event days left,Days left counted to end of last JST day; last 14 days flagged ending soon,boundary,active
+PILG-133,Pilgrimage,deterministic,P1,Official map works,Works with official maps ordered by map count; bundled counts kept when live index lacks maps,fallback,active
+PILG-134,Pilgrimage,deterministic,P1,Spot photo timeout,A Commons lookup that does not answer within the timeout ends in error (not cached) and frees its slot,fallback,active
+PILG-135,Pilgrimage,deterministic,P1,Spot photo priority,The open spot's photo request runs before queued list thumbnails,ordering,active
+SYNC-010,Sync,deterministic,P0,Read platform value stands,"With no unsent device edit the read platform's value replaces the device's, including lower progress",boundary,active
+SYNC-011,Sync,deterministic,P0,Empty platform value keeps device,0 or missing values from the read platform never erase the device value,boundary,active
+SYNC-012,Sync,deterministic,P0,Platform rounding keeps device score,A read score within one point of the device's keeps the device value,boundary,active
+SYNC-013,Sync,deterministic,P0,Unsent edit kept unless platform newer,An unsent device edit is kept; a conflict only when the platform edit is later,state,active
+SYNC-014,Sync,deterministic,P0,Read platforms combine or disagree,Several read platforms give one value when they agree within rounding and a disagreement otherwise,boundary,active
+SYNC-015,Sync,deterministic,P0,Writes only to write platforms,Local edits enqueue jobs only for platforms whose write switch is on,state,active
+PILG-136,Pilgrimage,deterministic,P1,Recently opened works,Opening a work puts it first in the recent list once by key with its latest title and poster and keeps at most twelve,ordering,active
+PILG-137,Pilgrimage,deterministic,P1,Pinned works toggle,Pinning a work adds it first and pinning it again removes it; opening a pinned work refreshes its title and poster,state,active
+PILG-138,Pilgrimage,deterministic,P1,My works rail order,The home rail lists pinned then recently opened then collection works with each work once up to the limit and unreadable stored data reads as empty,ordering,active

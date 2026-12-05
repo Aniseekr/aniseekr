@@ -144,4 +144,34 @@ describe('KitsuDataSource', () => {
     expect(itemNull.anilistScore).toBeNull();
     expect(itemNull.normalizedScore).toBeNull();
   });
+
+  it('KITSU-007 seasonal lists filter by year and keep titles that start inside the season', async () => {
+    const row = (id: string, startDate: string | null) => ({
+      id,
+      type: 'anime',
+      attributes: buildAttrs({ canonicalTitle: `T${id}`, startDate }),
+    });
+    const { spy, calls } = captureFetch([
+      makeJsonResponse({
+        data: [row('1', '2026-10-01'), row('2', '2026-07-08'), row('3', '2026-12-31')],
+      }),
+      makeJsonResponse({ data: [row('4', '2026-09-30'), row('5', null), row('6', '2026-11-20')] }),
+      makeJsonResponse({ data: [] }),
+    ]);
+    activeSpy = spy;
+
+    const items = await source.fetchSeasonalAnime(1, 'FALL', 2026);
+
+    expect(items.map((item) => item.platformData.kitsu?.id)).toEqual(['1', '3', '6']);
+    const first = new URL(calls[0].url);
+    // Kitsu's filter[season] returns nothing for every season; it must not be sent.
+    expect(first.searchParams.get('filter[season]')).toBeNull();
+    expect(first.searchParams.get('filter[year]')).toBe('2026');
+    expect(first.searchParams.get('sort')).toBe('-userCount');
+    expect(calls.map((c) => new URL(c.url).searchParams.get('page[offset]'))).toContain('20');
+    // One logical page: later pages are empty so the batched loader stops.
+    calls.length = 0;
+    expect(await source.fetchSeasonalAnime(2, 'FALL', 2026)).toEqual([]);
+    expect(calls.length).toBe(0);
+  });
 });

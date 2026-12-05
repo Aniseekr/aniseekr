@@ -1,0 +1,186 @@
+{
+  "$comment": "Which printed pin or label on 高山市's 氷菓 map is which Atlas spot. Reviewed by hand against the map's own legend (page 2: numbered pins 1–25; page 1: lettered pins A–E and labels). `minHeight` (points) skips small body text such as the digits in 2012. `region` is [x0, y0, x1, y1] in PDF points (top-left origin) and keeps the search on the map, away from the legend and photo panels. Spots the map does not mark are left out.",
+  "url": "https://www.hidatakayama.or.jp/lsc/upfile/pamphlet/0000/0020/20_1_file.pdf",
+  "anchors": [
+    {
+      "spotIds": ["hyouka-minashi-jinja"],
+      "page": 1,
+      "text": "飛騨一宮水無神社",
+      "region": [10, 145, 205, 255]
+    },
+    { "spotIds": ["hyouka-garyuzakura"], "page": 1, "text": "C", "region": [10, 145, 205, 255] },
+    {
+      "spotIds": ["hyouka-at-19-29", "hyouka-hirayu-bus-terminal"],
+      "page": 1,
+      "text": "E",
+      "region": [460, 235, 585, 345]
+    },
+    {
+      "spotIds": ["hyouka-at-19-30"],
+      "page": 1,
+      "text": "青山荘【7話】",
+      "region": [460, 195, 585, 230]
+    },
+
+    {
+      "spotIds": ["hyouka-kami-sannomachi-old-town"],
+      "page": 2,
+      "text": "1",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-kanshokan-library"],
+      "page": 2,
+      "text": "2",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-sky-park", "hyouka-at-19-60"],
+      "page": 2,
+      "text": "3",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-miyagawa-morning-market"],
+      "page": 2,
+      "text": "4",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-at-19-3"],
+      "page": 2,
+      "text": "5",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-hie-jinja"],
+      "page": 2,
+      "text": "6",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-koai-hospital"],
+      "page": 2,
+      "text": "7",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-fudobashi", "hyouka-at-19-55"],
+      "page": 2,
+      "text": "8",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-yayoibashi-bridge"],
+      "page": 2,
+      "text": "10",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-honmachi-4-postbox"],
+      "page": 2,
+      "text": "12",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-miyagawa-riverside-park"],
+      "page": 2,
+      "text": "13",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-kajibashi-parking"],
+      "page": 2,
+      "text": "14",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-kajiyabashi-intersection"],
+      "page": 2,
+      "text": "15",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-at-19-6"],
+      "page": 2,
+      "text": "17",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-at-19-39"],
+      "page": 2,
+      "text": "18",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-kissako-katsute"],
+      "page": 2,
+      "text": "19",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-bagpipe", "hyouka-src-iza-yoi-041"],
+      "page": 2,
+      "text": "20",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-hakkenmachi-street"],
+      "page": 2,
+      "text": "21",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-ipp-sugi-hakusan-jinja"],
+      "page": 2,
+      "text": "22",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-at-19-66", "hyouka-hanasato-overpass"],
+      "page": 2,
+      "text": "23",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-enako-return-route"],
+      "page": 2,
+      "text": "24",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-hida-high-school"],
+      "page": 2,
+      "text": "25",
+      "region": [180, 100, 990, 700],
+      "minHeight": 10
+    },
+    {
+      "spotIds": ["hyouka-hida-takayama-convention-association"],
+      "page": 2,
+      "text": "中橋観光案内所",
+      "region": [700, 360, 900, 400]
+    }
+  ]
+}

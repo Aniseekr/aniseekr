@@ -10,7 +10,12 @@
  * This service mirrors the Swift implementation in aniseeker/Services/Import/
  */
 
-import { anilistAPI, AniListUser, AniListMediaListEntry } from '../clients/anilist-api';
+import {
+  anilistAPI,
+  AniListUser,
+  AniListMediaListEntry,
+  AniListFuzzyDate,
+} from '../clients/anilist-api';
 
 export type Platform = 'anilist' | 'myanimelist' | 'bangumi' | 'annict' | 'simkl';
 
@@ -122,7 +127,7 @@ class PlatformSyncService {
         entries = await anilistAPI.getAnimeList(this.defaultUsername);
       }
 
-      const items = entries.map(this.mapAniListEntryToAnimeItem);
+      const items = entries.map((entry) => this.mapAniListEntryToAnimeItem(entry));
 
       if (status) {
         status.status = 'idle';
@@ -217,8 +222,8 @@ class PlatformSyncService {
       totalEpisodes: entry.media.episodes || 0,
       score: entry.score || null,
       status: this.mapAniListStatus(entry.status),
-      startedAt: null,
-      completedAt: entry.status === 'COMPLETED' ? new Date() : null,
+      startedAt: parseFuzzyDate(entry.startedAt),
+      completedAt: parseFuzzyDate(entry.completedAt),
       platform: 'anilist',
     };
   }
@@ -245,6 +250,12 @@ class PlatformSyncService {
         return 'watching';
     }
   }
+}
+
+/** AniList dates are partial; without at least a year there is no date to keep. */
+function parseFuzzyDate(date: AniListFuzzyDate | null | undefined): Date | null {
+  if (!date?.year) return null;
+  return new Date(date.year, (date.month ?? 1) - 1, date.day ?? 1);
 }
 
 export const platformSyncService = PlatformSyncService.getInstance();

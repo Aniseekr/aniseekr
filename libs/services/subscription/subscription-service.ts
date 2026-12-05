@@ -1,4 +1,5 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
+import { trackClarityEvent } from '../analytics/clarity';
 
 export type EntitlementId = 'pro';
 
@@ -65,6 +66,7 @@ interface PurchasesModule {
     logIn: (uid: string) => Promise<{ customerInfo: unknown }>;
     logOut: () => Promise<unknown>;
     setLogLevel: (level: string) => void;
+    showManageSubscriptions?: () => Promise<void>;
     setLogHandler?: (handler: (level: string, message: string) => void) => void;
   };
   LOG_LEVEL: { VERBOSE?: string; DEBUG: string; INFO: string; WARN: string; ERROR: string };
@@ -227,7 +229,16 @@ class SubscriptionService {
       pkg && typeof pkg === 'object' && NATIVE_PACKAGE in (pkg as object)
         ? (pkg as { [NATIVE_PACKAGE]?: unknown })[NATIVE_PACKAGE]
         : undefined;
-    const result = await mod.default.purchasePackage(native ?? pkg);
+    trackClarityEvent('purchase_started');
+    let result: { customerInfo: unknown };
+    try {
+      result = await mod.default.purchasePackage(native ?? pkg);
+    } catch (error) {
+      // A store-sheet cancel lands here too; the funnel only needs "did not complete".
+      trackClarityEvent('purchase_failed');
+      throw error;
+    }
+    trackClarityEvent('purchase_completed');
     this.cached = mapCustomerInfoToState(result.customerInfo);
     this.notify();
     return this.cached;
@@ -240,6 +251,27 @@ class SubscriptionService {
     this.cached = mapCustomerInfoToState(info);
     this.notify();
     return this.cached;
+  }
+
+  /**
+   * Opens the store's own subscription management (change plan / cancel).
+   * Prefers RevenueCat's native sheet; falls back to the store account URL.
+   */
+  async manageInStore(): Promise<void> {
+    const mod = await loadPurchases();
+    if (mod?.default.showManageSubscriptions) {
+      try {
+        await mod.default.showManageSubscriptions();
+        return;
+      } catch {
+        // fall through to the URL fallback
+      }
+    }
+    const url =
+      Platform.OS === 'android'
+        ? 'https://play.google.com/store/account/subscriptions'
+        : 'https://apps.apple.com/account/subscriptions';
+    await Linking.openURL(url).catch(() => undefined);
   }
 
   async identify(appUserID: string): Promise<SubscriptionState> {

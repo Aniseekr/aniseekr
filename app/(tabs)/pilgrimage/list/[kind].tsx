@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { FlatList, Linking, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ThemedButton, ThemedText, Skeleton } from '../../../../components/themed';
+import { ScreenHeader, ThemedButton, ThemedText, Skeleton } from '../../../../components/themed';
 import { SpotImage } from '../../../../components/pilgrimage/SpotImage';
 import { NearbySpotRow } from '../../../../components/pilgrimage/home/ExplorerHomeRows';
 import { usePilgrimageHubScreenData } from '../../../../hooks/usePilgrimageHubScreenData';
@@ -14,18 +14,23 @@ import { getPilgrimageAnimeTitles } from '../../../../libs/services/pilgrimage/p
 import { buildPilgrimageDetailRoute } from '../../../../libs/services/pilgrimage/pilgrimage-navigation';
 import { pilgrimageRepository } from '../../../../libs/services/pilgrimage/pilgrimage-repository';
 import { ANIME_TOURISM_88_REGIONS } from '../../../../libs/services/pilgrimage/anime88-repository';
-import { buildMapsURL } from '../../../../components/pilgrimage/detail';
 import { hapticsBridge } from '../../../../modules/haptics/hapticsBridge';
 import type { PilgrimageWork } from '../../../../libs/services/pilgrimage/types';
 import type { NearbySpotHit } from '../../../../libs/services/pilgrimage/spot-index';
 import type { UniqueAnime88Entry } from '../../../../libs/services/pilgrimage/anime88-repository';
+import animeTourism88 from '../../../../libs/services/pilgrimage/anime-tourism-88.data.json';
 
-type ListKind = 'nearby' | 'popular' | 'tourism88';
+const TOURISM_88_SOURCE = (animeTourism88 as { source: string }).source;
+const TOURISM_88_YEAR = (animeTourism88 as { year: number }).year;
+
+type ListKind = 'nearby' | 'popular' | 'tourism88' | 'officialMaps';
 
 export default function PilgrimageListScreen() {
   const params = useLocalSearchParams<{ kind?: string }>();
   const kind: ListKind =
-    params.kind === 'nearby' || params.kind === 'tourism88' ? params.kind : 'popular';
+    params.kind === 'nearby' || params.kind === 'tourism88' || params.kind === 'officialMaps'
+      ? params.kind
+      : 'popular';
   const data = usePilgrimageHubScreenData();
   const router = useRouter();
   const t = useT();
@@ -36,7 +41,9 @@ export default function PilgrimageListScreen() {
       ? t('tabs.pilgrimageHome.nearby')
       : kind === 'popular'
         ? t('tabs.pilgrimageHome.popular')
-        : t('tabs.pilgrimageHome.tourism88');
+        : kind === 'officialMaps'
+          ? t('tabs.pilgrimageHome.officialMaps')
+          : t('tabs.pilgrimageHome.tourism88Title');
 
   const tourismSections = useMemo(
     () =>
@@ -85,46 +92,42 @@ export default function PilgrimageListScreen() {
   const renderNearby = ({ item }: { item: NearbySpotHit }) => {
     const work = data.allWorks.find((candidate) => candidate.key === item.workKey);
     const poster = work?.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : undefined;
+    // Row tap opens the spot; 出發 opens it straight into guide mode on the map.
+    const openNearby = (guide: boolean) => {
+      hapticsBridge.tap();
+      router.push(
+        buildPilgrimageDetailRoute(item.workKey, {
+          returnTo: 'hub',
+          focusSpotId: item.spotId,
+          guide,
+          title: work
+            ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary
+            : undefined,
+          poster,
+        })
+      );
+    };
     return (
       <NearbySpotRow
         hit={item}
         title={work ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary : ''}
         posterUri={poster}
         departLabel={t('tabs.pilgrimageHome.depart')}
-        onPress={() => {
-          hapticsBridge.tap();
-          router.push(
-            buildPilgrimageDetailRoute(item.workKey, {
-              returnTo: 'hub',
-              focusSpotId: item.spotId,
-              title: work
-                ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary
-                : undefined,
-              poster,
-            })
-          );
-        }}
+        onPress={() => openNearby(false)}
         onPressIn={() =>
           void pilgrimageRepository.getSpotsByKey(item.workKey).catch(() => undefined)
         }
-        onDepart={() => void Linking.openURL(buildMapsURL(item.lat, item.lon, item.name))}
+        onDepart={() => openNearby(true)}
       />
     );
   };
 
   return (
     <SafeAreaView
-      edges={['bottom']}
+      edges={['top', 'bottom']}
       style={[styles.root, { backgroundColor: theme.background.primary }]}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title,
-          headerBackTitle: t('tabs.pilgrimage'),
-          headerTintColor: theme.text.primary,
-          headerStyle: { backgroundColor: theme.background.primary },
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScreenHeader title={title} />
       {kind === 'nearby' ? (
         data.nearbyPending || data.locationStatus === 'pending' ? (
           <Skeleton.AnimeCardList count={5} />
@@ -183,6 +186,29 @@ export default function PilgrimageListScreen() {
         )
       ) : null}
 
+      {kind === 'officialMaps' ? (
+        data.officialMapWorks.length === 0 ? (
+          <EmptyState message={t('tabs.pilgrimageHome.noOfficialMaps')} />
+        ) : (
+          <FlatList
+            data={data.officialMapWorks}
+            keyExtractor={(work) => work.key}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => (
+              <WorkListRow
+                title={getPilgrimageAnimeTitles(item, { appLanguage: language }).primary}
+                meta={t('tabs.pilgrimageHome.mapCount', { count: item.maps ?? 0 })}
+                poster={item.bgm?.[0] ? bangumiSubjectImageUrl(item.bgm[0], 'common') : undefined}
+                onPress={() => openWork(item)}
+                onPressIn={() =>
+                  void pilgrimageRepository.getSpotsByKey(item.key).catch(() => undefined)
+                }
+              />
+            )}
+          />
+        )
+      ) : null}
+
       {kind === 'tourism88' && tourismSections.length === 0 ? (
         <EmptyState message={t('tabs.pilgrimageHome.noTourism88')} />
       ) : null}
@@ -192,6 +218,15 @@ export default function PilgrimageListScreen() {
           sections={tourismSections}
           keyExtractor={(entry, index) => `${entry.bangumiId}:${index}`}
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(TOURISM_88_SOURCE).catch(() => undefined)}>
+              <ThemedText variant="captionSmall" tone="secondary">
+                {t('tabs.pilgrimageHome.tourism88Source', { year: TOURISM_88_YEAR })}
+              </ThemedText>
+            </Pressable>
+          }
           renderSectionHeader={({ section }) => (
             <ThemedText variant="titleMedium" weight="700" style={styles.regionHeader}>
               {getRegionLabel(t, section.region)}

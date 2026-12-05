@@ -14,7 +14,7 @@ import { Radius, bottomPad } from '../../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import { readableTextOn, ThemedIconButton, ThemedText } from '../../components/themed';
+import { Pictogram, readableTextOn, ThemedIconButton, ThemedText } from '../../components/themed';
 import { locationService, type LatLng } from '../../libs/services/pilgrimage/location-service';
 import { getNumberParam, getStringParam } from '../../libs/utils/route-params';
 import { listItemEnter } from '../../libs/animations/presets';
@@ -237,23 +237,22 @@ export default function GpsAlignScreen() {
 
           <View style={styles.summaryRow}>
             <SummaryCell
-              icon="locate"
-              tone={theme.accent}
+              icon={<Pictogram name="location" size={16} ink={theme.accent} accent={theme.accent} plain />}
               theme={theme}
               label={t('pilgrimageUi.accuracy')}
               value={accuracy != null ? `±${accuracy.toFixed(0)} m` : '—'}
             />
             <SummaryCell
-              icon="compass"
-              tone={theme.status.info}
+              icon={
+                <Pictogram name="compass" size={16} ink={theme.status.info} accent={theme.accent} plain />
+              }
               theme={theme}
               label={t('pilgrimageUi.compass')}
               value={heading != null ? `${Math.round(heading)}°` : '—'}
               hint={heading != null ? cardinal(heading) : undefined}
             />
             <SummaryCell
-              icon="trending-up"
-              tone={theme.status.success}
+              icon={<Ionicons name="trending-up" size={14} color={theme.status.success} />}
               theme={theme}
               label={t('pilgrimageUi.altitude')}
               value="—"
@@ -316,7 +315,7 @@ export default function GpsAlignScreen() {
                 opacity: pressed ? 0.85 : 1,
               },
             ]}>
-            <Ionicons name="camera" size={20} color={accentFg} />
+            <Pictogram name="camera" size={22} ink={accentFg} accent={accent} plain />
             <ThemedText variant="titleMedium" weight="700" style={{ color: accentFg }}>
               {t('pilgrimageUi.openArCamera2')}
             </ThemedText>
@@ -344,14 +343,12 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 
 function SummaryCell({
   icon,
-  tone,
   theme,
   label,
   value,
   hint,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  tone: string;
+  icon: React.ReactNode;
   theme: ThemePalette;
   label: string;
   value: string;
@@ -360,7 +357,7 @@ function SummaryCell({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <View style={styles.summaryCell}>
-      <Ionicons name={icon} size={14} color={tone} />
+      {icon}
       <ThemedText variant="captionSmall" tone="secondary" weight="600">
         {label}
       </ThemedText>

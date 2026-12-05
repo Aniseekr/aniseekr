@@ -1,12 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Radius, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import {
   SettingsScreenLayout,
-  SettingsRow,
   SettingsSection,
 } from '../../components/setting/SettingsScreenLayout';
 import { ThemedButton, ThemedText } from '../../components/themed';
@@ -18,10 +17,7 @@ import {
   type PlatformCheckResult,
 } from '../../libs/services/sync/multi-platform-sync-service';
 import { offlineQueueService, type SyncJob } from '../../libs/services/sync/offline-queue-service';
-import {
-  conflictResolutionService,
-  type ConflictRecord,
-} from '../../libs/services/sync/conflict-resolution-service';
+import { describeSyncFailure } from '../../libs/services/sync/sync-error';
 
 function platformName(value: unknown, unknown: string): string {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(PLATFORM_CONFIGS, value)
@@ -38,19 +34,11 @@ export default function SyncHubScreen() {
   const [platformError, setPlatformError] = useState(false);
   const [queue, setQueue] = useState<QueueSnapshot | null>(null);
   const [queueError, setQueueError] = useState(false);
-  const [conflicts, setConflicts] = useState<ConflictRecord[] | null>(null);
-  const [conflictError, setConflictError] = useState(false);
-  const [resolutionError, setResolutionError] = useState<number | null>(null);
-  const [resolving, setResolving] = useState<number | null>(null);
-  const resolvingRef = useRef(false);
+  const [retrying, setRetrying] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState(false);
   const [results, setResults] = useState<PlatformCheckResult[] | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<{ errors: string[]; conflicts: number } | null>(
-    null
-  );
   const running = useRef(false);
   const refreshId = useRef(0);
 
@@ -58,15 +46,6 @@ export default function SyncHubScreen() {
     const id = ++refreshId.current;
     setRefreshing(true);
     setResults(null);
-    try {
-      const records = await conflictResolutionService.listUnresolved();
-      if (id === refreshId.current) {
-        setConflicts(records);
-        setConflictError(false);
-      }
-    } catch {
-      if (id === refreshId.current) setConflictError(true);
-    }
     try {
       await authService.initialize();
       if (id === refreshId.current) {
@@ -121,63 +100,14 @@ export default function SyncHubScreen() {
     }
   };
 
-  const syncPlatforms = async () => {
-    if (running.current) return;
-    running.current = true;
-    setSyncing(true);
-    setSyncResult(null);
+  const retry = async (jobId: number) => {
+    setRetrying(jobId);
     try {
-      const result = await multiPlatformSyncService.syncAll();
-      await refreshLocal();
-      setSyncResult({
-        errors: result.errors.map(
-          (error) =>
-            `${platformName(error.platform, t('settings.syncHubScreen.unknownPlatform'))}: ${error.error}`
-        ),
-        conflicts: result.conflictIds.length,
-      });
-    } catch (error) {
-      setSyncResult({
-        errors: [error instanceof Error ? error.message : String(error)],
-        conflicts: 0,
-      });
+      await offlineQueueService.retryDead(jobId);
+      await multiPlatformSyncService.drainOfflineQueue();
     } finally {
-      running.current = false;
-      setSyncing(false);
-    }
-  };
-
-  const resolveConflict = async (conflictId: number, platform: PlatformType) => {
-    if (resolvingRef.current) return;
-    resolvingRef.current = true;
-    setResolving(conflictId);
-    setResolutionError(null);
-    try {
-      await conflictResolutionService.resolveManually(conflictId, platform);
+      setRetrying(null);
       await refreshLocal();
-    } catch {
-      setResolutionError(conflictId);
-    } finally {
-      resolvingRef.current = false;
-      setResolving(null);
-    }
-  };
-
-  const conflictValue = (field: ConflictRecord['field'], value: string | number) => {
-    if (field !== 'status') return String(value);
-    switch (value) {
-      case 'watching':
-        return t('commonUi.watching');
-      case 'completed':
-        return t('commonUi.completed');
-      case 'on_hold':
-        return t('commonUi.onHold');
-      case 'dropped':
-        return t('commonUi.dropped');
-      case 'planned':
-        return t('commonUi.planToWatch');
-      default:
-        return String(value);
     }
   };
 
@@ -200,36 +130,9 @@ export default function SyncHubScreen() {
 
   return (
     <SettingsScreenLayout
-      title={t('settings.syncHub')}
-      subtitle={t('settings.syncHubScreen.subtitle')}
+      title={t('settings.syncCenter.advanced')}
       refreshing={refreshing}
       onRefresh={() => void refreshLocal()}>
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
-        ]}>
-        <ThemedText variant="titleMedium">{t('settings.syncHubScreen.syncNow')}</ThemedText>
-        <ThemedText variant="bodySmall" tone="secondary">
-          {t('settings.syncHubScreen.syncDescription')}
-        </ThemedText>
-        <ThemedButton
-          label={
-            syncing ? t('settings.syncHubScreen.syncing') : t('settings.syncHubScreen.syncNow')
-          }
-          onPress={() => void syncPlatforms()}
-          loading={syncing}
-          disabled={checking || platforms === null || platforms.length === 0 || platformError}
-          fullWidth
-        />
-        {syncResult && (
-          <ThemedText variant="bodySmall" tone="secondary">
-            {syncResult.errors.length
-              ? syncResult.errors.join('\n')
-              : t('settings.syncHubScreen.syncFinished', { count: syncResult.conflicts })}
-          </ThemedText>
-        )}
-      </View>
       <View
         style={[
           styles.card,
@@ -250,7 +153,6 @@ export default function SyncHubScreen() {
           }
           onPress={() => void checkPlatforms()}
           loading={checking}
-          disabled={syncing}
           fullWidth
         />
         {checkError && (
@@ -297,89 +199,6 @@ export default function SyncHubScreen() {
               </View>
             );
           })
-        )}
-      </SettingsSection>
-
-      <SettingsSection title={t('settings.syncHubScreen.conflictsTitle')}>
-        {conflictError ? (
-          <View style={styles.empty}>
-            <ThemedText variant="bodyMedium" tone="secondary">
-              {t('settings.syncHubScreen.conflictsError')}
-            </ThemedText>
-            <ThemedButton
-              label={t('commonUi.tryAgain')}
-              onPress={() => void refreshLocal()}
-              disabled={refreshing}
-            />
-          </View>
-        ) : conflicts === null ? (
-          <ThemedText variant="bodyMedium" tone="secondary" style={styles.empty}>
-            {t('settings.syncHubScreen.conflictsLoading')}
-          </ThemedText>
-        ) : conflicts.length === 0 ? (
-          <ThemedText variant="bodyMedium" tone="secondary" style={styles.empty}>
-            {t('settings.syncHubScreen.conflictsEmpty')}
-          </ThemedText>
-        ) : (
-          conflicts.map((conflict) => (
-            <View
-              key={conflict.id}
-              style={[styles.result, { borderBottomColor: theme.glassBorder }]}>
-              <View style={styles.resultName}>
-                <ThemedText variant="titleMedium">
-                  {conflict.field === 'progress'
-                    ? t('settings.syncHubScreen.jobProgress')
-                    : conflict.field === 'status'
-                      ? t('settings.syncHubScreen.jobStatus')
-                      : conflict.field === 'score'
-                        ? t('settings.syncHubScreen.jobScore')
-                        : t('settings.syncHubScreen.unknownJob')}
-                </ThemedText>
-                <ThemedText variant="bodySmall" tone="secondary">
-                  {t('settings.syncHubScreen.conflictAnime', { id: conflict.animeId })}
-                </ThemedText>
-                <ThemedText variant="bodySmall" tone="secondary">
-                  {t('settings.syncHubScreen.conflictChoose')}
-                </ThemedText>
-                {conflict.values
-                  .filter(
-                    (entry) =>
-                      entry &&
-                      typeof entry === 'object' &&
-                      typeof entry.platform === 'string' &&
-                      (typeof entry.value === 'string' || typeof entry.value === 'number')
-                  )
-                  .map((entry, index) => (
-                    <ThemedButton
-                      key={`${entry.platform}-${index}`}
-                      label={t('settings.syncHubScreen.conflictOption', {
-                        platform: platformName(
-                          entry.platform,
-                          t('settings.syncHubScreen.unknownPlatform')
-                        ),
-                        value: conflictValue(conflict.field, entry.value),
-                      })}
-                      onPress={() => void resolveConflict(conflict.id, entry.platform)}
-                      disabled={
-                        resolving !== null ||
-                        !Object.prototype.hasOwnProperty.call(PLATFORM_CONFIGS, entry.platform) ||
-                        conflict.values.filter(
-                          (candidate) => candidate?.platform === entry.platform
-                        ).length !== 1
-                      }
-                      loading={resolving === conflict.id}
-                      variant="secondary"
-                      fullWidth
-                    />
-                  ))}
-                {resolutionError === conflict.id && (
-                  <ThemedText variant="bodySmall" tone="secondary">
-                    {t('settings.syncHubScreen.resolveError')}
-                  </ThemedText>
-                )}
-              </View>
-            </View>
-          ))
         )}
       </SettingsSection>
 
@@ -443,11 +262,34 @@ export default function SyncHubScreen() {
                         {t('settings.syncHubScreen.jobUpdated', { date: date.toLocaleString() })}
                       </ThemedText>
                     )}
-                    <ThemedText variant="bodySmall" tone="secondary">
-                      {typeof job.lastError === 'string' && job.lastError.trim()
-                        ? job.lastError
-                        : t('settings.syncHubScreen.noErrorDetail')}
+                    <ThemedText
+                      variant="bodySmall"
+                      tone={job.state === 'dead' ? 'warning' : 'secondary'}>
+                      {t(
+                        `settings.syncHubScreen.failureReason.${describeSyncFailure(job.lastError)}`,
+                        {
+                          platform: platformName(
+                            job.platform,
+                            t('settings.syncHubScreen.unknownPlatform')
+                          ),
+                        }
+                      )}
                     </ThemedText>
+                    {typeof job.lastError === 'string' && job.lastError.trim() ? (
+                      <ThemedText variant="caption" tone="tertiary">
+                        {job.lastError}
+                      </ThemedText>
+                    ) : null}
+                    {job.state === 'dead' ? (
+                      <ThemedButton
+                        size="sm"
+                        variant="secondary"
+                        label={t('settings.syncCenter.retry')}
+                        loading={retrying === job.id}
+                        disabled={retrying !== null}
+                        onPress={() => void retry(job.id)}
+                      />
+                    ) : null}
                   </View>
                 </View>
               );
@@ -459,21 +301,6 @@ export default function SyncHubScreen() {
             )}
           </>
         )}
-      </SettingsSection>
-
-      <SettingsSection title={t('settings.syncHubScreen.section.linked')}>
-        <SettingsRow
-          icon="manage-accounts"
-          label={t('settings.connectedPlatforms')}
-          onPress={() => router.push('/(setting)/account')}
-          value={t('settings.syncHubScreen.manageInAccount')}
-        />
-        <SettingsRow
-          icon="cloud"
-          label={t('settings.syncHubScreen.cloudBackup')}
-          description={t('settings.syncHubScreen.cloudBackupDesc')}
-          onPress={() => router.push('/(setting)/backup')}
-        />
       </SettingsSection>
     </SettingsScreenLayout>
   );

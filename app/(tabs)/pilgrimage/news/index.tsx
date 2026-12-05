@@ -274,7 +274,7 @@ export default function LocalityHubScreen() {
           onPress={() =>
             activeTab === 'news'
               ? router.push('/pilgrimage/news/sources')
-              : router.push({ pathname: '/pilgrimage', params: { view: 'map' } })
+              : router.push('/pilgrimage/map')
           }
         />
       </View>

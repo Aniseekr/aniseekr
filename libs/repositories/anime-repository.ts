@@ -26,7 +26,7 @@ import { LocalDB } from '../db';
 import { IMAGE_PRIORITY, type ImageType, UnifiedAnimeItem } from '../models/unified-anime-item';
 import type { PlatformImageData } from '../models/platform-image-data';
 import type { PlatformType } from '../services/auth/types';
-import { CacheService } from '../services/cache-service';
+import { CacheService, STALE_RETENTION_MS } from '../services/cache-service';
 import {
   type AnimeDataSource,
   type AnimeGenre,
@@ -108,6 +108,23 @@ function seasonalPageCacheKey(
 ): string {
   return `seasonal_${season}_${year}_p${page}_pp${perPage}_r${r18Flag}`;
 }
+
+function seasonalBatchedPageCacheKey(
+  platform: PlatformType,
+  season: string,
+  year: number,
+  page: number,
+  perPage: number,
+  r18Flag: string
+): string {
+  return `seasonalpage_v3_${platform}_${season}_${year}_p${page}_pp${perPage}_r${r18Flag}`;
+}
+
+/** Pages in a row that anchored to nothing before a season fetch gives up. */
+const MAX_EMPTY_SEASONAL_PAGES = 3;
+
+/** Explore's season rail reads one page of this size. */
+const BROWSE_SEASONAL_PER_PAGE = 50;
 
 /**
  * Thrown when an in-flight `fetchSeasonalAnime` discovers the user has
@@ -472,6 +489,7 @@ export class AnimeRepository {
     const collected: UnifiedAnimeItem[] = [];
     let currentPage = 1;
     let pageIndex = 0;
+    let emptyPagesInRow = 0;
 
     while (collected.length < maxItems) {
       // Detect mid-flight source change between pages (no `preferredSource`
@@ -482,7 +500,14 @@ export class AnimeRepository {
         );
       }
 
-      const cacheKey = `seasonalpage_v3_${requestPlatform}_${season}_${year}_p${currentPage}_pp${perPage}_r${r18Flag}`;
+      const cacheKey = seasonalBatchedPageCacheKey(
+        requestPlatform,
+        season,
+        year,
+        currentPage,
+        perPage,
+        r18Flag
+      );
       const queryKey = makeKey('seasonalAnimeBatched', {
         source: requestPlatform,
         page: currentPage,
@@ -518,22 +543,36 @@ export class AnimeRepository {
       }
 
       if (!pageItems) {
-        const loaded = await this.loadSeasonalBatchedPage(
-          source,
-          season,
-          year,
-          currentPage,
-          perPage,
-          queryKey
-        );
-        pageItems = loaded.items;
-        hasNextPage = loaded.hasNextPage;
-        if (pageItems.length > 0) {
-          await this.cacheServiceImpl.set(
-            cacheKey,
-            { items: pageItems, hasNextPage } satisfies SeasonalBatchedPageEntry,
-            SEASONAL_CACHE_TTL_MS
+        try {
+          const loaded = await this.loadSeasonalBatchedPage(
+            source,
+            season,
+            year,
+            currentPage,
+            perPage,
+            queryKey
           );
+          pageItems = loaded.items;
+          hasNextPage = loaded.hasNextPage;
+          if (pageItems.length > 0) {
+            await this.cacheServiceImpl.set(
+              cacheKey,
+              { items: pageItems, hasNextPage } satisfies SeasonalBatchedPageEntry,
+              SEASONAL_CACHE_TTL_MS
+            );
+          }
+        } catch (error) {
+          // Rate-limited or blocked: an older copy of this page beats an
+          // error screen. prune() keeps rows for STALE_RETENTION_MS. The copy
+          // is not re-saved, so the next open still tries the network.
+          const kept = await this.cacheServiceImpl.getWithMeta<SeasonalBatchedPageEntry>(
+            cacheKey,
+            STALE_RETENTION_MS
+          );
+          if (!kept) throw error;
+          Logger.warn('[AnimeRepository] seasonal page fetch failed, serving kept copy', error);
+          pageItems = kept.value.items;
+          hasNextPage = kept.value.hasNextPage;
         }
       }
 
@@ -552,7 +591,11 @@ export class AnimeRepository {
       }
 
       pageIndex += 1;
-      if (!hasNextPage || pageItems.length === 0) break;
+      // A full source page can anchor down to zero rows (none on AniList);
+      // the next page may still have some. Stop on the source's own end, and
+      // after a few empty pages in a row so a source that never ends can't spin.
+      emptyPagesInRow = pageItems.length === 0 ? emptyPagesInRow + 1 : 0;
+      if (!hasNextPage || emptyPagesInRow >= MAX_EMPTY_SEASONAL_PAGES) break;
       currentPage += 1;
     }
 
@@ -718,6 +761,28 @@ export class AnimeRepository {
   private applyAdultFilter(items: UnifiedAnimeItem[]): UnifiedAnimeItem[] {
     if (this.config.allowR18Content) return items;
     return filterSFWContent(items);
+  }
+
+  /** Cache key of the first season page for the current browse source. */
+  browseSeasonalFirstPageKey(): string {
+    const current = getBroadcastSeason();
+    return seasonalBatchedPageCacheKey(
+      this.resolveSource().type,
+      current.season,
+      current.year,
+      1,
+      BROWSE_SEASONAL_PER_PAGE,
+      this.config.allowR18Content ? '1' : '0'
+    );
+  }
+
+  /** First season page for the current browse source from the in-memory cache, or null. */
+  getBrowseSeasonalSync(): UnifiedAnimeItem[] | null {
+    const cached = this.cacheServiceImpl.getSyncWithMeta<SeasonalBatchedPageEntry>(
+      this.browseSeasonalFirstPageKey(),
+      SEASONAL_PAGE_GRACE_MS
+    );
+    return cached ? this.applyAdultFilter(cached.value.items) : null;
   }
 
   async fetchAnimeGenres(preferredSource?: PlatformType): Promise<AnimeGenre[]> {
@@ -1036,15 +1101,49 @@ export class AnimeRepository {
   }
 
   /**
+   * Explore's season rail. AniList keeps its own path (it carries the airing
+   * slot); any other browse source comes from that source, AniList-keyed like
+   * the season calendar.
+   */
+  static getBrowseSeasonalSync(): Anime[] | null {
+    if (dataSourceConfig.browseSource === 'anilist') return AnimeRepository.getSeasonalAnimeSync();
+    const items = AnimeRepository.defaultInstance().getBrowseSeasonalSync();
+    return items ? dedupeLegacyById(items.map(unifiedToLegacyAnime)) : null;
+  }
+
+  static async getBrowseSeasonal(forceRefresh = false): Promise<Anime[]> {
+    if (dataSourceConfig.browseSource === 'anilist') {
+      return AnimeRepository.getSeasonalAnime(undefined, undefined, 1, { forceRefresh });
+    }
+    const current = getBroadcastSeason();
+    const items = await AnimeRepository.defaultInstance().fetchSeasonalAnimeBatched(
+      current.season,
+      current.year,
+      { perPage: BROWSE_SEASONAL_PER_PAGE, maxItems: BROWSE_SEASONAL_PER_PAGE, forceRefresh }
+    );
+    return dedupeLegacyById(items.map(unifiedToLegacyAnime));
+  }
+
+  /**
    * Keys the first launched tab reads synchronously on frame 1 (the rate tab's
    * genres / seasonal / weekly rows). Seeded by CacheService.warmSync at boot.
    */
   static firstPaintCacheKeys(): string[] {
     const r18 = r18CacheFlag();
     const current = getBroadcastSeason();
+    const browse = dataSourceConfig.browseSource;
     return [
       `genres_list_v3_r${r18}`,
-      seasonalPageCacheKey(current.season, current.year, 1, 50),
+      browse === 'anilist'
+        ? seasonalPageCacheKey(current.season, current.year, 1, 50)
+        : seasonalBatchedPageCacheKey(
+            browse,
+            current.season,
+            current.year,
+            1,
+            BROWSE_SEASONAL_PER_PAGE,
+            r18
+          ),
       `trending_anime_1_pp20_r${r18}`,
     ];
   }
@@ -1648,3 +1747,12 @@ function inferSeasonalHasNextPage(itemCount: number, requestedPerPage: number): 
 // Re-exports kept for callers that imported `PlatformImageData` via the
 // repository module historically (none currently — guard against churn).
 export type { PlatformImageData };
+
+function dedupeLegacyById(list: Anime[]): Anime[] {
+  const seen = new Set<string>();
+  return list.filter((anime) => {
+    if (seen.has(anime.id)) return false;
+    seen.add(anime.id);
+    return true;
+  });
+}

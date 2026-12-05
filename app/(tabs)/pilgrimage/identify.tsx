@@ -9,6 +9,7 @@ import { Radius, Spacing, bottomPad } from '../../../constants/DesignSystem';
 import { SceneIdDisclosureSheet } from '../../../components/pilgrimage/scene-id/SceneIdDisclosureSheet';
 import { SceneIdResultView } from '../../../components/pilgrimage/scene-id/SceneIdResultView';
 import {
+  Pictogram,
   Skeleton,
   ThemedButton,
   ThemedIconButton,
@@ -234,7 +235,7 @@ export default function PilgrimageSceneIdScreen() {
             />
           ) : phase === 'photo-denied' ? (
             <View style={styles.centerState}>
-              <Ionicons name="images-outline" size={40} color={theme.text.tertiary} />
+              <Pictogram name="album" size={44} ink={theme.text.primary} accent={theme.accent} />
               <ThemedText variant="titleLarge" weight="700" align="center">
                 {t('pilgrimage.identify.photoDeniedTitle')}
               </ThemedText>
@@ -257,14 +258,20 @@ export default function PilgrimageSceneIdScreen() {
             </View>
           ) : (
             <View style={styles.centerState}>
-              <View style={[styles.scanIcon, { backgroundColor: `${theme.accent}18` }]}>
-                <Ionicons name="scan-outline" size={38} color={theme.accent} />
+              <View style={styles.scanIcon}>
+                <Pictogram name="identify" size={56} ink={theme.text.primary} accent={theme.accent} />
               </View>
               <ThemedButton
                 label={t('pilgrimage.identify.chooseScreenshot')}
                 onPress={handlePickImage}
                 icon={
-                  <Ionicons name="image-outline" size={18} color={readableTextOn(theme.accent)} />
+                  <Pictogram
+                    name="album"
+                    size={20}
+                    ink={readableTextOn(theme.accent)}
+                    accent={theme.accent}
+                    plain
+                  />
                 }
                 shape="rounded"
                 fullWidth

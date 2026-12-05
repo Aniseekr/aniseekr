@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ThemedText, readableTextOn } from '../../themed';
+import { Pictogram, ThemedText, readableTextOn } from '../../themed';
+import { CameraChrome } from './cameraChrome';
 import { useT } from '../../../libs/i18n';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { Radius } from '../../../constants/DesignSystem';
@@ -56,7 +57,7 @@ export default function ReferenceThumbnail({
         <Image source={{ uri: imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.placeholder]}>
-          <Ionicons name="image-outline" size={18} color="rgba(255,255,255,0.5)" />
+          <Pictogram name="album" size={20} ink={CameraChrome.fgMuted} accent={themeColor} plain />
         </View>
       )}
 

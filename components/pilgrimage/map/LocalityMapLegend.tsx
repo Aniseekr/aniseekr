@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Shadow, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT, type TranslationKey } from '../../../libs/i18n';
-import { readableTextOn, ThemedText } from '../../themed';
+import { Pictogram, readableTextOn, ThemedText } from '../../themed';
 import { LOCALITY_CARD_RADIUS, localityMarkerPalette } from '../common/LocalityAesthetic';
 
 export type LegendKind = 'scene' | 'stamp' | 'shop' | 'festival' | 'area';
@@ -18,12 +18,11 @@ const LABEL_KEYS: Record<LegendKind, TranslationKey> = {
   area: 'pilgrimageUi.mapLegend.area',
 };
 
-const ICONS: Record<LegendKind, ComponentProps<typeof Ionicons>['name']> = {
+const ICONS: Record<Exclude<LegendKind, 'area'>, ComponentProps<typeof Ionicons>['name']> = {
   scene: 'image-outline',
   stamp: 'ticket-outline',
   shop: 'storefront-outline',
   festival: 'bonfire-outline',
-  area: 'map-outline',
 };
 
 export function LocalityMapLegend({
@@ -66,7 +65,12 @@ export function LocalityMapLegend({
 
 function LegendSwatch({ kind, color }: { kind: LegendKind; color: string }) {
   const { theme } = useTheme();
-  const foreground = kind === 'scene' || kind === 'area' ? color : readableTextOn(color);
+  // Area spots have no exact point: the same "around here" ring the map's area
+  // labels carry, instead of a dashed box with a tiny map glyph squeezed in.
+  if (kind === 'area') {
+    return <Pictogram name="area" size={20} ink={theme.text.primary} accent={color} />;
+  }
+  const foreground = kind === 'scene' ? color : readableTextOn(color);
   return (
     <View
       style={[
@@ -77,11 +81,9 @@ function LegendSwatch({ kind, color }: { kind: LegendKind; color: string }) {
             ? styles.shop
             : kind === 'festival'
               ? styles.festival
-              : kind === 'area'
-                ? styles.area
-                : styles.scene,
+              : styles.scene,
         {
-          backgroundColor: kind === 'scene' || kind === 'area' ? theme.background.tertiary : color,
+          backgroundColor: kind === 'scene' ? theme.background.tertiary : color,
           borderColor: color,
         },
       ]}>
@@ -127,9 +129,4 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
   },
   festivalIcon: { transform: [{ rotate: '-45deg' }] },
-  area: {
-    width: Spacing.xxl,
-    borderRadius: Radius.sm,
-    borderStyle: 'dashed',
-  },
 });

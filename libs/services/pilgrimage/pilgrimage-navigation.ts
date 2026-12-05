@@ -50,6 +50,8 @@ interface DetailRouteOptions extends PilgrimageDetailChromeSeed {
   returnQuery?: string | null;
   albumAnimeId?: string | number | null;
   focusSpotId?: string | null;
+  /** Open straight into guide mode for `focusSpotId` (the hub's 出發). */
+  guide?: boolean;
   titleJa?: string | null;
   titleEn?: string | null;
   malId?: number | null;
@@ -67,6 +69,7 @@ export function buildPilgrimageDetailRoute(
   if (options.returnQuery) params.returnQuery = options.returnQuery;
   if (options.albumAnimeId != null) params.albumAnimeId = String(options.albumAnimeId);
   if (options.focusSpotId) params.focusSpotId = options.focusSpotId;
+  if (options.guide && options.focusSpotId) params.guide = '1';
   if (options.title) params.title = options.title;
   if (options.titleSecondary) params.titleSecondary = options.titleSecondary;
   if (options.poster) params.poster = options.poster;
@@ -87,7 +90,8 @@ export function getPilgrimageDetailFocusSpotId(params: RouterParams): string | n
 }
 
 interface ResolvePilgrimageSpotFocusInput {
-  bangumiId: number | null;
+  /** The detail route's `animeId`: an Atlas work key or a Bangumi id. */
+  workId: string | null;
   focusSpotId: string | null;
   spotIsAvailable: boolean;
   consumedKey: string | null;
@@ -99,15 +103,15 @@ interface ResolvedPilgrimageSpotFocus {
 }
 
 export function resolvePilgrimageSpotFocus({
-  bangumiId,
+  workId,
   focusSpotId,
   spotIsAvailable,
   consumedKey,
 }: ResolvePilgrimageSpotFocusInput): ResolvedPilgrimageSpotFocus {
-  if (bangumiId === null || focusSpotId === null) {
+  if (workId === null || focusSpotId === null) {
     return { spotId: null, consumedKey };
   }
-  const focusKey = `${bangumiId}:${focusSpotId}`;
+  const focusKey = `${workId}:${focusSpotId}`;
   if (!spotIsAvailable || consumedKey === focusKey) {
     return { spotId: null, consumedKey };
   }
@@ -142,7 +146,7 @@ export function getPilgrimageDetailBackRoute(params: RouterParams): PilgrimageRo
     case 'explorer-journal':
       return { pathname: '/explorer-journal' };
     case 'map':
-      return { pathname: '/pilgrimage', params: { view: 'map' } };
+      return { pathname: '/pilgrimage/map' };
     case 'album': {
       const animeId = getStringParam(params, 'albumAnimeId') ?? getStringParam(params, 'animeId');
       return {

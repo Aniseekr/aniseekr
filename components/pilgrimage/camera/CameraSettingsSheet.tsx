@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { readableTextOn, ThemedBottomSheet, ThemedButton, ThemedText } from '../../themed';
+import { Pictogram, readableTextOn, ThemedBottomSheet, ThemedButton, ThemedText } from '../../themed';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
@@ -204,7 +204,7 @@ export default function CameraSettingsSheet({
             variant="secondary"
             fullWidth
             label={t('pilgrimageUi.openFramingGuide')}
-            icon={<Ionicons name="compass-outline" size={18} color={theme.text.primary} />}
+            icon={<Pictogram name="compass" size={20} ink={theme.text.primary} accent={theme.accent} />}
             onPress={() => {
               onClose();
               onOpenGuide();
@@ -216,7 +216,7 @@ export default function CameraSettingsSheet({
             variant="secondary"
             fullWidth
             label={t('pilgrimageUi.camera.identifyScreenshot')}
-            icon={<Ionicons name="scan-outline" size={18} color={theme.text.primary} />}
+            icon={<Pictogram name="identify" size={20} ink={theme.text.primary} accent={theme.accent} />}
             onPress={onOpenIdentify}
           />
         ) : null}

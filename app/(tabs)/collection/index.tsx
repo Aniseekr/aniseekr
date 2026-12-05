@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -59,16 +59,44 @@ export default function CollectionScreen() {
     : (library.items ?? []).map((item) => ({ kind: 'anime', item }));
   const managedFolder = overlay?.kind === 'manage' ? overlay.folder : null;
   const editingFolder = overlay?.kind === 'edit' ? overlay.folder : null;
-  const afterDismiss = (action: () => void) => {
-    setOverlay(null);
-    // iOS only presents one Modal: allow the sheet to dismiss first.
-    setTimeout(action, 280);
-  };
-  const handleEditFolder = useCallback((folder: CollectionFolder) => {
-    setOverlay({ kind: 'edit', folder });
+  // iOS presents one Modal at a time and silently drops one asked for while
+  // the last is still animating out: the overlay state says "open" and nothing
+  // shows, so taps on the same button change nothing. Anything opened while an
+  // overlay is closing waits for its onDismiss (Android has none: a timer).
+  const closingRef = useRef(false);
+  const pendingRef = useRef<(() => void) | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settleOverlay = useCallback(() => {
+    clearTimeout(settleTimerRef.current);
+    closingRef.current = false;
+    const next = pendingRef.current;
+    pendingRef.current = null;
+    next?.();
   }, []);
-  const handleSearch = useCallback(() => setOverlay({ kind: 'search' }), []);
-  const handleMenu = useCallback(() => setOverlay({ kind: 'menu' }), []);
+  const closeOverlay = useCallback(() => {
+    setOverlay(null);
+    closingRef.current = true;
+    clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(settleOverlay, 350);
+  }, [settleOverlay]);
+  const whenClosed = useCallback((action: () => void) => {
+    if (closingRef.current) pendingRef.current = action;
+    else action();
+  }, []);
+  const openOverlay = useCallback(
+    (next: NonNullable<Overlay>) => whenClosed(() => setOverlay(next)),
+    [whenClosed]
+  );
+  const afterDismiss = (action: () => void) => {
+    closeOverlay();
+    whenClosed(action);
+  };
+  const handleEditFolder = useCallback(
+    (folder: CollectionFolder) => openOverlay({ kind: 'edit', folder }),
+    [openOverlay]
+  );
+  const handleSearch = useCallback(() => openOverlay({ kind: 'search' }), [openOverlay]);
+  const handleMenu = useCallback(() => openOverlay({ kind: 'menu' }), [openOverlay]);
   const header = useMemo(
     () => (
       <LibraryHeader
@@ -96,7 +124,6 @@ export default function CollectionScreen() {
               void (async () => {
                 try {
                   await collectionService.deleteFolder(folder.id);
-                  setOverlay(null);
                   await reload();
                   hapticsBridge.success();
                 } catch (error) {
@@ -132,7 +159,7 @@ export default function CollectionScreen() {
         variant="secondary"
         fullWidth
         label={t('tabs.collectionScreen.starter.import')}
-        onPress={() => router.push('/(setting)/import-wizard')}
+        onPress={() => router.push('/(setting)/account')}
       />
       {visibleTabs.includes('bangumi') ? (
         <ThemedButton
@@ -152,7 +179,7 @@ export default function CollectionScreen() {
         label={custom ? t('tabs.collectionScreen.newFolder') : t('tabs.collectionScreen.explore')}
         onPress={() =>
           custom
-            ? setOverlay({ kind: 'create' })
+            ? openOverlay({ kind: 'create' })
             : router.push(visibleTabs.includes('discover') ? '/(rate)' : '/search')
         }
       />
@@ -197,13 +224,16 @@ export default function CollectionScreen() {
                   })
                 }
                 onLongPress={() => handleEditFolder(entry.item)}
-                onManage={() => setOverlay({ kind: 'manage', folder: entry.item })}
+                onManage={() => openOverlay({ kind: 'manage', folder: entry.item })}
               />
             )}
           </View>
         )}
       />
-      <ThemedBottomSheet visible={overlay?.kind === 'menu'} onClose={() => setOverlay(null)}>
+      <ThemedBottomSheet
+        visible={overlay?.kind === 'menu'}
+        onClose={closeOverlay}
+        onDismiss={settleOverlay}>
         <View style={styles.menu}>
           <ThemedButton
             variant="secondary"
@@ -234,7 +264,8 @@ export default function CollectionScreen() {
       ) : null}
       <CreateFolderModal
         visible={overlay?.kind === 'create' || overlay?.kind === 'edit'}
-        onClose={() => setOverlay(null)}
+        onClose={closeOverlay}
+        onDismiss={settleOverlay}
         onCreated={() => {
           void library.reload();
         }}
@@ -252,20 +283,21 @@ export default function CollectionScreen() {
       />
       <QuickActionSheet
         visible={managedFolder !== null}
-        onClose={() => setOverlay(null)}
+        onClose={closeOverlay}
+        onDismiss={settleOverlay}
         title={managedFolder?.name ?? t('collectionUi.manageFolder')}
         actions={
           managedFolder
             ? [
                 {
                   key: 'rename',
-                  label: t('collectionUi.renameFolder'),
+                  label: t('common.rename'),
                   icon: 'pencil-outline',
                   onPress: () => afterDismiss(() => handleEditFolder(managedFolder)),
                 },
                 {
                   key: 'delete',
-                  label: t('collectionUi.deleteFolder'),
+                  label: t('common.delete'),
                   icon: 'trash-outline',
                   destructive: true,
                   onPress: () => afterDismiss(() => handleDeleteFolder(managedFolder)),
@@ -276,7 +308,7 @@ export default function CollectionScreen() {
       />
       <CollectionSearchModal
         visible={overlay?.kind === 'search'}
-        onClose={() => setOverlay(null)}
+        onClose={closeOverlay}
         folders={library.folders ?? []}
       />
       <LibraryShareMode active={screenMode === 'share'} onClose={() => setScreenMode('collect')} />
