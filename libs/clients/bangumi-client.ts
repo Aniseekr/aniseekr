@@ -10,7 +10,7 @@
  * delegation) lives in `bangumi-data-source.ts`. This client only knows how
  * to issue requests, normalize image URLs, and surface DataSourceError.
  */
-import { rateLimiter } from '../services/rate-limiter';
+import { fetchWithTimeout } from './http-utils';
 import { DataSourceError } from '../services/data-sources/data-source-error';
 
 const BANGUMI_BASE_URL = 'https://api.bgm.tv';
@@ -224,19 +224,6 @@ export class BangumiClient {
     init: { method: string; headers?: Record<string, string>; body?: string },
     opts: FetchOptions
   ): Promise<T | null> {
-    const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
-    if (typeof fetchImpl !== 'function') {
-      throw new DataSourceError({
-        code: 'NETWORK_ERROR',
-        message: 'fetch is not available in this environment',
-        platform: 'bangumi',
-      });
-    }
-
-    if (!opts.skipRateLimit) {
-      await rateLimiter.waitForAvailability('bangumi');
-    }
-
     const headers: Record<string, string> = {
       'User-Agent': BANGUMI_USER_AGENT,
       Accept: 'application/json',
@@ -246,70 +233,16 @@ export class BangumiClient {
       headers.Authorization = `Bearer ${opts.accessToken}`;
     }
 
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
-    const timeoutMs = opts.timeoutMs ?? 30_000;
-    const timer =
-      controller !== undefined && timeoutMs > 0
-        ? setTimeout(() => controller.abort(), timeoutMs)
-        : undefined;
-
-    let response: Response;
-    try {
-      response = await fetchImpl(`${BANGUMI_BASE_URL}${path}`, {
+    return fetchWithTimeout<T | null>(
+      'bangumi',
+      `${BANGUMI_BASE_URL}${path}`,
+      {
         method: init.method,
         headers,
         body: init.body,
-        signal: controller?.signal,
-      });
-    } catch (err) {
-      if (timer !== undefined) clearTimeout(timer);
-      throw DataSourceError.fromNetwork(err, 'bangumi');
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
-    }
-
-    if (response.status === 200 || response.status === 201 || response.status === 304) {
-      try {
-        return (await response.json()) as T;
-      } catch (err) {
-        throw DataSourceError.fromDecoding(err, 'bangumi');
-      }
-    }
-
-    if (response.status === 404) {
-      return null;
-    }
-    if (response.status === 429) {
-      const retryAfter = parseRetryAfterMs(response.headers.get('Retry-After'));
-      rateLimiter.registerCooldown('bangumi', retryAfter ?? 60_000);
-      throw new DataSourceError({
-        code: 'RATE_LIMITED',
-        message: 'Bangumi rate limit exceeded',
-        platform: 'bangumi',
-      });
-    }
-    throw DataSourceError.fromHttpStatus(response.status, { platform: 'bangumi' });
+      },
+      { ...opts, allowNotFound: true, allowNotModified: true },
+      async (response) => (response.status === 404 ? null : ((await response.json()) as T))
+    );
   }
-}
-
-/**
- * Parse a `Retry-After` header value into milliseconds.
- * Accepts:
- *   - integer seconds: `Retry-After: 30` → 30 000 ms
- *   - HTTP-date: `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` → ms until that time
- * Returns `null` when the header is missing or unparseable.
- */
-function parseRetryAfterMs(header: string | null): number | null {
-  if (!header) return null;
-  const trimmed = header.trim();
-  if (trimmed.length === 0) return null;
-  const asNumber = Number(trimmed);
-  if (Number.isFinite(asNumber)) {
-    return Math.max(0, asNumber * 1000);
-  }
-  const ts = Date.parse(trimmed);
-  if (Number.isFinite(ts)) {
-    return Math.max(0, ts - Date.now());
-  }
-  return null;
 }

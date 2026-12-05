@@ -3,8 +3,7 @@
 // libs/services/data-sources/kitsu-data-source.ts. This module only handles
 // rate limiting, header construction, and HTTP status → DataSourceError mapping.
 
-import { DataSourceError } from '../services/data-sources/data-source-error';
-import { rateLimiter } from '../services/rate-limiter';
+import { fetchWithTimeout } from './http-utils';
 
 const KITSU_BASE_URL = 'https://kitsu.io/api/edge';
 const KITSU_ACCEPT = 'application/vnd.api+json';
@@ -28,24 +27,6 @@ function buildUrl(path: string, params: Record<string, string | number | undefin
   return url.toString();
 }
 
-/**
- * Parse a `Retry-After` header (seconds or HTTP-date) into milliseconds.
- * Falls back to 60 s when missing/unparseable per `edge_cases.md`.
- */
-function parseRetryAfter(headerValue: string | null): number {
-  if (!headerValue) return 60_000;
-  const seconds = Number(headerValue);
-  if (Number.isFinite(seconds) && seconds > 0) {
-    return Math.floor(seconds * 1_000);
-  }
-  const dateMs = Date.parse(headerValue);
-  if (Number.isFinite(dateMs)) {
-    const delta = dateMs - Date.now();
-    return delta > 0 ? delta : 60_000;
-  }
-  return 60_000;
-}
-
 export class KitsuClient {
   /**
    * Issue a GET request against the Kitsu JSON:API. Returns the decoded JSON
@@ -58,54 +39,17 @@ export class KitsuClient {
     params: Record<string, string | number | undefined> = {},
     opts: KitsuRequestOptions = {}
   ): Promise<T> {
-    const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
-    if (typeof fetchImpl !== 'function') {
-      throw new DataSourceError({
-        code: 'NETWORK_ERROR',
-        message: 'fetch is not available in this environment',
-        platform: 'kitsu',
-      });
-    }
-
-    await rateLimiter.waitForAvailability('kitsu');
-
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
-    const timeoutMs = opts.timeoutMs ?? 30_000;
-    const timer =
-      controller !== undefined && timeoutMs > 0
-        ? setTimeout(() => controller.abort(), timeoutMs)
-        : undefined;
-
-    const url = buildUrl(path, params);
-    let response: Response;
-    try {
-      response = await fetchImpl(url, {
+    return fetchWithTimeout<T>(
+      'kitsu',
+      buildUrl(path, params),
+      {
         method: 'GET',
         headers: {
           Accept: KITSU_ACCEPT,
           'User-Agent': USER_AGENT,
         },
-        signal: controller?.signal,
-      });
-    } catch (err) {
-      if (timer !== undefined) clearTimeout(timer);
-      throw DataSourceError.fromNetwork(err, 'kitsu');
-    }
-    if (timer !== undefined) clearTimeout(timer);
-
-    if (response.status === 429) {
-      const cooldownMs = parseRetryAfter(response.headers.get('Retry-After'));
-      rateLimiter.registerCooldown('kitsu', cooldownMs);
-      throw DataSourceError.fromHttpStatus(429, { platform: 'kitsu' });
-    }
-    if (!response.ok) {
-      throw DataSourceError.fromHttpStatus(response.status, { platform: 'kitsu' });
-    }
-
-    try {
-      return (await response.json()) as T;
-    } catch (err) {
-      throw DataSourceError.fromDecoding(err, 'kitsu');
-    }
+      },
+      opts
+    );
   }
 }

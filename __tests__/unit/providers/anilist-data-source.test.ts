@@ -33,9 +33,12 @@ function fakeJson(body: unknown, status = 200): Response {
  */
 function buildSubject(handler: (call: FetchCall) => Response | Promise<Response>) {
   rateLimiter.reset();
+  let now = 0;
   rateLimiter.__setTimeFunctions(
-    () => 0,
-    async () => undefined
+    () => now,
+    async (ms) => {
+      now += ms;
+    }
   );
 
   const calls: FetchCall[] = [];
@@ -446,7 +449,7 @@ describe('AniListDataSource', () => {
         })
     );
 
-    await expect(ds.searchAnime('a', 1)).rejects.toBeDefined();
+    await expect(ds.searchAnime('a', 1)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
     expect(rateLimiter.getCooldownRemaining('anilist')).toBeGreaterThan(0);
 
     await expect(ds.searchAnime('a', 1)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
@@ -460,5 +463,31 @@ describe('AniListDataSource', () => {
 
     await expect(ds.searchAnime('a', 1)).rejects.toBeDefined();
     expect(rateLimiter.getCooldownRemaining('anilist')).toBe(0);
+  });
+  it('ANIL-015 shares one native-ID detail response across statistics and media', async () => {
+    const { ds, calls } = buildSubject(() =>
+      fakeJson({
+        data: {
+          Media: {
+            id: 42,
+            idMal: 12,
+            meanScore: 87,
+            stats: { scoreDistribution: [{ score: 90, amount: 7 }] },
+            externalLinks: [{ type: 'STREAMING', site: 'Example', url: 'https://example.com' }],
+          },
+        },
+      })
+    );
+    const [stats, , , streaming] = await Promise.all([
+      ds.fetchStatistics('42'),
+      ds.fetchAnimeStaff('42'),
+      ds.fetchAnimeRelations('42', 'anilist'),
+      ds.fetchAnimeStreaming('42'),
+    ]);
+    expect(stats).toEqual({ averageScore: 87, scoredBy: 7, ratingDistribution: { '90': 7 } });
+    expect(streaming[0]?.site).toBe('Example');
+    expect(ds.getCachedMalId(42)).toBe(12);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].parsedBody.variables).toEqual({ id: 42 });
   });
 });

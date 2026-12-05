@@ -205,50 +205,17 @@ describe('BangumiDataSource (BGM-001..008)', () => {
     expect(noChinese.titleChinese).toBeNull();
   });
 
-  it('BGM-006 searchAnime delegates to AniList then enriches with Chinese titles', async () => {
-    // Make the AniList stub return one item titled "Hyouka" — and have the
-    // Bangumi search return a name_cn match for it. Then verify the result
-    // is enriched.
-    const aniListItem = new UnifiedAnimeItem({
+  it('BGM-006 searchAnime delegates to AniList without blocking on localization', async () => {
+    const item = new UnifiedAnimeItem({
       title: 'Hyouka',
-      titleEnglish: 'Hyouka',
-      titleJapanese: '氷菓',
       platformData: { anilist: { id: '12189' } },
     });
-    const stub = buildStubAniList([aniListItem]);
-
-    const { spy, calls } = captureFetch(() =>
-      jsonResponse({
-        data: [
-          {
-            id: 7157,
-            type: 2,
-            name: '氷菓',
-            name_cn: '冰菓',
-          },
-        ],
-      })
-    );
-
-    const source = new BangumiDataSource({
-      aniListSource: stub.source,
-      skipRateLimit: true,
-    });
-    const items = await source.searchAnime('Hyouka', 2);
-
-    // AniList was called with the same query/page.
-    expect(stub.search).toHaveBeenCalledTimes(1);
-    expect(stub.search.mock.calls[0]).toEqual(['Hyouka', 2]);
-
-    // Bangumi search was issued for enrichment.
-    expect(calls.length).toBe(1);
-    expect(calls[0].url.startsWith('https://api.bgm.tv/v0/search/subjects')).toBe(true);
-    expect(calls[0].init?.method).toBe('POST');
-
-    // Item is enriched with Chinese title.
-    expect(items.length).toBe(1);
-    expect(items[0].titleChinese).toBe('冰菓');
-    expect(items[0].title).toBe('冰菓');
+    const stub = buildStubAniList([item]);
+    const { spy, calls } = captureFetch(() => jsonResponse({ data: [] }));
+    const source = new BangumiDataSource({ aniListSource: stub.source, skipRateLimit: true });
+    expect(await source.searchAnime('Hyouka', 2)).toEqual([item]);
+    expect(stub.search.mock.calls).toEqual([['Hyouka', 2]]);
+    expect(calls).toHaveLength(0);
     spy.mockRestore();
   });
 
@@ -260,7 +227,6 @@ describe('BangumiDataSource (BGM-001..008)', () => {
     });
     const stub = buildStubAniList([item]);
 
-    // Bangumi enrichment search returns nothing → items pass through.
     const { spy, calls } = captureFetch(() => jsonResponse({ data: [] }));
 
     const source = new BangumiDataSource({
@@ -271,8 +237,7 @@ describe('BangumiDataSource (BGM-001..008)', () => {
 
     expect(stub.top).toHaveBeenCalledTimes(1);
     expect(stub.top.mock.calls[0]).toEqual([3]);
-    // Per-item enrichment lookup happened for the one returned item.
-    expect(calls.length).toBe(1);
+    expect(calls).toHaveLength(0);
     expect(result.length).toBe(1);
     spy.mockRestore();
   });

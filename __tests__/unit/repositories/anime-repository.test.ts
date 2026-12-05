@@ -16,6 +16,7 @@ import {
   CancellationError,
   unifiedToLegacyAnime,
 } from '../../../libs/repositories/anime-repository';
+import { AniListDataSource } from '../../../libs/services/data-sources/anilist-data-source';
 import { AniListClient, type AniListAnime } from '../../../libs/clients/anilist-client';
 import {
   type AnimeDataSource,
@@ -141,6 +142,25 @@ async function resetSingletons(): Promise<void> {
   AniListClient.__setDefaultForTests(null);
   await CacheService.init();
   await CacheService.clear();
+}
+
+function mockCache(overrides: object): typeof CacheService {
+  const cache = {
+    get: async () => null,
+    ...overrides,
+    refresh: async <T>(
+      key: string,
+      fetcher: () => Promise<T>,
+      ttl: number,
+      shouldStore?: (value: T) => boolean
+    ) => {
+      const value = await fetcher();
+      if (!shouldStore || shouldStore(value))
+        await (overrides as typeof CacheService).set(key, value, ttl);
+      return value;
+    },
+  };
+  return cache as unknown as typeof CacheService;
 }
 
 // ---------- Tests ----------
@@ -397,7 +417,7 @@ describe('AnimeRepository', () => {
         throw new DataSourceError({ code: 'RATE_LIMITED', platform: 'anilist', message: '429' });
       }),
     });
-    const cacheService = {
+    const cacheService = mockCache({
       // Only a caller allowing the long retention window sees the 3-day-old row.
       getWithMeta: mock(async (_key: string, graceMs: number) =>
         graceMs >= STALE_RETENTION_MS
@@ -405,7 +425,7 @@ describe('AnimeRepository', () => {
           : null
       ),
       set: mock(async () => undefined),
-    } as unknown as typeof CacheService;
+    });
     const repo = new AnimeRepository({ anilist: source }, { cacheService });
 
     const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
@@ -418,13 +438,71 @@ describe('AnimeRepository', () => {
     expect(cacheService.set).not.toHaveBeenCalled();
 
     const empty = { getWithMeta: mock(async () => null), set: mock(async () => undefined) };
-    const bare = new AnimeRepository(
-      { anilist: source },
-      { cacheService: empty as unknown as typeof CacheService }
-    );
+    const bare = new AnimeRepository({ anilist: source }, { cacheService: mockCache(empty) });
     await expect(
       bare.fetchSeasonalAnimeBatched('WINTER', 2027, { preferredSource: 'anilist' })
     ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  });
+
+  it('REPO-068b keeps native seasonal rows when the AniList anchor is rate limited', async () => {
+    const native = new UnifiedAnimeItem({
+      title: 'Native',
+      idMal: 13,
+      platformData: { kitsu: { id: '23' } },
+    });
+    const repo = new AnimeRepository(
+      {
+        kitsu: buildMockSource({
+          type: 'kitsu',
+          fetchSeasonalAnime: mock(async () => [native]),
+        }),
+      },
+      {
+        aniListLookup: {
+          byIds: async () => [],
+          byMalIds: async () => {
+            throw new DataSourceError({ code: 'RATE_LIMITED', platform: 'anilist' });
+          },
+        },
+      }
+    );
+    const items = await repo.fetchSeasonalAnimeBatched('FALL', 2026, { preferredSource: 'kitsu' });
+    expect(items.map((item) => item.id)).toEqual(['23']);
+  });
+
+  it('REPO-069 emits ratings as they resolve and skips unmapped providers', async () => {
+    let releaseMal!: () => void;
+    const pendingMal = new Promise<void>((resolve) => {
+      releaseMal = resolve;
+    });
+    const bangumi = mock(async () => ({ averageScore: 8 }));
+    const repo = new AnimeRepository({
+      anilist: buildMockSource({
+        type: 'anilist',
+        fetchStatistics: mock(async () => ({ averageScore: 85 })),
+      }),
+      myanimelist: buildMockSource({
+        type: 'myanimelist',
+        fetchStatistics: mock(async () => {
+          await pendingMal;
+          return { averageScore: 9 };
+        }),
+      }),
+      bangumi: buildMockSource({ type: 'bangumi', fetchStatistics: bangumi }),
+    });
+    spyOn(idMappingService, 'translate').mockImplementation(async (_id, _from, to) =>
+      to === 'myanimelist' ? '123' : null
+    );
+    const progress: PlatformType[][] = [];
+    await new Promise<void>((resolve) => {
+      const ratings = repo.fetchMultiPlatformRatings(42, 'anilist', (entries) => {
+        progress.push(entries.map(({ platform }) => platform));
+        releaseMal();
+      });
+      void ratings.then(() => resolve());
+    });
+    expect(progress).toEqual([['anilist'], ['myanimelist', 'anilist']]);
+    expect(bangumi).not.toHaveBeenCalled();
   });
 
   it('REPO-063 non-AniList seasonal rows are anchored to their AniList entry; unmatched and AniList-adult rows are dropped', async () => {
@@ -495,10 +573,10 @@ describe('AnimeRepository', () => {
     const repo = new AnimeRepository(
       { kitsu: buildMockSource({ type: 'kitsu', fetchSeasonalAnime }) },
       {
-        cacheService: {
+        cacheService: mockCache({
           getWithMeta: mock(async () => null),
           set: mock(async () => undefined),
-        } as unknown as typeof CacheService,
+        }),
         aniListLookup: { byIds: mock(async () => []), byMalIds: mock(async () => []) },
       }
     );
@@ -515,7 +593,7 @@ describe('AnimeRepository', () => {
 
   it('REPO-067 the Explore season rail reads back the page the browse source wrote, not the AniList one', async () => {
     const rows = new Map<string, unknown>();
-    const cacheService = {
+    const cacheService = mockCache({
       getWithMeta: mock(async () => null),
       getSyncWithMeta: mock((key: string) =>
         rows.has(key) ? { value: rows.get(key), age: 0, isStale: false } : null
@@ -523,7 +601,7 @@ describe('AnimeRepository', () => {
       set: mock(async (key: string, value: unknown) => {
         rows.set(key, value);
       }),
-    } as unknown as typeof CacheService;
+    });
     const bangumiItem = new UnifiedAnimeItem({
       title: 'Bangumi row',
       platformData: { bangumi: { id: '42' }, anilist: { id: '900' } },
@@ -703,6 +781,33 @@ describe('AnimeRepository', () => {
     expect(staff).toEqual([]);
     // Only ONE call: the original. No fallback because source is already MAL.
     expect(malStaff).toHaveBeenCalledTimes(1);
+  });
+
+  it('REPO-023b a failed MAL detail media request falls back to AniList by idMal', async () => {
+    const client = new AniListClient();
+    const query = spyOn(client, 'query').mockImplementation(
+      async () =>
+        ({
+          Media: {
+            id: 42,
+            externalLinks: [{ type: 'STREAMING', site: 'Example', url: 'https://example.com' }],
+          },
+        }) as never
+    );
+    const source = buildMockSource({
+      type: 'myanimelist',
+      fetchAnimeStreaming: mock(async () => {
+        throw new DataSourceError({ code: 'RATE_LIMITED', platform: 'myanimelist' });
+      }),
+    });
+    const repo = new AnimeRepository({
+      anilist: new AniListDataSource(client),
+      myanimelist: source,
+    });
+    expect(await repo.fetchAnimeStreaming(12, 'myanimelist')).toEqual([
+      { site: 'Example', url: 'https://example.com' },
+    ]);
+    expect(query.mock.calls[0]?.[1]).toEqual({ idMal: 12 });
   });
 
   // -------- Cancellation (REPO-030) --------

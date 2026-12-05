@@ -249,21 +249,23 @@ export class JikanDataSource implements AnimeDataSource {
         ratingDistribution[String(bucket.score)] = bucket.votes;
       }
     }
-    // Status distribution piggybacks on the same map for now (caller can
-    // refine via `key.startsWith('status:')`). Encoded with explicit keys to
-    // avoid colliding with score buckets.
-    if (typeof stats.watching === 'number') ratingDistribution['status:watching'] = stats.watching;
-    if (typeof stats.completed === 'number')
-      ratingDistribution['status:completed'] = stats.completed;
-    if (typeof stats.on_hold === 'number') ratingDistribution['status:onHold'] = stats.on_hold;
-    if (typeof stats.dropped === 'number') ratingDistribution['status:dropped'] = stats.dropped;
-    if (typeof stats.plan_to_watch === 'number')
-      ratingDistribution['status:planToWatch'] = stats.plan_to_watch;
-    if (typeof stats.total === 'number') ratingDistribution['status:total'] = stats.total;
-
+    const buckets = Object.entries(ratingDistribution);
+    const votes = buckets.reduce((total, [, count]) => total + count, 0);
     return {
-      scoredBy: stats.total,
+      averageScore:
+        votes > 0
+          ? buckets.reduce((total, [score, count]) => total + Number(score) * count, 0) / votes
+          : undefined,
+      scoredBy: buckets.length > 0 ? votes : undefined,
       ratingDistribution,
+      statusDistribution: {
+        watching: stats.watching,
+        completed: stats.completed,
+        onHold: stats.on_hold,
+        dropped: stats.dropped,
+        planToWatch: stats.plan_to_watch,
+        total: stats.total,
+      },
     };
   }
 
@@ -300,6 +302,7 @@ export class JikanDataSource implements AnimeDataSource {
     for (const entry of res.data ?? []) {
       if (!entry.entry) continue;
       for (const child of entry.entry) {
+        if (child.type?.toLowerCase() !== 'anime') continue;
         rows.push({
           id: String(child.mal_id ?? ''),
           type: entry.relation ?? 'Related',

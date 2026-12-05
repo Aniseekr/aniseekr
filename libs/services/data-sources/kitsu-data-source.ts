@@ -4,11 +4,13 @@
 import { KitsuClient } from '../../clients/kitsu-client';
 import type { PlatformImageData } from '../../models/platform-image-data';
 import { UnifiedAnimeItem } from '../../models/unified-anime-item';
+import { QueryClient } from '../query-client';
 import type { PlatformType } from '../auth/types';
 import {
   defaultStatsStub,
   type AnimeDataSource,
   type AnimeGenre,
+  type AnimePageOptions,
   type AnimeRelation,
   type AnimeStaff,
   type AnimeStreaming,
@@ -84,7 +86,11 @@ function offsetForPage(page: number | undefined): number {
 const KITSU_SEASON_SCAN_PAGES = 5;
 const SEASON_START_MONTH: Record<string, number> = { WINTER: 1, SPRING: 4, SUMMER: 7, FALL: 10 };
 
-function startsInSeason(startDate: string | null | undefined, season: string, year: number): boolean {
+function startsInSeason(
+  startDate: string | null | undefined,
+  season: string,
+  year: number
+): boolean {
   const first = SEASON_START_MONTH[season.toUpperCase()];
   const match = /^(\d{4})-(\d{2})/.exec(startDate ?? '');
   if (!first || !match) return false;
@@ -204,6 +210,7 @@ interface KitsuPersonAttributes {
 
 export class KitsuDataSource implements AnimeDataSource {
   readonly type: PlatformType = 'kitsu';
+  private readonly seasonQueries = new QueryClient();
 
   async searchAnime(query: string, page?: number): Promise<UnifiedAnimeItem[]> {
     const offset = offsetForPage(page);
@@ -251,33 +258,45 @@ export class KitsuDataSource implements AnimeDataSource {
   async fetchSeasonalAnime(
     page?: number,
     season?: string,
-    year?: number
+    year?: number,
+    options?: AnimePageOptions
   ): Promise<UnifiedAnimeItem[]> {
+    const pageNum = Math.max(1, page ?? 1);
+    const perPage = Math.max(1, Math.min(options?.perPage ?? KITSU_PAGE_SIZE, 50));
     if (season && year != null) {
-      // One logical page: the scan already covers the year's top titles.
-      if ((page ?? 1) > 1) return [];
-      const pages = await Promise.all(
-        Array.from({ length: KITSU_SEASON_SCAN_PAGES }, (_, index) =>
-          KitsuClient.get<KitsuJsonApi<KitsuAnimeResource[]>>('/anime', {
-            sort: '-userCount',
-            'filter[year]': year,
-            'page[limit]': KITSU_PAGE_SIZE,
-            'page[offset]': index * KITSU_PAGE_SIZE,
-          })
-        )
+      const matching = await this.seasonQueries.fetch(
+        { name: 'kitsuSeasonScan', params: { source: this.type, year, season } },
+        async () => {
+          const pages = await Promise.allSettled(
+            Array.from({ length: KITSU_SEASON_SCAN_PAGES }, (_, index) =>
+              KitsuClient.get<KitsuJsonApi<KitsuAnimeResource[]>>('/anime', {
+                sort: '-userCount',
+                'filter[year]': year,
+                'page[limit]': KITSU_PAGE_SIZE,
+                'page[offset]': index * KITSU_PAGE_SIZE,
+              })
+            )
+          );
+          const successful = pages.flatMap((result) =>
+            result.status === 'fulfilled' ? [result.value] : []
+          );
+          const first = pages[0];
+          if (successful.length === 0 && first?.status === 'rejected') throw first.reason;
+          const matching = successful
+            .flatMap((response) => response.data ?? [])
+            .filter((resource) => startsInSeason(resource.attributes?.startDate, season, year));
+          return [...new Map(matching.map((resource) => [resource.id, resource])).values()];
+        }
       );
-      return pages
-        .flatMap((response) => response.data ?? [])
-        .filter((resource) => startsInSeason(resource.attributes?.startDate, season, year))
-        .map(buildKitsuItem);
+      return matching.slice((pageNum - 1) * perPage, pageNum * perPage).map(buildKitsuItem);
     }
-    const params: Record<string, string | number | undefined> = {
+    const size = Math.min(KITSU_PAGE_SIZE, perPage);
+    const response = await KitsuClient.get<KitsuJsonApi<KitsuAnimeResource[]>>('/anime', {
       sort: '-userCount',
-      'page[limit]': KITSU_PAGE_SIZE,
-      'page[offset]': offsetForPage(page),
-    };
-    if (year != null) params['filter[year]'] = year;
-    const response = await KitsuClient.get<KitsuJsonApi<KitsuAnimeResource[]>>('/anime', params);
+      'filter[year]': year,
+      'page[limit]': size,
+      'page[offset]': Math.min(KITSU_MAX_OFFSET, (pageNum - 1) * size),
+    });
     return (response.data ?? []).map(buildKitsuItem);
   }
 
@@ -316,7 +335,7 @@ export class KitsuDataSource implements AnimeDataSource {
 
   async fetchAnimeRelations(id: string): Promise<AnimeRelation[]> {
     const response = await KitsuClient.get<KitsuJsonApi<KitsuResource[]>>(
-      `/anime/${id}/anime-relationships`,
+      `/anime/${id}/media-relationships`,
       { include: 'destination', 'page[limit]': 20 }
     );
     const animeMap = new Map<string, KitsuAnimeAttributes>();
@@ -328,10 +347,13 @@ export class KitsuDataSource implements AnimeDataSource {
     const out: AnimeRelation[] = [];
     for (const entry of response.data ?? []) {
       const attrs = (entry.attributes ?? {}) as { role?: string | null };
-      const destRel = (entry.relationships?.destination as { data?: { id?: string } } | undefined)
-        ?.data;
-      const destId = destRel?.id ?? '';
-      const dest = destId ? animeMap.get(destId) : undefined;
+      const destRel = (
+        entry.relationships?.destination as { data?: { id?: string; type?: string } } | undefined
+      )?.data;
+      const destId = destRel?.id;
+      if (!destId || (destRel.type !== undefined && destRel.type !== 'anime')) continue;
+      const dest = animeMap.get(destId);
+      if (!dest && destRel.type !== 'anime') continue;
       const titles = dest?.titles ?? null;
       const title = pickTitle(titles, dest?.canonicalTitle ?? '');
       out.push({

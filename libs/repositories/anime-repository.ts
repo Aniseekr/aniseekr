@@ -8,8 +8,8 @@
  *   - QueryClient request deduplication + 5-minute stale time
  *   - disk-cache (1-hour) for seasonal lists
  *   - cancellation when the user switches browse source mid-flight
- *   - genres fallback to AniList
- *   - cross-platform media fallback to Jikan when current source returns []
+ *   - stale cache and healthy-source fallback for browse requests
+ *   - cross-platform media fallback after an empty or failed response
  *   - parallel multi-platform ratings (MAL + Bangumi + AniList)
  *
  * The legacy `static` facade (getTopAnime, getSeasonalAnime, searchAnime,
@@ -19,6 +19,7 @@
  */
 
 import type { Anime, Genre, Photo } from '../../components/rate/types';
+import { platformCircuits } from '../clients/http-utils';
 import { AniListClient, type AniListAnime } from '../clients/anilist-client';
 import { BangumiClient, type BangumiV0Subject } from '../clients/bangumi-client';
 import { titleLocalizationService } from '../services/title-localization-service';
@@ -43,9 +44,14 @@ import { JikanDataSource } from '../services/data-sources/jikan-data-source';
 import { KitsuDataSource } from '../services/data-sources/kitsu-data-source';
 import { ShikimoriDataSource } from '../services/data-sources/shikimori-data-source';
 import { SimklDataSource } from '../services/data-sources/simkl-data-source';
+import { DataSourceError, isDataSourceError } from '../services/data-sources/data-source-error';
+import {
+  sourceStatusBus,
+  type SourceStatusScope,
+} from '../services/data-sources/source-status-bus';
 import { dataSourceConfig } from '../services/data-source-config';
 import { filterSFWContent, hasAdultContentSignal } from '../services/sfw-content-filter';
-import { queryClient, type QueryKeyObject } from '../services/query-client';
+import { queryClient, serializeKey, type QueryKeyObject } from '../services/query-client';
 import { idMappingService } from '../services/sync/id-mapping-service';
 import { AnnictClient } from '../clients/annict-client';
 import { expandSearchVariants } from '../utils/chinese-converter';
@@ -94,10 +100,6 @@ export interface SeasonalFetchOptions {
    */
   onPageReceived?: (pageItems: Anime[], info: SeasonalPageInfo) => void;
 }
-
-// Module-level dedup so two simultaneous SWR refreshes for the same page
-// don't both go to the network.
-const inFlightSeasonalRevalidations = new Set<string>();
 
 function seasonalPageCacheKey(
   season: string,
@@ -354,30 +356,136 @@ export class AnimeRepository {
       r18: this.config.allowR18Content ? '1' : '0',
     });
 
-    const items = await this.queryClientImpl.fetch(key, async () => {
-      if (variants.length === 1) {
-        return source.searchAnime(query, pageNum);
-      }
-      const lists = await Promise.all(
-        variants.map((v) =>
-          source.searchAnime(v, pageNum).catch((err) => {
-            Logger.warn(`[AnimeRepository] searchAnime variant '${v}' failed`, err);
-            return [] as UnifiedAnimeItem[];
-          })
-        )
+    const items = await this.loadBrowse(
+      source,
+      key,
+      (candidate) => this.searchVariants(candidate, variants, pageNum),
+      { ttl: LEGACY_SEARCH_CACHE_TTL_MS }
+    );
+    return this.applyAdultFilter(items);
+  }
+
+  private async searchVariants(
+    source: AnimeDataSource,
+    variants: string[],
+    page: number
+  ): Promise<UnifiedAnimeItem[]> {
+    if (variants.length === 1) return source.searchAnime(variants[0], page);
+    const settled = await Promise.allSettled(
+      variants.map((variant) => source.searchAnime(variant, page))
+    );
+    const lists = settled.flatMap((result) =>
+      result.status === 'fulfilled' ? [result.value] : []
+    );
+    const failed = settled.find((result) => result.status === 'rejected');
+    if (failed?.status === 'rejected' && lists.every((list) => list.length === 0))
+      throw failed.reason;
+    const seen = new Set<string>();
+    return lists.flat().filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }
+
+  private async loadBrowse<T>(
+    source: AnimeDataSource,
+    key: QueryKeyObject,
+    load: (candidate: AnimeDataSource) => Promise<T>,
+    options: {
+      cacheKey?: (platform: PlatformType) => string;
+      ttl?: number;
+      force?: boolean;
+      canFallback?: (error: unknown) => boolean;
+      shouldStore?: (value: T) => boolean;
+      onFallback?: (candidate: AnimeDataSource) => void;
+    } = {}
+  ): Promise<T> {
+    const ttl = options.ttl ?? SEASONAL_CACHE_TTL_MS;
+    const getKey = (candidate: AnimeDataSource) => ({
+      ...key,
+      params: { ...key.params, source: candidate.type },
+    });
+    const getCacheKey = (candidate: AnimeDataSource) =>
+      options.cacheKey?.(candidate.type) ?? serializeKey(getKey(candidate));
+    const refresh = (candidate: AnimeDataSource) =>
+      this.cacheServiceImpl.refresh(
+        getCacheKey(candidate),
+        () =>
+          this.queryClientImpl.fetch(getKey(candidate), () => load(candidate), { staleTimeMs: 0 }),
+        ttl,
+        options.shouldStore ?? ((value) => !Array.isArray(value) || value.length > 0)
       );
-      const seen = new Set<string>();
-      const merged: UnifiedAnimeItem[] = [];
-      for (const list of lists) {
-        for (const item of list) {
-          if (seen.has(item.id)) continue;
-          seen.add(item.id);
-          merged.push(item);
+    const primaryKey = getCacheKey(source);
+    const serveStale = () =>
+      sourceStatusBus.emit({ kind: 'serving_stale', primarySource: source.type, scope: 'browse' });
+    const background = () => {
+      void refresh(source).catch(() => undefined);
+    };
+    const grace = SEASONAL_PAGE_GRACE_MS;
+    let stale: Awaited<ReturnType<typeof this.cacheServiceImpl.getWithMeta<T>>> | undefined;
+    if (!options.force) {
+      const recent = await this.cacheServiceImpl.getWithMeta<T>(primaryKey, STALE_RETENTION_MS);
+      if (recent && (!recent.isStale || recent.age <= ttl + grace)) {
+        if (recent.isStale) {
+          serveStale();
+          background();
+        }
+        return recent.value;
+      }
+      stale = recent;
+    }
+
+    try {
+      return await refresh(source);
+    } catch (error) {
+      if (!(options.canFallback ?? isBrowseUnavailable)(error)) throw error;
+      const kept =
+        stale === undefined
+          ? await this.cacheServiceImpl.getWithMeta<T>(primaryKey, STALE_RETENTION_MS)
+          : stale;
+      if (kept) {
+        serveStale();
+        background();
+        return kept.value;
+      }
+      const order: PlatformType[] = [
+        'anilist',
+        'bangumi',
+        'shikimori',
+        'kitsu',
+        'myanimelist',
+        'simkl',
+      ];
+      for (const platform of order) {
+        const candidate = this.sources.get(platform);
+        if (!candidate || candidate === source || platformCircuits.isOpen(platform)) continue;
+        // Bangumi delegates browsing to AniList, so the same failing transport
+        // cannot supply an independent fallback.
+        if (
+          candidate instanceof BangumiDataSource &&
+          (source.type === 'anilist' || platformCircuits.isOpen('anilist'))
+        )
+          continue;
+        try {
+          const cached = await this.cacheServiceImpl.get<T>(getCacheKey(candidate));
+          const result = cached ?? (await refresh(candidate));
+          sourceStatusBus.emit({
+            kind: 'source_fallback',
+            primarySource: source.type,
+            fallbackSource: platform,
+            scope: 'browse',
+          });
+          options.onFallback?.(candidate);
+          return result;
+        } catch (fallbackError) {
+          if (fallbackError instanceof CancellationError) throw fallbackError;
+          Logger.debug('[AnimeRepository] browse fallback failed', platform, fallbackError);
         }
       }
-      return merged;
-    });
-    return this.applyAdultFilter(items);
+      sourceStatusBus.emit({ kind: 'source_offline', primarySource: source.type, scope: 'browse' });
+      throw error;
+    }
   }
 
   async fetchTopAnime(page?: number, preferredSource?: PlatformType): Promise<UnifiedAnimeItem[]> {
@@ -389,7 +497,9 @@ export class AnimeRepository {
       r18: this.config.allowR18Content ? '1' : '0',
     });
 
-    const items = await this.queryClientImpl.fetch(key, async () => source.fetchTopAnime(pageNum));
+    const items = await this.loadBrowse(source, key, (candidate) =>
+      candidate.fetchTopAnime(pageNum)
+    );
     return this.applyAdultFilter(items);
   }
 
@@ -405,14 +515,6 @@ export class AnimeRepository {
     const seasonStr = season ?? 'current';
     const yearStr = year != null ? String(year) : 'current';
     const r18Flag = this.config.allowR18Content ? '1' : '0';
-    const cacheKey = `seasonal_${requestPlatform}_${yearStr}_${seasonStr}_${pageNum}_r${r18Flag}`;
-
-    // 1. Disk cache check (1h TTL).
-    const cached = await this.cacheServiceImpl.get<UnifiedAnimeItem[]>(cacheKey);
-    if (cached && cached.length > 0) {
-      return cached;
-    }
-
     const queryKey = makeKey('seasonalAnime', {
       source: requestPlatform,
       page: pageNum,
@@ -420,35 +522,29 @@ export class AnimeRepository {
       year: yearStr,
       r18: r18Flag,
     });
-
-    const fetched = await this.queryClientImpl.fetch(queryKey, async () => {
-      const items = await source.fetchSeasonalAnime(pageNum, season, year);
-
-      // Cancellation: if user switched browseSource mid-flight (and no
-      // explicit preferredSource), discard the result.
-      const currentBrowseSource = this.config.browseSource;
-      if (currentBrowseSource !== requestPlatform && preferredSource === undefined) {
-        Logger.warn(
-          `[AnimeRepository] fetchSeasonalAnime SOURCE_CHANGED_MIDFLIGHT requested=${requestPlatform} current=${currentBrowseSource} — cancelling`
-        );
-        throw new CancellationError(
-          `Browse source changed mid-flight: ${requestPlatform} → ${currentBrowseSource}`
-        );
+    const result = await this.loadBrowse(
+      source,
+      queryKey,
+      async (candidate) => {
+        const items = await candidate.fetchSeasonalAnime(pageNum, season, year);
+        this.assertBrowseSource(requestPlatform, preferredSource);
+        return this.applyAdultFilter(items);
+      },
+      {
+        cacheKey: (platform) =>
+          `seasonal_${platform}_${yearStr}_${seasonStr}_${pageNum}_r${r18Flag}`,
       }
+    );
+    this.assertBrowseSource(requestPlatform, preferredSource);
+    return this.applyAdultFilter(result);
+  }
 
-      return items;
-    });
-    const result = this.applyAdultFilter(fetched);
-
-    // 2. Disk cache write — only if non-empty AND source still matches OR
-    //    explicit preferredSource was passed.
-    const currentBrowseSource = this.config.browseSource;
-    const sourceMatches = currentBrowseSource === requestPlatform || preferredSource !== undefined;
-    if (result.length > 0 && sourceMatches) {
-      await this.cacheServiceImpl.set(cacheKey, result, SEASONAL_CACHE_TTL_MS);
+  private assertBrowseSource(platform: PlatformType, preferred?: PlatformType): void {
+    if (!preferred && this.config.browseSource !== platform) {
+      throw new CancellationError(
+        `Browse source changed mid-flight: ${platform} → ${this.config.browseSource}`
+      );
     }
-
-    return result;
   }
 
   /**
@@ -477,7 +573,7 @@ export class AnimeRepository {
       onPageReceived?: (pageItems: UnifiedAnimeItem[], info: SeasonalPageInfo) => void;
     } = {}
   ): Promise<UnifiedAnimeItem[]> {
-    const source = this.resolveSource(options.preferredSource);
+    let source = this.resolveSource(options.preferredSource);
     const requestPlatform = source.type;
     const perPage = Math.max(1, Math.min(options.perPage ?? 50, 50));
     const maxItems = Math.max(perPage, options.maxItems ?? perPage);
@@ -487,96 +583,50 @@ export class AnimeRepository {
     const totalPagesEstimate = Math.ceil(maxItems / perPage);
 
     const collected: UnifiedAnimeItem[] = [];
+    const seen = new Set<string>();
     let currentPage = 1;
     let pageIndex = 0;
     let emptyPagesInRow = 0;
 
     while (collected.length < maxItems) {
-      // Detect mid-flight source change between pages (no `preferredSource`
-      // means the caller is following the global browseSource).
-      if (options.preferredSource === undefined && this.config.browseSource !== requestPlatform) {
-        throw new CancellationError(
-          `Browse source changed mid-flight: ${requestPlatform} → ${this.config.browseSource}`
-        );
-      }
+      this.assertBrowseSource(requestPlatform, options.preferredSource);
 
-      const cacheKey = seasonalBatchedPageCacheKey(
-        requestPlatform,
-        season,
-        year,
-        currentPage,
-        perPage,
-        r18Flag
-      );
+      const page = currentPage;
       const queryKey = makeKey('seasonalAnimeBatched', {
         source: requestPlatform,
-        page: currentPage,
+        page,
         season,
         year,
         perPage,
         r18: r18Flag,
       });
-
-      let pageItems: UnifiedAnimeItem[] | null = null;
-      let hasNextPage = true;
-
-      if (!forceRefresh) {
-        const cached = await this.cacheServiceImpl.getWithMeta<SeasonalBatchedPageEntry>(
-          cacheKey,
-          SEASONAL_PAGE_GRACE_MS
-        );
-        if (cached) {
-          pageItems = cached.value.items;
-          hasNextPage = cached.value.hasNextPage;
-          if (cached.isStale) {
-            void this.revalidateSeasonalBatchedPage(
-              source,
-              season,
-              year,
-              currentPage,
-              perPage,
-              cacheKey,
-              queryKey
-            );
-          }
+      const { items: pageItems, hasNextPage } = await this.loadBrowse(
+        source,
+        queryKey,
+        async (candidate) => {
+          const rows = await candidate.fetchSeasonalAnime(page, season, year, { perPage });
+          const items = await this.anchorToAniList(rows);
+          this.assertBrowseSource(requestPlatform, options.preferredSource);
+          return { items, hasNextPage: inferSeasonalHasNextPage(rows.length, perPage) };
+        },
+        {
+          cacheKey: (platform) =>
+            seasonalBatchedPageCacheKey(platform, season, year, page, perPage, r18Flag),
+          force: forceRefresh,
+          shouldStore: (value) => value.items.length > 0,
+          onFallback: (candidate) => {
+            source = candidate;
+          },
         }
-      }
+      );
+      this.assertBrowseSource(requestPlatform, options.preferredSource);
 
-      if (!pageItems) {
-        try {
-          const loaded = await this.loadSeasonalBatchedPage(
-            source,
-            season,
-            year,
-            currentPage,
-            perPage,
-            queryKey
-          );
-          pageItems = loaded.items;
-          hasNextPage = loaded.hasNextPage;
-          if (pageItems.length > 0) {
-            await this.cacheServiceImpl.set(
-              cacheKey,
-              { items: pageItems, hasNextPage } satisfies SeasonalBatchedPageEntry,
-              SEASONAL_CACHE_TTL_MS
-            );
-          }
-        } catch (error) {
-          // Rate-limited or blocked: an older copy of this page beats an
-          // error screen. prune() keeps rows for STALE_RETENTION_MS. The copy
-          // is not re-saved, so the next open still tries the network.
-          const kept = await this.cacheServiceImpl.getWithMeta<SeasonalBatchedPageEntry>(
-            cacheKey,
-            STALE_RETENTION_MS
-          );
-          if (!kept) throw error;
-          Logger.warn('[AnimeRepository] seasonal page fetch failed, serving kept copy', error);
-          pageItems = kept.value.items;
-          hasNextPage = kept.value.hasNextPage;
-        }
-      }
-
-      const filteredPage = this.applyAdultFilter(pageItems);
+      const filteredPage = this.applyAdultFilter(pageItems).filter((item) => {
+        const id = item.platformData.anilist?.id ?? `${item.sourcePlatform}:${item.id}`;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
       const remaining = maxItems - collected.length;
       const sliceCount = Math.min(remaining, filteredPage.length);
       const pageSlice = filteredPage.slice(0, sliceCount);
@@ -602,27 +652,6 @@ export class AnimeRepository {
     return collected.slice(0, maxItems);
   }
 
-  private async loadSeasonalBatchedPage(
-    source: AnimeDataSource,
-    season: string,
-    year: number,
-    page: number,
-    perPage: number,
-    queryKey: QueryKeyObject
-  ): Promise<SeasonalBatchedPageEntry> {
-    return this.queryClientImpl.fetch(queryKey, async () => {
-      const raw = await source.fetchSeasonalAnime(page, season, year, { perPage });
-      return {
-        items: await this.anchorToAniList(raw),
-        // Some sources honor the requested perPage while others keep a fixed
-        // page size. Treat known fixed full pages as continuable, otherwise a
-        // 20-item source page would stop dynamic loading after page 1. Judge
-        // on the raw page: anchoring may drop rows.
-        hasNextPage: inferSeasonalHasNextPage(raw.length, perPage),
-      };
-    });
-  }
-
   /**
    * The schedule, its detail screen, tracking and airing reminders are all
    * keyed by AniList id, and the weekly view needs AniList's
@@ -645,13 +674,17 @@ export class AnimeRepository {
 
     const anilistIds = unique(resolved.map((r) => r.anilistId));
     const malIds = unique(resolved.filter((r) => r.anilistId == null).map((r) => r.malId));
-    const [byIdMedia, byMalMedia] = await Promise.all([
+    const [idLookup, malLookup] = await Promise.allSettled([
       inChunks(anilistIds, ANILIST_LOOKUP_CHUNK, (ids) => this.aniListLookup.byIds(ids)),
       inChunks(malIds, ANILIST_LOOKUP_CHUNK, (ids) => this.aniListLookup.byMalIds(ids)),
     ]);
-    const byId = new Map(byIdMedia.map((m) => [m.id, m]));
+    const byId = new Map(
+      (idLookup.status === 'fulfilled' ? idLookup.value : []).map((m) => [m.id, m])
+    );
     const byMal = new Map(
-      byMalMedia.filter((m) => m.idMal != null).map((m) => [m.idMal as number, m])
+      (malLookup.status === 'fulfilled' ? malLookup.value : [])
+        .filter((m) => m.idMal != null)
+        .map((m) => [m.idMal as number, m])
     );
 
     const anchored: UnifiedAnimeItem[] = [];
@@ -665,6 +698,24 @@ export class AnimeRepository {
         (anilistId != null ? byId.get(anilistId) : undefined) ??
         (malId != null ? byMal.get(malId) : undefined);
       if (!media) {
+        if (
+          (anilistId != null && idLookup.status === 'rejected') ||
+          (malId != null && malLookup.status === 'rejected') ||
+          (anilistId == null &&
+            malId == null &&
+            (idLookup.status === 'rejected' || malLookup.status === 'rejected')) ||
+          platformCircuits.isOpen('anilist')
+        ) {
+          anchored.push(
+            anilistId == null
+              ? item
+              : new UnifiedAnimeItem({
+                  ...item,
+                  platformData: { ...item.platformData, anilist: { id: String(anilistId) } },
+                })
+          );
+          continue;
+        }
         dropped += 1;
         continue;
       }
@@ -692,36 +743,6 @@ export class AnimeRepository {
     return null;
   }
 
-  private async revalidateSeasonalBatchedPage(
-    source: AnimeDataSource,
-    season: string,
-    year: number,
-    page: number,
-    perPage: number,
-    cacheKey: string,
-    queryKey: QueryKeyObject
-  ): Promise<void> {
-    if (inFlightSeasonalRevalidations.has(cacheKey)) return;
-    inFlightSeasonalRevalidations.add(cacheKey);
-    try {
-      const loaded = await this.loadSeasonalBatchedPage(
-        source,
-        season,
-        year,
-        page,
-        perPage,
-        queryKey
-      );
-      if (loaded.items.length > 0) {
-        await this.cacheServiceImpl.set(cacheKey, loaded, SEASONAL_CACHE_TTL_MS);
-      }
-    } catch (err) {
-      Logger.warn('[AnimeRepository] background revalidate (batched) failed', err);
-    } finally {
-      inFlightSeasonalRevalidations.delete(cacheKey);
-    }
-  }
-
   async fetchAnime(
     page: number,
     genreId?: number | string,
@@ -733,6 +754,7 @@ export class AnimeRepository {
       source: source.type,
       page,
       genre: genreStr,
+      ...(genreId != null ? { genreSource: source.type } : {}),
       r18: this.config.allowR18Content ? '1' : '0',
     });
 
@@ -743,12 +765,18 @@ export class AnimeRepository {
           ? Number.parseInt(genreId, 10)
           : undefined;
 
-    const items = await this.queryClientImpl.fetch(key, async () =>
-      source.fetchAnime(
-        page,
-        Number.isFinite(numericGenreId) ? (numericGenreId as number) : undefined
-      )
-    );
+    const nativeGenre = Number.isFinite(numericGenreId) ? numericGenreId : undefined;
+    const items = await this.loadBrowse(source, key, async (candidate) => {
+      if (candidate === source || nativeGenre === undefined)
+        return candidate.fetchAnime(page, nativeGenre);
+      const sourceGenres = await this.readGenres(source);
+      const genreName = sourceGenres.find((genre) => genre.id === nativeGenre)?.name.toLowerCase();
+      if (!genreName) throw new DataSourceError({ code: 'NOT_FOUND', platform: source.type });
+      const candidateGenres = await this.readGenres(candidate);
+      const match = candidateGenres.find((genre) => genre.name.toLowerCase() === genreName);
+      if (!match) throw new DataSourceError({ code: 'NOT_FOUND', platform: candidate.type });
+      return candidate.fetchAnime(page, match.id);
+    });
     return this.applyAdultFilter(items);
   }
 
@@ -785,131 +813,120 @@ export class AnimeRepository {
     return cached ? this.applyAdultFilter(cached.value.items) : null;
   }
 
-  async fetchAnimeGenres(preferredSource?: PlatformType): Promise<AnimeGenre[]> {
-    const source = this.resolveSource(preferredSource);
-    const sourceType = source.type;
-    const cacheKey = `anime_genres_${sourceType}`;
+  private genreKey(source: AnimeDataSource): QueryKeyObject {
+    return makeKey('animeGenres', { source: source.type });
+  }
 
-    return this.queryClientImpl.fetch(
+  private async readGenres(source: AnimeDataSource): Promise<AnimeGenre[]> {
+    const key = this.genreKey(source);
+    const cacheKey = serializeKey(key);
+    const cached = await this.cacheServiceImpl.getWithMeta<AnimeGenre[]>(
       cacheKey,
-      async () => {
-        try {
-          return await source.fetchGenres();
-        } catch (err) {
-          // Fallback to AniList when primary source isn't AniList itself.
-          if (sourceType !== 'anilist') {
-            const aniList = this.sources.get('anilist');
-            if (aniList) {
-              Logger.info('[AnimeRepository] Falling back to AniList for genres');
-              return aniList.fetchGenres();
-            }
-          }
-          throw err;
-        }
-      },
-      { staleTimeMs: GENRES_STALE_TIME_MS }
+      STALE_RETENTION_MS
+    );
+    return (
+      cached?.value ??
+      this.cacheServiceImpl.refresh(cacheKey, () => source.fetchGenres(), GENRES_STALE_TIME_MS)
     );
   }
 
-  // MARK: - Cross-platform media data
+  async fetchAnimeGenres(preferredSource?: PlatformType): Promise<AnimeGenre[]> {
+    const source = this.resolveSource(preferredSource);
+    return this.loadBrowse(source, this.genreKey(source), (candidate) => candidate.fetchGenres(), {
+      ttl: GENRES_STALE_TIME_MS,
+      canFallback: (error) => isBrowseUnavailable(error) || !isDataSourceError(error),
+    });
+  }
 
   async fetchAnimeStaff(id: number, sourcePlatform?: PlatformType): Promise<AnimeStaff[]> {
-    // An id is only meaningful on the platform it came from: the detail screen
-    // passes AniList ids, so asking the browse source (Kitsu, Shikimori…) for
-    // that id 404s or returns rows keyed by the wrong platform's ids.
-    const source = this.resolveSource(sourcePlatform);
-    const originPlatform = sourcePlatform ?? source.type;
-
-    const result = await this.callWithCrossPlatform<AnimeStaff[]>(
-      source,
-      id,
-      originPlatform,
-      (s, queryId) => s.fetchAnimeStaff(queryId),
-      // AniList's extended impl accepts sourcePlatform so it can do its own
-      // id↔idMal resolution.
-      (anilist, idStr) => anilist.fetchAnimeStaff(idStr, originPlatform)
-    );
-
-    if (result.length === 0 && source.type !== 'myanimelist') {
-      const fallback = await this.fetchMediaFromJikanFallback(
+    return (
+      (await this.fetchDetailMedia(
         id,
-        originPlatform,
-        async (jikan, malId) => jikan.fetchAnimeStaff(String(malId))
-      );
-      return fallback ?? [];
-    }
-    return result;
+        sourcePlatform,
+        'detail',
+        (source, ...args) => source.fetchAnimeStaff(...args),
+        (rows) => rows.length > 0
+      )) ?? []
+    );
   }
 
   async fetchAnimeRelations(id: number, sourcePlatform?: PlatformType): Promise<AnimeRelation[]> {
-    // An id is only meaningful on the platform it came from: the detail screen
-    // passes AniList ids, so asking the browse source (Kitsu, Shikimori…) for
-    // that id 404s or returns rows keyed by the wrong platform's ids.
-    const source = this.resolveSource(sourcePlatform);
-    const originPlatform = sourcePlatform ?? source.type;
-
-    const result = await this.callWithCrossPlatform<AnimeRelation[]>(
-      source,
-      id,
-      originPlatform,
-      (s, queryId) => s.fetchAnimeRelations(queryId),
-      (anilist, idStr) => anilist.fetchAnimeRelations(idStr, originPlatform)
-    );
-
-    if (result.length === 0 && source.type !== 'myanimelist') {
-      const fallback = await this.fetchMediaFromJikanFallback(
+    return (
+      (await this.fetchDetailMedia(
         id,
-        originPlatform,
-        async (jikan, malId) => jikan.fetchAnimeRelations(String(malId))
-      );
-      return fallback ?? [];
-    }
-    return result;
+        sourcePlatform,
+        'detail',
+        (source, ...args) => source.fetchAnimeRelations(...args),
+        (rows) => rows.length > 0
+      )) ?? []
+    );
   }
 
   async fetchAnimeStreaming(id: number, sourcePlatform?: PlatformType): Promise<AnimeStreaming[]> {
-    // An id is only meaningful on the platform it came from: the detail screen
-    // passes AniList ids, so asking the browse source (Kitsu, Shikimori…) for
-    // that id 404s or returns rows keyed by the wrong platform's ids.
-    const source = this.resolveSource(sourcePlatform);
-    const originPlatform = sourcePlatform ?? source.type;
-
-    const result = await this.callWithCrossPlatform<AnimeStreaming[]>(
-      source,
-      id,
-      originPlatform,
-      (s, queryId) => s.fetchAnimeStreaming(queryId),
-      (anilist, idStr) => anilist.fetchAnimeStreaming(idStr, originPlatform)
-    );
-
-    if (result.length === 0 && source.type !== 'myanimelist') {
-      const fallback = await this.fetchMediaFromJikanFallback(
+    return (
+      (await this.fetchDetailMedia(
         id,
-        originPlatform,
-        async (jikan, malId) => jikan.fetchAnimeStreaming(String(malId))
-      );
-      return fallback ?? [];
-    }
-    return result;
+        sourcePlatform,
+        'detail',
+        (source, ...args) => source.fetchAnimeStreaming(...args),
+        (rows) => rows.length > 0
+      )) ?? []
+    );
   }
 
-  async fetchAnimeThemes(id: number, sourcePlatform?: PlatformType): Promise<AnimeTheme | null> {
-    // An id is only meaningful on the platform it came from: the detail screen
-    // passes AniList ids, so asking the browse source (Kitsu, Shikimori…) for
-    // that id 404s or returns rows keyed by the wrong platform's ids.
-    const source = this.resolveSource(sourcePlatform);
-    const originPlatform = sourcePlatform ?? source.type;
-    const queryId = await this.translateId(id, originPlatform, source.type);
-    const native = await source.fetchAnimeThemes(queryId);
-    if (native) return native;
+  async fetchAnimeThemes(
+    id: number,
+    sourcePlatform?: PlatformType,
+    knownMalId?: number
+  ): Promise<AnimeTheme | null> {
+    return this.fetchDetailMedia(
+      id,
+      sourcePlatform,
+      'themes',
+      (source, key) => source.fetchAnimeThemes(key),
+      (themes) => Boolean(themes && (themes.openings.length > 0 || themes.endings.length > 0)),
+      knownMalId
+    );
+  }
 
-    if (source.type !== 'myanimelist') {
-      const fallback = await this.fetchMediaFromJikanFallback(
-        id,
-        originPlatform,
-        async (jikan, malId) => jikan.fetchAnimeThemes(String(malId))
-      );
-      return fallback ?? null;
+  private async fetchDetailMedia<T>(
+    id: number,
+    origin: PlatformType | undefined,
+    scope: SourceStatusScope,
+    load: (
+      source: AnimeDataSource,
+      ...args: [id: string, sourcePlatform?: PlatformType]
+    ) => Promise<T>,
+    hasData: (result: T) => boolean,
+    knownMalId?: number
+  ): Promise<T | null> {
+    const primary = this.resolveSource(origin);
+    const originPlatform = origin ?? primary.type;
+    const fallback = this.sources.get(primary.type === 'myanimelist' ? 'anilist' : 'myanimelist');
+    for (const source of [primary, fallback]) {
+      if (!source) continue;
+      const offline = () =>
+        sourceStatusBus.emit({ kind: 'source_offline', primarySource: source.type, scope });
+      if (platformCircuits.isOpen(source.type)) {
+        offline();
+        continue;
+      }
+      try {
+        const byMalId = source instanceof AniListDataSource && originPlatform === 'myanimelist';
+        const key = byMalId
+          ? id
+          : source.type === 'myanimelist'
+            ? (numericId(knownMalId) ?? (await this.resolveMalId(id, originPlatform)))
+            : await this.translateIdStrict(id, originPlatform, source.type);
+        if (key === null) continue;
+        const value = byMalId
+          ? await load(source, String(key), 'myanimelist')
+          : await load(source, String(key));
+        if (hasData(value)) return value;
+      } catch (error) {
+        if (isBrowseUnavailable(error) || platformCircuits.isOpen(source.type)) offline();
+        Logger.debug('[AnimeRepository] detail media unavailable', source.type, error);
+      }
     }
     return null;
   }
@@ -929,41 +946,34 @@ export class AnimeRepository {
 
   async fetchMultiPlatformRatings(
     id: number,
-    sourcePlatform?: PlatformType
+    sourcePlatform?: PlatformType,
+    onProgress?: (entries: { platform: PlatformType; data: PlatformRatingData }[]) => void
   ): Promise<{ platform: PlatformType; data: PlatformRatingData }[]> {
     const platforms: PlatformType[] = ['myanimelist', 'bangumi', 'anilist'];
-    const originPlatform = sourcePlatform ?? 'myanimelist';
-
-    const settled = await Promise.all(
+    const origin = sourcePlatform ?? 'myanimelist';
+    const results = new Map<PlatformType, PlatformRatingData>();
+    const entries = () =>
+      platforms.flatMap((platform) => {
+        const data = results.get(platform);
+        return data ? [{ platform, data }] : [];
+      });
+    await Promise.all(
       platforms.map(async (platform) => {
-        const src = this.sources.get(platform);
-        if (!src) return null;
+        const source = this.sources.get(platform);
+        if (!source || platformCircuits.isOpen(platform)) return;
         try {
-          const translatedId = await this.translateId(id, originPlatform, platform);
-          return await src.fetchStatistics(translatedId);
-        } catch {
-          return null;
+          const translated = await this.translateIdStrict(id, origin, platform);
+          if (translated === null) return;
+          const data = await source.fetchStatistics(translated);
+          if (!data) return;
+          results.set(platform, data);
+          onProgress?.(entries());
+        } catch (error) {
+          Logger.debug('[AnimeRepository] ratings unavailable', platform, error);
         }
       })
     );
-
-    const order: Record<PlatformType, number> = {
-      myanimelist: 0,
-      bangumi: 1,
-      anilist: 2,
-      annict: 999,
-      kitsu: 999,
-      shikimori: 999,
-      simkl: 999,
-      kavita: 999,
-    };
-
-    return settled
-      .map((v, idx) => (v ? { platform: platforms[idx], data: v } : null))
-      .filter(
-        (entry): entry is { platform: PlatformType; data: PlatformRatingData } => entry !== null
-      )
-      .sort((a, b) => (order[a.platform] ?? 999) - (order[b.platform] ?? 999));
+    return entries();
   }
 
   // MARK: - Source resolution + ID translation
@@ -1000,55 +1010,33 @@ export class AnimeRepository {
     return String(id);
   }
 
-  /**
-   * Run a media-data fetch using either:
-   *   - AniList's extended sourcePlatform-aware method (when current source IS AniList)
-   *   - or translated id + plain method on any other source.
-   */
-  private async callWithCrossPlatform<T>(
-    source: AnimeDataSource,
-    id: number,
-    originPlatform: PlatformType,
-    fallback: (s: AnimeDataSource, queryId: string) => Promise<T>,
-    aniListPath: (anilist: AniListDataSource, idStr: string) => Promise<T>
-  ): Promise<T> {
-    if (source instanceof AniListDataSource) {
-      return aniListPath(source, String(id));
+  async translateIdStrict(
+    id: number | string,
+    from: PlatformType,
+    to: PlatformType
+  ): Promise<string | null> {
+    if (from === to) return String(id);
+    if (from === 'anilist' && to === 'myanimelist') {
+      const malId = this.getCachedMalId(id);
+      if (malId) return String(malId);
     }
-    const queryId = await this.translateId(id, originPlatform, source.type);
-    return fallback(source, queryId);
+    const mapped = await this.idMapping.translate(id, from, to);
+    return mapped == null ? null : String(mapped);
   }
 
-  /**
-   * Generic fallback to Jikan when current source returns []. Resolves the
-   * MAL id via IDMappingService (or returns the id directly when source IS
-   * MAL). Errors swallowed: returns null so caller returns [].
-   */
-  private async fetchMediaFromJikanFallback<T>(
-    id: number,
-    sourcePlatform: PlatformType,
-    fetch: (jikan: AnimeDataSource, malId: number) => Promise<T>
-  ): Promise<T | null> {
-    const malId = await this.resolveMalId(id, sourcePlatform);
-    if (malId == null) return null;
-    const jikan = this.sources.get('myanimelist');
-    if (!jikan) return null;
-    try {
-      Logger.debug(`[AnimeRepository] media fallback to Jikan id=${id} → malId=${malId}`);
-      return await fetch(jikan, malId);
-    } catch (err) {
-      Logger.warn('[AnimeRepository] Jikan fallback threw', err);
-      return null;
-    }
+  private getCachedMalId(id: number | string): number | null {
+    const anilist = this.sources.get('anilist');
+    const raw = this.cacheServiceImpl.getSync<AniListAnime>(
+      `anime_detail_${id}_r${r18CacheFlag()}`
+    );
+    return (
+      (anilist instanceof AniListDataSource ? anilist.getCachedMalId(Number(id)) : null) ??
+      numericId(raw?.idMal)
+    );
   }
 
-  /** Resolve a MAL id from any-platform id via IDMappingService. */
   private async resolveMalId(id: number, sourcePlatform: PlatformType): Promise<number | null> {
-    if (sourcePlatform === 'myanimelist') return id;
-    const mapped = await this.idMapping.translate(id, sourcePlatform, 'myanimelist');
-    if (mapped == null) return null;
-    const numeric = Number(mapped);
-    return Number.isFinite(numeric) ? numeric : null;
+    return numericId(await this.translateIdStrict(id, sourcePlatform, 'myanimelist'));
   }
 
   // MARK: - Legacy static facade
@@ -1189,41 +1177,65 @@ export class AnimeRepository {
       // One cache row per page, independent of perPage / maxItems chosen by
       // the caller so two callers asking for different cap can still share
       // the underlying page data.
-      const cacheKey = seasonalPageCacheKey(targetSeason, targetYear, currentPage, perPage, r18Flag);
+      const cacheKey = seasonalPageCacheKey(
+        targetSeason,
+        targetYear,
+        currentPage,
+        perPage,
+        r18Flag
+      );
 
       let pageMedia: AniListAnime[] | null = null;
       let hasNextPage = true;
 
       if (!forceRefresh) {
-        const cached = await CacheService.getWithMeta<SeasonalPageCacheEntry>(
+        const kept = await CacheService.getWithMeta<SeasonalPageCacheEntry>(
           cacheKey,
-          SEASONAL_PAGE_GRACE_MS
+          STALE_RETENTION_MS
         );
+        const cached =
+          kept && kept.age <= LEGACY_LIST_CACHE_TTL_MS + SEASONAL_PAGE_GRACE_MS ? kept : null;
         if (cached) {
           pageMedia = cached.value.media;
           hasNextPage = cached.value.hasNextPage;
           if (cached.isStale) {
-            void revalidateSeasonalPage(targetSeason, targetYear, currentPage, perPage, cacheKey);
+            const refresh = loadLegacySeasonalPage(
+              targetSeason,
+              targetYear,
+              currentPage,
+              perPage,
+              cacheKey
+            );
+            void refresh.catch(() => undefined);
           }
         }
       }
 
       if (!pageMedia) {
-        const result = await AniListClient.getSeasonalAnimePage(
-          targetSeason,
-          targetYear,
-          currentPage,
-          perPage,
-          legacyAniListOptions()
-        );
-        pageMedia = result.media;
-        hasNextPage = result.hasNextPage;
-        if (pageMedia.length > 0) {
-          await CacheService.set(
-            cacheKey,
-            { media: pageMedia, hasNextPage },
-            LEGACY_LIST_CACHE_TTL_MS
+        try {
+          const result = await loadLegacySeasonalPage(
+            targetSeason,
+            targetYear,
+            currentPage,
+            perPage,
+            cacheKey
           );
+          pageMedia = result.media;
+          hasNextPage = result.hasNextPage;
+        } catch (error) {
+          if (!isBrowseUnavailable(error)) throw error;
+          const cached = await CacheService.getWithMeta<SeasonalPageCacheEntry>(
+            cacheKey,
+            STALE_RETENTION_MS
+          );
+          if (!cached) throw error;
+          sourceStatusBus.emit({
+            kind: 'serving_stale',
+            primarySource: 'anilist',
+            scope: 'browse',
+          });
+          pageMedia = cached.value.media;
+          hasNextPage = cached.value.hasNextPage;
         }
       }
 
@@ -1299,7 +1311,9 @@ export class AnimeRepository {
   }
 
   static getAnimeByGenreSync(genre: string, page = 1): Anime[] | null {
-    const cached = CacheService.getSync<AniListAnime[]>(`genre_${genre}_${page}_r${r18CacheFlag()}`);
+    const cached = CacheService.getSync<AniListAnime[]>(
+      `genre_${genre}_${page}_r${r18CacheFlag()}`
+    );
     return cached ? cached.map(mapAniListToAnime) : null;
   }
 
@@ -1504,35 +1518,26 @@ function mapAniListDetailToAnime(item: AniListAnime): Anime {
 
 // MARK: - Helpers
 
-async function revalidateSeasonalPage(
+function loadLegacySeasonalPage(
   season: string,
   year: number,
   page: number,
   perPage: number,
   cacheKey: string
-): Promise<void> {
-  if (inFlightSeasonalRevalidations.has(cacheKey)) return;
-  inFlightSeasonalRevalidations.add(cacheKey);
-  try {
-    const result = await AniListClient.getSeasonalAnimePage(
-      season,
-      year,
-      page,
-      perPage,
-      legacyAniListOptions()
-    );
-    if (result.media.length > 0) {
-      await CacheService.set(
-        cacheKey,
-        { media: result.media, hasNextPage: result.hasNextPage },
-        LEGACY_LIST_CACHE_TTL_MS
-      );
-    }
-  } catch (err) {
-    Logger.warn('[AnimeRepository] background revalidate failed', err);
-  } finally {
-    inFlightSeasonalRevalidations.delete(cacheKey);
-  }
+): Promise<SeasonalPageCacheEntry> {
+  return CacheService.refresh(
+    cacheKey,
+    () => AniListClient.getSeasonalAnimePage(season, year, page, perPage, legacyAniListOptions()),
+    LEGACY_LIST_CACHE_TTL_MS,
+    (value) => value.media.length > 0
+  );
+}
+
+function isBrowseUnavailable(error: unknown): boolean {
+  return (
+    isDataSourceError(error) &&
+    ['RATE_LIMITED', 'NETWORK_ERROR', 'SERVER_ERROR'].includes(error.code)
+  );
 }
 
 // Kana + CJK ideograph ranges — queries that benefit from Bangumi's native
@@ -1690,6 +1695,7 @@ const defaultAniListLookup: AniListLookup = {
 const ANILIST_LOOKUP_CHUNK = 50;
 const ANCHOR_SOURCE_PLATFORMS: readonly PlatformType[] = [
   'myanimelist',
+  'bangumi',
   'kitsu',
   'shikimori',
   'simkl',
@@ -1718,7 +1724,8 @@ async function inChunks<T>(
 }
 
 function withAniListAnchor(item: UnifiedAnimeItem, media: AniListAnime): UnifiedAnimeItem {
-  const cover = item.coverImageURL ?? media.coverImage?.extraLarge ?? media.coverImage?.large ?? null;
+  const cover =
+    item.coverImageURL ?? media.coverImage?.extraLarge ?? media.coverImage?.large ?? null;
   return new UnifiedAnimeItem({
     ...item,
     idMal: item.idMal ?? media.idMal,

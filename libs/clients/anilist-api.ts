@@ -5,10 +5,7 @@
  * This replaces mock data with actual API calls to AniList's GraphQL API.
  */
 
-import { acquireAniListSlot, registerAniListBlock } from './anilist-client';
-
-const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
-const ANILIST_USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
+import { AniListClient } from './anilist-client';
 
 export interface AniListUser {
   id: number;
@@ -82,35 +79,11 @@ export class AniListAPI {
     this.accessToken = accessToken || null;
   }
 
-  private async fetch<T>(query: string, variables: Record<string, any> = {}): Promise<T> {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      'User-Agent': ANILIST_USER_AGENT,
-    };
-
-    if (this.accessToken) {
-      headers['Authorization'] = `Bearer ${this.accessToken}`;
-    }
-
-    await acquireAniListSlot();
-    const response = await fetch(ANILIST_ENDPOINT, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ query, variables }),
-    });
-    registerAniListBlock(response);
-
-    if (!response.ok) {
-      throw new Error(`AniList API Error: ${response.status} ${response.statusText}`);
-    }
-
-    const json = await response.json();
-    if (json.errors) {
-      throw new Error(`AniList GraphQL Error: ${JSON.stringify(json.errors)}`);
-    }
-
-    return json.data;
+  private fetch<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+    return new AniListClient({ accessToken: this.accessToken, maxAttempts: 1 }).query<T>(
+      query,
+      variables
+    );
   }
 
   /**
@@ -159,8 +132,8 @@ export class AniListAPI {
       }
     `;
 
-    const response = await this.fetch<AniListViewerResponse>(query);
-    return response.data.Viewer;
+    const response = await this.fetch<AniListViewerResponse['data']>(query);
+    return response.Viewer;
   }
 
   /**
@@ -204,10 +177,10 @@ export class AniListAPI {
       variables.userName = userName;
     }
 
-    const response = await this.fetch<AniListListResponse>(query, variables);
+    const response = await this.fetch<AniListListResponse['data']>(query, variables);
 
     const allEntries: AniListMediaListEntry[] = [];
-    for (const list of response.data.MediaListCollection.lists) {
+    for (const list of response.MediaListCollection.lists) {
       if (list.entries) {
         allEntries.push(...list.entries);
       }

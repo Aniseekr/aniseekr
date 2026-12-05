@@ -34,9 +34,12 @@ function buildSubject(handler: (call: FetchCall, attempt: number) => Response | 
   // state and route both `now` and `sleep` through no-ops so the test never
   // burns wall time during 429 backoff loops.
   rateLimiter.reset();
+  let now = 0;
   rateLimiter.__setTimeFunctions(
-    () => 0,
-    async () => undefined
+    () => now,
+    async (ms) => {
+      now += ms;
+    }
   );
 
   const calls: FetchCall[] = [];
@@ -50,7 +53,6 @@ function buildSubject(handler: (call: FetchCall, attempt: number) => Response | 
 
   const client = new JikanClient({
     fetchImpl: fetchImpl as unknown as typeof fetch,
-    sleep: async () => undefined,
   });
   const ds = new JikanDataSource(client);
   return { ds, client, calls, fetchImpl };
@@ -196,38 +198,16 @@ describe('JikanDataSource', () => {
     expect(item.platformImages.myanimelist?.large).toBe('https://x/webp.webp');
   });
 
-  it('MAL-009 429 backoff retries up to 3 times then succeeds (4 total fetches)', async () => {
-    let throwCount = 0;
-    const { ds, calls } = buildSubject(() => {
-      throwCount++;
-      if (throwCount <= 2) {
-        return fakeJson({ status: 429, message: 'rate limited' }, 429, { 'Retry-After': '1' });
-      }
-      return fakeJson({ data: baseAnime({ mal_id: 1 }) });
-    });
-
-    const item = await ds.fetchAnimeDetail('1');
-    expect(item.title).toBe('Cowboy Bebop');
-    expect(calls).toHaveLength(3); // 2 x 429, then 1 success
-    expect(throwCount).toBe(3);
-  });
-
-  it('MAL-009b 429 over the retry budget surfaces RATE_LIMITED error', async () => {
+  it('MAL-009 honors cooldown without retrying a 429', async () => {
     const { ds, calls } = buildSubject(() =>
-      fakeJson({ message: 'rate limited' }, 429, { 'Retry-After': '1' })
+      fakeJson({ message: 'rate limited' }, 429, { 'Retry-After': '60' })
     );
-
-    let caught: unknown;
-    try {
-      await ds.fetchAnimeDetail('1');
-    } catch (e) {
-      caught = e;
-    }
-
-    expect(caught).toBeInstanceOf(DataSourceError);
-    expect((caught as DataSourceError).code).toBe('RATE_LIMITED');
-    // 4 attempts total (initial + 3 retries).
-    expect(calls).toHaveLength(4);
+    await expect(ds.fetchAnimeDetail('1')).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+      retryAfterMs: 60_000,
+    });
+    await expect(ds.fetchAnimeDetail('1')).rejects.toBeInstanceOf(DataSourceError);
+    expect(calls).toHaveLength(1);
   });
 
   it('Detail mapping: tags are themes ∪ demographics deduped', async () => {
@@ -263,7 +243,7 @@ describe('JikanDataSource', () => {
     expect(item.season).toBe('SPRING');
   });
 
-  it('fetchStatistics returns PlatformRatingData with status distribution keys', async () => {
+  it('fetchStatistics returns PlatformRatingData with the vote-weighted average and score buckets', async () => {
     const { ds } = buildSubject(() =>
       fakeJson({
         data: {
@@ -283,14 +263,8 @@ describe('JikanDataSource', () => {
 
     const stats = await ds.fetchStatistics('1');
     expect(stats).not.toBeNull();
-    expect(stats?.scoredBy).toBe(365);
-    expect(stats?.ratingDistribution?.['status:watching']).toBe(100);
-    expect(stats?.ratingDistribution?.['status:completed']).toBe(200);
-    expect(stats?.ratingDistribution?.['status:onHold']).toBe(10);
-    expect(stats?.ratingDistribution?.['status:dropped']).toBe(5);
-    expect(stats?.ratingDistribution?.['status:planToWatch']).toBe(50);
-    expect(stats?.ratingDistribution?.['status:total']).toBe(365);
-    expect(stats?.ratingDistribution?.['10']).toBe(50);
-    expect(stats?.ratingDistribution?.['9']).toBe(100);
+    expect(stats?.scoredBy).toBe(150);
+    expect(stats?.averageScore).toBeCloseTo(9.333);
+    expect(stats?.ratingDistribution).toEqual({ '10': 50, '9': 100 });
   });
 });

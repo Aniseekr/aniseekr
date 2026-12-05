@@ -8,11 +8,13 @@ import { PLATFORM_PRIORITY, UnifiedAnimeItem } from '../../models/unified-anime-
 import type { PlatformAnimeData } from '../../models/unified-anime-item';
 import type { PlatformType } from '../auth/types';
 import { getCurrentYear } from '../../utils/season-utils';
+import { QueryClient } from '../query-client';
 import { decodeHtmlEntities } from '../../utils/decode-html-entities';
 import {
   defaultStatsStub,
   type AnimeDataSource,
   type AnimeGenre,
+  type AnimePageOptions,
   type AnimeRelation,
   type AnimeStaff,
   type AnimeStreaming,
@@ -53,6 +55,7 @@ interface SimklRatings {
 interface SimklSearchItem {
   title: string;
   en_title?: string | null;
+  title_en?: string | null;
   year?: number | null;
   type?: string | null;
   ids: SimklIds;
@@ -66,6 +69,7 @@ interface SimklSearchItem {
   overview?: string | null;
   genres?: string[] | null;
   aired_at?: string | null;
+  release_date?: string | null;
   /** Premiere date on list endpoints such as `/anime/premieres`. */
   date?: string | null;
 }
@@ -120,25 +124,29 @@ function broadcastCourJst(date: Date | null): { season: string; year: number } |
  * Simkl is the only provider that publishes MAL/AniList/Kitsu IDs alongside
  * its own — a key reason we surface it as a data source.
  */
-function buildPlatformData(ids: SimklIds): Partial<Record<PlatformType, PlatformAnimeData>> {
-  const out: Partial<Record<PlatformType, PlatformAnimeData>> = {};
+function buildPlatformData(
+  ids: SimklIds
+): Partial<Record<PlatformType | 'imdb', PlatformAnimeData>> {
+  const out: Partial<Record<PlatformType | 'imdb', PlatformAnimeData>> = {};
   const simklId = ids.simkl ?? ids.simkl_id;
   if (simklId != null) out.simkl = { id: String(simklId) };
   if (ids.mal != null) out.myanimelist = { id: String(ids.mal) };
   if (ids.anilist != null) out.anilist = { id: String(ids.anilist) };
   if (ids.kitsu != null) out.kitsu = { id: String(ids.kitsu) };
+  if (ids.imdb) out.imdb = { id: ids.imdb };
   return out;
 }
 
 function buildItem(item: SimklSearchItem | SimklAnimeDetail): UnifiedAnimeItem {
   const poster = wrapSimklPoster(item.poster);
   const fanart = wrapSimklFanart(item.fanart);
+  const cover = poster ?? fanart;
 
   const platformImages: Partial<Record<PlatformType, PlatformImageData>> = {};
   if (poster || fanart) {
     platformImages.simkl = {
-      large: poster ?? undefined,
-      extraLarge: poster ?? undefined,
+      large: cover ?? undefined,
+      extraLarge: cover ?? undefined,
       banner: fanart ?? undefined,
     };
   }
@@ -152,13 +160,19 @@ function buildItem(item: SimklSearchItem | SimklAnimeDetail): UnifiedAnimeItem {
 
   const malScore = item.ratings?.mal?.rating ?? null;
   const totalEpisodes = item.ep_count ?? item.total_episodes ?? null;
-  const aired = (item as SimklAnimeDetail).first_aired ?? item.aired_at ?? (item as SimklSearchItem).date ?? null;
+  const aired =
+    (item as SimklAnimeDetail).first_aired ??
+    item.aired_at ??
+    (item as SimklSearchItem).release_date ??
+    (item as SimklSearchItem).date ??
+    null;
   const { date: startDate, year: airedYear } = parseAirDate(aired);
   const year = item.year ?? airedYear;
   const format = item.anime_type ?? null;
   const overview = item.overview ?? null;
   const title = decodeHtmlEntities(item.title);
-  const englishTitle = item.en_title ? decodeHtmlEntities(item.en_title) : title;
+  const english = item.en_title ?? (item as SimklSearchItem).title_en;
+  const englishTitle = english ? decodeHtmlEntities(english) : title;
 
   const syncStatus: Partial<Record<string, 'synced'>> = { simkl: 'synced' };
   // Carry sync hints for any cross-linked platform so the merge layer knows
@@ -176,8 +190,8 @@ function buildItem(item: SimklSearchItem | SimklAnimeDetail): UnifiedAnimeItem {
     synopsis: overview,
     idMal: ids.mal ?? null,
     format,
-    coverImageURL: poster,
-    extraLargeImageURL: poster,
+    coverImageURL: cover,
+    extraLargeImageURL: cover,
     bannerImageURL: fanart,
     platformImages,
     malScore,
@@ -197,6 +211,7 @@ export class SimklDataSource implements AnimeDataSource {
    * Allow injection of a "now" so tests can pin the year used for /best/.
    */
   private readonly nowFn: () => Date;
+  private readonly seasons = new QueryClient();
 
   constructor(nowFn: () => Date = () => new Date()) {
     this.nowFn = nowFn;
@@ -263,29 +278,72 @@ export class SimklDataSource implements AnimeDataSource {
     return [];
   }
 
-  /**
-   * Simkl has no per-season catalogue; `/anime/premieres` is one unpaginated
-   * list of upcoming premieres. Serve it as page 1 only and keep just the
-   * titles whose premiere date falls in the requested season, so the schedule
-   * never shows the same rows on every page or another season's premieres.
-   */
   async fetchSeasonalAnime(
-    page?: number,
+    page = 1,
     season?: string,
-    year?: number
+    year?: number,
+    options?: AnimePageOptions
   ): Promise<UnifiedAnimeItem[]> {
-    if ((page ?? 1) > 1) return [];
-    const items = await SimklClient.get<SimklSearchItem[]>('/anime/premieres', {
-      limit: SIMKL_PAGE_SIZE,
-      extended: 'full',
-    });
-    const built = (items ?? []).map(buildItem);
-    if (!season || year == null) return built;
-    const wanted = season.toUpperCase();
-    return built.filter((item) => {
-      const cour = broadcastCourJst(item.startDate);
-      return cour != null && cour.year === year && cour.season === wanted;
-    });
+    const current = broadcastCourJst(this.nowFn());
+    const targetYear = year ?? current?.year ?? getCurrentYear(this.nowFn());
+    const targetSeason = (season ?? current?.season ?? 'WINTER').toUpperCase();
+    const perPage = Math.max(1, options?.perPage ?? SIMKL_PAGE_SIZE);
+    const key = {
+      name: 'simklAiring',
+      params: { source: this.type, year: targetYear, season: targetSeason },
+    };
+    const rows = await this.seasons.fetch(key, () =>
+      this.fetchAiringSeason(targetYear, targetSeason)
+    );
+    const offset = (Math.max(1, page) - 1) * perPage;
+    return rows.slice(offset, offset + perPage);
+  }
+
+  private async fetchAiringSeason(year: number, season: string): Promise<UnifiedAnimeItem[]> {
+    const cour = COURS.findIndex((value) => value === season);
+    if (cour < 0) return [];
+    const months = await Promise.allSettled(
+      Array.from({ length: 4 }, (_, index) => {
+        // The first hours of a JST cour fall in the prior UTC month.
+        const month = cour * 3 + index;
+        return SimklClient.getAnimeAiringMonth<{ metadata: Record<string, SimklSearchItem> }>(
+          month === 0 ? year - 1 : year,
+          month === 0 ? 12 : month
+        );
+      })
+    );
+    const entries = new Map<string, UnifiedAnimeItem>();
+    const add = (rows: SimklSearchItem[]) => {
+      for (const row of rows) {
+        if (!row.ids) continue;
+        const item = buildItem(row);
+        const date = broadcastCourJst(item.startDate);
+        const id = item.platformData.simkl?.id;
+        if (id && date?.year === year && date.season === season) entries.set(id, item);
+      }
+    };
+    for (const month of months) {
+      if (month.status === 'fulfilled') add(Object.values(month.value?.metadata ?? {}));
+    }
+    if (entries.size > 0) return [...entries.values()];
+
+    // The calendar archive and future schedule have finite coverage.
+    const fallback = await Promise.allSettled([
+      SimklClient.get<SimklSearchItem[]>(`/anime/best/${year}`, { limit: 100, extended: 'full' }),
+      SimklClient.get<SimklSearchItem[]>('/anime/premieres', { limit: 100, extended: 'full' }),
+    ]);
+    for (const result of fallback) {
+      if (result.status === 'fulfilled') add(result.value ?? []);
+    }
+    if (entries.size === 0) {
+      const failure = [...months, ...fallback].find(
+        (result) =>
+          result.status === 'rejected' &&
+          (!isDataSourceError(result.reason) || result.reason.code !== 'NOT_FOUND')
+      );
+      if (failure?.status === 'rejected') throw failure.reason;
+    }
+    return [...entries.values()];
   }
 
   async fetchAnimeDetail(id: string): Promise<UnifiedAnimeItem> {

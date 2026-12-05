@@ -6,8 +6,7 @@
  *     Chinese title, Bangumi rating, infobox aliases).
  *   - List/search operations (`searchAnime`, `fetchTopAnime`,
  *     `fetchSeasonalAnime`, `fetchAnime`, `fetchGenres`) → delegate to AniList
- *     because Bangumi has no native top/seasonal endpoints; results are then
- *     enriched with `titleChinese` from a parallel `/v0/search/subjects` call.
+ *     because Bangumi has no native top/seasonal endpoints.
  *
  * AniList delegation uses constructor injection (`aniListSource`) so this
  * module's tests can run without depending on the AniList agent's concrete
@@ -25,7 +24,7 @@ import type {
   AnimeTheme,
   PlatformRatingData,
 } from './anime-data-source';
-import { defaultMediaStubs, defaultStatsStub } from './anime-data-source';
+import { defaultMediaStubs } from './anime-data-source';
 import { AniListDataSource } from './anilist-data-source';
 import { DataSourceError } from './data-source-error';
 import { UnifiedAnimeItem } from '../../models/unified-anime-item';
@@ -36,7 +35,6 @@ import {
   type BangumiV0Subject,
   type BangumiInfoboxField,
 } from '../../clients/bangumi-client';
-import { Logger } from '../../utils/logger';
 
 interface BangumiDataSourceOptions {
   /**
@@ -90,7 +88,7 @@ export class BangumiDataSource implements AnimeDataSource {
 
     // Glue in the protocol's no-op defaults for the media/stats methods we
     // don't override below (Bangumi doesn't expose staff/relations/etc.).
-    Object.assign(this, defaultMediaStubs(), defaultStatsStub());
+    Object.assign(this, defaultMediaStubs());
   }
 
   // Default-stubbed members (assigned in constructor via Object.assign).
@@ -98,11 +96,20 @@ export class BangumiDataSource implements AnimeDataSource {
   fetchAnimeRelations!: (id: string) => Promise<AnimeRelation[]>;
   fetchAnimeStreaming!: (id: string) => Promise<AnimeStreaming[]>;
   fetchAnimeThemes!: (id: string) => Promise<AnimeTheme | null>;
-  fetchStatistics!: (id: string) => Promise<PlatformRatingData | null>;
 
   // MARK: - Native: Bangumi v0 detail
 
   async fetchAnimeDetail(id: string): Promise<UnifiedAnimeItem> {
+    return convertSubjectToUnifiedItem(await this.getAnimeSubject(id));
+  }
+
+  async fetchStatistics(id: string): Promise<PlatformRatingData | null> {
+    const { rating } = await this.getAnimeSubject(id);
+    if (!rating) return null;
+    return { averageScore: rating.score, scoredBy: rating.total, ratingDistribution: rating.count };
+  }
+
+  private async getAnimeSubject(id: string): Promise<BangumiV0Subject> {
     const subject = await this.client.getSubject(id, {
       accessToken: this.accessToken,
       skipRateLimit: this.skipRateLimit,
@@ -116,21 +123,19 @@ export class BangumiDataSource implements AnimeDataSource {
         platform: 'bangumi',
       });
     }
-    return convertSubjectToUnifiedItem(subject);
+    return subject;
   }
 
   // MARK: - Delegated: search / top / seasonal / by-genre / genres
 
   async searchAnime(query: string, page?: number): Promise<UnifiedAnimeItem[]> {
     const aniList = await this.getAniList();
-    const items = await aniList.searchAnime(query, page);
-    return this.enrichWithChineseTitles(items, query);
+    return aniList.searchAnime(query, page);
   }
 
   async fetchTopAnime(page?: number): Promise<UnifiedAnimeItem[]> {
     const aniList = await this.getAniList();
-    const items = await aniList.fetchTopAnime(page);
-    return this.enrichWithChineseTitles(items);
+    return aniList.fetchTopAnime(page);
   }
 
   async fetchSeasonalAnime(
@@ -142,14 +147,12 @@ export class BangumiDataSource implements AnimeDataSource {
     const aniList = await this.getAniList();
     // Bangumi list views are AniList-backed. Keep pagination options intact so
     // batched loaders can request page sizes beyond AniList's 20-item default.
-    const items = await aniList.fetchSeasonalAnime(page, season, year, options);
-    return this.enrichWithChineseTitles(items);
+    return aniList.fetchSeasonalAnime(page, season, year, options);
   }
 
   async fetchAnime(page: number, genreId?: number): Promise<UnifiedAnimeItem[]> {
     const aniList = await this.getAniList();
-    const items = await aniList.fetchAnime(page, genreId);
-    return this.enrichWithChineseTitles(items);
+    return aniList.fetchAnime(page, genreId);
   }
 
   async fetchGenres(): Promise<AnimeGenre[]> {
@@ -164,58 +167,6 @@ export class BangumiDataSource implements AnimeDataSource {
     const resolved = await this.aniListResolver();
     this.cachedAniList = resolved;
     return resolved;
-  }
-
-  // MARK: - Chinese-title enrichment
-
-  /**
-   * For each item, look up its Bangumi search match and copy `titleChinese`
-   * onto the item (best-effort). Failures do not throw — we just return the
-   * unenriched items, matching the spec's "best-effort" wording.
-   *
-   * @param items   AniList-shaped UnifiedAnimeItems
-   * @param keyword Optional keyword the user searched for. When omitted (top/
-   *                seasonal) we issue per-title lookups against Bangumi.
-   */
-  private async enrichWithChineseTitles(
-    items: UnifiedAnimeItem[],
-    keyword?: string
-  ): Promise<UnifiedAnimeItem[]> {
-    if (items.length === 0) return items;
-
-    try {
-      // When the caller supplied a keyword, do a single Bangumi search and
-      // try to match each AniList item by title.
-      if (keyword !== undefined && keyword.length > 0) {
-        const searchResp = await this.client.searchSubjects(keyword, 1, {
-          skipRateLimit: this.skipRateLimit,
-        });
-        const candidates = searchResp.data ?? [];
-        return items.map((item) => enrichItemWithCandidates(item, candidates));
-      }
-
-      // Otherwise issue one Bangumi search per item, bounded to a small
-      // concurrency window to avoid hammering the API.
-      const enriched = await Promise.all(
-        items.map(async (item) => {
-          const probe = pickBestSearchKeyword(item);
-          if (!probe) return item;
-          try {
-            const searchResp = await this.client.searchSubjects(probe, 1, {
-              skipRateLimit: this.skipRateLimit,
-            });
-            return enrichItemWithCandidates(item, searchResp.data ?? []);
-          } catch (err) {
-            Logger.warn('[BangumiDataSource] enrich search failed', err);
-            return item;
-          }
-        })
-      );
-      return enriched;
-    } catch (err) {
-      Logger.warn('[BangumiDataSource] enrichWithChineseTitles failed', err);
-      return items;
-    }
   }
 }
 
@@ -342,62 +293,4 @@ function flattenInfoboxValue(value: BangumiInfoboxField['value']): string[] {
       .filter((s): s is string => typeof s === 'string' && s.length > 0);
   }
   return [];
-}
-
-/**
- * Pick the candidate Bangumi subject whose titles match `item` and clone the
- * item with `titleChinese` set. Returns the item unchanged when no candidate
- * matches.
- */
-function enrichItemWithCandidates(
-  item: UnifiedAnimeItem,
-  candidates: BangumiV0Subject[]
-): UnifiedAnimeItem {
-  if (candidates.length === 0) return item;
-  const match = candidates.find((c) => candidateMatchesItem(c, item));
-  if (!match) return item;
-  const chinese = match.name_cn && match.name_cn.length > 0 ? match.name_cn : null;
-  if (!chinese) return item;
-  return cloneWithChineseTitle(item, chinese, match.id);
-}
-
-function candidateMatchesItem(candidate: BangumiV0Subject, item: UnifiedAnimeItem): boolean {
-  const knownTitles = [item.titleJapanese, item.titleEnglish, item.titleRomaji, item.title]
-    .filter((t): t is string => typeof t === 'string' && t.length > 0)
-    .map((t) => t.toLowerCase());
-  if (knownTitles.length === 0) return false;
-  const candidateTitles = [candidate.name, candidate.name_cn]
-    .filter((t): t is string => typeof t === 'string' && t.length > 0)
-    .map((t) => t.toLowerCase());
-  return candidateTitles.some((c) => knownTitles.includes(c));
-}
-
-function cloneWithChineseTitle(
-  item: UnifiedAnimeItem,
-  chineseTitle: string,
-  bangumiId: number
-): UnifiedAnimeItem {
-  const platformData = { ...item.platformData };
-  if (!platformData.bangumi) {
-    platformData.bangumi = {
-      id: String(bangumiId),
-      progress: item.maxProgress,
-      score: item.bangumiScore ?? undefined,
-      status: item.status,
-    };
-  }
-  // Spread the source item so AniList-only fields (nextAiringEpisode,
-  // anilistListCount, displayStatus, isAdult…) survive enrichment — dropping
-  // them emptied the weekly schedule for every enriched title.
-  return new UnifiedAnimeItem({
-    ...item,
-    title: chineseTitle,
-    titleChinese: chineseTitle,
-    searchKeywords: undefined,
-    platformData,
-  });
-}
-
-function pickBestSearchKeyword(item: UnifiedAnimeItem): string | null {
-  return item.titleJapanese ?? item.titleEnglish ?? item.titleRomaji ?? item.title ?? null;
 }
