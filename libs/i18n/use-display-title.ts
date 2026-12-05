@@ -46,7 +46,20 @@ function enrichmentId(anime: DisplayTitleSource): string | null {
   return anime.id == null || anime.id === '' ? null : String(anime.id);
 }
 
-const ENRICHABLE: ReadonlySet<TitleLanguageId> = new Set<TitleLanguageId>(['chinese', 'russian']);
+const ENRICHABLE: ReadonlySet<TitleLanguageId> = new Set<TitleLanguageId>([
+  'chinese',
+  'russian',
+  'spanish',
+  'french',
+  'german',
+]);
+
+const BUNDLE_FIELD = {
+  russian: 'titleRussian',
+  spanish: 'titleSpanish',
+  french: 'titleFrench',
+  german: 'titleGerman',
+} as const;
 
 /** Overlay enrichment-cache titles onto the item's own bundle. */
 function withEnrichment(anime: DisplayTitleSource, platform: PlatformType): AnimeTitleBundle {
@@ -57,9 +70,11 @@ function withEnrichment(anime: DisplayTitleSource, platform: PlatformType): Anim
     const zh = titleLocalizationService.getSync('chinese', platform, id);
     if (zh) out = { ...out, titleChinese: zh };
   }
-  if (!anime.titleRussian) {
-    const ru = titleLocalizationService.getSync('russian', platform, id);
-    if (ru) out = { ...out, titleRussian: ru };
+  for (const lang of ['russian', 'spanish', 'french', 'german'] as const) {
+    const field = BUNDLE_FIELD[lang];
+    if (anime[field]) continue;
+    const value = titleLocalizationService.getSync(lang, platform, id);
+    if (value) out = { ...out, [field]: value };
   }
   return out;
 }

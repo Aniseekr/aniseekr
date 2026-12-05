@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { TitleLocalizationService } from '../../libs/services/title-localization-service';
+import {
+  pickMalAltTitle,
+  TitleLocalizationService,
+} from '../../libs/services/title-localization-service';
 
 function makeFakeCache() {
   const store = new Map<string, unknown>();
@@ -306,5 +309,46 @@ describe('TitleLocalizationService', () => {
     service.ensure('chinese', 'anilist', '154587');
     await settle();
     expect(service.getSync('chinese', 'anilist', '154587')).toBe('葬送的芙莉蓮');
+  });
+
+  it('TLS-011 spanish resolves through the MAL id and picks only the Spanish alt title', async () => {
+    const cache = makeFakeCache();
+    const mapped: string[] = [];
+    const fetchedWith: string[] = [];
+    const service = new TitleLocalizationService({
+      cache,
+      idMapping: makeIdMapping({
+        mapID: async (_from, _id, to) => {
+          mapped.push(String(to));
+          return to === 'myanimelist' ? 16498 : null;
+        },
+      }),
+      fetchers: {
+        spanish: async (id) => {
+          fetchedWith.push(id);
+          return 'Ataque a los titanes';
+        },
+      },
+    });
+
+    service.ensure('spanish', 'anilist', '16498');
+    await settle();
+
+    expect(mapped).toEqual(['myanimelist']);
+    expect(fetchedWith).toEqual(['16498']);
+    expect(service.getSync('spanish', 'anilist', '16498')).toBe('Ataque a los titanes');
+  });
+
+  it('TLS-012 pickMalAltTitle matches the exact type and skips blanks', () => {
+    const titles = [
+      { type: 'Default', title: 'Shingeki no Kyojin' },
+      { type: 'Spanish', title: '  ' },
+      { type: 'French', title: "L'Attaque des Titans" },
+      { type: 'Spanish', title: 'Ataque a los titanes' },
+    ];
+    expect(pickMalAltTitle(titles, 'Spanish')).toBe('Ataque a los titanes');
+    expect(pickMalAltTitle(titles, 'French')).toBe("L'Attaque des Titans");
+    expect(pickMalAltTitle(titles, 'German')).toBeNull();
+    expect(pickMalAltTitle(null, 'German')).toBeNull();
   });
 });

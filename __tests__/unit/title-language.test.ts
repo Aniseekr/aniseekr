@@ -24,13 +24,19 @@ describe('title-language', () => {
     expect(defaultTitleOrderFor('ru')[0]).toBe('russian');
     expect(defaultTitleOrderFor('en')[0]).toBe('english');
     expect(defaultTitleOrderFor('ko')[0]).toBe('english');
+    expect(defaultTitleOrderFor('es')[0]).toBe('spanish');
+    expect(defaultTitleOrderFor('fr')[0]).toBe('french');
+    expect(defaultTitleOrderFor('de')[0]).toBe('german');
+    expect(defaultTitleOrderFor('pt-BR')[0]).toBe('english');
     expect(defaultTitleOrderFor('')[0]).toBe('english');
   });
 
-  it('TL-002 every default order contains all five languages exactly once', () => {
-    for (const lang of ['zh-Hant', 'ja', 'ru', 'en']) {
+  it('TL-002 every default order contains every title language exactly once', () => {
+    for (const lang of ['zh-Hant', 'ja', 'ru', 'en', 'es', 'fr', 'de', 'ko']) {
       const order = defaultTitleOrderFor(lang);
-      expect([...order].sort().join(',')).toBe('chinese,english,japanese,romaji,russian');
+      expect([...order].sort().join(',')).toBe(
+        'chinese,english,french,german,japanese,romaji,russian,spanish'
+      );
     }
   });
 
@@ -45,8 +51,8 @@ describe('title-language', () => {
     expect(getEffectiveTitleOrderSync('zh-Hant')[0]).toBe('chinese');
   });
 
-  it('TL-004 normalizes legacy 4-language stored orders by appending russian', () => {
-    // Orders persisted before the russian option existed.
+  it('TL-004 normalizes legacy stored orders by appending newer languages', () => {
+    // Orders persisted before russian / spanish / french / german existed.
     kvSet(LANGUAGE_PRIORITY_KEY, JSON.stringify(['chinese', 'english', 'romaji', 'japanese']));
     expect(getStoredTitleOrderSync()).toEqual([
       'chinese',
@@ -54,6 +60,9 @@ describe('title-language', () => {
       'romaji',
       'japanese',
       'russian',
+      'spanish',
+      'french',
+      'german',
     ]);
   });
 

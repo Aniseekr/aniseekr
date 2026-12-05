@@ -45,6 +45,7 @@ import { kvGet, kvSet } from '../../libs/services/storage/app-storage';
 import { SEARCH_RECENT_KEY } from '../../libs/services/storage/keys';
 import { Skeleton, ThemedButton, ThemedIconButton } from '../themed';
 import { useT } from '../../libs/i18n';
+import { animeFormatLabel } from '../../libs/utils/anime-data-labels';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
 import { translateGenre } from '../../libs/i18n/data-translator';
 import { vocabLanguageFor } from '../../libs/i18n/data-language-prefs';
@@ -802,7 +803,9 @@ function ResultCard({
   const displayTitle = isPilgrimageRow ? anime.title : localizedTitle || anime.title;
   const score = formatScore(anime.score);
   const uiLanguage = useUiLanguage();
-  const tags = (anime.tags?.slice(0, 3) ?? []).map((tag) => translateGenre(tag, vocabLanguageFor(uiLanguage)).value);
+  const tags = (anime.tags?.slice(0, 3) ?? []).map(
+    (tag) => translateGenre(tag, vocabLanguageFor(uiLanguage)).value
+  );
   return (
     <Pressable
       onPress={onPress}
@@ -845,7 +848,9 @@ function ResultCard({
         <View style={styles.resultMetaRow}>
           {anime.format || anime.type ? (
             <View style={styles.typeChip}>
-              <Text style={styles.typeChipText}>{anime.format ?? anime.type}</Text>
+              <Text style={styles.typeChipText}>
+                {animeFormatLabel(anime.format ?? anime.type, t)}
+              </Text>
             </View>
           ) : null}
           {anime.startDate?.year ? (
@@ -894,7 +899,6 @@ function ResultCard({
     </Pressable>
   );
 }
-
 
 function makeStyles(theme: ThemePalette) {
   return StyleSheet.create({

@@ -20,13 +20,17 @@
 //   string    → localized title                       (render it)
 
 import { BangumiClient } from '../clients/bangumi-client';
+import { JikanClient } from '../clients/jikan-client';
 import { ShikimoriClient } from '../clients/shikimori-client';
 import { Logger } from '../utils/logger';
 import { CacheService } from './cache-service';
 import { idMappingService } from './sync/id-mapping-service';
 import type { PlatformType } from './auth/types';
 
-export type LocalizedTitleLanguage = 'chinese' | 'russian';
+export type LocalizedTitleLanguage = 'chinese' | 'russian' | 'spanish' | 'french' | 'german';
+
+/** MyAnimeList alternative-title type for each MAL-sourced language. */
+const MAL_TITLE_TYPE = { spanish: 'Spanish', french: 'French', german: 'German' } as const;
 
 const HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -42,6 +46,9 @@ interface CachedTitle {
 const SOURCE_PLATFORM: Record<LocalizedTitleLanguage, PlatformType> = {
   chinese: 'bangumi',
   russian: 'shikimori',
+  spanish: 'myanimelist',
+  french: 'myanimelist',
+  german: 'myanimelist',
 };
 
 /**
@@ -67,6 +74,31 @@ async function fetchRussianTitle(shikimoriId: string): Promise<string | null> {
   );
   const name = detail.russian?.trim();
   return name && name.length > 0 ? name : null;
+}
+
+/**
+ * Pick one alternative title from a Jikan `/anime/{id}` `titles` array
+ * (`[{ type: 'Spanish', title: '…' }, …]`). Null when MAL has none.
+ */
+export function pickMalAltTitle(
+  titles: readonly { type?: string | null; title?: string | null }[] | null | undefined,
+  type: (typeof MAL_TITLE_TYPE)[keyof typeof MAL_TITLE_TYPE]
+): string | null {
+  for (const entry of titles ?? []) {
+    if (entry.type !== type) continue;
+    const title = entry.title?.trim();
+    if (title) return title;
+  }
+  return null;
+}
+
+function malAltTitleFetcher(lang: keyof typeof MAL_TITLE_TYPE) {
+  return async (malId: string): Promise<string | null> => {
+    const res = await JikanClient.get<{
+      data?: { titles?: { type?: string | null; title?: string | null }[] | null };
+    }>(`/anime/${encodeURIComponent(malId)}`);
+    return pickMalAltTitle(res.data?.titles, MAL_TITLE_TYPE[lang]);
+  };
 }
 
 export interface TitleLocalizationDeps {
@@ -109,6 +141,9 @@ export class TitleLocalizationService {
     this.fetchers = {
       chinese: deps.fetchers?.chinese ?? fetchChineseTitle,
       russian: deps.fetchers?.russian ?? fetchRussianTitle,
+      spanish: deps.fetchers?.spanish ?? malAltTitleFetcher('spanish'),
+      french: deps.fetchers?.french ?? malAltTitleFetcher('french'),
+      german: deps.fetchers?.german ?? malAltTitleFetcher('german'),
     };
   }
 

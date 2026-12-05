@@ -1480,8 +1480,6 @@ function mapAniListToAnime(item: AniListAnime): Anime {
 
 function mapAniListDetailToAnime(item: AniListAnime): Anime {
   const primary = item.title.english || item.title.romaji || item.title.native || 'Unknown Title';
-  const english =
-    item.title.english && item.title.english !== primary ? item.title.english : undefined;
   return {
     id: String(item.id),
     idMal: item.idMal,
@@ -1490,7 +1488,7 @@ function mapAniListDetailToAnime(item: AniListAnime): Anime {
       ...(item.idMal != null ? { myanimelist: { id: String(item.idMal) } } : {}),
     },
     title: primary,
-    titleEnglish: english,
+    titleEnglish: item.title.english || undefined,
     titleRomaji: item.title.romaji || undefined,
     titleJapanese: item.title.native || undefined,
     image: item.coverImage.extraLarge || item.coverImage.large,

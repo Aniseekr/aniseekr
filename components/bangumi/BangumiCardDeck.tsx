@@ -31,6 +31,7 @@ import { FontFamily, Radius, Spacing, Typography } from '../../constants/DesignS
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { useT } from '../../libs/i18n';
+import { animeFormatLabel } from '../../libs/utils/anime-data-labels';
 import {
   OUTGOING_CARD_LIFETIME_MS,
   SWIPE_PERSISTENCE_DELAY_MS,
@@ -406,7 +407,9 @@ function TopCard({ anime, slot, theme, onSwipe, onOpenDetail, activeTranslation 
                 </View>
               ) : null}
               {anime.format || anime.type ? (
-                <Text style={styles.metaText}>{anime.format ?? anime.type}</Text>
+                <Text style={styles.metaText}>
+                  {animeFormatLabel(anime.format ?? anime.type, t)}
+                </Text>
               ) : null}
               {anime.episodes ? <Text style={styles.metaText}>{anime.episodes} eps</Text> : null}
             </View>

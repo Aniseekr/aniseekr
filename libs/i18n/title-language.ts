@@ -15,7 +15,15 @@ import { kvGet, kvRemove, kvSet } from '../services/storage/app-storage';
 import { LANGUAGE_PRIORITY_KEY } from '../services/storage/keys';
 import { safeJsonParse } from '../utils/safe-json';
 
-export type TitleLanguageId = 'english' | 'romaji' | 'japanese' | 'chinese' | 'russian';
+export type TitleLanguageId =
+  | 'english'
+  | 'romaji'
+  | 'japanese'
+  | 'chinese'
+  | 'russian'
+  | 'spanish'
+  | 'french'
+  | 'german';
 
 export const TITLE_LANGUAGE_IDS: readonly TitleLanguageId[] = [
   'english',
@@ -23,6 +31,9 @@ export const TITLE_LANGUAGE_IDS: readonly TitleLanguageId[] = [
   'japanese',
   'chinese',
   'russian',
+  'spanish',
+  'french',
+  'german',
 ];
 
 const FALLBACK_ORDER: readonly TitleLanguageId[] = TITLE_LANGUAGE_IDS;
@@ -58,10 +69,16 @@ export function defaultTitleOrderFor(appLanguage: string): TitleLanguageId[] {
   const lang = (appLanguage || '').toLowerCase();
   // No Chinese title → the Japanese original reads better to zh users than
   // an English localization or romaji.
-  if (lang.startsWith('zh')) return ['chinese', 'japanese', 'english', 'romaji', 'russian'];
-  if (lang.startsWith('ja')) return ['japanese', 'romaji', 'english', 'chinese', 'russian'];
-  if (lang.startsWith('ru')) return ['russian', 'english', 'romaji', 'japanese', 'chinese'];
-  // Korean (no Korean titles in any source) and everything else: English first.
+  if (lang.startsWith('zh')) return normalizeOrder(['chinese', 'japanese', 'english', 'romaji']);
+  if (lang.startsWith('ja')) return normalizeOrder(['japanese', 'romaji', 'english', 'chinese']);
+  if (lang.startsWith('ru')) return normalizeOrder(['russian', 'english', 'romaji', 'japanese']);
+  // MyAnimeList carries Spanish / French / German alternative titles for
+  // popular works; everything else falls back to English.
+  if (lang.startsWith('es')) return normalizeOrder(['spanish', 'english', 'romaji', 'japanese']);
+  if (lang.startsWith('fr')) return normalizeOrder(['french', 'english', 'romaji', 'japanese']);
+  if (lang.startsWith('de')) return normalizeOrder(['german', 'english', 'romaji', 'japanese']);
+  // Korean, Portuguese, Italian, Indonesian (no source has those titles) and
+  // everything else: English first.
   return [...FALLBACK_ORDER];
 }
 

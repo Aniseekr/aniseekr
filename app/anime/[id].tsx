@@ -77,6 +77,11 @@ import {
 } from '../../modules/notifications/animeNotificationService';
 import { useT } from '../../libs/i18n';
 import { airingStatusLabel } from '../../libs/utils/airing-status';
+import {
+  animeFormatLabel,
+  relationTypeLabel,
+  staffRoleLabel,
+} from '../../libs/utils/anime-data-labels';
 import { useTranslatedGenre } from '../../libs/i18n/use-translated-genre';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
 import { useLocalizedSynopsis } from '../../libs/i18n/use-localized-synopsis';
@@ -179,14 +184,16 @@ export default function AnimeDetailScreen() {
   }, [id, paramTitle, paramImage, paramBanner]);
   const [anime, setAnime] = useState<Anime | null>(initialAnime);
   const displayTitle = useAnimeDisplayTitle(anime);
-  const localizedSynopsis = useLocalizedSynopsis(anime?.id);
+  const localizedSynopsis = useLocalizedSynopsis(anime?.id, anime?.idMal);
   // The canonical (pre-localization) title doubles as the "original" line
   // under a localized hero title; when the hero already shows the canonical
   // title, fall back to the native Japanese title so 原文 stays visible.
   const originalTitle = anime
     ? displayTitle !== anime.title
       ? anime.title
-      : (anime.titleEnglish ?? anime.titleJapanese ?? null)
+      : ((anime.titleEnglish !== anime.title ? anime.titleEnglish : null) ??
+        anime.titleJapanese ??
+        null)
     : null;
   // Cache hit means we have the full record; param-seed still needs a fetch but
   // the user already sees a hero, so we don't show a blocking skeleton.
@@ -791,11 +798,24 @@ export default function AnimeDetailScreen() {
                   {t('anime.detail.synopsis')}
                 </Text>
                 <Text className="leading-6 text-zinc-400">
-                  {localizedSynopsis ||
+                  {localizedSynopsis?.text ||
                     anime.description ||
                     anime.mood ||
                     t('anime.detail.noDescription')}
                 </Text>
+                {localizedSynopsis?.wiki ? (
+                  <Pressable
+                    onPress={() =>
+                      Linking.openURL(localizedSynopsis.wiki!.url).catch(() => undefined)
+                    }
+                    accessibilityRole="link"
+                    hitSlop={8}
+                    style={styles.wikiSource}>
+                    <ThemedText variant="caption" tone="tertiary">
+                      {t('anime.detail.wikiSource', { title: localizedSynopsis.wiki.title })}
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
               </View>
 
               {anime.tags && anime.tags.length > 0 ? (
@@ -893,7 +913,10 @@ export default function AnimeDetailScreen() {
                   {t('anime.detail.information')}
                 </ThemedText>
                 <View className="flex-row flex-wrap">
-                  <InfoItem label={t('anime.detail.info.format')} value={anime.format || '?'} />
+                  <InfoItem
+                    label={t('anime.detail.info.format')}
+                    value={anime.format ? animeFormatLabel(anime.format, t) : '?'}
+                  />
                   <InfoItem
                     label={t('anime.detail.info.episodes')}
                     value={anime.episodes != null ? String(anime.episodes) : '?'}
@@ -1182,7 +1205,9 @@ function RelationsSection({ items }: { items: AnimeRelation[] }) {
               <View className="mt-1 w-0.5 bg-blue-500/30" style={{ flex: 1, minHeight: 24 }} />
             </View>
             <View className="flex-1 gap-2">
-              <Text className="text-sm font-semibold text-zinc-400">{type}</Text>
+              <Text className="text-sm font-semibold text-zinc-400">
+                {relationTypeLabel(type, t)}
+              </Text>
               {groups[type].map((entry, idx) => (
                 <Pressable
                   key={`${entry.id || entry.title}-${idx}`}
@@ -1196,7 +1221,9 @@ function RelationsSection({ items }: { items: AnimeRelation[] }) {
                       {entry.title}
                     </Text>
                     {entry.format ? (
-                      <Text className="mt-1 text-xs text-zinc-500">{entry.format}</Text>
+                      <Text className="mt-1 text-xs text-zinc-500">
+                        {animeFormatLabel(entry.format, t)}
+                      </Text>
                     ) : null}
                   </View>
                   {entry.id ? <Ionicons name="chevron-forward" size={16} color="#71717a" /> : null}
@@ -1329,7 +1356,7 @@ function StaffSection({ items }: { items: AnimeStaff[] }) {
                   className="text-center text-zinc-500"
                   style={{ fontSize: 10 }}
                   numberOfLines={1}>
-                  {p.role}
+                  {staffRoleLabel(p.role, t)}
                 </Text>
               ) : null}
             </View>
@@ -1495,6 +1522,10 @@ function PlatformRatingCard({
 }
 
 const styles = StyleSheet.create({
+  wikiSource: {
+    marginTop: Spacing.sm,
+    alignSelf: 'flex-start',
+  },
   inlineAd: {
     marginTop: Spacing.xxl,
   },

@@ -149,6 +149,9 @@ LOC-001,Localization,deterministic,P0,Display title never empty,Display title fa
 LOC-002,Localization,deterministic,P0,Chinese language uses titleChinese,User pref zh-Hans returns titleChinese when present,localization,active
 LOC-003,Localization,deterministic,P0,Falls back to title when missing,No localized title returns canonical title,fallback,active
 LOC-004,Localization,deterministic,P1,Search includes synonyms,searchKeywords includes synonyms,localization,active
+LOC-010,Localization,deterministic,P1,Spanish French German titles from MAL,es/fr/de display titles resolve through the MyAnimeList id and take only the matching MAL alternative title,localization,active
+LOC-011,Localization,deterministic,P1,Native synopsis for zh and ru,Chinese synopsis comes from a Bangumi summary that is not Japanese text and Russian from Shikimori; an unimported mapping is never cached as absent,localization,active
+LOC-012,Localization,deterministic,P1,Wikipedia summary for other languages,Synopsis falls back to the Wikipedia lead summary in the app language found through Wikidata (AniList or MAL id); the anime article wins over series and source articles; disambiguation pages and network failures are never shown or cached as a synopsis,localization,active
 PILG-020,Pilgrimage,deterministic,P0,Street view provider chain,iOS uses Look Around first and falls back to Mapillary while Android starts with Mapillary,fallback,active
 PILG-021,Pilgrimage,deterministic,P0,Mapillary token missing disables quietly,Missing EXPO_PUBLIC_MAPILLARY_TOKEN returns null without network I/O,nullability,active
 PILG-022,Pilgrimage,deterministic,P0,Look Around availability cache hit,Resolver reuses cached Look Around availability by rounded coordinate without rechecking native provider,timing,active

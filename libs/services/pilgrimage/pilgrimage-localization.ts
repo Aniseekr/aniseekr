@@ -63,7 +63,11 @@ export function getPilgrimageAnimeTitles(
     romaji,
     japanese: original,
     chinese,
+    // Atlas works carry ja / en / zh titles only.
     russian: null,
+    spanish: null,
+    french: null,
+    german: null,
   };
   const ranked = getEffectiveTitleOrderSync(appLanguage).map((lang) => byLanguage[lang]);
   const primary = firstNonEmpty(...ranked, english, original, chinese, romaji) ?? '';

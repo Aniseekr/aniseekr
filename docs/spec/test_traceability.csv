@@ -147,6 +147,14 @@ SIMKL-006,__tests__/unit/providers/simkl-data-source.test.ts,poster wrapped in w
 LOC-001,__tests__/unit/anime-localization-service.test.ts,display title never empty,covered
 LOC-002,__tests__/unit/anime-localization-service.test.ts,zh-Hans uses titleChinese,covered
 LOC-003,__tests__/unit/anime-localization-service.test.ts,fallback to title,covered
+LOC-010,__tests__/unit/title-localization-service.test.ts,TLS-011 spanish resolves through the MAL id and picks only the Spanish alt title,covered
+LOC-010,__tests__/unit/title-localization-service.test.ts,TLS-012 pickMalAltTitle matches the exact type and skips blanks,covered
+LOC-011,__tests__/unit/synopsis-localization-service.test.ts,LOC-011 keeps Chinese rejects Japanese normalises line breaks,covered
+LOC-011,__tests__/unit/synopsis-localization-service.test.ts,LOC-011 russian resolves through the shikimori id,covered
+LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 own article beats series and source articles,covered
+LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 rejects disambiguation pages and empty extracts,covered
+LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 one link lookup serves every language,covered
+LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 a network failure stays unknown not absent,covered
 LOC-004,__tests__/unit/anime-localization-service.test.ts,search keywords includes synonyms,covered
 PILG-020,__tests__/unit/pilgrimage/street-view-service.test.ts,resolves Look Around first on iOS and falls back to Mapillary,covered
 PILG-021,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,missing token returns null without fetch,covered
