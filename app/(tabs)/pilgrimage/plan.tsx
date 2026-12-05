@@ -111,7 +111,7 @@ export default function PilgrimagePlanner() {
   );
   const directions = buildMultiStopDirectionsUrl([...coordinates.values()], 'google');
 
-  const explore = () => router.navigate({ pathname: '/pilgrimage', params: { view: 'map' } });
+  const explore = () => router.push('/pilgrimage/map');
   const openDirections = (url: string) => {
     void Linking.openURL(url).catch(() => {
       Alert.alert(t('pilgrimage.planner.directionsUnavailable'), undefined, [

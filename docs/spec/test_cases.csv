@@ -297,3 +297,6 @@ SYNC-012,Sync,deterministic,P0,Platform rounding keeps device score,A read score
 SYNC-013,Sync,deterministic,P0,Unsent edit kept unless platform newer,An unsent device edit is kept; a conflict only when the platform edit is later,state,active
 SYNC-014,Sync,deterministic,P0,Read platforms combine or disagree,Several read platforms give one value when they agree within rounding and a disagreement otherwise,boundary,active
 SYNC-015,Sync,deterministic,P0,Writes only to write platforms,Local edits enqueue jobs only for platforms whose write switch is on,state,active
+PILG-136,Pilgrimage,deterministic,P1,Recently opened works,Opening a work puts it first in the recent list once by key with its latest title and poster and keeps at most twelve,ordering,active
+PILG-137,Pilgrimage,deterministic,P1,Pinned works toggle,Pinning a work adds it first and pinning it again removes it; opening a pinned work refreshes its title and poster,state,active
+PILG-138,Pilgrimage,deterministic,P1,My works rail order,The home rail lists pinned then recently opened then collection works with each work once up to the limit and unreadable stored data reads as empty,ordering,active

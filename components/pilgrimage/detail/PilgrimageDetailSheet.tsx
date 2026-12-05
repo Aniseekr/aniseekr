@@ -2,7 +2,6 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import BottomSheet, { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,7 +39,6 @@ export interface PilgrimageDetailSheetProps {
   fallbackTitle: string;
   posterUri: string;
   onOpenAlbum: () => void;
-  onShare: () => void;
   filteredGroupedSpots: readonly PilgrimageSpot[];
   viewMode: 'list' | 'map';
   themeColor: string;
@@ -92,7 +90,6 @@ function PilgrimageDetailSheetImpl({
   fallbackTitle,
   posterUri,
   onOpenAlbum,
-  onShare,
   filteredGroupedSpots,
   viewMode,
   themeColor,
@@ -243,8 +240,8 @@ function PilgrimageDetailSheetImpl({
         anime={anime}
         themeColor={themeColor}
         theme={theme}
+        posterUri={posterUri}
         onOpenAlbum={onOpenAlbum}
-        onShare={onShare}
       />
 
       <PilgrimageDetailControls
@@ -342,10 +339,11 @@ function PilgrimageDetailSheetImpl({
             variant="secondary"
             fullWidth
             icon={
-              <Ionicons
-                name={menuSaved ? 'bookmark' : 'bookmark-outline'}
-                size={18}
-                color={theme.text.primary}
+              <Pictogram
+                name="bookmark"
+                size={20}
+                ink={menuSaved ? themeColor : theme.text.primary}
+                accent={themeColor}
               />
             }
             label={t(menuSaved ? 'pilgrimage.detail.unsaveScene' : 'pilgrimage.detail.saveScene')}
@@ -354,23 +352,23 @@ function PilgrimageDetailSheetImpl({
           <ThemedButton
             variant="secondary"
             fullWidth
-            icon={<Ionicons name="crop-outline" size={18} color={theme.text.primary} />}
+            icon={<Pictogram name="frame" size={20} ink={theme.text.primary} accent={themeColor} />}
             label={t('pilgrimage.detail.frameShot')}
             onPress={() => runMenuAction(onFrameShot)}
           />
           <ThemedButton
             variant="secondary"
             fullWidth
-            icon={<Ionicons name="scan-outline" size={18} color={theme.text.primary} />}
+            icon={
+              <Pictogram name="identify" size={20} ink={theme.text.primary} accent={themeColor} />
+            }
             label={t('pilgrimage.detail.identifyScene')}
             onPress={() => runMenuAction(onIdentifyScene)}
           />
           <ThemedButton
             variant="secondary"
             fullWidth
-            icon={
-              <Ionicons name="information-circle-outline" size={18} color={theme.text.primary} />
-            }
+            icon={<Pictogram name="info" size={20} ink={theme.text.primary} accent={themeColor} />}
             label={t('pilgrimage.detail.sceneDetails')}
             onPress={() => runMenuAction(onOpenDetails)}
           />

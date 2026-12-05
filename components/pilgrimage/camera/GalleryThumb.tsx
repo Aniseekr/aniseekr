@@ -1,10 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useT } from '../../../libs/i18n';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
-import { readableTextOn } from '../../themed';
+import { Pictogram, readableTextOn } from '../../themed';
 import { CameraChrome, cameraControlShadow } from './cameraChrome';
 import { Radius } from '../../../constants/DesignSystem';
 
@@ -57,7 +56,7 @@ function GalleryThumbComponent({ uris, themeColor, onPickLibrary, onExpand }: Ga
       style={[styles.thumb, { borderColor: themeColor }]}>
       {isEmpty || !thumbUri ? (
         <View style={styles.empty}>
-          <Ionicons name="images-outline" size={20} color={CameraChrome.fg} />
+          <Pictogram name="album" size={22} ink={CameraChrome.fg} accent={themeColor} />
         </View>
       ) : (
         <>

@@ -1,7 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { ThemedText } from '../../themed';
+import { Pictogram, ThemedText } from '../../themed';
 import { useT } from '../../../libs/i18n';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { Size, Spacing } from '../../../constants/DesignSystem';
@@ -13,6 +12,8 @@ interface ImportReferencePillProps {
   /** Scene timestamp (mm:ss), when Atlas knows it. */
   time?: string;
   importing: boolean;
+  /** Work accent for the pictogram block. */
+  themeColor: string;
   onPress: () => void;
 }
 
@@ -27,6 +28,7 @@ export default function ImportReferencePill({
   episode,
   time,
   importing,
+  themeColor,
   onPress,
 }: ImportReferencePillProps) {
   const t = useT();
@@ -55,7 +57,7 @@ export default function ImportReferencePill({
         {importing ? (
           <ActivityIndicator size="small" color={CameraChrome.fg} />
         ) : (
-          <Ionicons name="images-outline" size={CameraChrome.iconSize} color={CameraChrome.fg} />
+          <Pictogram name="album" size={CameraChrome.iconSize + 2} ink={CameraChrome.fg} accent={themeColor} />
         )}
         <View style={styles.text}>
           <ThemedText variant="titleSmall" weight="700" numberOfLines={1} style={styles.label}>

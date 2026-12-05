@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { readableTextOn } from '../../themed/contrast';
+import { Pictogram } from '../../themed/Pictogram';
 import { useT } from '../../../libs/i18n';
 import { CAMERA_LANDSCAPE_CLUSTER_RESERVE } from '../../../libs/services/pilgrimage/camera-ui';
 import { CameraChrome, cameraControlShadow } from './cameraChrome';
@@ -143,7 +144,9 @@ export default function ShutterRow({
       shape="square"
       accessibilityLabel={t('pilgrimageUi.pickPhotoFromLibrary')}
       onPress={handleLibraryPress}>
-      <Ionicons name="images-outline" size={20} color="#fff" style={{ transform: glyphRotation }} />
+      <View style={{ transform: glyphRotation }}>
+        <Pictogram name="album" size={22} ink={CameraChrome.fg} accent={themeColor} />
+      </View>
     </SideButton>
   );
 

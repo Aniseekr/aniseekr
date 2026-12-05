@@ -21,7 +21,7 @@ import {
   formatPackBytes,
   formatPackDate,
 } from '../../../libs/services/pilgrimage/offline-pack/pack-format';
-import { ThemedText } from '../../themed';
+import { Pictogram, ThemedText } from '../../themed';
 
 export interface OfflinePackItem {
   icon: keyof typeof Ionicons.glyphMap;
@@ -153,7 +153,7 @@ function OfflinePackBadgeImpl({ workKey, themeColor }: { workKey: string; themeC
         style={styles.badge}
         accessible
         accessibilityLabel={t('pilgrimage.offlinePack.downloading', { percent })}>
-        <Ionicons name="cloud-download-outline" size={15} color={themeColor} />
+        <Pictogram name="download" size={16} ink={themeColor} accent={themeColor} plain />
         <ThemedText
           variant="captionSmall"
           weight="700"
@@ -176,10 +176,12 @@ function OfflinePackBadgeImpl({ workKey, themeColor }: { workKey: string; themeC
       style={styles.badge}
       accessible
       accessibilityLabel={t('pilgrimage.offlinePack.ready', { date })}>
-      <Ionicons
-        name={status.kind === 'update-available' ? 'cloud-download-outline' : 'cloud-done'}
-        size={15}
-        color={themeColor}
+      <Pictogram
+        name={status.kind === 'update-available' ? 'download' : 'pack'}
+        size={16}
+        ink={themeColor}
+        accent={themeColor}
+        plain
       />
     </View>
   );

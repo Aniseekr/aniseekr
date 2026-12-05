@@ -308,3 +308,6 @@ SYNC-013,__tests__/unit/sync/pull-merge-rules.test.ts,keeps an unsent device edi
 SYNC-014,__tests__/unit/sync/pull-merge-rules.test.ts,reports a disagreement instead of picking a winner,covered
 SYNC-014,__tests__/unit/sync/pull-merge-rules.test.ts,treats scores within one point as the same score,covered
 SYNC-015,__tests__/unit/sync/local-edit-sync.test.ts,writes only the edited field to each platform with an exact mapped ID,covered
+PILG-136,__tests__/unit/pilgrimage/work-shortcuts.test.ts,recent list dedupes by key keeps latest chrome and caps at twelve,covered
+PILG-137,__tests__/unit/pilgrimage/work-shortcuts.test.ts,pin toggles and opening refreshes pinned chrome,covered
+PILG-138,__tests__/unit/pilgrimage/work-shortcuts.test.ts,rail orders pinned then recent then collection once each and tolerates bad storage,covered

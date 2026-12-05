@@ -1,14 +1,13 @@
 import { memo } from 'react';
 import { Image } from 'expo-image';
 import { View, StyleSheet } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
 import type { SceneIdentificationResult } from '../../../libs/services/pilgrimage/scene-id/scene-id-service';
-import { ThemedButton, ThemedSurface, ThemedText, readableTextOn } from '../../themed';
+import { Pictogram, ThemedButton, ThemedSurface, ThemedText, readableTextOn } from '../../themed';
 
 interface SceneIdResultViewProps {
   imageUri: string;
@@ -37,7 +36,7 @@ function SceneIdResultViewComponent({
       <View style={styles.content}>
         <Image source={{ uri: imageUri }} style={styles.heroImage} contentFit="cover" />
         <Animated.View entering={FadeIn} style={styles.emptyState}>
-          <Ionicons name="search-outline" size={24} color={theme.status.warning} />
+          <Pictogram name="search" size={28} ink={theme.text.primary} accent={theme.status.warning} />
           <ThemedText variant="titleLarge" weight="700" align="center">
             {t(failureTitle(result.status))}
           </ThemedText>
@@ -93,7 +92,15 @@ function SceneIdResultViewComponent({
                 accessibilityLabel={t('pilgrimage.identify.openSpot')}
                 label={t('pilgrimage.identify.openSpot')}
                 onPress={() => onOpenSpot(spot)}
-                icon={<Ionicons name="location-outline" size={18} color={readableTextOn(theme.accent)} />}
+                icon={
+                  <Pictogram
+                    name="location"
+                    size={18}
+                    ink={readableTextOn(theme.accent)}
+                    accent={theme.accent}
+                    plain
+                  />
+                }
                 size="sm"
               />
             </ThemedSurface>

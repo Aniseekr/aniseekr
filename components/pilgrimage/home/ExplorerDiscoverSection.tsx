@@ -1,8 +1,11 @@
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { ThemedButton, ThemedText } from '../../themed';
+import { ThemedButton, ThemedText, withAlpha } from '../../themed';
 import { PosterRailCard } from './PosterRailCard';
-import { Spacing } from '../../../constants/DesignSystem';
+import { Spacing, Typography } from '../../../constants/DesignSystem';
+import { useTheme } from '../../../context/ThemeContext';
 import { useI18n, useT } from '../../../libs/i18n';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pilgrimage-navigation';
@@ -14,10 +17,14 @@ import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 
 const RAIL_LIMIT = 15;
 
+type DiscoverTab = 'popular' | 'tourism88';
+
 export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreenData }) {
   const router = useRouter();
   const t = useT();
   const { language } = useI18n();
+  const { theme } = useTheme();
+  const [picked, setPicked] = useState<DiscoverTab>('popular');
 
   const openWork = (work: PilgrimageWork) => {
     hapticsBridge.tap();
@@ -30,134 +37,154 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
     );
   };
 
-  return (
-    <View style={styles.section}>
-      {data.popularList.length ? (
-        <View style={styles.category}>
-          <SectionHeader
-            title={t('tabs.pilgrimageHome.popular')}
-            onAll={() => router.push('/pilgrimage/list/popular')}
-          />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.rail}>
-            {data.popularList.slice(0, RAIL_LIMIT).map((work) => {
-              const title = getPilgrimageAnimeTitles(work, { appLanguage: language }).primary;
-              return (
-                <PosterRailCard
-                  key={work.key}
-                  accessibilityLabel={title}
-                  imageUri={
-                    work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : undefined
-                  }
-                  title={
-                    <ThemedText variant="caption" weight="700" numberOfLines={1}>
-                      {title}
-                    </ThemedText>
-                  }
-                  meta={
-                    <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                      {t('tabs.pilgrimageHome.spotCount', { count: work.n })}
-                    </ThemedText>
-                  }
-                  onPress={() => openWork(work)}
-                  onPressIn={() =>
-                    void pilgrimageRepository.getSpotsByKey(work.key).catch(() => undefined)
-                  }
-                />
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
+  const tabs: { key: DiscoverTab; label: string; all: () => void; rail: ReactNode }[] = [];
+  if (data.popularList.length) {
+    tabs.push({
+      key: 'popular',
+      label: t('tabs.pilgrimageHome.popular'),
+      all: () => router.push('/pilgrimage/list/popular'),
+      rail: (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.rail}>
+          {data.popularList.slice(0, RAIL_LIMIT).map((work) => {
+            const title = getPilgrimageAnimeTitles(work, { appLanguage: language }).primary;
+            return (
+              <PosterRailCard
+                key={work.key}
+                accessibilityLabel={title}
+                imageUri={work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : undefined}
+                title={
+                  <ThemedText variant="caption" weight="700" numberOfLines={1}>
+                    {title}
+                  </ThemedText>
+                }
+                meta={
+                  <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+                    {t('tabs.pilgrimageHome.spotCount', { count: work.n })}
+                  </ThemedText>
+                }
+                onPress={() => openWork(work)}
+                onPressIn={() =>
+                  void pilgrimageRepository.getSpotsByKey(work.key).catch(() => undefined)
+                }
+              />
+            );
+          })}
+        </ScrollView>
+      ),
+    });
+  }
+  if (data.tourism88Entries.length) {
+    tabs.push({
+      key: 'tourism88',
+      label: t('tabs.pilgrimageHome.tourism88'),
+      all: () => router.push('/pilgrimage/list/tourism88'),
+      rail: (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.rail}>
+          {data.tourism88Entries.slice(0, RAIL_LIMIT).map((entry) => {
+            const work = find88Work(data, entry.bangumiId);
+            const title = work
+              ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary
+              : getPilgrimageAnimeTitles(
+                  { titleJa: entry.titleJa, titleEnglish: entry.titleEn },
+                  { appLanguage: language }
+                ).primary;
+            const place = entry.locations[0];
+            const region = place ? `${place.prefecture} ${place.city}`.trim() : '';
+            const poster = work?.bgm?.[0]
+              ? bangumiSubjectImageUrl(work.bgm[0], 'common')
+              : entry.posterUrl;
+            return (
+              <PosterRailCard
+                key={entry.bangumiId}
+                accessibilityLabel={title}
+                imageUri={poster}
+                title={
+                  <ThemedText variant="caption" weight="700" numberOfLines={1}>
+                    {title}
+                  </ThemedText>
+                }
+                meta={
+                  <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+                    {region}
+                  </ThemedText>
+                }
+                onPress={() => {
+                  hapticsBridge.tap();
+                  router.push(
+                    buildPilgrimageDetailRoute(String(entry.bangumiId), {
+                      returnTo: 'hub',
+                      title,
+                      titleJa: entry.titleJa,
+                      titleEn: entry.titleEn,
+                      malId: place?.externalIds.mal,
+                      anilistId: place?.externalIds.anilist,
+                      poster,
+                    })
+                  );
+                }}
+                onPressIn={() =>
+                  void pilgrimageRepository
+                    .getSpotsForAnime({
+                      bangumiId: entry.bangumiId,
+                      malId: place?.externalIds.mal,
+                      anilistId: place?.externalIds.anilist,
+                      titleJa: entry.titleJa,
+                      titleEn: entry.titleEn,
+                    })
+                    .catch(() => undefined)
+                }
+              />
+            );
+          })}
+        </ScrollView>
+      ),
+    });
+  }
+  if (!tabs.length) return null;
+  const active = tabs.find((tab) => tab.key === picked) ?? tabs[0];
 
-      {data.tourism88Entries.length ? (
-        <View style={styles.category}>
-          <SectionHeader
-            title={t('tabs.pilgrimageHome.tourism88Title')}
-            onAll={() => router.push('/pilgrimage/list/tourism88')}
-          />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.rail}>
-            {data.tourism88Entries.slice(0, RAIL_LIMIT).map((entry) => {
-              const work = find88Work(data, entry.bangumiId);
-              const title = work
-                ? getPilgrimageAnimeTitles(work, { appLanguage: language }).primary
-                : getPilgrimageAnimeTitles(
-                    { titleJa: entry.titleJa, titleEnglish: entry.titleEn },
-                    { appLanguage: language }
-                  ).primary;
-              const place = entry.locations[0];
-              const region = place ? `${place.prefecture} ${place.city}`.trim() : '';
-              const poster = work?.bgm?.[0]
-                ? bangumiSubjectImageUrl(work.bgm[0], 'common')
-                : entry.posterUrl;
-              return (
-                <PosterRailCard
-                  key={entry.bangumiId}
-                  accessibilityLabel={title}
-                  imageUri={poster}
-                  title={
-                    <ThemedText variant="caption" weight="700" numberOfLines={1}>
-                      {title}
-                    </ThemedText>
-                  }
-                  meta={
-                    <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                      {region}
-                    </ThemedText>
-                  }
-                  onPress={() => {
-                    hapticsBridge.tap();
-                    router.push(
-                      buildPilgrimageDetailRoute(String(entry.bangumiId), {
-                        returnTo: 'hub',
-                        title,
-                        titleJa: entry.titleJa,
-                        titleEn: entry.titleEn,
-                        malId: place?.externalIds.mal,
-                        anilistId: place?.externalIds.anilist,
-                        poster,
-                      })
-                    );
-                  }}
-                  onPressIn={() =>
-                    void pilgrimageRepository
-                      .getSpotsForAnime({
-                        bangumiId: entry.bangumiId,
-                        malId: place?.externalIds.mal,
-                        anilistId: place?.externalIds.anilist,
-                        titleJa: entry.titleJa,
-                        titleEn: entry.titleEn,
-                      })
-                      .catch(() => undefined)
-                  }
-                />
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-function SectionHeader({ title, onAll }: { title: string; onAll: () => void }) {
-  const t = useT();
+  // One rail at a time behind tabs, instead of three stacked rails to scroll past.
   return (
-    <View style={styles.header}>
-      <ThemedText variant="titleLarge" weight="700">
-        {title}
-      </ThemedText>
-      <ThemedButton
-        label={t('tabs.pilgrimageHome.all')}
-        variant="ghost"
-        size="sm"
-        onPress={onAll}
-      />
+    <View style={styles.category}>
+      <View style={styles.header}>
+        <View style={styles.tabs}>
+          {tabs.map((tab) => {
+            const on = tab.key === active.key;
+            return (
+              <ThemedButton
+                key={tab.key}
+                label={tab.label}
+                variant="ghost"
+                size="sm"
+                shape="rounded"
+                haptic="selection"
+                accessibilityLabel={tab.label}
+                onPress={() => setPicked(tab.key)}
+                style={on ? { backgroundColor: withAlpha(theme.accent, 0.14) } : undefined}
+                textStyle={[
+                  Typography.titleSmall,
+                  { color: on ? theme.accent : theme.text.secondary },
+                ]}
+              />
+            );
+          })}
+        </View>
+        <ThemedButton
+          label={t('tabs.pilgrimageHome.all')}
+          variant="ghost"
+          size="sm"
+          onPress={active.all}
+        />
+      </View>
+      <Animated.View key={active.key} entering={FadeIn.duration(180)}>
+        {active.rail}
+      </Animated.View>
     </View>
   );
 }
@@ -170,8 +197,8 @@ function find88Work(
 }
 
 const styles = StyleSheet.create({
-  section: { gap: Spacing.lg },
   category: { gap: Spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tabs: { flexDirection: 'row', gap: Spacing.xxs, flexShrink: 1 },
   rail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },
 });

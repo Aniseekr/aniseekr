@@ -35,6 +35,7 @@ export const SPOT_REFERENCES_STORAGE_KEY = 'aniseekr.pilgrimage.spot-references.
 export const OFFLINE_PACKS_STORAGE_KEY = 'aniseekr.pilgrimage.offline-packs.v1';
 export const OFFICIAL_MAPS_STORAGE_KEY = 'aniseekr.pilgrimage.official-maps.v1';
 export const SCENE_ID_DISCLOSURE_STORAGE_KEY = 'aniseekr.pilgrimage.sceneId.disclosure.v1';
+export const PILGRIMAGE_WORK_SHORTCUTS_KEY = 'aniseekr.pilgrimage.work-shortcuts.v1';
 export const NEWS_FOLLOWS_STORAGE_KEY = 'aniseekr.news.follows.v1';
 
 // --- Tier 2: pref services ---

@@ -4,8 +4,8 @@
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp } from 'react-native';
 import { Image, type ImageContentFit, type ImageStyle } from 'expo-image';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../context/ThemeContext';
+import { Pictogram } from '../themed';
 import { useT } from '../../libs/i18n';
 import { sanitizeImageUri } from './spot-image-uri';
 
@@ -53,7 +53,13 @@ export function SpotImage({
         accessibilityRole="image"
         accessibilityLabel={t('pilgrimage.image.unavailable')}
         style={[styles.fallback, { backgroundColor: theme.background.tertiary }, style]}>
-        <Ionicons name="image-outline" size={fallbackIconSize} color={theme.text.tertiary} />
+        <Pictogram
+          name="album"
+          size={fallbackIconSize}
+          ink={theme.text.tertiary}
+          accent={theme.accent}
+          plain
+        />
       </View>
     );
   }

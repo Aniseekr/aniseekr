@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import { importReferenceImage } from '../../../libs/services/pilgrimage/reference-image';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
-import { ThemedBottomSheet, ThemedButton, ThemedText } from '../../themed';
+import { Pictogram, ThemedBottomSheet, ThemedButton, ThemedText } from '../../themed';
 
 export interface PickedReference {
   kind: 'imported';
@@ -78,7 +77,7 @@ export function ReferencePickerSheet({
           variant="secondary"
           fullWidth
           loading={importing}
-          icon={<Ionicons name="images-outline" size={18} color={theme.text.primary} />}
+          icon={<Pictogram name="album" size={20} ink={theme.text.primary} accent={theme.accent} />}
           onPress={() => void handleImport()}
         />
       </SafeAreaView>

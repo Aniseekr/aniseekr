@@ -833,6 +833,20 @@ mock.module('@shopify/react-native-skia', () => ({
   },
 }));
 
+// react-native-svg: Pictogram (components/themed) draws with it, and the real
+// module calls processColor at import. Element stubs are enough for tree tests.
+mock.module('react-native-svg', () => {
+  const El = (tag: string) => (props: any) => React.createElement(`Svg:${tag}`, props);
+  return {
+    default: El('Svg'),
+    Svg: El('Svg'),
+    G: El('G'),
+    Path: El('Path'),
+    Rect: El('Rect'),
+    Circle: El('Circle'),
+  };
+});
+
 mock.module('expo-linear-gradient', () => {
   return {
     LinearGradient: (props: any) => React.createElement('LinearGradient', props),

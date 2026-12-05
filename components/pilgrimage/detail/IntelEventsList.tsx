@@ -5,9 +5,8 @@
 import React, { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Size, Spacing } from '../../../constants/DesignSystem';
-import { ThemedText } from '../../themed';
+import { Pictogram, ThemedText } from '../../themed';
 import { useT } from '../../../libs/i18n';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
@@ -113,10 +112,12 @@ function EventRow({
           }
           hitSlop={8}
           style={({ pressed }) => [styles.bell, pressed && { opacity: 0.7 }]}>
-          <Ionicons
-            name={scheduled ? 'notifications' : 'notifications-outline'}
-            size={18}
-            color={scheduled ? themeColor : theme.text.tertiary}
+          <Pictogram
+            name="bell"
+            size={20}
+            ink={scheduled ? theme.text.primary : theme.text.tertiary}
+            accent={themeColor}
+            plain={!scheduled}
           />
         </Pressable>
       ) : null}

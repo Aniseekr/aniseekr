@@ -6,9 +6,13 @@ import { Pressable, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import { Radius } from '../../../constants/DesignSystem';
+import { Pictogram, type PictogramName } from '../../themed';
 
 export interface RoundHeaderButtonProps {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  /** Universal chrome (back, chevrons). */
+  icon?: React.ComponentProps<typeof Ionicons>['name'];
+  /** A meaning icon from the brand set; wins over `icon`. */
+  pictogram?: PictogramName;
   onPress: () => void;
   accessibilityLabel: string;
   tint: string;
@@ -17,6 +21,7 @@ export interface RoundHeaderButtonProps {
 
 function RoundHeaderButtonImpl({
   icon,
+  pictogram,
   onPress,
   accessibilityLabel,
   tint,
@@ -34,7 +39,11 @@ function RoundHeaderButtonImpl({
         { borderColor: `${tint}55` },
         pressed && { opacity: 0.78, transform: [{ scale: 0.94 }] },
       ]}>
-      <Ionicons name={icon} size={18} color={tint} />
+      {pictogram ? (
+        <Pictogram name={pictogram} size={20} ink={theme.text.primary} accent={tint} />
+      ) : icon ? (
+        <Ionicons name={icon} size={18} color={tint} />
+      ) : null}
     </Pressable>
   );
 }
@@ -42,6 +51,7 @@ function RoundHeaderButtonImpl({
 function areEqual(prev: RoundHeaderButtonProps, next: RoundHeaderButtonProps): boolean {
   return (
     prev.icon === next.icon &&
+    prev.pictogram === next.pictogram &&
     prev.tint === next.tint &&
     prev.theme === next.theme &&
     prev.accessibilityLabel === next.accessibilityLabel &&

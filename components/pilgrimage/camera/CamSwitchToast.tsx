@@ -8,13 +8,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { readableTextOn, ThemedText } from '../../themed';
+import { Pictogram, readableTextOn, ThemedText, type PictogramName } from '../../themed';
 import { CameraChrome } from './cameraChrome';
 import { toastEnter, toastExit } from '../../../libs/animations/presets';
 import { Radius } from '../../../constants/DesignSystem';
 
 export interface CamSwitchToastValue {
   icon: keyof typeof Ionicons.glyphMap;
+  /** Brand glyph for meaning icons (album, overlay modes); wins over `icon`. */
+  pictogram?: PictogramName;
   label: string;
   hint?: string;
 }
@@ -63,7 +65,17 @@ export default function CamSwitchToast({ toast, themeColor }: CamSwitchToastProp
       pointerEvents="none"
       style={[styles.pill, animStyle]}>
       <View style={[styles.iconBadge, { backgroundColor: themeColor }]}>
-        <Ionicons name={toast.icon} size={14} color={readableTextOn(themeColor)} />
+        {toast.pictogram ? (
+          <Pictogram
+            name={toast.pictogram}
+            size={16}
+            ink={readableTextOn(themeColor)}
+            accent={themeColor}
+            plain
+          />
+        ) : (
+          <Ionicons name={toast.icon} size={14} color={readableTextOn(themeColor)} />
+        )}
       </View>
       <View style={styles.textWrap}>
         <ThemedText

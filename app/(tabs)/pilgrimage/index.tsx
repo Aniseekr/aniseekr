@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
-import { ExplorerMapView } from '../../../components/pilgrimage/home/ExplorerMapView';
 import { HubMapHero } from '../../../components/pilgrimage/home/HubMapHero';
 import {
   usePilgrimageHubScreenData,
@@ -18,9 +17,13 @@ import { buildPilgrimageDetailRoute } from '../../../libs/services/pilgrimage/pi
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
 import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import {
-  CollectionPoster,
+  MyWorksRail,
   NearbySpotRow,
+  useMyWorkMeta,
+  type MyWorkItem,
 } from '../../../components/pilgrimage/home/ExplorerHomeRows';
+import { useWorkShortcuts } from '../../../hooks/useWorkShortcuts';
+import { myWorksRail } from '../../../libs/services/pilgrimage/work-shortcuts';
 import { ExplorerDiscoverSection } from '../../../components/pilgrimage/home/ExplorerDiscoverSection';
 import { OfficialPicksSection } from '../../../components/pilgrimage/home/OfficialPicksSection';
 import { HomeSearchField } from '../../../components/common/HomeSearchField';
@@ -32,15 +35,14 @@ import { useSavedOfficialMaps } from '../../../libs/services/pilgrimage/official
 import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
-const RAIL_LIMIT = 8;
+const RAIL_LIMIT = 12;
 
 export default function PilgrimageHome() {
-  const params = useLocalSearchParams<{ view?: string }>();
-  const [view, setView] = useState<'list' | 'map'>(params.view === 'map' ? 'map' : 'list');
+  const router = useRouter();
   const data = usePilgrimageHubScreenData();
-  useEffect(() => setView(params.view === 'map' ? 'map' : 'list'), [params.view]);
-  if (view === 'map') return <ExplorerMapView onShowList={() => setView('list')} />;
-  return <ExplorerHomeList data={data} onShowMap={() => setView('map')} />;
+  // The full map is its own pushed screen, so ← / swipe / Android back all
+  // return here.
+  return <ExplorerHomeList data={data} onShowMap={() => router.push('/pilgrimage/map')} />;
 }
 
 function ExplorerHomeList({
@@ -57,6 +59,53 @@ function ExplorerHomeList({
   const { visibleTabs } = useExperienceMode();
   const hasSavedMaps = useSavedOfficialMaps().length > 0;
   const bottom = bottomPad(insets) + TabBar.height;
+  const shortcuts = useWorkShortcuts();
+  const workMeta = useMyWorkMeta();
+  const worksByKey = useMemo(() => {
+    const map = new Map<string, PilgrimageWork>();
+    for (const work of data.allWorks) map.set(work.key, work);
+    for (const work of data.collectionWithSpots) map.set(work.key, work);
+    return map;
+  }, [data.allWorks, data.collectionWithSpots]);
+  const myWorks = useMemo(
+    () =>
+      myWorksRail(
+        shortcuts,
+        data.collectionWithSpots.map((work) => work.key),
+        RAIL_LIMIT
+      ),
+    [shortcuts, data.collectionWithSpots]
+  );
+  const myWorkItems = myWorks.flatMap((item): MyWorkItem[] => {
+    const work = worksByKey.get(item.key);
+    if (work) {
+      const { meta, progress } = workMeta(work, data.visited);
+      return [
+        {
+          key: item.key,
+          title: getPilgrimageAnimeTitles(work).primary,
+          posterUri: work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : null,
+          meta,
+          progress,
+          pinned: item.pinned,
+          onPress: () => openAnime(work),
+        },
+      ];
+    }
+    const shortcut = item.shortcut;
+    if (!shortcut) return [];
+    return [
+      {
+        key: item.key,
+        title: shortcut.title,
+        posterUri: shortcut.poster,
+        meta: t(item.pinned ? 'pilgrimage.detail.rail.pinned' : 'tabs.pilgrimageHome.recent'),
+        progress: null,
+        pinned: item.pinned,
+        onPress: () => openShortcut(item.key, shortcut.title, shortcut.poster),
+      },
+    ];
+  });
 
   const openAnime = (anime: PilgrimageWork) => {
     router.push(
@@ -66,6 +115,10 @@ function ExplorerHomeList({
         poster: anime.bgm?.[0] ? bangumiSubjectImageUrl(anime.bgm[0], 'common') : undefined,
       })
     );
+  };
+
+  const openShortcut = (key: string, title: string, poster?: string) => {
+    router.push(buildPilgrimageDetailRoute(key, { returnTo: 'hub', title, poster }));
   };
 
   // Row tap opens the spot; 出發 opens it straight into guide mode on the map.
@@ -135,6 +188,12 @@ function ExplorerHomeList({
           </View>
         ) : null}
         <OfficialPicksSection data={data} />
+        {myWorkItems.length ? (
+          // Pinned, then recently opened, then the collection: one tap back to a
+          // work instead of another search. First because it is the most direct
+          // thing a returning user wants.
+          <MyWorksRail title={t('tabs.pilgrimageHome.myWorks')} items={myWorkItems} />
+        ) : null}
         <View style={styles.section}>
           {/* The map is the entry: real nearby pins, or Japan plus one
               "enable location" action when we don't know where the user is. */}
@@ -180,26 +239,6 @@ function ExplorerHomeList({
             </ThemedText>
           ) : null}
         </View>
-        {data.collectionWithSpots.length ? (
-          <View style={styles.section}>
-            <ThemedText variant="titleLarge" weight="700">
-              {t('tabs.pilgrimageHome.myWorks')}
-            </ThemedText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.rail}>
-              {data.collectionWithSpots.slice(0, RAIL_LIMIT).map((anime) => (
-                <CollectionPoster
-                  key={anime.key}
-                  anime={anime}
-                  visited={data.visited}
-                  onPress={() => openAnime(anime)}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
         <ExplorerDiscoverSection data={data} />
         {data.error ? (
           <ThemedText variant="bodyMedium" tone="secondary">
