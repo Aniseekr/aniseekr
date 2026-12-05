@@ -14,12 +14,11 @@
 | Luna 3 批採證 + `review.ts` | 每批 3 部、全有證據、產出合法 diff | 3 批全數 `exit 0` 並通過 `watch:check` + `watch:build`（10 部 / 11 筆） | **PASS** |
 | 線上 `GET /api/v1/network-region` | `200` + `no-store` + Cloudflare country | `HTTP/2 200`, `cache-control: no-store`, `{"country":"JP"}` | **PASS** |
 | 線上 `GET /api/v1/watch/season` & `/work/:id` | `200` 回傳 R2 打包 JSON | `season`、`work/189123`、`work/206814`、`work/195516` 均實測 `200` | **PASS** |
-| `POST /api/v1/watch-reports` | D1 未綁定時乾淨回 `503`；本機 SQLite 驗證通過 | 本機 25/25 測試＋SQLite 寫入通過；線上待釋出 D1 槽位綁定 | **PASS** |
-| iOS Simulator 新版 UI 截圖 | 模擬器連上 Metro 顯示新版 Watch Hub | 模擬器已安裝的 `AniSeekr.app` 為 Release 內嵌 bundle，未連 Metro（舊版行為）；已釋放 `sim-lease` | **BLOCKED** |
+| `POST /api/v1/watch-reports` | 寫入遠端 APAC D1 並做 24h 去重 | 實測首次 `201`、重送 `200`，已清理測試列；`watch:triage` 實連遠端 D1 通過 | **PASS** |
+| iOS Simulator 新版 UI 截圖 | 新版 Watch Hub、跨區分頁條、網路地區膠囊、語言膠囊實機呈現 | 重新編譯安裝至 `iPhone 18 Pro` 並實測 `159042`（多區分頁＋跨區提示＋Ani-One 中文）與 `206814`（Netflix＋日配/英字膠囊），見 `01-anime-159042-watch-hub.png`、`02-anime-206814-watch-hub.png`；已釋放 `sim-lease` | **PASS** |
+| GitHub Actions `publish-watch.yml` | push `main` 自動驗證＋建置＋上傳 R2 | Run `475484` 31s 綠燈通過 | **PASS** |
+| 12 語系 i18n parity | 全部 12 個語系檔含 `anime.watch.*` 且零漂移 | `i18n.test.ts` 21/21 全數通過 | **PASS** |
 
 ## 線上狀態變更
-- 已部署 `aniseekr-atlas-api` 至 `https://atlas.aniseekr.moe`（Version `3d4ac05c-5c3a-47a1-8a1c-87afba4d22be`）。
-- 已上傳 10 部作品 JSON、`watch/season-current.json` 與 `watch/meta.json` 至 Cloudflare R2 `aniseekr-id-mappings`（`dataVersion: db77100f5d0842de`）。
-
-## 解除 BLOCKED 所需項目
-- 需執行 `npx expo run:ios` 編譯包含本次改動的 Debug build 至模擬器，即可完成 Watch Hub、Steam 式語言矩陣與跨區提示的實機截圖驗收。
+- 已部署 `aniseekr-atlas-api` 至 `https://atlas.aniseekr.moe`（Version `c89117ce-75a8-436a-a489-d0babcc945a2`，已綁定 APAC D1 `aniseekr-atlas-plans`）。
+- 已上傳 10 部作品 JSON、`watch/season-current.json`（802 bytes gzip）與 `watch/meta.json` 至 Cloudflare R2 `aniseekr-id-mappings`（`dataVersion: c07bd9a3de456c17`）。
