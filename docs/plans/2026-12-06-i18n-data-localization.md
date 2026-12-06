@@ -186,3 +186,19 @@ client: LocalizedField resolver ─ CacheService SWR (stale kept on 429) ─ one
 - Synopsis, real sources, popular / seasonal / pilgrimage: ja 96 / 87 / 97, zh 97 / 72 / 98, ru 100 / 100 / 100, ko 92 / 52 / 88, fr 94 / 38 / 76, es 59 / 59 / 80, pt-BR 82 / 20 / 61.
 - Most non-ja/zh/ru reach is the series/source article, not the work's own article. This season is the gap: that is what P1 MT must cover.
 - Titles for es/fr/de (`mal.alt`) were not measured: Jikan was unreachable from this machine during the run (every lookup failed, counted as misses). Re-run when Jikan answers.
+
+### P1 — 2026-12-06 (ja; built and proven locally, not deployed)
+
+- atlas-api: `scripts/localized/build.ts` (nightly `.github/workflows/build-localized.yml`, 05:00 UTC) walks the
+  registry chain per language over a corpus of AniList top 3000 + last 8 seasons and next + Atlas works;
+  writes `localized/{lang}/{anilistId % 256}.json`; Worker serves `/api/v1/localized/:lang/:shard` (404 = not built).
+  MT (Claude, `claude-opus-5-5`, effort low, server-side fallback) only for prose with no real source, cached by
+  hash of the English text in `localized-mt/`; skipped with a count when `ANTHROPIC_API_KEY` is absent.
+- Gates learned from real data: Japanese needs hiragana (kana alone let Chinese with katakana names through);
+  Bangumi summaries are often bilingual, so ja keeps only the Japanese lines (`japaneseSummary`).
+- App: `localized-bundle-service.ts` is the first link of `useLocalizedSynopsis`; on 404 / failure the old
+  client chain runs; stale shards are kept 90 days. MT text carries a 機械翻訳 label with the original one tap away.
+- ja on the frozen samples: real 95 / 92 / 96 (popular / seasonal / pilgrimage), with MT 100 / 100 / 100.
+  Seasonal real is below the 95% target; the gap is new seasons without a Japanese Bangumi text or article.
+- To go live: add the `ANTHROPIC_API_KEY` secret, deploy the Worker, run the workflow once (`langs: ja`).
+- Next: P2 fr (same pipeline; bind `mal.alt` titles and fr wiki), then es / pt-BR.

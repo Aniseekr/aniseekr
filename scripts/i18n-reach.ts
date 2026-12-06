@@ -121,8 +121,9 @@ const idmap = new Map<number, any>(
 
 // MARK: gates
 
-const KANA = /[぀-ヿ]/g;
-const kanaRatio = (t: string) => (t.match(KANA)?.length ?? 0) / Math.max(1, t.length);
+// Japanese prose needs hiragana; Chinese text quoting katakana names has none
+// (atlas-api scripts/localized/shape.ts uses the same gate).
+const hiraganaRatio = (t: string) => (t.match(/[\u3041-\u309f]/g)?.length ?? 0) / Math.max(1, t.length);
 const SCRIPT: Partial<Record<Lang, RegExp>> = { ko: /[가-힯]/, ru: /[Ѐ-ӿ]/ };
 const norm = (t: string | null | undefined) =>
   (t ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -130,8 +131,8 @@ const norm = (t: string | null | undefined) =>
 function passesSynopsis(lang: Lang, text: string | null | undefined): boolean {
   const t = (text ?? '').trim();
   if (t.length < 40) return false;
-  if (lang === 'ja') return kanaRatio(t) >= 0.05;
-  if (lang === 'zh') return kanaRatio(t) < 0.05 && /[一-鿿]/.test(t);
+  if (lang === 'ja') return hiraganaRatio(t) >= 0.05;
+  if (lang === 'zh') return hiraganaRatio(t) < 0.05 && /[一-鿿]/.test(t);
   const script = SCRIPT[lang];
   return script ? script.test(t) : true;
 }
