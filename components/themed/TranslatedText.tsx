@@ -11,7 +11,7 @@
 // user can tell human/curated translations apart from machine ones. The badge
 // uses the `translation.machineBadge` catalog string so it localizes too.
 
-import { memo, useState } from 'react';
+import { memo, useState, useSyncExternalStore } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -24,7 +24,7 @@ import { Spacing, Typography } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { useT } from '../../libs/i18n';
-import { getShowOriginalSync } from '../../libs/i18n/data-language-prefs';
+import { getShowOriginalSync, subscribeShowOriginal } from '../../libs/i18n/data-language-prefs';
 import type { TranslationSource } from '../../libs/i18n/data-translator';
 import { ThemedText, type ThemedTextProps } from './ThemedText';
 
@@ -50,11 +50,9 @@ export interface TranslatedTextProps {
 }
 
 /**
- * `useState(getShowOriginalSync)` per instance is intentional: the pref
- * rarely changes during a screen's lifetime, and we want each component to
- * snapshot the current setting so a mid-session toggle of one chip doesn't
- * affect siblings. The Language screen mutation re-mounts via navigation
- * back, so screens re-read on next open — good enough for P1.
+ * The global "always show original" setting is read through
+ * `useSyncExternalStore`, so mounted screens (tabs stay mounted) follow a
+ * change at once. A long-press override stays local to one instance.
  */
 function TranslatedTextImpl({
   original,
@@ -71,7 +69,8 @@ function TranslatedTextImpl({
 }: TranslatedTextProps) {
   const { theme } = useTheme();
   const t = useT();
-  const storedShowOriginal = alwaysShowOriginal ?? getShowOriginalSync();
+  const globalShowOriginal = useSyncExternalStore(subscribeShowOriginal, getShowOriginalSync);
+  const storedShowOriginal = alwaysShowOriginal ?? globalShowOriginal;
   const [transientOverride, setTransientOverride] = useState<boolean | null>(null);
 
   const sameAsOriginal = translated === original;

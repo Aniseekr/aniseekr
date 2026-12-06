@@ -49,4 +49,13 @@ export function getShowOriginalSync(): boolean {
 
 export function setShowOriginal(next: boolean): void {
   appStorage.set(ANIME_SHOW_ORIGINAL_KEY, next);
+  for (const listener of showOriginalListeners) listener();
+}
+
+const showOriginalListeners = new Set<() => void>();
+
+/** For `useSyncExternalStore`: mounted texts follow the setting immediately (tabs stay mounted). */
+export function subscribeShowOriginal(listener: () => void): () => void {
+  showOriginalListeners.add(listener);
+  return () => showOriginalListeners.delete(listener);
 }
