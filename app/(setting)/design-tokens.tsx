@@ -25,38 +25,60 @@ type Category = 'all' | 'accent' | 'surface' | 'text' | 'brand';
 interface Token {
   name: string;
   variable: string;
-  hex: string;
+  value: string;
   category: Exclude<Category, 'all'>;
 }
 
-const TOKENS: Token[] = [
-  // Accents
-  { name: 'Orange', variable: 'accent-orange', hex: '#FF9900', category: 'accent' },
-  { name: 'Red', variable: 'accent-red', hex: '#FF3B30', category: 'accent' },
-  { name: 'Gold', variable: 'accent-gold', hex: '#FFD700', category: 'accent' },
-  { name: 'Green', variable: 'accent-green', hex: '#32D74B', category: 'accent' },
-  { name: 'Cyan', variable: 'accent-cyan', hex: '#00BCD4', category: 'accent' },
-  { name: 'Blue', variable: 'accent-blue', hex: '#007AFF', category: 'accent' },
-  { name: 'Purple', variable: 'accent-purple', hex: '#AF52DE', category: 'accent' },
-  // Surface
-  { name: 'Background', variable: 'bg-primary', hex: '#080808', category: 'surface' },
-  { name: 'Card', variable: 'bg-card', hex: '#1A1A1A', category: 'surface' },
-  { name: 'Elevated', variable: 'bg-elevated', hex: '#242424', category: 'surface' },
-  { name: 'Border', variable: 'border-default', hex: '#2A2A2A', category: 'surface' },
-  // Text
-  { name: 'Primary', variable: 'text-primary', hex: '#FFFFFF', category: 'text' },
-  { name: 'Secondary', variable: 'text-secondary', hex: '#8A8A8A', category: 'text' },
-  { name: 'Muted', variable: 'text-muted', hex: '#525252', category: 'text' },
-  // Brand
-  { name: 'Solidarity Purple', variable: 'solidarity-purple', hex: '#5B2D8E', category: 'brand' },
-  { name: 'Solidarity Pink', variable: 'solidarity-pink', hex: '#E8A0BF', category: 'brand' },
-  {
-    name: 'Solidarity Lavender',
-    variable: 'solidarity-lavender',
-    hex: '#F5EDF8',
-    category: 'brand',
-  },
-];
+function getTokens(theme: ThemePalette): Token[] {
+  return [
+    // Accents
+    { name: 'Orange', variable: 'accent-orange', value: '#FF9900', category: 'accent' },
+    { name: 'Red', variable: 'accent-red', value: '#FF3B30', category: 'accent' },
+    { name: 'Gold', variable: 'accent-gold', value: '#FFD700', category: 'accent' },
+    { name: 'Green', variable: 'accent-green', value: '#32D74B', category: 'accent' },
+    { name: 'Cyan', variable: 'accent-cyan', value: '#00BCD4', category: 'accent' },
+    { name: 'Blue', variable: 'accent-blue', value: '#007AFF', category: 'accent' },
+    { name: 'Purple', variable: 'accent-purple', value: '#AF52DE', category: 'accent' },
+    // Surface
+    {
+      name: 'Background',
+      variable: 'bg-primary',
+      value: theme.background.primary,
+      category: 'surface',
+    },
+    { name: 'Card', variable: 'bg-card', value: theme.background.secondary, category: 'surface' },
+    {
+      name: 'Elevated',
+      variable: 'bg-elevated',
+      value: theme.background.tertiary,
+      category: 'surface',
+    },
+    { name: 'Border', variable: 'border-default', value: theme.glassBorder, category: 'surface' },
+    // Text
+    { name: 'Primary', variable: 'text-primary', value: theme.text.primary, category: 'text' },
+    {
+      name: 'Secondary',
+      variable: 'text-secondary',
+      value: theme.text.secondary,
+      category: 'text',
+    },
+    { name: 'Muted', variable: 'text-muted', value: theme.text.tertiary, category: 'text' },
+    // Brand
+    {
+      name: 'Solidarity Purple',
+      variable: 'solidarity-purple',
+      value: '#5B2D8E',
+      category: 'brand',
+    },
+    { name: 'Solidarity Pink', variable: 'solidarity-pink', value: '#E8A0BF', category: 'brand' },
+    {
+      name: 'Solidarity Lavender',
+      variable: 'solidarity-lavender',
+      value: '#F5EDF8',
+      category: 'brand',
+    },
+  ];
+}
 
 const CATEGORIES: { id: Category; labelKey: TranslationKey }[] = [
   { id: 'all', labelKey: 'commonUi.all' },
@@ -71,14 +93,15 @@ export default function DesignTokensScreen() {
   const t = useT();
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const tokens = useMemo(() => getTokens(theme), [theme]);
   const accent = theme.accent;
   const accentFg = readableTextOn(accent);
   const [active, setActive] = useState<Category>('all');
   const [toast, setToast] = useState<string | null>(null);
 
   const visible = useMemo(
-    () => (active === 'all' ? TOKENS : TOKENS.filter((t) => t.category === active)),
-    [active]
+    () => (active === 'all' ? tokens : tokens.filter((token) => token.category === active)),
+    [active, tokens]
   );
 
   const groups = useMemo(() => {
@@ -114,7 +137,7 @@ export default function DesignTokensScreen() {
         <ScreenHeader title={t('settingsUi.designTokens')} />
 
         <ThemedText variant="bodySmall" tone="secondary" style={styles.subtitle}>
-          {TOKENS.length} tokens · 2 themes (light / dark)
+          {tokens.length} tokens · 2 themes (light / dark)
         </ThemedText>
 
         <View style={styles.chipsRow}>
@@ -168,17 +191,17 @@ export default function DesignTokensScreen() {
                   <View key={t.variable}>
                     <Pressable
                       onLongPress={() => copy(t.variable, `$${t.variable}`)}
-                      onPress={() => copy(t.hex, t.hex)}
+                      onPress={() => copy(t.value, t.value)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Copy ${t.name} ${t.hex}`}
+                      accessibilityLabel={`Copy ${t.name} ${t.value}`}
                       style={({ pressed }) => [
                         styles.tokenRow,
-                        pressed && { backgroundColor: 'rgba(255,255,255,0.03)' },
+                        pressed && { backgroundColor: theme.background.tertiary },
                       ]}>
                       <View
                         style={[
                           styles.tokenSwatch,
-                          { backgroundColor: t.hex, borderColor: theme.glassBorder },
+                          { backgroundColor: t.value, borderColor: theme.glassBorder },
                         ]}
                       />
                       <View style={{ flex: 1 }}>
@@ -193,7 +216,7 @@ export default function DesignTokensScreen() {
                         </ThemedText>
                       </View>
                       <ThemedText variant="bodySmall" tone="secondary" weight="600">
-                        {t.hex}
+                        {t.value}
                       </ThemedText>
                       <Ionicons name="copy-outline" size={14} color={theme.text.tertiary} />
                     </Pressable>
@@ -226,7 +249,7 @@ export default function DesignTokensScreen() {
             label={t('settingsUi.export')}
             size="sm"
             onPress={() =>
-              copy('All tokens', TOKENS.map((t) => `$${t.variable}: ${t.hex}`).join('\n'))
+              copy('All tokens', tokens.map((t) => `$${t.variable}: ${t.value}`).join('\n'))
             }
             icon={<Ionicons name="download-outline" size={14} color={accentFg} />}
           />

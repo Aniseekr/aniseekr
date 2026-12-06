@@ -40,13 +40,13 @@ import {
 import {
   Skeleton,
   ThemedButton,
-  ThemedIconButton,
   ThemedSurface,
   ThemedText,
   TranslatedText,
   readableTextOn,
   withAlpha,
 } from '../../components/themed';
+import { ScreenBackButton } from '../../components/themed/ScreenHeader';
 import { useTheme } from '../../context/ThemeContext';
 import { PlatformLogo } from '../../components/streaming/PlatformLogo';
 import { WatchHubSection } from '../../components/streaming/WatchHubSection';
@@ -689,11 +689,7 @@ export default function AnimeDetailScreen() {
             <Skeleton.HeroDetail showEpisodes={true} />
           </ScrollView>
         )}
-        <ThemedIconButton
-          accessibilityLabel={t('common.back')}
-          size={40}
-          icon={(c) => <Ionicons name="arrow-back" size={20} color={c} />}
-          onPress={() => router.back()}
+        <ScreenBackButton
           style={{ position: 'absolute', top: insets.top + 10, left: 20, zIndex: 50 }}
         />
       </View>
@@ -725,11 +721,7 @@ export default function AnimeDetailScreen() {
             colors={['transparent', theme.background.primary]}
             style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 150 }}
           />
-          <ThemedIconButton
-            accessibilityLabel={t('common.back')}
-            size={40}
-            icon={(c) => <Ionicons name="arrow-back" size={20} color={c} />}
-            onPress={() => router.back()}
+          <ScreenBackButton
             style={{ position: 'absolute', top: insets.top + 10, left: 20, zIndex: 50 }}
           />
         </View>

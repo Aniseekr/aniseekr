@@ -521,34 +521,26 @@ function ToggleSwitchRow({
   /** Set when the row needs Pro: shows the Pro badge instead of the switch. */
   onLocked?: () => void;
 }) {
-  const { theme } = useTheme();
   return (
-    <View style={styles.toggleRow}>
-      <View style={[styles.toggleIcon, { backgroundColor: theme.background.tertiary }]}>
-        <MaterialIcons name={icon} size={18} color={theme.accent} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>{label}</Text>
-        {description ? (
-          <Text style={[styles.toggleDescription, { color: theme.text.secondary }]}>
-            {description}
-          </Text>
-        ) : null}
-      </View>
-      {/* The row callers' update helper already fires the selection haptic. */}
-      {onLocked ? (
-        <Pressable
-          onPress={onLocked}
-          hitSlop={14}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-          <ProBadge locked />
-        </Pressable>
-      ) : (
-        <ThemedSwitch value={value} onValueChange={onChange} haptic={false} />
-      )}
-    </View>
+    <SettingsRow
+      icon={icon}
+      label={label}
+      description={description}
+      rightSlot={
+        onLocked ? (
+          <Pressable
+            onPress={onLocked}
+            hitSlop={14}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <ProBadge locked />
+          </Pressable>
+        ) : (
+          <ThemedSwitch value={value} onValueChange={onChange} haptic={false} />
+        )
+      }
+    />
   );
 }
 
@@ -593,26 +585,6 @@ const styles = StyleSheet.create({
   },
   leadLabel: {
     ...Typography.titleMedium,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.sm + 2,
-  },
-  toggleIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toggleLabel: {
-    ...Typography.titleMedium,
-  },
-  toggleDescription: {
-    ...Typography.bodySmall,
-    marginTop: 2,
   },
   footnote: {
     ...Typography.captionSmall,
