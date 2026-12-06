@@ -84,6 +84,8 @@ export interface StreamingPlatformSpec {
   monogram: string;
 }
 
+const BAHAMUT_DISPLAY_NAME = '動畫瘋';
+
 const platforms: StreamingPlatformSpec[] = [
   {
     id: 'crunchyroll',
@@ -157,7 +159,7 @@ const platforms: StreamingPlatformSpec[] = [
   },
   {
     id: 'bahamut',
-    displayName: '動畫瘋',
+    displayName: BAHAMUT_DISPLAY_NAME,
     color: '#F8C73B',
     icon: 'play-circle',
     domains: ['ani.gamer.com.tw', 'gamer.com.tw'],
@@ -165,7 +167,7 @@ const platforms: StreamingPlatformSpec[] = [
       'bahamut',
       '巴哈姆特',
       '巴哈姆特動畫瘋',
-      '動漫瘋',
+      '動漫瘋', // Legacy spelling accepted when matching external data.
       '動畫瘋',
       'animation crazy',
       'gamer',
@@ -173,7 +175,7 @@ const platforms: StreamingPlatformSpec[] = [
     ],
     buildSearch: (q) => `https://ani.gamer.com.tw/search.php?keyword=${encodeURIComponent(q)}`,
     regions: ['TW'],
-    description: '巴哈姆特動畫瘋 (Animation Crazy) — 台灣最大授權動畫平台。',
+    description: `巴哈姆特${BAHAMUT_DISPLAY_NAME} (Animation Crazy) — 台灣最大授權動畫平台。`,
     // Play Store app icon, pinned because clearbit doesn't index gamer.com.tw
     // and the corporate favicon is the Bahamut dragon rather than the dedicated
     // 動畫瘋 mark. Falls through to favicon → monogram if this asset ever 404s.
