@@ -1,0 +1,44 @@
+{
+  "$comment": "Canonical anime-data localization source registry. Declarative only: the nightly build (atlas-api), the app's fallback chain and the app's coverage harness bind their own fetchers to these ids. Copy lives at aniseekr/libs/i18n/data/source-registry.json (sync with `bun run scripts/sync-source-registry.ts` in the app). Plan: aniseekr/docs/plans/2026-12-06-i18n-data-localization.md",
+  "version": 1,
+  "provenance": ["native", "official", "curated", "wiki", "mt", "original"],
+  "sources": {
+    "anilist.native": { "provenance": "native", "fields": ["title", "staffName", "characterName"], "languages": ["ja"], "attribution": "AniList", "rateClass": "anilist", "runsOn": ["client", "server"] },
+    "anilist.english": { "provenance": "official", "fields": ["title"], "languages": ["en"], "attribution": "AniList", "rateClass": "anilist", "runsOn": ["client", "server"] },
+    "anilist.description": { "provenance": "native", "fields": ["synopsis"], "languages": ["en"], "attribution": "AniList", "rateClass": "anilist", "runsOn": ["client", "server"] },
+    "bangumi.name_cn": { "provenance": "native", "fields": ["title"], "languages": ["zh"], "attribution": "Bangumi", "rateClass": "bangumi", "runsOn": ["client", "server"] },
+    "bangumi.summary.zh": { "provenance": "native", "fields": ["synopsis"], "languages": ["zh"], "attribution": "Bangumi", "rateClass": "bangumi", "runsOn": ["client", "server"], "gate": "noKana" },
+    "bangumi.summary.ja": { "provenance": "native", "fields": ["synopsis"], "languages": ["ja"], "attribution": "Bangumi", "rateClass": "bangumi", "runsOn": ["server"], "gate": "kana" },
+    "bangumi.episode": { "provenance": "native", "fields": ["episodeTitle"], "languages": ["ja", "zh"], "attribution": "Bangumi Archive", "rateClass": "dump", "runsOn": ["server"] },
+    "shikimori": { "provenance": "native", "fields": ["title", "synopsis", "staffName", "characterName"], "languages": ["ru"], "attribution": "Shikimori", "rateClass": "shikimori", "runsOn": ["client", "server"] },
+    "mal.alt": { "provenance": "official", "fields": ["title"], "languages": ["es", "fr", "de"], "attribution": "MyAnimeList", "rateClass": "jikan", "runsOn": ["client", "server"], "gate": "notSameAsEnglish" },
+    "syoboi": { "provenance": "native", "fields": ["episodeTitle"], "languages": ["ja"], "attribution": "しょぼいカレンダー", "rateClass": "syoboi", "runsOn": ["server"] },
+    "wikipedia.work": { "provenance": "wiki", "fields": ["synopsis"], "languages": ["*"], "attribution": "Wikipedia (CC BY-SA), article named on screen", "rateClass": "wikimedia", "runsOn": ["client", "server"], "scope": "work" },
+    "wikipedia.fallback": { "provenance": "wiki", "fields": ["synopsis"], "languages": ["*"], "attribution": "Wikipedia (CC BY-SA), series / source article named on screen", "rateClass": "wikimedia", "runsOn": ["client", "server"], "scope": "series|source" },
+    "tmdb": { "provenance": "official", "fields": ["title", "synopsis", "episodeTitle"], "languages": ["fr", "es", "pt-BR", "ko", "de", "it", "id", "zh-Hant"], "attribution": "TMDB", "rateClass": "tmdb", "runsOn": ["server"], "enabled": false, "$comment": "off until commercial terms are approved (D2)" },
+    "mt": { "provenance": "mt", "fields": ["synopsis"], "languages": ["*"], "attribution": "Machine translation, labelled", "rateClass": "mt", "runsOn": ["server"] },
+    "original": { "provenance": "original", "fields": ["*"], "languages": ["*"], "attribution": "", "rateClass": "none", "runsOn": ["client", "server"] }
+  },
+  "chains": {
+    "title": {
+      "ja": ["anilist.native", "original"],
+      "zh": ["bangumi.name_cn", "anilist.english", "original"],
+      "ru": ["shikimori", "anilist.english", "original"],
+      "es": ["mal.alt", "tmdb", "anilist.english", "original"],
+      "fr": ["mal.alt", "tmdb", "anilist.english", "original"],
+      "de": ["mal.alt", "tmdb", "anilist.english", "original"],
+      "pt-BR": ["tmdb", "anilist.english", "original"],
+      "ko": ["tmdb", "anilist.english", "original"],
+      "it": ["tmdb", "anilist.english", "original"],
+      "id": ["tmdb", "anilist.english", "original"],
+      "en": ["anilist.english", "original"]
+    },
+    "synopsis": {
+      "ja": ["bangumi.summary.ja", "wikipedia.work", "wikipedia.fallback", "mt", "original"],
+      "zh": ["bangumi.summary.zh", "wikipedia.work", "wikipedia.fallback", "mt", "original"],
+      "ru": ["shikimori", "wikipedia.work", "wikipedia.fallback", "mt", "original"],
+      "*": ["tmdb", "wikipedia.work", "wikipedia.fallback", "mt", "original"],
+      "en": ["anilist.description", "original"]
+    }
+  }
+}

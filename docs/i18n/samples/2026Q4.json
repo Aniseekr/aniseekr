@@ -1,0 +1,1309 @@
+{
+ "$comment": "Frozen samples for scripts/i18n-reach.ts (2026 Q4). Do not edit; add a new quarter file instead.",
+ "popular": [
+  {
+   "id": 16498,
+   "idMal": 16498
+  },
+  {
+   "id": 11061,
+   "idMal": 11061
+  },
+  {
+   "id": 5114,
+   "idMal": 5114
+  },
+  {
+   "id": 99147,
+   "idMal": 35760
+  },
+  {
+   "id": 21507,
+   "idMal": 32182
+  },
+  {
+   "id": 1735,
+   "idMal": 1735
+  },
+  {
+   "id": 20464,
+   "idMal": 20583
+  },
+  {
+   "id": 101348,
+   "idMal": 37521
+  },
+  {
+   "id": 19815,
+   "idMal": 19815
+  },
+  {
+   "id": 21202,
+   "idMal": 30831
+  },
+  {
+   "id": 20623,
+   "idMal": 22535
+  },
+  {
+   "id": 14719,
+   "idMal": 14719
+  },
+  {
+   "id": 20931,
+   "idMal": 28223
+  },
+  {
+   "id": 98314,
+   "idMal": 34933
+  },
+  {
+   "id": 131681,
+   "idMal": 48583
+  },
+  {
+   "id": 112641,
+   "idMal": 40591
+  },
+  {
+   "id": 120377,
+   "idMal": 42310
+  },
+  {
+   "id": 20992,
+   "idMal": 28891
+  },
+  {
+   "id": 9989,
+   "idMal": 9989
+  },
+  {
+   "id": 6702,
+   "idMal": 6702
+  },
+  {
+   "id": 21170,
+   "idMal": 30654
+  },
+  {
+   "id": 21698,
+   "idMal": 32935
+  },
+  {
+   "id": 98460,
+   "idMal": 35120
+  },
+  {
+   "id": 161645,
+   "idMal": 54492
+  },
+  {
+   "id": 116589,
+   "idMal": 41457
+  },
+  {
+   "id": 21776,
+   "idMal": 33206
+  },
+  {
+   "id": 133965,
+   "idMal": 48926
+  },
+  {
+   "id": 21450,
+   "idMal": 31933
+  },
+  {
+   "id": 100388,
+   "idMal": 36649
+  },
+  {
+   "id": 102883,
+   "idMal": 37991
+  },
+  {
+   "id": 151801,
+   "idMal": 52211
+  },
+  {
+   "id": 20661,
+   "idMal": 23283
+  },
+  {
+   "id": 141391,
+   "idMal": 50346
+  },
+  {
+   "id": 21613,
+   "idMal": 32615
+  },
+  {
+   "id": 18153,
+   "idMal": 18153
+  },
+  {
+   "id": 139630,
+   "idMal": 49918
+  },
+  {
+   "id": 120697,
+   "idMal": 42361
+  },
+  {
+   "id": 17895,
+   "idMal": 17895
+  },
+  {
+   "id": 104157,
+   "idMal": 38329
+  },
+  {
+   "id": 20872,
+   "idMal": 27775
+  },
+  {
+   "id": 113538,
+   "idMal": 40776
+  },
+  {
+   "id": 171627,
+   "idMal": 57555
+  },
+  {
+   "id": 15583,
+   "idMal": 15583
+  },
+  {
+   "id": 111321,
+   "idMal": 40356
+  },
+  {
+   "id": 159831,
+   "idMal": 54112
+  },
+  {
+   "id": 10793,
+   "idMal": 10793
+  },
+  {
+   "id": 17265,
+   "idMal": 17265
+  },
+  {
+   "id": 109261,
+   "idMal": 39783
+  },
+  {
+   "id": 16592,
+   "idMal": 16592
+  },
+  {
+   "id": 21709,
+   "idMal": 32995
+  },
+  {
+   "id": 99255,
+   "idMal": 35788
+  },
+  {
+   "id": 103139,
+   "idMal": 37982
+  },
+  {
+   "id": 181444,
+   "idMal": 59845
+  },
+  {
+   "id": 166873,
+   "idMal": 55888
+  },
+  {
+   "id": 116674,
+   "idMal": 41467
+  },
+  {
+   "id": 877,
+   "idMal": 877
+  },
+  {
+   "id": 101004,
+   "idMal": 37210
+  },
+  {
+   "id": 20792,
+   "idMal": 28701
+  },
+  {
+   "id": 21700,
+   "idMal": 32951
+  },
+  {
+   "id": 161964,
+   "idMal": 54595
+  },
+  {
+   "id": 20631,
+   "idMal": 25157
+  },
+  {
+   "id": 114308,
+   "idMal": 40540
+  },
+  {
+   "id": 21403,
+   "idMal": 31765
+  },
+  {
+   "id": 156822,
+   "idMal": 53580
+  },
+  {
+   "id": 4654,
+   "idMal": 4654
+  },
+  {
+   "id": 163139,
+   "idMal": 54789
+  },
+  {
+   "id": 33,
+   "idMal": 33
+  },
+  {
+   "id": 100112,
+   "idMal": 36407
+  },
+  {
+   "id": 21428,
+   "idMal": 31859
+  },
+  {
+   "id": 174576,
+   "idMal": 58059
+  },
+  {
+   "id": 166531,
+   "idMal": 55791
+  },
+  {
+   "id": 97994,
+   "idMal": 34618
+  },
+  {
+   "id": 43,
+   "idMal": 43
+  },
+  {
+   "id": 125206,
+   "idMal": 43523
+  },
+  {
+   "id": 108553,
+   "idMal": 39565
+  },
+  {
+   "id": 249,
+   "idMal": 249
+  },
+  {
+   "id": 141949,
+   "idMal": 50425
+  },
+  {
+   "id": 107693,
+   "idMal": 39196
+  },
+  {
+   "id": 142984,
+   "idMal": 50631
+  },
+  {
+   "id": 99426,
+   "idMal": 35839
+  },
+  {
+   "id": 98444,
+   "idMal": 34798
+  },
+  {
+   "id": 116566,
+   "idMal": 41433
+  },
+  {
+   "id": 20678,
+   "idMal": 23233
+  },
+  {
+   "id": 178754,
+   "idMal": 59177
+  },
+  {
+   "id": 189046,
+   "idMal": 61316
+  },
+  {
+   "id": 20946,
+   "idMal": 28297
+  },
+  {
+   "id": 103632,
+   "idMal": 37984
+  },
+  {
+   "id": 153845,
+   "idMal": 52830
+  },
+  {
+   "id": 20722,
+   "idMal": 22789
+  },
+  {
+   "id": 151384,
+   "idMal": 52198
+  },
+  {
+   "id": 97863,
+   "idMal": 34403
+  },
+  {
+   "id": 101001,
+   "idMal": 37171
+  },
+  {
+   "id": 99457,
+   "idMal": 35851
+  },
+  {
+   "id": 163146,
+   "idMal": 54865
+  },
+  {
+   "id": 195600,
+   "idMal": 62001
+  },
+  {
+   "id": 114121,
+   "idMal": 41094
+  },
+  {
+   "id": 21399,
+   "idMal": 31757
+  },
+  {
+   "id": 3455,
+   "idMal": 3455
+  },
+  {
+   "id": 11577,
+   "idMal": 11577
+  },
+  {
+   "id": 114194,
+   "idMal": 40935
+  }
+ ],
+ "seasonal": [
+  {
+   "id": 195539,
+   "idMal": 61990
+  },
+  {
+   "id": 195516,
+   "idMal": 61987
+  },
+  {
+   "id": 195604,
+   "idMal": 61967
+  },
+  {
+   "id": 212888,
+   "idMal": 64340
+  },
+  {
+   "id": 205909,
+   "idMal": 63293
+  },
+  {
+   "id": 191656,
+   "idMal": 61578
+  },
+  {
+   "id": 207329,
+   "idMal": 63431
+  },
+  {
+   "id": 159042,
+   "idMal": 53913
+  },
+  {
+   "id": 189123,
+   "idMal": 61323
+  },
+  {
+   "id": 210482,
+   "idMal": 61469
+  },
+  {
+   "id": 213457,
+   "idMal": 64459
+  },
+  {
+   "id": 160275,
+   "idMal": 54250
+  },
+  {
+   "id": 143103,
+   "idMal": 50668
+  },
+  {
+   "id": 213805,
+   "idMal": 64534
+  },
+  {
+   "id": 178083,
+   "idMal": 59088
+  },
+  {
+   "id": 172192,
+   "idMal": 57612
+  },
+  {
+   "id": 207191,
+   "idMal": 63409
+  },
+  {
+   "id": 199340,
+   "idMal": 62582
+  },
+  {
+   "id": 206949,
+   "idMal": 63382
+  },
+  {
+   "id": 200929,
+   "idMal": 62844
+  },
+  {
+   "id": 186541,
+   "idMal": 60948
+  },
+  {
+   "id": 206814,
+   "idMal": 63367
+  },
+  {
+   "id": 208025,
+   "idMal": 63509
+  },
+  {
+   "id": 185756,
+   "idMal": 60601
+  },
+  {
+   "id": 202250,
+   "idMal": 62922
+  },
+  {
+   "id": 191788,
+   "idMal": 61603
+  },
+  {
+   "id": 169581,
+   "idMal": 56733
+  },
+  {
+   "id": 152677,
+   "idMal": 52480
+  },
+  {
+   "id": 205896,
+   "idMal": 63292
+  },
+  {
+   "id": 204389,
+   "idMal": 63140
+  },
+  {
+   "id": 209502,
+   "idMal": 63754
+  },
+  {
+   "id": 209219,
+   "idMal": 63712
+  },
+  {
+   "id": 204011,
+   "idMal": 63098
+  },
+  {
+   "id": 211778,
+   "idMal": 64084
+  },
+  {
+   "id": 212503,
+   "idMal": 64254
+  },
+  {
+   "id": 204650,
+   "idMal": 63181
+  },
+  {
+   "id": 180894,
+   "idMal": 59787
+  },
+  {
+   "id": 187402,
+   "idMal": 61153
+  },
+  {
+   "id": 206401,
+   "idMal": 63337
+  },
+  {
+   "id": 195571,
+   "idMal": 61999
+  },
+  {
+   "id": 209872,
+   "idMal": 63801
+  },
+  {
+   "id": 186742,
+   "idMal": 61014
+  },
+  {
+   "id": 198727,
+   "idMal": 62484
+  },
+  {
+   "id": 176314,
+   "idMal": 58518
+  },
+  {
+   "id": 178972,
+   "idMal": 59217
+  },
+  {
+   "id": 200455,
+   "idMal": 62753
+  },
+  {
+   "id": 211877,
+   "idMal": 64131
+  },
+  {
+   "id": 203275,
+   "idMal": 63045
+  },
+  {
+   "id": 207327,
+   "idMal": 63423
+  },
+  {
+   "id": 178868,
+   "idMal": 59204
+  },
+  {
+   "id": 178789,
+   "idMal": 59193
+  },
+  {
+   "id": 196187,
+   "idMal": 62076
+  },
+  {
+   "id": 185874,
+   "idMal": 60636
+  },
+  {
+   "id": 135865,
+   "idMal": 49233
+  },
+  {
+   "id": 207141,
+   "idMal": 63403
+  },
+  {
+   "id": 180136,
+   "idMal": 59741
+  },
+  {
+   "id": 187538,
+   "idMal": 61169
+  },
+  {
+   "id": 210031,
+   "idMal": 63832
+  },
+  {
+   "id": 103303,
+   "idMal": 62856
+  },
+  {
+   "id": 159309,
+   "idMal": 54000
+  },
+  {
+   "id": 187260,
+   "idMal": 61126
+  },
+  {
+   "id": 202269,
+   "idMal": 62936
+  },
+  {
+   "id": 208044,
+   "idMal": 63508
+  },
+  {
+   "id": 177699,
+   "idMal": 58929
+  },
+  {
+   "id": 188139,
+   "idMal": 61240
+  },
+  {
+   "id": 185542,
+   "idMal": 60522
+  },
+  {
+   "id": 198946,
+   "idMal": 62513
+  },
+  {
+   "id": 133007,
+   "idMal": 48820
+  },
+  {
+   "id": 194829,
+   "idMal": 61897
+  },
+  {
+   "id": 190569,
+   "idMal": 61483
+  },
+  {
+   "id": 201514,
+   "idMal": 62876
+  },
+  {
+   "id": 209983,
+   "idMal": 63817
+  },
+  {
+   "id": 199111,
+   "idMal": 62542
+  },
+  {
+   "id": 169583,
+   "idMal": 56735
+  },
+  {
+   "id": 200637,
+   "idMal": 62811
+  },
+  {
+   "id": 204466,
+   "idMal": 63150
+  },
+  {
+   "id": 199748,
+   "idMal": 62617
+  },
+  {
+   "id": 184356,
+   "idMal": 63316
+  },
+  {
+   "id": 197715,
+   "idMal": 62322
+  },
+  {
+   "id": 177637,
+   "idMal": 58878
+  },
+  {
+   "id": 196218,
+   "idMal": 62078
+  },
+  {
+   "id": 198409,
+   "idMal": 62435
+  },
+  {
+   "id": 128757,
+   "idMal": 46488
+  },
+  {
+   "id": 199066,
+   "idMal": 62535
+  },
+  {
+   "id": 182616,
+   "idMal": 60059
+  },
+  {
+   "id": 169582,
+   "idMal": 56736
+  },
+  {
+   "id": 199408,
+   "idMal": 62289
+  },
+  {
+   "id": 186863,
+   "idMal": 61048
+  },
+  {
+   "id": 194219,
+   "idMal": 61814
+  },
+  {
+   "id": 192800,
+   "idMal": 61686
+  },
+  {
+   "id": 206521,
+   "idMal": 63347
+  },
+  {
+   "id": 207674,
+   "idMal": 63468
+  },
+  {
+   "id": 196219,
+   "idMal": 62080
+  },
+  {
+   "id": 141953,
+   "idMal": 60568
+  },
+  {
+   "id": 191832,
+   "idMal": 61607
+  },
+  {
+   "id": 211711,
+   "idMal": 64107
+  },
+  {
+   "id": 198709,
+   "idMal": 62476
+  },
+  {
+   "id": 209504,
+   "idMal": 63752
+  },
+  {
+   "id": 211308,
+   "idMal": 64012
+  },
+  {
+   "id": 197178,
+   "idMal": 62233
+  }
+ ],
+ "pilgrimage": [
+  {
+   "id": 98444,
+   "idMal": 34798,
+   "atlas": "yuru-camp"
+  },
+  {
+   "id": 9055,
+   "idMal": 9055,
+   "atlas": "tamayura"
+  },
+  {
+   "id": 113970,
+   "idMal": 40879,
+   "atlas": "love-live-nijigasaki"
+  },
+  {
+   "id": 165445,
+   "idMal": 55514,
+   "atlas": "zatsu-tabi-that-s-journey"
+  },
+  {
+   "id": 101291,
+   "idMal": 37450,
+   "atlas": "bunny-girl-senpai"
+  },
+  {
+   "id": 135,
+   "idMal": 135,
+   "atlas": "hikaru-no-go"
+  },
+  {
+   "id": 21584,
+   "idMal": 32526,
+   "atlas": "love-live-sunshine"
+  },
+  {
+   "id": 176246,
+   "idMal": 58492,
+   "atlas": "mono"
+  },
+  {
+   "id": 113415,
+   "idMal": 40748,
+   "atlas": "jujutsu-kaisen"
+  },
+  {
+   "id": 17909,
+   "idMal": 17909,
+   "atlas": "uchouten-kazoku"
+  },
+  {
+   "id": 12679,
+   "idMal": 12679,
+   "atlas": "joshiraku"
+  },
+  {
+   "id": 14741,
+   "idMal": 14741,
+   "atlas": "chuunibyou-demo-koi-ga-shitai"
+  },
+  {
+   "id": 8769,
+   "idMal": 8769,
+   "atlas": "oreimo"
+  },
+  {
+   "id": 131182,
+   "idMal": 48491,
+   "atlas": "yama-no-susume-next-summit"
+  },
+  {
+   "id": 849,
+   "idMal": 849,
+   "atlas": "suzumiya-haruhi-no-yuuutsu"
+  },
+  {
+   "id": 14813,
+   "idMal": 14813,
+   "atlas": "yahari-ore-no-seishun-love-come-wa-machigatteiru"
+  },
+  {
+   "id": 20912,
+   "idMal": 27989,
+   "atlas": "hibike-euphonium"
+  },
+  {
+   "id": 21171,
+   "idMal": 30652,
+   "atlas": "long-riders"
+  },
+  {
+   "id": 150672,
+   "idMal": 52034,
+   "atlas": "oshi-no-ko"
+  },
+  {
+   "id": 134,
+   "idMal": 134,
+   "atlas": "gunslinger-girl"
+  },
+  {
+   "id": 7785,
+   "idMal": 7785,
+   "atlas": "yojouhan-shinwa-taikei"
+  },
+  {
+   "id": 114979,
+   "idMal": 41169,
+   "atlas": "love-live-superstar"
+  },
+  {
+   "id": 87435,
+   "idMal": 33573,
+   "atlas": "bang-dream"
+  },
+  {
+   "id": 4081,
+   "idMal": 4081,
+   "atlas": "natsume-yujincho"
+  },
+  {
+   "id": 4654,
+   "idMal": 4654,
+   "atlas": "toaru-majutsu-no-index"
+  },
+  {
+   "id": 20566,
+   "idMal": 26351,
+   "atlas": "nagato-yuki-chan-no-shoushitsu"
+  },
+  {
+   "id": 173295,
+   "idMal": 57810,
+   "atlas": "shoushimin-series"
+  },
+  {
+   "id": 1887,
+   "idMal": 1887,
+   "atlas": "lucky-star"
+  },
+  {
+   "id": 20657,
+   "idMal": 23277,
+   "atlas": "saenai-heroine-no-sodatekata"
+  },
+  {
+   "id": 21066,
+   "idMal": 30187,
+   "atlas": "sakurako-san-no-ashimoto-ni-wa-shitai-ga-umatteiru"
+  },
+  {
+   "id": 103871,
+   "idMal": 37976,
+   "atlas": "zombie-land-saga"
+  },
+  {
+   "id": 20800,
+   "idMal": 25519,
+   "atlas": "yuki-yuna-is-a-hero"
+  },
+  {
+   "id": 9289,
+   "idMal": 9289,
+   "atlas": "hanasaku-iroha"
+  },
+  {
+   "id": 185939,
+   "idMal": 60658,
+   "atlas": "hibi-wa-sugiredo-meshi-umashi"
+  },
+  {
+   "id": 5081,
+   "idMal": 5081,
+   "atlas": "bakemonogatari"
+  },
+  {
+   "id": 21366,
+   "idMal": 31646,
+   "atlas": "march-comes-in-like-a-lion"
+  },
+  {
+   "id": 20672,
+   "idMal": 23209,
+   "atlas": "sora-no-method"
+  },
+  {
+   "id": 20812,
+   "idMal": 25835,
+   "atlas": "shirobako"
+  },
+  {
+   "id": 20693,
+   "idMal": 23587,
+   "atlas": "idolmaster-cinderella-girls"
+  },
+  {
+   "id": 6213,
+   "idMal": 6213,
+   "atlas": "toaru-kagaku-no-railgun"
+  },
+  {
+   "id": 1689,
+   "idMal": 1689,
+   "atlas": "byousoku-5-centimeter"
+  },
+  {
+   "id": 15809,
+   "idMal": 15809,
+   "atlas": "hataraku-maou-sama"
+  },
+  {
+   "id": 5630,
+   "idMal": 5630,
+   "atlas": "higashi-no-eden"
+  },
+  {
+   "id": 132405,
+   "idMal": 48736,
+   "atlas": "sono-bisque-doll-wa-koi-wo-suru"
+  },
+  {
+   "id": 12189,
+   "idMal": 12189,
+   "atlas": "hyouka"
+  },
+  {
+   "id": 185,
+   "idMal": 185,
+   "atlas": "initial-d"
+  },
+  {
+   "id": 14131,
+   "idMal": 14131,
+   "atlas": "girls-und-panzer"
+  },
+  {
+   "id": 16,
+   "idMal": 16,
+   "atlas": "hachimitsu-to-clover"
+  },
+  {
+   "id": 21627,
+   "idMal": 32607,
+   "atlas": "gi-a-rlish-number"
+  },
+  {
+   "id": 9989,
+   "idMal": 9989,
+   "atlas": "anohana"
+  },
+  {
+   "id": 113418,
+   "idMal": 40685,
+   "atlas": "super-cub"
+  },
+  {
+   "id": 13333,
+   "idMal": 13333,
+   "atlas": "tari-tari"
+  },
+  {
+   "id": 101316,
+   "idMal": 37497,
+   "atlas": "irozuku-sekai-no-ashita-kara"
+  },
+  {
+   "id": 529,
+   "idMal": 529,
+   "atlas": "saishuu-heiki-kanojo"
+  },
+  {
+   "id": 15051,
+   "idMal": 15051,
+   "atlas": "love-live"
+  },
+  {
+   "id": 109019,
+   "idMal": 39730,
+   "atlas": "hokago-teibo-nisshi"
+  },
+  {
+   "id": 142770,
+   "idMal": 50594,
+   "atlas": "suzume-no-tojimari"
+  },
+  {
+   "id": 99699,
+   "idMal": 36028,
+   "atlas": "golden-kamuy"
+  },
+  {
+   "id": 10372,
+   "idMal": 10372,
+   "atlas": "kamisama-dolls"
+  },
+  {
+   "id": 180825,
+   "idMal": 59744,
+   "atlas": "maebashi-witches"
+  },
+  {
+   "id": 9253,
+   "idMal": 9253,
+   "atlas": "steins-gate"
+  },
+  {
+   "id": 477,
+   "idMal": 477,
+   "atlas": "aria-the-animation"
+  },
+  {
+   "id": 21519,
+   "idMal": 32281,
+   "atlas": "kimi-no-na-wa"
+  },
+  {
+   "id": 108577,
+   "idMal": 39569,
+   "atlas": "sora-no-aosa-o-shiru-hito-yo"
+  },
+  {
+   "id": 9776,
+   "idMal": 9776,
+   "atlas": "a-channel"
+  },
+  {
+   "id": 19603,
+   "idMal": 22297,
+   "atlas": "fate-stay-night-unlimited-blade-works"
+  },
+  {
+   "id": 14713,
+   "idMal": 14713,
+   "atlas": "kamisama-hajimemashita"
+  },
+  {
+   "id": 10165,
+   "idMal": 10165,
+   "atlas": "nichijou"
+  },
+  {
+   "id": 109287,
+   "idMal": 39790,
+   "atlas": "adachi-to-shimamura"
+  },
+  {
+   "id": 143270,
+   "idMal": 50709,
+   "atlas": "lycoris-recoil"
+  },
+  {
+   "id": 9756,
+   "idMal": 9756,
+   "atlas": "mahou-shoujo-madoka-magica"
+  },
+  {
+   "id": 6974,
+   "idMal": 6974,
+   "atlas": "seikimatsu-occult-gakuin"
+  },
+  {
+   "id": 6211,
+   "idMal": 6211,
+   "atlas": "tokyo-magnitude-8-0"
+  },
+  {
+   "id": 16201,
+   "idMal": 16201,
+   "atlas": "aku-no-hana"
+  },
+  {
+   "id": 138424,
+   "idMal": 49721,
+   "atlas": "karakai-jouzu-no-takagi-san"
+  },
+  {
+   "id": 10721,
+   "idMal": 10721,
+   "atlas": "mawaru-penguindrum"
+  },
+  {
+   "id": 166699,
+   "idMal": 55842,
+   "atlas": "okinawa-de-suki-ni-natta-ko-ga-hougen-sugite-tsura-sugiru"
+  },
+  {
+   "id": 10278,
+   "idMal": 10278,
+   "atlas": "the-idolm-ster"
+  },
+  {
+   "id": 141391,
+   "idMal": 50346,
+   "atlas": "yofukashi-no-uta"
+  },
+  {
+   "id": 10800,
+   "idMal": 10800,
+   "atlas": "chihayafuru"
+  },
+  {
+   "id": 108430,
+   "idMal": 39533,
+   "atlas": "given"
+  },
+  {
+   "id": 187869,
+   "idMal": 61186,
+   "atlas": "kamiina-botan-yoeru-sugata-wa-yuri-no-hana"
+  },
+  {
+   "id": 186631,
+   "idMal": 35284,
+   "atlas": "kodoku-no-gourmet"
+  },
+  {
+   "id": 21284,
+   "idMal": 31376,
+   "atlas": "flying-witch"
+  },
+  {
+   "id": 164212,
+   "idMal": 55102,
+   "atlas": "girls-band-cry"
+  },
+  {
+   "id": 143653,
+   "idMal": 50796,
+   "atlas": "kimi-wa-houkago-insomnia"
+  },
+  {
+   "id": 235,
+   "idMal": 235,
+   "atlas": "meitantei-conan"
+  },
+  {
+   "id": 20483,
+   "idMal": 20541,
+   "atlas": "mikakunin-de-shinkoukei"
+  },
+  {
+   "id": 180516,
+   "idMal": 59636,
+   "atlas": "uma-musume-cinderella-gray"
+  },
+  {
+   "id": 105081,
+   "idMal": 38619,
+   "atlas": "wasteful-days-of-high-school-girls"
+  },
+  {
+   "id": 109020,
+   "idMal": 39710,
+   "atlas": "yesterday-wo-utatte"
+  },
+  {
+   "id": 99426,
+   "idMal": 35839,
+   "atlas": "a-place-further-than-the-universe"
+  },
+  {
+   "id": 108092,
+   "idMal": 39388,
+   "atlas": "asteroid-in-love"
+  },
+  {
+   "id": 530,
+   "idMal": 530,
+   "atlas": "bishoujo-senshi-sailor-moon"
+  },
+  {
+   "id": 4975,
+   "idMal": 4975,
+   "atlas": "chaos-head"
+  },
+  {
+   "id": 10087,
+   "idMal": 10087,
+   "atlas": "fate-zero"
+  },
+  {
+   "id": 20575,
+   "idMal": 21681,
+   "atlas": "hanayamata"
+  },
+  {
+   "id": 20488,
+   "idMal": 20457,
+   "atlas": "inari-konkon-koi-iroha"
+  },
+  {
+   "id": 20968,
+   "idMal": 28725,
+   "atlas": "kokoro-ga-sakebitagatterunda"
+  },
+  {
+   "id": 18153,
+   "idMal": 18153,
+   "atlas": "kyoukai-no-kanata"
+  }
+ ]
+}

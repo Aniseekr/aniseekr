@@ -48,3 +48,16 @@ requests; later opens are cached for 30 days). The English AniList synopsis show
 
 Not run in round 2: zh-Hant / ru Wikipedia fallback (both have native sources first), es / fr / de /
 pt-BR / it / id screens, Android.
+
+## Round 3 (2026-12-06): P0 resilience — blocked source, fallback chain
+
+Same setup. Jikan (MyAnimeList) is unreachable from this network, which is the real "source down" case.
+
+| # | Case | Result | Evidence |
+|---|---|---|---|
+| 13 | es detail with Jikan blocked: no "MyAnimeList unreachable" toast (round 1 showed it); title, UI, chips render; no es article → English synopsis shown, nothing blank | PASS | 15-es-jikan-blocked-no-toast.png |
+| 14 | zh-Hant, current-season 幼女戦記Ⅱ (no Bangumi id in the published mapping): synopsis falls back to the zh Wikipedia source article 〈幼女戰記〉, named on screen | PASS | 16-zh-Hant-seasonal-wiki-fallback.png |
+
+Not run on device: a Bangumi/Shikimori failure advancing to Wikipedia (covered by the LOC-011 regression
+test), collection search in ru/es, the show-original toggle on a mounted tab, Android. The improved
+id-mappings (atlas-api) are not deployed yet, so the app still reads the old dataset.
