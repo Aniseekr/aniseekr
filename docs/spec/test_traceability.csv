@@ -159,6 +159,7 @@ LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 a network failure st
 LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 Retry-After is read as seconds or a date with a default,covered
 LOC-013,__tests__/unit/localized-bundle-service.test.ts,LOC-013 a hit returns the entry and a 404 shard is known-absent,covered
 LOC-013,__tests__/unit/localized-bundle-service.test.ts,LOC-013 a failure keeps the stale shard and is not stored as absent,covered
+LOC-013,__tests__/unit/title-localization-service.test.ts,LOC-013 the server title file wins; the MAL lookup runs only when it has nothing,covered
 LOC-004,__tests__/unit/anime-localization-service.test.ts,search keywords includes synonyms,covered
 PILG-020,__tests__/unit/pilgrimage/street-view-service.test.ts,resolves Look Around first on iOS and falls back to Mapillary,covered
 PILG-021,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,missing token returns null without fetch,covered

@@ -19,6 +19,11 @@
 //   null      → known-absent                          (render fallback)
 //   string    → localized title                       (render it)
 
+import {
+  localizedBundleService,
+  type LocalizedBundleLanguage,
+  type LocalizedBundleService,
+} from './localized-bundle-service';
 import { BangumiClient } from '../clients/bangumi-client';
 import { JikanClient } from '../clients/jikan-client';
 import { ShikimoriClient } from '../clients/shikimori-client';
@@ -145,7 +150,23 @@ export interface TitleLocalizationDeps {
     'mapID' | 'getChineseTitleSource' | 'getLastUpdateTime'
   >;
   fetchers?: Partial<Record<LocalizedTitleLanguage, (mappedId: string) => Promise<string | null>>>;
+  /**
+   * Server-built title file (atlas-api /localized/{lang}/titles), read before
+   * the client's own MAL lookup. Defaults to the shared service, except when a
+   * test injects its own cache (then none unless passed).
+   */
+  bundle?: Pick<
+    LocalizedBundleService,
+    'getTitleSync' | 'titlesFailed' | 'ensureTitles' | 'subscribe'
+  > | null;
 }
+
+/** Title languages the server bundle carries (registry chains with mal.alt / wikidata.label). */
+const BUNDLE_LANG: Partial<Record<LocalizedTitleLanguage, LocalizedBundleLanguage>> = {
+  spanish: 'es',
+  french: 'fr',
+  german: 'de',
+};
 
 export class TitleLocalizationService {
   private readonly cache: NonNullable<TitleLocalizationDeps['cache']>;
@@ -171,9 +192,13 @@ export class TitleLocalizationService {
   private refreshGeneration = 0;
 
   private readonly listeners = new Set<() => void>();
+  private readonly bundle: NonNullable<TitleLocalizationDeps['bundle']> | null;
 
   constructor(deps: TitleLocalizationDeps = {}) {
     this.cache = deps.cache ?? CacheService;
+    this.bundle = deps.bundle !== undefined ? deps.bundle : deps.cache ? null : localizedBundleService;
+    // A title file landing changes what getSync returns: let screens re-resolve.
+    this.bundle?.subscribe(() => this.emit());
     this.idMapping = deps.idMapping ?? idMappingService;
     this.fetchers = {
       chinese: deps.fetchers?.chinese ?? fetchChineseTitle,
@@ -193,6 +218,8 @@ export class TitleLocalizationService {
     platform: PlatformType,
     id: string
   ): string | null | undefined {
+    const fromBundle = this.bundleTitle(lang, platform, id);
+    if (fromBundle) return fromBundle;
     const key = cacheKey(lang, platform, id);
     // Stale over blank: an expired title keeps rendering while ensure() refreshes it.
     const cached = this.cache.getSyncWithMeta
@@ -206,8 +233,29 @@ export class TitleLocalizationService {
    * backs off after a network failure. Notifies subscribers when a value
    * (including a negative result) lands in the cache.
    */
+  /** Server title: string = hit, null = built and absent (or n/a), undefined = file not loaded yet. */
+  private bundleTitle(
+    lang: LocalizedTitleLanguage,
+    platform: PlatformType,
+    id: string
+  ): string | null | undefined {
+    const bundleLang = BUNDLE_LANG[lang];
+    if (!this.bundle || !bundleLang || platform !== 'anilist' || !/^\d+$/.test(id)) return null;
+    const hit = this.bundle.getTitleSync(bundleLang, Number(id));
+    return hit === undefined ? undefined : (hit?.text ?? null);
+  }
+
   ensure(lang: LocalizedTitleLanguage, platform: PlatformType, id: string): void {
     if (!id) return;
+    // Server file first; the client's own lookup runs only when the file has
+    // nothing for this anime or cannot be reached right now.
+    const fromBundle = this.bundleTitle(lang, platform, id);
+    if (fromBundle) return;
+    const bundleLang = BUNDLE_LANG[lang];
+    if (fromBundle === undefined && this.bundle && bundleLang && !this.bundle.titlesFailed(bundleLang)) {
+      this.bundle.ensureTitles(bundleLang);
+      return;
+    }
     const key = cacheKey(lang, platform, id);
     if (this.inflight.has(key)) return;
     if (this.cache.getSync<CachedTitle>(key) !== null) return;

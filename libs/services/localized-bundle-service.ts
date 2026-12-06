@@ -9,7 +9,10 @@
 // built yet) is stored as an empty shard: known-absent, the app falls back to
 // its own chain. Failures back off 5 minutes and are never cached as absent.
 //
-//   getSync → undefined: shard not loaded   null: built, nothing for this anime   value: hit
+//   GET …/localized/{lang}/titles → { items: { [anilistId]: LocalizedText } }   (one file:
+//     lists need many titles at once; official release titles, then Wikidata labels)
+//
+//   getSync / getTitleSync → undefined: not loaded   null: built, nothing for this anime   value: hit
 
 import { CacheService } from './cache-service';
 
@@ -48,6 +51,9 @@ interface LocalizedEntry {
 interface Shard {
   items: Record<string, LocalizedEntry>;
 }
+interface TitleFile {
+  items: Record<string, LocalizedText>;
+}
 
 export interface LocalizedBundleDeps {
   cache?: Pick<typeof CacheService, 'getSyncWithMeta' | 'set'>;
@@ -62,7 +68,7 @@ export class LocalizedBundleService {
   private readonly fetcher: NonNullable<LocalizedBundleDeps['fetcher']>;
   private readonly now: () => number;
   /** Parsed shards, so snapshots stay referentially stable for useSyncExternalStore. */
-  private readonly memo = new Map<string, Shard>();
+  private readonly memo = new Map<string, Shard | TitleFile>();
   private readonly inflight = new Set<string>();
   private readonly failedAt = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
@@ -73,14 +79,14 @@ export class LocalizedBundleService {
     this.now = deps.now ?? Date.now;
   }
 
-  private key(lang: LocalizedBundleLanguage, shard: number): string {
-    return `localized:v1:${lang}:${shard}`;
+  private key(lang: LocalizedBundleLanguage, file: number | 'titles'): string {
+    return `localized:v1:${lang}:${file}`;
   }
 
-  private shard(key: string): Shard | null {
+  private shard<T extends Shard | TitleFile = Shard>(key: string): T | null {
     const hit = this.memo.get(key);
-    if (hit) return hit;
-    const cached = this.cache.getSyncWithMeta<Shard>(key, STALE_RETENTION_MS)?.value ?? null;
+    if (hit) return hit as T;
+    const cached = this.cache.getSyncWithMeta<T>(key, STALE_RETENTION_MS)?.value ?? null;
     if (cached) this.memo.set(key, cached);
     return cached;
   }
@@ -89,6 +95,28 @@ export class LocalizedBundleService {
     const shard = this.shard(this.key(lang, shardOf(anilistId)));
     if (!shard) return undefined;
     return shard.items[String(anilistId)]?.synopsis ?? null;
+  }
+
+  getTitleSync(lang: LocalizedBundleLanguage, anilistId: number): LocalizedText | null | undefined {
+    const file = this.shard<TitleFile>(this.key(lang, 'titles'));
+    if (!file) return undefined;
+    return file.items[String(anilistId)] ?? null;
+  }
+
+  titlesFailed(lang: LocalizedBundleLanguage): boolean {
+    const at = this.failedAt.get(this.key(lang, 'titles'));
+    return at !== undefined && this.now() - at < FAILURE_BACKOFF_MS;
+  }
+
+  ensureTitles(lang: LocalizedBundleLanguage): void {
+    const key = this.key(lang, 'titles');
+    if (this.inflight.has(key) || this.titlesFailed(lang)) return;
+    const fresh = this.cache.getSyncWithMeta<TitleFile>(key, 0);
+    if (fresh && !fresh.isStale) return;
+    this.inflight.add(key);
+    void this.load(key, `${BASE_URL}/${encodeURIComponent(lang)}/titles`).finally(() =>
+      this.inflight.delete(key)
+    );
   }
 
   /** The shard failed recently: callers move on to the next source in the chain. */

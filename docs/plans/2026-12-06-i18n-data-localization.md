@@ -202,3 +202,14 @@ client: LocalizedField resolver ─ CacheService SWR (stale kept on 429) ─ one
   Seasonal real is below the 95% target; the gap is new seasons without a Japanese Bangumi text or article.
 - To go live: add the `ANTHROPIC_API_KEY` secret, deploy the Worker, run the workflow once (`langs: ja`).
 - Next: P2 fr (same pipeline; bind `mal.alt` titles and fr wiki), then es / pt-BR.
+
+### P2 fr — 2026-12-06 (built and proven locally, not deployed)
+
+- Registry: new title source `wikidata.label` (the item's label in that language), after `mal.alt` for es/fr/de and
+  first for pt-BR/ko/it/id. Season labels ("saison 4 de X") are reordered into "X (saison 4)".
+- Build: `titles.json` per language; MAL alt titles fetched by the CI build through Jikan (≤1500 ids a night,
+  cached 30 days in `localized-mt/mal-titles.json`). Workflow default languages: `ja,fr`.
+- App: `titleLocalizationService` reads the server titles file first for es/fr/de; its own MAL lookup runs only when
+  the file has nothing for that anime or cannot be reached.
+- fr samples: synopsis real 94 / 38 / 76, with MT 100 / 99 / 100; titles from Wikidata labels 17 / 2 / 15 (MAL not
+  measurable from this network).

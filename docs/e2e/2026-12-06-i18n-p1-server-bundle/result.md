@@ -45,3 +45,24 @@ article 1399); 766 waiting for MT.
 - Real MT output (no key here).
 - Android.
 - Bundle hit for zh / ru / other languages (only ja built; others 404 and use the client chain, as before).
+
+## Round 2 — P2 French (titles file + fr synopsis), 2026-12-06
+
+Same setup; local R2 seeded with `fr/titles.json` and `fr/114.json` from a local `LOCALIZED_LANGS=fr` build.
+Jikan (MAL French titles) is unreachable from this machine, so the local titles file has Wikidata labels
+only; MAL titles come from the CI build.
+
+| # | Case | Result | Evidence |
+|---|---|---|---|
+| 5 | fr detail Attack on Titan: title 「L'Attaque des Titans (saison 1)」 from the server titles file; synopsis from the fr Wikipedia source article, attribution named | PASS | 05-fr-title-and-synopsis.png |
+| 6 | fr search list: rows use the French titles from the same file | PASS | 06-fr-search-list-titles.png |
+
+fr coverage on the frozen samples (local build, Wikidata labels only for titles):
+
+| Slice | synopsis real | + MT | local title |
+|---|---|---|---|
+| popular | 94% | 100% | 17% (+ MAL in CI) |
+| seasonal | 38% | 99% | 2% (+ MAL in CI) |
+| pilgrimage | 76% | 100% | 15% (+ MAL in CI) |
+
+Not run: MAL French titles (Jikan blocked here), real MT, Android, production deploy.
