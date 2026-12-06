@@ -63,3 +63,31 @@ it('HTTP-002 opens a circuit and admits one half-open probe after cooldown', asy
     clock.mockRestore();
   }
 });
+
+it('HTTP-010 a silent background 429 honours the cooldown but leaves health and notices alone', async () => {
+  rateLimiter.reset();
+  const platform = 'shikimori';
+  const before = sourceStatusBus.getHealth(platform).state;
+  const notices: unknown[] = [];
+  const unsubscribe = sourceStatusBus.subscribe((n) => notices.push(n));
+  let requests = 0;
+  const limited = async () => {
+    requests++;
+    return new Response(null, { status: 429, headers: { 'Retry-After': '30' } });
+  };
+  try {
+    await expect(
+      fetchWithTimeout(platform, 'https://example.com', {}, { fetchImpl: limited, silent: true })
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    expect(sourceStatusBus.getHealth(platform).state).toBe(before);
+    // The cooldown still applies: the next silent call fails fast without a request.
+    await expect(
+      fetchWithTimeout(platform, 'https://example.com', {}, { fetchImpl: limited, silent: true })
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    expect(requests).toBe(1);
+    expect(notices).toEqual([]);
+  } finally {
+    unsubscribe();
+    rateLimiter.reset();
+  }
+});

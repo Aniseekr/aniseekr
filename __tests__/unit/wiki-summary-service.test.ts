@@ -8,6 +8,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   mergeWikiLinks,
   parseSitelinks,
+  parseRetryAfter,
   parseWikiSummary,
   WikiSummaryService,
 } from '../../libs/services/wiki-summary-service';
@@ -100,5 +101,15 @@ describe('WikiSummaryService', () => {
     service.ensure({ site: 'ja' }, { anilistId: '2' });
     await settle();
     expect(service.getSync({ site: 'ja' }, '2')).toBeUndefined();
+  });
+});
+
+describe('wiki host guard', () => {
+  it('LOC-012 Retry-After is read as seconds or a date, with a default', () => {
+    const now = Date.parse('2026-12-06T00:00:00Z');
+    expect(parseRetryAfter('30', now)).toBe(30_000);
+    expect(parseRetryAfter('Sun, 06 Dec 2026 00:01:00 GMT', now)).toBe(60_000);
+    expect(parseRetryAfter(null, now)).toBe(60_000);
+    expect(parseRetryAfter('garbage', now)).toBe(60_000);
   });
 });

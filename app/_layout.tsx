@@ -31,6 +31,7 @@ import { idMappingService } from '../libs/services/sync/id-mapping-service';
 import { ensureBangumiData } from '../libs/services/streaming/bangumi-data';
 import { ensureWatchSeasonBundle } from '../libs/services/streaming/watch-availability';
 import { localityRepository } from '../libs/services/pilgrimage/locality/locality-repository';
+import { synopsisLocalizationService } from '../libs/services/synopsis-localization-service';
 import { titleLocalizationService } from '../libs/services/title-localization-service';
 import { atlasClient } from '../libs/services/pilgrimage/atlas/atlas-client';
 import { migrateLegacyPilgrimageRecords } from '../libs/services/pilgrimage/atlas/legacy-migration';
@@ -135,7 +136,10 @@ export default function RootLayout() {
         .then((imported) => {
           // A real import means negative title-cache entries were judged
           // against the old dataset — flush them so new data takes effect.
-          if (imported) void titleLocalizationService.onMappingDataRefreshed();
+          if (imported) {
+            void titleLocalizationService.onMappingDataRefreshed();
+            void synopsisLocalizationService.onMappingDataRefreshed();
+          }
         })
         .catch((e) => console.warn('[updateMappings]', e));
       void atlasClient.works().catch((e) => console.warn('[hydrateAtlas]', e));

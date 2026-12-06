@@ -905,8 +905,15 @@ export class AnimeRepository {
     const fallback = this.sources.get(primary.type === 'myanimelist' ? 'anilist' : 'myanimelist');
     for (const source of [primary, fallback]) {
       if (!source) continue;
-      const offline = () =>
-        sourceStatusBus.emit({ kind: 'source_offline', primarySource: source.type, scope });
+      // Only the source the user is on may raise a notice. The fallback is a
+      // quiet second try for a side section (themes, staff…); its failure
+      // leaves the section empty instead of blaming a source the user never
+      // picked (docs/plans/2026-12-06-i18n-data-localization.md rule 4).
+      const offline = () => {
+        if (source === primary) {
+          sourceStatusBus.emit({ kind: 'source_offline', primarySource: source.type, scope });
+        }
+      };
       if (platformCircuits.isOpen(source.type)) {
         offline();
         continue;

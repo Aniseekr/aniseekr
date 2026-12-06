@@ -160,7 +160,8 @@ export async function acquirePlatformSlot(platform: PlatformType): Promise<void>
 
 export function registerHttpBlock(
   platform: PlatformType,
-  response: Response
+  response: Response,
+  silent = false
 ): DataSourceError | null {
   const edgeBlock =
     platform === 'anilist' &&
@@ -182,7 +183,9 @@ export function registerHttpBlock(
   const channel = channelFor(platform);
   if (channel) rateLimiter.registerCooldown(channel, retryAfterMs);
   const remaining = channel ? rateLimiter.getCooldownRemaining(channel) : retryAfterMs;
-  platformCircuits.markRateLimited(platform, remaining);
+  // Silent (background) requests still honour the cooldown above, but never
+  // change the health the UI shows.
+  if (!silent) platformCircuits.markRateLimited(platform, remaining);
   return rateLimited(platform, remaining);
 }
 
@@ -192,6 +195,20 @@ interface HttpOptions {
   skipRateLimit?: boolean;
   allowNotFound?: boolean;
   allowNotModified?: boolean;
+  /**
+   * Background enrichment (localized titles / synopsis): respects open
+   * circuits and rate-limit cooldowns but never updates source health or
+   * emits a user notice — a failed side lookup must not toast.
+   */
+  silent?: boolean;
+}
+
+/** Fail fast while a source is cooling down, without touching its health. */
+function assertAvailableSilently(platform: PlatformType): void {
+  if (!platformCircuits.isOpen(platform)) return;
+  const channel = channelFor(platform);
+  const remaining = channel ? rateLimiter.getCooldownRemaining(channel) : 0;
+  throw rateLimited(platform, Math.max(1_000, remaining));
 }
 
 /** The deadline covers the response headers and consumption of the response body. */
@@ -202,8 +219,24 @@ export async function fetchWithTimeout<T>(
   options: HttpOptions = {},
   readBody: (response: Response) => Promise<T> = (response) => response.json() as Promise<T>
 ): Promise<T> {
-  if (!options.skipRateLimit) await acquirePlatformSlot(platform);
-  const ticket = platformCircuits.acquire(platform);
+  const silent = options.silent === true;
+  if (silent) assertAvailableSilently(platform);
+  if (!options.skipRateLimit) {
+    if (silent) {
+      const channel = channelFor(platform);
+      if (channel) {
+        try {
+          await rateLimiter.waitForAvailability(channel, MAX_SLOT_WAIT_MS);
+        } catch (cause) {
+          if (!(cause instanceof RateLimitWaitError)) throw cause;
+          throw rateLimited(platform, cause.retryAfterMs);
+        }
+      }
+    } else {
+      await acquirePlatformSlot(platform);
+    }
+  }
+  const ticket = silent ? { complete: () => undefined } : platformCircuits.acquire(platform);
   const controller = new AbortController();
   const timeoutMs = options.timeoutMs ?? (platform === 'anilist' ? 13_000 : 9_000);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -224,7 +257,7 @@ export async function fetchWithTimeout<T>(
       throw DataSourceError.fromNetwork(cause, platform);
     }
     if (controller.signal.aborted) return deadline;
-    const blocked = registerHttpBlock(platform, response);
+    const blocked = registerHttpBlock(platform, response, silent);
     if (blocked) throw blocked;
     if (
       !response.ok &&

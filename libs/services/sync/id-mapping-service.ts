@@ -275,7 +275,10 @@ export class IDMappingService {
       const row = await db.getFirstAsync<{
         shikimori_id: number | string | null;
         mal_id: number | string | null;
-      }>(`SELECT shikimori_id, mal_id FROM id_mappings WHERE ${fromCol} = ? LIMIT 1`, fromId);
+      }>(
+        `SELECT shikimori_id, mal_id FROM id_mappings WHERE ${fromCol} = ? ORDER BY (shikimori_id IS NULL), (mal_id IS NULL) LIMIT 1`,
+        fromId
+      );
       const v = row ? (row.shikimori_id ?? row.mal_id) : null;
       // 0 is a "no entry" sentinel in some upstream lists, never a real ID.
       return v == null || v === '' || v === 0 ? null : String(v);
@@ -283,19 +286,19 @@ export class IDMappingService {
 
     if (fromPlatform === 'shikimori') {
       const direct = await db.getFirstAsync<Record<string, string | number>>(
-        `SELECT ${toCol} FROM id_mappings WHERE shikimori_id = ? LIMIT 1`,
+        `SELECT ${toCol} FROM id_mappings WHERE shikimori_id = ? ORDER BY (${toCol} IS NULL) LIMIT 1`,
         fromId
       );
       if (direct) return direct[toCol] ?? null;
       const viaMal = await db.getFirstAsync<Record<string, string | number>>(
-        `SELECT ${toCol} FROM id_mappings WHERE mal_id = ? LIMIT 1`,
+        `SELECT ${toCol} FROM id_mappings WHERE mal_id = ? ORDER BY (${toCol} IS NULL) LIMIT 1`,
         fromId
       );
       return viaMal ? (viaMal[toCol] ?? null) : null;
     }
 
     const result = await db.getFirstAsync<Record<string, string | number>>(
-      `SELECT ${toCol} FROM id_mappings WHERE ${fromCol} = ? LIMIT 1`,
+      `SELECT ${toCol} FROM id_mappings WHERE ${fromCol} = ? ORDER BY (${toCol} IS NULL) LIMIT 1`,
       fromId
     );
 
@@ -324,6 +327,7 @@ export class IDMappingService {
               shikimori_id, simkl_id, annict_id
          FROM id_mappings
         WHERE ${fromCol} = ?
+        ORDER BY (bangumi_id IS NULL), (name_cn IS NULL)
         LIMIT 1`,
       fromId
     );
@@ -368,7 +372,11 @@ export class IDMappingService {
     const row = await db.getFirstAsync<{
       name_cn: string | null;
       bangumi_id: number | string | null;
-    }>(`SELECT name_cn, bangumi_id FROM id_mappings WHERE ${col} = ? LIMIT 1`, id);
+    }>(
+      `SELECT name_cn, bangumi_id FROM id_mappings WHERE ${col} = ?
+         ORDER BY (bangumi_id IS NULL), (name_cn IS NULL) LIMIT 1`,
+      id
+    );
 
     const manual = this.getManualMapping(platform, id, 'bangumi');
     const selfId = platform === 'bangumi' ? String(id) : null;

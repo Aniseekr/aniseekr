@@ -67,6 +67,7 @@ export interface WikiSummary {
 const HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
+const STALE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 9_000;
 const LINKS_PREFIX = 'wiki_links_v1_';
 const SUMMARY_PREFIX = 'wiki_summary_v1_';
@@ -133,7 +134,57 @@ export function parseWikiSummary(
   return { text, title, url, site, scope };
 }
 
+// Per-host guard: Wikidata and Wikipedia rate-limit independently. A 429 (or
+// 5xx / network error streak) parks that host until its Retry-After passes,
+// and every lookup fails fast meanwhile instead of retrying per anime.
+const MAX_IN_FLIGHT = 2;
+const DEFAULT_RETRY_AFTER_MS = 60_000;
+const hostBlockedUntil = new Map<string, number>();
+const hostFailures = new Map<string, number>();
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+
+async function slot(): Promise<() => void> {
+  if (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((resolve) => waiting.push(resolve));
+  inFlight += 1;
+  return () => {
+    inFlight -= 1;
+    waiting.shift()?.();
+  };
+}
+
+export class WikiHostBlockedError extends Error {
+  constructor(
+    readonly host: string,
+    readonly retryAfterMs: number
+  ) {
+    super(`${host} is cooling down for ${retryAfterMs} ms`);
+  }
+}
+
+/** Retry-After as milliseconds (seconds or HTTP date); default when absent. */
+export function parseRetryAfter(header: string | null, now = Date.now()): number {
+  const value = header?.trim();
+  if (!value) return DEFAULT_RETRY_AFTER_MS;
+  const ms = /^\d+(?:\.\d+)?$/.test(value) ? Number(value) * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) && ms > 0 ? ms : DEFAULT_RETRY_AFTER_MS;
+}
+
+function block(host: string, ms: number): void {
+  hostBlockedUntil.set(host, Date.now() + ms);
+}
+
+/** Test hook. */
+export function __resetWikiHostsForTests(): void {
+  hostBlockedUntil.clear();
+  hostFailures.clear();
+}
+
 async function getJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
+  const host = new URL(url).host;
+  const until = hostBlockedUntil.get(host) ?? 0;
+  if (until > Date.now()) throw new WikiHostBlockedError(host, until - Date.now());
+  const release = await slot();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -146,11 +197,27 @@ async function getJson(url: string, headers: Record<string, string> = {}): Promi
       },
       signal: controller.signal,
     });
+    if (res.status === 429) {
+      const wait = parseRetryAfter(res.headers.get('Retry-After'));
+      block(host, wait);
+      throw new WikiHostBlockedError(host, wait);
+    }
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-    return await res.json();
+    const body = await res.json();
+    hostFailures.delete(host);
+    return body;
+  } catch (err) {
+    if (!(err instanceof WikiHostBlockedError)) {
+      const failures = (hostFailures.get(host) ?? 0) + 1;
+      hostFailures.set(host, failures);
+      // Three failures in a row (network down, 5xx) park the host for 30 s.
+      if (failures >= 3) block(host, 30_000);
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
+    release();
   }
 }
 
@@ -218,9 +285,12 @@ export async function fetchWikiLinks(ref: WikiAnimeRef): Promise<WikiLinks | nul
     // A season's item usually points at the series item, and only the series
     // item points at the manga it is based on — so source works are looked up
     // on both.
-    const series = await relatedItems(qid, 'P179');
+    const [series, directSources] = await Promise.all([
+      relatedItems(qid, 'P179'),
+      relatedItems(qid, 'P144'),
+    ]);
     const sources = [
-      ...(await relatedItems(qid, 'P144')),
+      ...directSources,
       ...(await Promise.all(series.map((q) => relatedItems(q, 'P144')))).flat(),
     ].filter((q, i, all) => all.indexOf(q) === i && !series.includes(q));
     const titles = await sitelinksOf([...series, ...sources]);
@@ -240,7 +310,8 @@ async function fetchSummary(edition: WikiEdition, link: WikiLink): Promise<WikiS
 }
 
 export interface WikiSummaryDeps {
-  cache?: Pick<typeof CacheService, 'getSync' | 'get' | 'set'>;
+  cache?: Pick<typeof CacheService, 'getSync' | 'get' | 'set'> &
+    Partial<Pick<typeof CacheService, 'getSyncWithMeta'>>;
   fetchLinks?: (ref: WikiAnimeRef) => Promise<WikiLinks | null>;
   fetchSummary?: (edition: WikiEdition, link: WikiLink) => Promise<WikiSummary | null>;
 }
@@ -270,7 +341,9 @@ export class WikiSummaryService {
    */
   getSync(edition: WikiEdition, anilistId: string): WikiSummary | null | undefined {
     const key = this.summaryKey(edition, anilistId);
-    const cached = this.cache.getSync<CachedSummary>(key);
+    const cached = this.cache.getSyncWithMeta
+      ? (this.cache.getSyncWithMeta<CachedSummary>(key, STALE_RETENTION_MS)?.value ?? null)
+      : this.cache.getSync<CachedSummary>(key);
     if (!cached) return undefined;
     if (!cached.v) return null;
     const prev = this.snapshots.get(key);
@@ -312,7 +385,20 @@ export class WikiSummaryService {
   }
 
   /** Links are shared by every language, so one lookup serves them all. */
-  private async links(ref: WikiAnimeRef): Promise<WikiLinks | null> {
+  private readonly linksInFlight = new Map<string, Promise<WikiLinks | null>>();
+
+  /** Concurrent languages for the same anime share one lookup. */
+  private links(ref: WikiAnimeRef): Promise<WikiLinks | null> {
+    const pending = this.linksInFlight.get(ref.anilistId);
+    if (pending) return pending;
+    const promise = this.loadLinksCached(ref).finally(() =>
+      this.linksInFlight.delete(ref.anilistId)
+    );
+    this.linksInFlight.set(ref.anilistId, promise);
+    return promise;
+  }
+
+  private async loadLinksCached(ref: WikiAnimeRef): Promise<WikiLinks | null> {
     const key = `${LINKS_PREFIX}${ref.anilistId}`;
     const cached = await this.cache.get<CachedLinks>(key);
     if (cached) return cached.v;

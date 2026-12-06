@@ -13,6 +13,8 @@ const USER_AGENT = 'Aniseekr/1.0';
 export interface ShikimoriRequestOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** Background lookup: see `HttpOptions.silent`. */
+  silent?: boolean;
 }
 
 function buildUrl(path: string, params: Record<string, string | number | undefined> = {}): string {

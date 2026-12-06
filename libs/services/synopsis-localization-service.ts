@@ -27,6 +27,8 @@ export type LocalizedSynopsisLanguage = 'chinese' | 'russian';
 const HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
+/** Expired entries keep rendering this long while a refresh runs (rule: stale over blank). */
+const STALE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_CONCURRENT = 2;
 const CACHE_PREFIX = 'synopsis_loc_v1_';
 
@@ -53,21 +55,27 @@ export function cleanBangumiSummary(raw: string | null | undefined): string | nu
 }
 
 export interface SynopsisLocalizationDeps {
-  cache?: Pick<typeof CacheService, 'getSync' | 'get' | 'set'>;
-  idMapping?: Pick<typeof idMappingService, 'mapID' | 'getChineseTitleSource' | 'getLastUpdateTime'>;
+  cache?: Pick<typeof CacheService, 'getSync' | 'get' | 'set'> &
+    Partial<Pick<typeof CacheService, 'getSyncWithMeta' | 'clearByPrefixWhereValue'>>;
+  idMapping?: Pick<
+    typeof idMappingService,
+    'mapID' | 'getChineseTitleSource' | 'getLastUpdateTime'
+  >;
   fetchers?: Partial<
     Record<LocalizedSynopsisLanguage, (mappedId: string) => Promise<string | null>>
   >;
 }
 
 async function fetchChineseSynopsis(bangumiId: string): Promise<string | null> {
-  const subject = await BangumiClient.getSubject(bangumiId);
+  const subject = await BangumiClient.getSubject(bangumiId, { silent: true });
   return cleanBangumiSummary(subject.summary);
 }
 
 async function fetchRussianSynopsis(shikimoriId: string): Promise<string | null> {
   const detail = await ShikimoriClient.get<{ description?: string | null }>(
-    `/animes/${encodeURIComponent(shikimoriId)}`
+    `/animes/${encodeURIComponent(shikimoriId)}`,
+    {},
+    { silent: true }
   );
   const text = stripShikimoriDescription(detail.description ?? null);
   return text ? text : null;
@@ -104,8 +112,31 @@ export class SynopsisLocalizationService {
     platform: PlatformType,
     id: string
   ): string | null | undefined {
-    const cached = this.cache.getSync<CachedSynopsis>(this.key(lang, platform, id));
+    const key = this.key(lang, platform, id);
+    const cached = this.cache.getSyncWithMeta
+      ? (this.cache.getSyncWithMeta<CachedSynopsis>(key, STALE_RETENTION_MS)?.value ?? null)
+      : this.cache.getSync<CachedSynopsis>(key);
     return cached ? cached.v : undefined;
+  }
+
+  /**
+   * True while the last attempt failed (network, 429, mapping not imported)
+   * and is backing off. Callers move on to the next source instead of
+   * waiting — a failed source must never block the chain.
+   */
+  hasFailed(lang: LocalizedSynopsisLanguage, platform: PlatformType, id: string): boolean {
+    const failed = this.failedAt.get(this.key(lang, platform, id));
+    return failed !== undefined && Date.now() - failed < FAILURE_BACKOFF_MS;
+  }
+
+  /** The ID-mapping dataset changed: retry failures and forget absent results. */
+  async onMappingDataRefreshed(): Promise<void> {
+    this.failedAt.clear();
+    await this.cache.clearByPrefixWhereValue?.(
+      CACHE_PREFIX,
+      JSON.stringify({ v: null } satisfies CachedSynopsis)
+    );
+    this.emit();
   }
 
   ensure(lang: LocalizedSynopsisLanguage, platform: PlatformType, id: string): void {
@@ -126,13 +157,19 @@ export class SynopsisLocalizationService {
         if (mappedId === undefined) {
           // Mapping dataset not imported yet: unknown, not absent.
           this.failedAt.set(key, Date.now());
+          this.emit();
           return;
         }
         const text = mappedId === null ? null : await this.fetchers[lang](mappedId);
-        await this.cache.set(key, { v: text } satisfies CachedSynopsis, text ? HIT_TTL_MS : MISS_TTL_MS);
+        await this.cache.set(
+          key,
+          { v: text } satisfies CachedSynopsis,
+          text ? HIT_TTL_MS : MISS_TTL_MS
+        );
         this.emit();
       } catch (err) {
         this.failedAt.set(key, Date.now());
+        this.emit();
         Logger.warn(`[SynopsisLocalization] ${lang} synopsis failed for ${platform}:${id}`, err);
       } finally {
         this.inflight.delete(key);

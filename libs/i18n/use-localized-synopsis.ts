@@ -88,8 +88,21 @@ export function useLocalizedSynopsis(
     if (native && id) synopsisLocalizationService.ensure(native, platform, id);
   }, [native, id, platform]);
 
-  // Wikipedia only after the native source is known to have nothing.
-  const wantWiki = !!edition && !!id && platform === 'anilist' && (!native || nativeText === null);
+  const nativeFailed = useSyncExternalStore(
+    subscribeAll,
+    useCallback(
+      () => (native && id ? synopsisLocalizationService.hasFailed(native, platform, id) : false),
+      [native, id, platform]
+    )
+  );
+
+  // Wikipedia once the native source has nothing — or is failing right now
+  // (network / 429): a failed source never blocks the chain.
+  const wantWiki =
+    !!edition &&
+    !!id &&
+    platform === 'anilist' &&
+    (!native || nativeText === null || (nativeText === undefined && nativeFailed));
   useEffect(() => {
     if (wantWiki && edition && id)
       wikiSummaryService.ensure(edition, { anilistId: id, malId: mal });

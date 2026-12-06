@@ -137,6 +137,8 @@ interface FetchOptions {
   accessToken?: string;
   /** Skip rate-limiter wait (used by tests). */
   skipRateLimit?: boolean;
+  /** Background lookup: see `HttpOptions.silent`. */
+  silent?: boolean;
 }
 
 // MARK: - Client

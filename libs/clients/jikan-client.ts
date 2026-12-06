@@ -63,7 +63,8 @@ export class JikanClient {
    */
   async get<T>(
     path: string,
-    params: Record<string, string | number | boolean | undefined> = {}
+    params: Record<string, string | number | boolean | undefined> = {},
+    opts: { silent?: boolean } = {}
   ): Promise<T> {
     return fetchWithTimeout<T>(
       'myanimelist',
@@ -74,7 +75,7 @@ export class JikanClient {
           'User-Agent': 'Aniseekr/1.0 (https://github.com/Aniseekr)',
         },
       },
-      { fetchImpl: this.fetchImpl, timeoutMs: this.timeoutMs }
+      { fetchImpl: this.fetchImpl, timeoutMs: this.timeoutMs, silent: opts.silent }
     );
   }
 
@@ -107,9 +108,10 @@ export class JikanClient {
    */
   static async get<T>(
     endpoint: string,
-    params: Record<string, string | number | boolean | undefined> = {}
+    params: Record<string, string | number | boolean | undefined> = {},
+    opts: { silent?: boolean } = {}
   ): Promise<T> {
-    return JikanClient.getDefaultInstance().get<T>(endpoint, params);
+    return JikanClient.getDefaultInstance().get<T>(endpoint, params, opts);
   }
 
   /** Replace the default instance (test hook). */

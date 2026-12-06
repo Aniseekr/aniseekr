@@ -32,7 +32,9 @@ describe('cleanBangumiSummary', () => {
       '在一个被巨人支配的世界里，\n人类筑起了高墙。'
     );
     expect(
-      cleanBangumiSummary('巨人がすべてを支配する世界。人類は巨大な壁を築き、その中で暮らしていた。')
+      cleanBangumiSummary(
+        '巨人がすべてを支配する世界。人類は巨大な壁を築き、その中で暮らしていた。'
+      )
     ).toBeNull();
     expect(cleanBangumiSummary('   ')).toBeNull();
     expect(cleanBangumiSummary(undefined)).toBeNull();
@@ -72,5 +74,32 @@ describe('SynopsisLocalizationService', () => {
     service.ensure('chinese', 'anilist', '1');
     await settle();
     expect(service.getSync('chinese', 'anilist', '1')).toBeUndefined();
+  });
+
+  it('LOC-011 a failing source reports hasFailed so the chain moves on, and a mapping refresh retries it', async () => {
+    let calls = 0;
+    const service = new SynopsisLocalizationService({
+      cache: makeFakeCache(),
+      idMapping: {
+        mapID: async () => 123,
+        getChineseTitleSource: async () => null,
+        getLastUpdateTime: async () => 1,
+      },
+      fetchers: {
+        russian: async () => {
+          calls++;
+          throw new Error('429');
+        },
+      },
+    });
+    service.ensure('russian', 'anilist', '9');
+    await settle();
+    expect(service.getSync('russian', 'anilist', '9')).toBeUndefined();
+    expect(service.hasFailed('russian', 'anilist', '9')).toBe(true);
+    service.ensure('russian', 'anilist', '9');
+    await settle();
+    expect(calls).toBe(1);
+    await service.onMappingDataRefreshed();
+    expect(service.hasFailed('russian', 'anilist', '9')).toBe(false);
   });
 });

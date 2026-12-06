@@ -36,6 +36,7 @@ const HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** Don't re-attempt a failed fetch (network error) for this long. */
 const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
+const STALE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_CONCURRENT = 3;
 
 /** Wrapped so a cached `null` ("no localized title") differs from a cache miss. */
@@ -63,14 +64,16 @@ function cacheKey(lang: LocalizedTitleLanguage, platform: PlatformType, id: stri
 }
 
 async function fetchChineseTitle(bangumiId: string): Promise<string | null> {
-  const subject = await BangumiClient.getSubject(bangumiId);
+  const subject = await BangumiClient.getSubject(bangumiId, { silent: true });
   const name = subject.name_cn?.trim();
   return name && name.length > 0 ? name : null;
 }
 
 async function fetchRussianTitle(shikimoriId: string): Promise<string | null> {
   const detail = await ShikimoriClient.get<{ russian?: string | null }>(
-    `/animes/${encodeURIComponent(shikimoriId)}`
+    `/animes/${encodeURIComponent(shikimoriId)}`,
+    {},
+    { silent: true }
   );
   const name = detail.russian?.trim();
   return name && name.length > 0 ? name : null;
@@ -96,13 +99,47 @@ function malAltTitleFetcher(lang: keyof typeof MAL_TITLE_TYPE) {
   return async (malId: string): Promise<string | null> => {
     const res = await JikanClient.get<{
       data?: { titles?: { type?: string | null; title?: string | null }[] | null };
-    }>(`/anime/${encodeURIComponent(malId)}`);
+    }>(`/anime/${encodeURIComponent(malId)}`, {}, { silent: true });
     return pickMalAltTitle(res.data?.titles, MAL_TITLE_TYPE[lang]);
   };
 }
 
+/** The localized-title language that matches a UI language, if any. */
+export function localizedTitleLanguageForUi(ui: string): LocalizedTitleLanguage | null {
+  if (ui === 'zh-Hant' || ui === 'zh-Hans') return 'chinese';
+  if (ui === 'ru') return 'russian';
+  if (ui === 'es') return 'spanish';
+  if (ui === 'fr') return 'french';
+  if (ui === 'de') return 'german';
+  return null;
+}
+
+/**
+ * Which localized titles a collection search should match against, and which
+ * of them may be fetched for the query. Chinese is always searchable (people
+ * type 漢字 whatever the UI language); a Chinese or Cyrillic query fetches the
+ * missing titles of its script. Latin-script languages (es/fr/de) only match
+ * titles already cached — fetching a whole collection from Jikan per keystroke
+ * would trip its rate limit.
+ */
+export function searchTitleLanguages(
+  ui: string,
+  query: string
+): { match: LocalizedTitleLanguage[]; fetch: LocalizedTitleLanguage | null } {
+  const own = localizedTitleLanguageForUi(ui);
+  const match: LocalizedTitleLanguage[] = ['chinese'];
+  if (own && own !== 'chinese') match.push(own);
+  const fetch = /[\u3040-\u30ff\u3400-\u9fff]/.test(query)
+    ? 'chinese'
+    : /[\u0400-\u04ff]/.test(query)
+      ? 'russian'
+      : null;
+  return { match, fetch };
+}
+
 export interface TitleLocalizationDeps {
-  cache?: Pick<typeof CacheService, 'getSync' | 'get' | 'set' | 'clearByPrefixWhereValue'>;
+  cache?: Pick<typeof CacheService, 'getSync' | 'get' | 'set' | 'clearByPrefixWhereValue'> &
+    Partial<Pick<typeof CacheService, 'getSyncWithMeta'>>;
   idMapping?: Pick<
     typeof idMappingService,
     'mapID' | 'getChineseTitleSource' | 'getLastUpdateTime'
@@ -156,7 +193,11 @@ export class TitleLocalizationService {
     platform: PlatformType,
     id: string
   ): string | null | undefined {
-    const cached = this.cache.getSync<CachedTitle>(cacheKey(lang, platform, id));
+    const key = cacheKey(lang, platform, id);
+    // Stale over blank: an expired title keeps rendering while ensure() refreshes it.
+    const cached = this.cache.getSyncWithMeta
+      ? (this.cache.getSyncWithMeta<CachedTitle>(key, STALE_RETENTION_MS)?.value ?? null)
+      : this.cache.getSync<CachedTitle>(key);
     return cached ? cached.v : undefined;
   }
 
