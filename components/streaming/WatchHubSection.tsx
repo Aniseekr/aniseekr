@@ -25,6 +25,7 @@ import {
 } from '../../libs/services/streaming/watch-availability';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import {
+  ThemedBottomSheet,
   ThemedButton,
   ThemedIconButton,
   ThemedSurface,
@@ -179,6 +180,16 @@ function accessBadgeForOption(
 
 const MAX_SECONDARY_VISIBLE = 3;
 
+/** Convert ISO 3166-1 alpha-2 country code (e.g. 'TW') to flag emoji ('🇹🇼'). */
+function regionFlag(code: string | null | undefined): string {
+  if (!code || !/^[A-Z]{2}$/i.test(code)) return '';
+  const upper = code.toUpperCase();
+  return String.fromCodePoint(
+    0x1f1e6 + (upper.charCodeAt(0) - 65),
+    0x1f1e6 + (upper.charCodeAt(1) - 65)
+  );
+}
+
 export function WatchHubSection({
   hub,
   detectingRegion,
@@ -194,13 +205,27 @@ export function WatchHubSection({
   const t = useT();
   const locale = useUiLanguage();
   const [expanded, setExpanded] = useState(false);
+  const [regionSheetOpen, setRegionSheetOpen] = useState(false);
 
   const visibleOthers = expanded ? hub.others : hub.others.slice(0, MAX_SECONDARY_VISIBLE);
   const hiddenCount = Math.max(0, hub.others.length - visibleOthers.length);
+  const canSwitchRegion = hub.regionTabs.length > 1;
+  const displayRegionCode = hub.activeRegion !== 'ALL' ? hub.activeRegion : hub.networkRegion;
+  const showCrossRegionCompact =
+    hub.isViewingOtherRegion && hub.networkRegion && hub.activeRegion !== 'ALL';
+
+  const handleRegionPillPress = () => {
+    hapticsBridge.selection();
+    if (canSwitchRegion || hub.regionTabs.length > 0) {
+      setRegionSheetOpen(true);
+    } else {
+      onRefreshRegion();
+    }
+  };
 
   return (
     <View style={styles.section}>
-      {/* Header bar: title + live network region pill + settings */}
+      {/* Single clean header bar: title + unified Region Selector Pill + settings */}
       <View style={styles.headerRow}>
         <ThemedText variant="titleLarge" weight="700" style={styles.sectionTitle}>
           {t('anime.detail.watchOnSection')}
@@ -208,29 +233,48 @@ export function WatchHubSection({
 
         <View style={styles.headerActions}>
           <Pressable
-            onPress={() => {
-              hapticsBridge.selection();
-              onRefreshRegion();
-            }}
+            onPress={handleRegionPillPress}
             accessibilityRole="button"
             accessibilityLabel={t('anime.watch.refreshRegionA11y')}
             style={({ pressed }) => [
               styles.regionPill,
               {
-                backgroundColor: theme.background.secondary,
-                borderColor: theme.glassBorder,
+                backgroundColor: showCrossRegionCompact
+                  ? withAlpha(theme.accent, 0.12)
+                  : theme.background.secondary,
+                borderColor: showCrossRegionCompact
+                  ? withAlpha(theme.accent, 0.45)
+                  : theme.glassBorder,
                 opacity: pressed ? 0.78 : 1,
               },
             ]}>
-            <Ionicons name="globe-outline" size={13} color={theme.text.secondary} />
-            <ThemedText variant="captionSmall" tone="secondary" weight="600">
-              {detectingRegion
-                ? t('anime.watch.detectingRegion')
-                : hub.networkRegion
-                  ? formatRegionLabel(hub.networkRegion, locale)
-                  : t('anime.watch.regionUnknown')}
-            </ThemedText>
-            <Ionicons name="refresh" size={11} color={theme.text.tertiary} />
+            {showCrossRegionCompact ? (
+              <ThemedText variant="caption" weight="700" style={{ color: theme.accent }}>
+                {`${regionFlag(hub.networkRegion)}→${regionFlag(hub.activeRegion)} ${formatRegionLabel(hub.activeRegion, locale)}`}
+              </ThemedText>
+            ) : (
+              <>
+                {hub.networkRegion && displayRegionCode === hub.networkRegion ? (
+                  <View style={[styles.liveDot, { backgroundColor: theme.status.success }]} />
+                ) : (
+                  <Ionicons name="globe-outline" size={13} color={theme.text.secondary} />
+                )}
+                <ThemedText variant="caption" tone="primary" weight="600">
+                  {detectingRegion
+                    ? t('anime.watch.detectingRegion')
+                    : displayRegionCode
+                      ? `${regionFlag(displayRegionCode)} ${formatRegionLabel(displayRegionCode, locale)}`
+                      : t('anime.watch.regionUnknown')}
+                </ThemedText>
+              </>
+            )}
+            {canSwitchRegion ? (
+              <Ionicons
+                name="chevron-down"
+                size={13}
+                color={showCrossRegionCompact ? theme.accent : theme.text.tertiary}
+              />
+            ) : null}
           </Pressable>
 
           <ThemedIconButton
@@ -242,72 +286,6 @@ export function WatchHubSection({
           />
         </View>
       </View>
-
-      {/* Multi-region filter strip */}
-      {hub.regionTabs.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.regionTabsRow}>
-          {hub.regionTabs.map((tab) => {
-            const active = hub.activeRegion === tab.code;
-            const activeFg = readableTextOn(theme.accent);
-            return (
-              <Pressable
-                key={tab.code}
-                onPress={() => {
-                  hapticsBridge.selection();
-                  setExpanded(false);
-                  onSelectRegion(tab.code);
-                }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={[
-                  styles.regionTab,
-                  {
-                    backgroundColor: active ? theme.accent : theme.background.secondary,
-                    borderColor: active ? theme.accent : theme.glassBorder,
-                  },
-                ]}>
-                {tab.isCurrentNetwork ? (
-                  <View
-                    style={[
-                      styles.liveDot,
-                      { backgroundColor: active ? activeFg : theme.status.success },
-                    ]}
-                  />
-                ) : null}
-                <ThemedText
-                  variant="caption"
-                  weight={active ? '700' : '600'}
-                  style={[styles.tabular, { color: active ? activeFg : theme.text.primary }]}>
-                  {`${formatRegionLabel(tab.code, locale)} (${tab.count})`}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      ) : null}
-
-      {/* Calm factual notice when viewing another region */}
-      {hub.isViewingOtherRegion && hub.networkRegion ? (
-        <View
-          style={[
-            styles.regionNotice,
-            {
-              backgroundColor: withAlpha(theme.accent, 0.1),
-              borderColor: withAlpha(theme.accent, 0.25),
-            },
-          ]}>
-          <Ionicons name="information-circle-outline" size={16} color={theme.accent} />
-          <ThemedText variant="caption" style={[styles.noticeText, { color: theme.text.primary }]}>
-            {t('anime.watch.viewingOtherRegionBanner', {
-              current: formatRegionLabel(hub.networkRegion, locale),
-              viewing: formatRegionLabel(hub.activeRegion, locale),
-            })}
-          </ThemedText>
-        </View>
-      ) : null}
 
       {/* Hero Watch Card (#1 ranked option) */}
       {hub.primary ? (
@@ -405,6 +383,91 @@ export function WatchHubSection({
           {t('anime.watch.reportMissingLink')}
         </ThemedText>
       </Pressable>
+
+      {/* Compact Region Picker Sheet (scales cleanly to any number of regions) */}
+      <ThemedBottomSheet
+        visible={regionSheetOpen}
+        onClose={() => setRegionSheetOpen(false)}
+        maxHeightPct={0.65}>
+        <View style={styles.sheetHeader}>
+          <View style={styles.sheetNetworkRow}>
+            <View
+              style={[
+                styles.liveDot,
+                {
+                  backgroundColor: hub.networkRegion ? theme.status.success : theme.text.tertiary,
+                },
+              ]}
+            />
+            <ThemedText variant="bodySmall" tone="secondary" weight="600">
+              {detectingRegion
+                ? t('anime.watch.detectingRegion')
+                : hub.networkRegion
+                  ? `${regionFlag(hub.networkRegion)} ${formatRegionLabel(hub.networkRegion, locale)}`
+                  : t('anime.watch.regionUnknown')}
+            </ThemedText>
+            <Pressable
+              onPress={() => {
+                hapticsBridge.selection();
+                onRefreshRegion();
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('anime.watch.refreshRegionA11y')}
+              style={styles.refreshIconBtn}>
+              <Ionicons name="refresh" size={15} color={theme.text.secondary} />
+            </Pressable>
+          </View>
+          <ThemedIconButton
+            variant="ghost"
+            size={36}
+            accessibilityLabel={t('common.close')}
+            onPress={() => setRegionSheetOpen(false)}
+            icon={(color) => <Ionicons name="close" size={20} color={color} />}
+          />
+        </View>
+
+        <ScrollView
+          contentContainerStyle={styles.sheetRegionGrid}
+          showsVerticalScrollIndicator={false}>
+          {hub.regionTabs.map((tab) => {
+            const active = hub.activeRegion === tab.code;
+            const activeFg = readableTextOn(theme.accent);
+            return (
+              <Pressable
+                key={tab.code}
+                onPress={() => {
+                  hapticsBridge.selection();
+                  setExpanded(false);
+                  onSelectRegion(tab.code);
+                  setRegionSheetOpen(false);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                style={[
+                  styles.sheetRegionChip,
+                  {
+                    backgroundColor: active ? theme.accent : theme.background.secondary,
+                    borderColor: active ? theme.accent : theme.glassBorder,
+                  },
+                ]}>
+                <ThemedText
+                  variant="bodySmall"
+                  weight={active ? '700' : '600'}
+                  style={[styles.tabular, { color: active ? activeFg : theme.text.primary }]}>
+                  {`${regionFlag(tab.code)} ${formatRegionLabel(tab.code, locale)}`}
+                </ThemedText>
+                <ThemedText
+                  variant="captionSmall"
+                  weight="600"
+                  style={[styles.tabular, { color: active ? activeFg : theme.text.tertiary }]}>
+                  {tab.count}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </ThemedBottomSheet>
     </View>
   );
 }
@@ -670,22 +733,8 @@ const styles = StyleSheet.create({
   regionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    minHeight: 32,
-    paddingHorizontal: Spacing.sm,
-    borderRadius: Radius.chip,
-    borderWidth: 1,
-  },
-  regionTabsRow: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  regionTab: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 6,
-    minHeight: 36,
+    minHeight: 34,
     paddingHorizontal: Spacing.sm,
     borderRadius: Radius.chip,
     borderWidth: 1,
@@ -695,17 +744,37 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: Radius.full,
   },
-  regionNotice: {
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.sm,
+  },
+  sheetNetworkRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
+  },
+  refreshIconBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetRegionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    paddingBottom: Spacing.lg,
+  },
+  sheetRegionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    minHeight: 40,
+    paddingHorizontal: Spacing.sm + 2,
     borderRadius: Radius.chip,
     borderWidth: 1,
-  },
-  noticeText: {
-    flex: 1,
   },
   heroCard: {
     padding: Spacing.md,
