@@ -101,6 +101,7 @@ import {
 import { useTranslatedGenre } from '../../libs/i18n/use-translated-genre';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
 import { useLocalizedSynopsis } from '../../libs/i18n/use-localized-synopsis';
+import { SynopsisBody } from '../../components/anime/SynopsisBody';
 import { Ink, Radius, Size, Spacing } from '../../constants/DesignSystem';
 
 type RatingEntry = { platform: PlatformType; data: PlatformRatingData };
@@ -881,25 +882,10 @@ export default function AnimeDetailScreen() {
                 <Text className="mb-3 text-lg font-bold text-white">
                   {t('anime.detail.synopsis')}
                 </Text>
-                <Text className="leading-6 text-zinc-400">
-                  {localizedSynopsis?.text ||
-                    anime.description ||
-                    anime.mood ||
-                    t('anime.detail.noDescription')}
-                </Text>
-                {localizedSynopsis?.wiki ? (
-                  <Pressable
-                    onPress={() =>
-                      Linking.openURL(localizedSynopsis.wiki!.url).catch(() => undefined)
-                    }
-                    accessibilityRole="link"
-                    hitSlop={8}
-                    style={styles.wikiSource}>
-                    <ThemedText variant="caption" tone="tertiary">
-                      {t('anime.detail.wikiSource', { title: localizedSynopsis.wiki.title })}
-                    </ThemedText>
-                  </Pressable>
-                ) : null}
+                <SynopsisBody
+                  localized={localizedSynopsis}
+                  original={anime.description || anime.mood || t('anime.detail.noDescription')}
+                />
               </View>
 
               {anime.tags && anime.tags.length > 0 ? (
@@ -1520,10 +1506,6 @@ function PlatformRatingCard({
 }
 
 const styles = StyleSheet.create({
-  wikiSource: {
-    marginTop: Spacing.sm,
-    alignSelf: 'flex-start',
-  },
   inlineAd: {
     marginTop: Spacing.xxl,
   },

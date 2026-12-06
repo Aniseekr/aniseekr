@@ -1235,6 +1235,8 @@
       "statusUnknown": "Unbekannt",
       "synopsis": "Handlung",
       "wikiSource": "Zusammenfassung aus Wikipedia: {title} · CC BY-SA",
+      "machineTranslated": "Maschinell übersetzt · Original anzeigen",
+      "showTranslation": "Übersetzung anzeigen",
       "tags": "Tags",
       "usersCount": {
         "one": "{count} Nutzer",

@@ -1285,6 +1285,8 @@
       "statusUnknown": "Неизвестно",
       "synopsis": "Сюжет",
       "wikiSource": "Краткое описание из Википедии: {title} · CC BY-SA",
+      "machineTranslated": "Машинный перевод · Показать оригинал",
+      "showTranslation": "Показать перевод",
       "tags": "Теги",
       "usersCount": {
         "one": "{count} пользователь",

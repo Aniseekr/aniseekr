@@ -1210,6 +1210,8 @@
       "statusUnknown": "未知",
       "synopsis": "簡介",
       "wikiSource": "摘要來自維基百科〈{title}〉· CC BY-SA",
+      "machineTranslated": "機器翻譯 · 顯示原文",
+      "showTranslation": "顯示翻譯",
       "tags": "標籤",
       "usersCount": {
         "other": "{count} 位使用者"

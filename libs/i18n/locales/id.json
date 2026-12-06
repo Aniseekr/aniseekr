@@ -1210,6 +1210,8 @@
       "statusUnknown": "Tidak diketahui",
       "synopsis": "Sinopsis",
       "wikiSource": "Ringkasan dari Wikipedia: {title} · CC BY-SA",
+      "machineTranslated": "Terjemahan mesin · Lihat asli",
+      "showTranslation": "Lihat terjemahan",
       "tags": "Tag",
       "usersCount": {
         "other": "{count} pengguna"

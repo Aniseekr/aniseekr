@@ -1210,6 +1210,8 @@
       "statusUnknown": "不明",
       "synopsis": "あらすじ",
       "wikiSource": "ウィキペディア「{title}」より要約 · CC BY-SA",
+      "machineTranslated": "機械翻訳 · 原文を表示",
+      "showTranslation": "翻訳を表示",
       "tags": "タグ",
       "usersCount": {
         "other": "{count} 人"
