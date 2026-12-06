@@ -1,6 +1,7 @@
 import React, { createContext, use, useCallback, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { Colors } from '../constants/DesignSystem';
 import type { AppIconName } from '../libs/brand/app-icon';
 import { kvGet, kvSet } from '../libs/services/storage/app-storage';
 import {
@@ -156,6 +157,7 @@ export interface ThemePalette {
   glassBorder: string;
   gradient: [string, string, ...string[]];
   status: ThemeStatus;
+  rating: string;
 }
 
 // System-level semantic colors. Themes inherit these unless they override —
@@ -199,6 +201,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(255, 255, 255, 0.10)',
     gradient: ['#0F0F10', '#1C1C1E', '#0F0F10'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
   },
   cyberpunk: {
@@ -221,6 +224,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(255, 42, 109, 0.18)',
     gradient: ['#0A0014', '#150024', '#0A0014'],
+    rating: Colors.rating.dark,
     status: { ...DEFAULT_STATUS, info: '#05D9E8' },
     skin: {
       texture: { kind: 'scanline', tone: 'accent', opacity: 0.08 },
@@ -247,6 +251,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(94, 92, 230, 0.18)',
     gradient: ['#070712', '#101025', '#070712'],
+    rating: Colors.rating.dark,
     status: { ...DEFAULT_STATUS, info: '#64D2FF' },
   },
   forest: {
@@ -268,6 +273,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(16, 185, 129, 0.18)',
     gradient: ['#06120A', '#0E2018', '#06120A'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
   },
   ocean: {
@@ -289,6 +295,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(6, 182, 212, 0.18)',
     gradient: ['#04101A', '#0A1F30', '#04101A'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
   },
   attackOnTitan: {
@@ -312,6 +319,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(198, 134, 66, 0.20)',
     gradient: ['#0E0A06', '#1A130C', '#0E0A06'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
     skin: {
       texture: { kind: 'grain', tone: 'ink', opacity: 0.08 },
@@ -338,6 +346,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(251, 146, 60, 0.20)',
     gradient: ['#180A06', '#28140C', '#180A06'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
   },
   candy: {
@@ -359,6 +368,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(244, 114, 182, 0.20)',
     gradient: ['#180614', '#26092A', '#180614'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
   },
 
@@ -383,6 +393,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(217, 69, 47, 0.22)',
     gradient: ['#15120E', '#1E1913', '#15120E'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
     skin: {
       texture: { kind: 'washi', tone: 'ink', opacity: 0.09 },
@@ -412,6 +423,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(244, 244, 240, 0.16)',
     gradient: ['#0B0B0B', '#141414', '#0B0B0B'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
     skin: {
       texture: { kind: 'halftone', tone: 'ink', opacity: 0.12 },
@@ -441,6 +453,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(255, 138, 61, 0.20)',
     gradient: ['#2A1430', '#1C1230', '#150E24'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
     skin: {
       texture: { kind: 'scanline', tone: 'accent', opacity: 0.07 },
@@ -469,6 +482,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(242, 141, 183, 0.20)',
     gradient: ['#0A0F26', '#141B3C', '#0A0F26'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
     skin: {
       texture: { kind: 'petals', tone: 'accent', opacity: 0.16 },
@@ -498,6 +512,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(251, 243, 226, 0.16)',
     gradient: ['#191A2C', '#22233A', '#191A2C'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
     skin: {
       texture: { kind: 'grain', tone: 'ink', opacity: 0.1 },
@@ -527,6 +542,7 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     },
     glassBorder: 'rgba(109, 177, 255, 0.22)',
     gradient: ['#0B2A4D', '#081F3A', '#06182E'],
+    rating: Colors.rating.dark,
     status: DEFAULT_STATUS,
     skin: {
       texture: { kind: 'clouds', tone: 'paper', opacity: 0.7 },
@@ -924,6 +940,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const lightSurfaces = THEME_LIGHT_SURFACES[themeId];
       next = {
         ...next,
+        rating: Colors.rating.light,
         background: lightSurfaces.background,
         text: lightSurfaces.text,
         glassBorder: lightSurfaces.glassBorder,

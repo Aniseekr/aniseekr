@@ -51,12 +51,8 @@ export const Colors = {
   },
 
   rating: {
-    s: '#FFD700',
-    a: '#4CAF50',
-    b: '#2196F3',
-    c: '#FFC107',
-    d: '#FF9800',
-    e: '#F44336',
+    light: '#865600',
+    dark: '#FBBF24',
   },
 };
 

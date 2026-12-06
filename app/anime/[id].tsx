@@ -24,7 +24,6 @@ import { formatScore } from '../../libs/utils/format-score';
 import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
 import { LocalDB } from '../../libs/db';
 import { Anime } from '../../components/rate/types';
-import { GlassCard } from '../../components/common/GlassCard';
 import { ErrorStateView } from '../../components/common/ErrorStateView';
 import type {
   AnimeStreaming,
@@ -41,12 +40,13 @@ import {
 import {
   Skeleton,
   ThemedButton,
-  ThemedIconButton,
+  ThemedSurface,
   ThemedText,
   TranslatedText,
   readableTextOn,
   withAlpha,
 } from '../../components/themed';
+import { ScreenBackButton } from '../../components/themed/ScreenHeader';
 import { useTheme } from '../../context/ThemeContext';
 import { PlatformLogo } from '../../components/streaming/PlatformLogo';
 import { WatchHubSection } from '../../components/streaming/WatchHubSection';
@@ -689,11 +689,7 @@ export default function AnimeDetailScreen() {
             <Skeleton.HeroDetail showEpisodes={true} />
           </ScrollView>
         )}
-        <ThemedIconButton
-          accessibilityLabel={t('common.back')}
-          size={40}
-          icon={(c) => <Ionicons name="arrow-back" size={20} color={c} />}
-          onPress={() => router.back()}
+        <ScreenBackButton
           style={{ position: 'absolute', top: insets.top + 10, left: 20, zIndex: 50 }}
         />
       </View>
@@ -725,11 +721,7 @@ export default function AnimeDetailScreen() {
             colors={['transparent', theme.background.primary]}
             style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 150 }}
           />
-          <ThemedIconButton
-            accessibilityLabel={t('common.back')}
-            size={40}
-            icon={(c) => <Ionicons name="arrow-back" size={20} color={c} />}
-            onPress={() => router.back()}
+          <ScreenBackButton
             style={{ position: 'absolute', top: insets.top + 10, left: 20, zIndex: 50 }}
           />
         </View>
@@ -743,7 +735,7 @@ export default function AnimeDetailScreen() {
                 height: 160,
                 borderRadius: Radius.sm,
                 borderWidth: 2,
-                borderColor: 'rgba(255,255,255,0.1)',
+                borderColor: theme.glassBorder,
               }}
               contentFit="cover"
               transition={120}
@@ -751,29 +743,35 @@ export default function AnimeDetailScreen() {
               recyclingKey={`${anime.id}-poster`}
             />
             <View className="flex-1 pb-2">
-              <Text className="text-xl leading-tight font-bold text-white" numberOfLines={2}>
+              <Text
+                className="text-xl leading-tight font-bold"
+                style={{ color: theme.text.primary }}
+                numberOfLines={2}>
                 {displayTitle}
               </Text>
               {originalTitle ? (
-                <Text className="mt-1 text-xs text-zinc-400" numberOfLines={1}>
+                <Text
+                  className="mt-1 text-xs"
+                  style={{ color: theme.text.secondary }}
+                  numberOfLines={1}>
                   {originalTitle}
                 </Text>
               ) : null}
               <View className="mt-2 flex-row flex-wrap gap-2">
                 {formatScore(anime.score) ? (
-                  <GlassCard intensity={20} className="rounded px-2 py-1">
-                    <Text className="text-xs font-bold text-white/90">
-                      ★ {formatScore(anime.score)}
+                  <ThemedSurface padded={4}>
+                    <Text className="text-xs font-bold" style={{ color: theme.text.primary }}>
+                      <Text style={{ color: theme.rating }}>★</Text> {formatScore(anime.score)}
                     </Text>
-                  </GlassCard>
+                  </ThemedSurface>
                 ) : null}
-                <GlassCard intensity={20} className="rounded px-2 py-1">
-                  <Text className="text-xs font-bold text-white/90">
+                <ThemedSurface padded={4}>
+                  <Text className="text-xs font-bold" style={{ color: theme.text.primary }}>
                     {anime.status
                       ? airingStatusLabel(anime.status, t)
                       : t('anime.detail.statusUnknown')}
                   </Text>
-                </GlassCard>
+                </ThemedSurface>
               </View>
             </View>
           </View>
@@ -879,7 +877,7 @@ export default function AnimeDetailScreen() {
           ) : (
             <Animated.View entering={FadeIn}>
               <View className="mt-8">
-                <Text className="mb-3 text-lg font-bold text-white">
+                <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
                   {t('anime.detail.synopsis')}
                 </Text>
                 <SynopsisBody
@@ -890,7 +888,7 @@ export default function AnimeDetailScreen() {
 
               {anime.tags && anime.tags.length > 0 ? (
                 <View className="mt-6">
-                  <Text className="mb-3 text-lg font-bold text-white">
+                  <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
                     {t('anime.detail.tags')}
                   </Text>
                   <View className="flex-row flex-wrap gap-2">
@@ -938,7 +936,7 @@ export default function AnimeDetailScreen() {
 
               {pilgrimage ? (
                 <View className="mt-8">
-                  <Text className="mb-3 text-lg font-bold text-white">
+                  <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
                     {t('anime.detail.pilgrimage')}
                   </Text>
                   <AnimePilgrimageCard
@@ -1148,10 +1146,15 @@ function TagChip({
 }
 
 function InfoItem({ label, value }: { label: string; value: string }) {
+  const { theme } = useTheme();
   return (
     <View className="mb-4 w-1/2 pr-2">
-      <Text className="mb-1 text-xs font-medium text-zinc-500">{label}</Text>
-      <Text className="text-sm font-semibold text-white">{value}</Text>
+      <Text className="mb-1 text-xs font-medium" style={{ color: theme.text.secondary }}>
+        {label}
+      </Text>
+      <Text className="text-sm font-semibold" style={{ color: theme.text.primary }}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -1159,6 +1162,7 @@ function InfoItem({ label, value }: { label: string; value: string }) {
 // MARK: - Relations (grouped tree)
 
 function RelationsSection({ items }: { items: AnimeRelation[] }) {
+  const { theme } = useTheme();
   const router = useRouter();
   const t = useT();
   // Preserve first-seen order of relation types (sequel before prequel etc.)
@@ -1180,16 +1184,21 @@ function RelationsSection({ items }: { items: AnimeRelation[] }) {
 
   return (
     <View className="mt-8">
-      <Text className="mb-3 text-lg font-bold text-white">{t('anime.detail.relatedEntries')}</Text>
+      <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
+        {t('anime.detail.relatedEntries')}
+      </Text>
       <View className="gap-4">
         {order.map((type) => (
           <View key={type} className="flex-row gap-3">
             <View className="items-center pt-1.5">
-              <View className="h-2 w-2 rounded-full bg-blue-500" />
-              <View className="mt-1 w-0.5 bg-blue-500/30" style={{ flex: 1, minHeight: 24 }} />
+              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: theme.accent }} />
+              <View
+                className="mt-1 w-0.5"
+                style={{ flex: 1, minHeight: 24, backgroundColor: withAlpha(theme.accent, 0.3) }}
+              />
             </View>
             <View className="flex-1 gap-2">
-              <Text className="text-sm font-semibold text-zinc-400">
+              <Text className="text-sm font-semibold" style={{ color: theme.text.secondary }}>
                 {relationTypeLabel(type, t)}
               </Text>
               {groups[type].map((entry, idx) => (
@@ -1199,18 +1208,24 @@ function RelationsSection({ items }: { items: AnimeRelation[] }) {
                   disabled={!entry.id}
                   accessibilityRole={entry.id ? 'link' : undefined}
                   accessibilityLabel={t('anime.detail.openEntryA11y', { title: entry.title })}
-                  className="flex-row items-center justify-between rounded-xl bg-zinc-800/60 p-3">
+                  className="flex-row items-center justify-between rounded-xl p-3"
+                  style={{ backgroundColor: theme.background.secondary }}>
                   <View className="flex-1 pr-2">
-                    <Text className="text-sm text-white" numberOfLines={2}>
+                    <Text
+                      className="text-sm"
+                      style={{ color: theme.text.primary }}
+                      numberOfLines={2}>
                       {entry.title}
                     </Text>
                     {entry.format ? (
-                      <Text className="mt-1 text-xs text-zinc-500">
+                      <Text className="mt-1 text-xs" style={{ color: theme.text.secondary }}>
                         {animeFormatLabel(entry.format, t)}
                       </Text>
                     ) : null}
                   </View>
-                  {entry.id ? <Ionicons name="chevron-forward" size={16} color="#71717a" /> : null}
+                  {entry.id ? (
+                    <Ionicons name="chevron-forward" size={16} color={theme.text.tertiary} />
+                  ) : null}
                 </Pressable>
               ))}
             </View>
@@ -1240,13 +1255,22 @@ function ThemesSection({ themes }: { themes: AnimeTheme }) {
 }
 
 function ThemeGroup({ title, songs }: { title: string; songs: string[] }) {
+  const { theme } = useTheme();
   return (
     <View>
-      <Text className="mb-3 text-lg font-bold text-white">{title}</Text>
+      <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
+        {title}
+      </Text>
       <View className="gap-2">
         {songs.map((song, i) => (
-          <View key={`${title}-${i}`} className="rounded-xl bg-zinc-900/60 p-3.5">
-            <Text className="mb-2.5 text-sm text-white" numberOfLines={2}>
+          <View
+            key={`${title}-${i}`}
+            className="rounded-xl p-3.5"
+            style={{ backgroundColor: theme.background.secondary }}>
+            <Text
+              className="mb-2.5 text-sm"
+              style={{ color: theme.text.primary }}
+              numberOfLines={2}>
               {song}
             </Text>
             <View className="flex-row gap-5">
@@ -1303,13 +1327,16 @@ function MusicLinkButton({
 // MARK: - Staff
 
 function StaffSection({ items }: { items: AnimeStaff[] }) {
+  const { theme } = useTheme();
   const t = useT();
   // Cap at 24 to keep horizontal scroll snappy; iOS shows the full list but
   // RN's Image is heavier, so trim defensively.
   const visible = items.slice(0, 24);
   return (
     <View className="mt-8">
-      <Text className="mb-3 text-lg font-bold text-white">{t('anime.detail.staff')}</Text>
+      <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
+        {t('anime.detail.staff')}
+      </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View className="flex-row gap-4 pr-5">
           {visible.map((p, i) => (
@@ -1328,17 +1355,25 @@ function StaffSection({ items }: { items: AnimeStaff[] }) {
                 />
               ) : (
                 <View
-                  className="self-center bg-zinc-700"
-                  style={{ width: 80, height: 80, borderRadius: 40 }}
+                  className="self-center"
+                  style={{
+                    backgroundColor: theme.background.tertiary,
+                    width: 80,
+                    height: 80,
+                    borderRadius: 40,
+                  }}
                 />
               )}
-              <Text className="mt-2 text-center text-xs font-medium text-white" numberOfLines={1}>
+              <Text
+                className="mt-2 text-center text-xs font-medium"
+                style={{ color: theme.text.primary }}
+                numberOfLines={1}>
                 {p.name}
               </Text>
               {p.role ? (
                 <Text
-                  className="text-center text-zinc-500"
-                  style={{ fontSize: 10 }}
+                  className="text-center"
+                  style={{ color: theme.text.secondary, fontSize: 10 }}
                   numberOfLines={1}>
                   {staffRoleLabel(p.role, t)}
                 </Text>
@@ -1372,10 +1407,13 @@ const STATUS_ROWS: { key: string; labelKey: string; color: string }[] = [
 ];
 
 function PlatformRatingsSection({ items }: { items: RatingEntry[] }) {
+  const { theme } = useTheme();
   const t = useT();
   return (
     <View className="mt-8 gap-3">
-      <Text className="text-lg font-bold text-white">{t('anime.detail.platformRatings')}</Text>
+      <Text className="text-lg font-bold" style={{ color: theme.text.primary }}>
+        {t('anime.detail.platformRatings')}
+      </Text>
       {items.map((entry) => (
         <PlatformRatingCard key={entry.platform} platform={entry.platform} data={entry.data} />
       ))}
@@ -1390,6 +1428,7 @@ function PlatformRatingCard({
   platform: PlatformType;
   data: PlatformRatingData;
 }) {
+  const { theme } = useTheme();
   const t = useT();
   const dist = data.ratingDistribution || {};
   const scoreBuckets: { score: number; votes: number }[] = [];
@@ -1420,14 +1459,16 @@ function PlatformRatingCard({
   const hasStatus = statusTotal > 0;
 
   return (
-    <View className="gap-3 rounded-2xl bg-zinc-900/60 p-4">
+    <View className="gap-3 rounded-2xl p-4" style={{ backgroundColor: theme.background.secondary }}>
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-2">
           <Ionicons name={meta.icon} size={18} color={meta.color} />
-          <Text className="text-base font-semibold text-white">{meta.name}</Text>
+          <Text className="text-base font-semibold" style={{ color: theme.text.primary }}>
+            {meta.name}
+          </Text>
         </View>
         {totalUsers > 0 ? (
-          <Text className="text-xs text-zinc-500">
+          <Text className="text-xs" style={{ color: theme.text.secondary }}>
             {t('anime.detail.usersCount', { count: totalUsers.toLocaleString() })}
           </Text>
         ) : null}
@@ -1435,7 +1476,7 @@ function PlatformRatingCard({
 
       {data.averageScore != null ? (
         <View className="flex-row items-center gap-1.5">
-          <Ionicons name="star" size={14} color="#fbbf24" />
+          <Ionicons name="star" size={14} color={theme.rating} />
           <Text className="text-sm font-medium text-yellow-400">
             {data.averageScore.toFixed(2)}
           </Text>
@@ -1444,17 +1485,21 @@ function PlatformRatingCard({
 
       {hasScores ? (
         <View className="gap-1">
-          <Text className="mb-1 text-xs font-medium text-zinc-400">
+          <Text className="mb-1 text-xs font-medium" style={{ color: theme.text.secondary }}>
             {t('anime.detail.scoreDistribution')}
           </Text>
           {scoreBuckets.map((b) => {
             const pct = (b.votes / scoreTotal) * 100;
             return (
               <View key={b.score} className="flex-row items-center gap-2">
-                <Text className="text-xs text-zinc-400" style={{ width: 18, textAlign: 'right' }}>
+                <Text
+                  className="text-xs"
+                  style={{ color: theme.text.secondary, width: 18, textAlign: 'right' }}>
                   {b.score}
                 </Text>
-                <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800">
+                <View
+                  className="h-1.5 flex-1 overflow-hidden rounded-full"
+                  style={{ backgroundColor: theme.background.tertiary }}>
                   <View
                     style={{
                       width: `${pct}%`,
@@ -1463,7 +1508,7 @@ function PlatformRatingCard({
                     }}
                   />
                 </View>
-                <Text className="text-zinc-500" style={{ width: 40, fontSize: 10 }}>
+                <Text style={{ color: theme.text.secondary, width: 40, fontSize: 10 }}>
                   {pct.toFixed(1)}%
                 </Text>
               </View>
@@ -1474,7 +1519,7 @@ function PlatformRatingCard({
 
       {hasStatus ? (
         <View className="gap-1.5">
-          <Text className="mb-1 text-xs font-medium text-zinc-400">
+          <Text className="mb-1 text-xs font-medium" style={{ color: theme.text.secondary }}>
             {t('anime.detail.statusDistribution')}
           </Text>
           {STATUS_ROWS.map((row) => {
@@ -1484,10 +1529,16 @@ function PlatformRatingCard({
             return (
               <View key={row.key}>
                 <View className="mb-1 flex-row items-center justify-between">
-                  <Text className="text-xs text-zinc-400">{t(row.labelKey)}</Text>
-                  <Text className="text-xs text-zinc-500">{count.toLocaleString()}</Text>
+                  <Text className="text-xs" style={{ color: theme.text.secondary }}>
+                    {t(row.labelKey)}
+                  </Text>
+                  <Text className="text-xs" style={{ color: theme.text.secondary }}>
+                    {count.toLocaleString()}
+                  </Text>
                 </View>
-                <View className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
+                <View
+                  className="h-1.5 overflow-hidden rounded-full"
+                  style={{ backgroundColor: theme.background.tertiary }}>
                   <View
                     style={{
                       width: `${pct}%`,

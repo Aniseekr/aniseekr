@@ -12,7 +12,9 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated from 'react-native-reanimated';
-import { readableTextOn, Skeleton, ThemedIconButton } from '../components/themed';
+import { readableTextOn, Skeleton } from '../components/themed';
+import { ScreenBackButton } from '../components/themed/ScreenHeader';
+import { SegmentedControl } from '../components/themed/SegmentedControl';
 import { ErrorStateView } from '../components/common/ErrorStateView';
 import { AnimeRepository } from '../libs/repositories/anime-repository';
 import { dataSourceConfig } from '../libs/services/data-source-config';
@@ -21,7 +23,7 @@ import { sourceStatusBus } from '../libs/services/data-sources/source-status-bus
 import { pushAnimeDetail } from '../libs/utils/navigate-to-anime';
 import { Anime } from '../components/rate/types';
 import { hapticsBridge } from '../modules/haptics/hapticsBridge';
-import { FontFamily, Radius, Spacing, Typography } from '../constants/DesignSystem';
+import { FontFamily, Radius, Size, Spacing, Typography } from '../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../context/ThemeContext';
 import { useT } from '../libs/i18n';
 import { useAnimeDisplayTitle } from '../libs/i18n/use-display-title';
@@ -124,7 +126,6 @@ export default function TrendingScreen() {
   const handleRangeChange = useCallback(
     (next: TrendRange) => {
       if (next === range) return;
-      hapticsBridge.selection();
       setRange(next);
     },
     [range]
@@ -178,14 +179,7 @@ export default function TrendingScreen() {
       <LinearGradient colors={theme.gradient} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={[styles.safe, { paddingTop: top > 0 ? 0 : Spacing.xs }]} edges={['top']}>
         <View style={styles.headerRow}>
-          <ThemedIconButton
-            accessibilityLabel={t('common.back')}
-            icon={(c) => <Ionicons name="arrow-back" size={20} color={c} />}
-            onPress={() => {
-              hapticsBridge.tap();
-              router.back();
-            }}
-          />
+          <ScreenBackButton />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>{t('trending.title')}</Text>
             <Text style={styles.headerSubtitle}>
@@ -196,7 +190,12 @@ export default function TrendingScreen() {
         </View>
 
         <View style={styles.rangeRow}>
-          <RangePill options={rangeOptions} value={range} onChange={handleRangeChange} />
+          <SegmentedControl
+            options={rangeOptions}
+            value={range}
+            onChange={handleRangeChange}
+            style={styles.rangeControl}
+          />
         </View>
 
         {isInitialLoading ? (
@@ -228,47 +227,6 @@ export default function TrendingScreen() {
           />
         )}
       </SafeAreaView>
-    </View>
-  );
-}
-
-interface RangePillProps {
-  options: readonly { value: TrendRange; label: string }[];
-  value: TrendRange;
-  onChange: (next: TrendRange) => void;
-}
-
-function RangePill({ options, value, onChange }: RangePillProps) {
-  const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
-  const activeFg = useMemo(() => readableTextOn(theme.accent), [theme.accent]);
-  return (
-    <View style={styles.rangePill}>
-      {options.map((opt) => {
-        const active = opt.value === value;
-        return (
-          <Pressable
-            key={opt.value}
-            onPress={() => onChange(opt.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={opt.label}
-            hitSlop={6}
-            style={({ pressed }) => [
-              styles.rangePillItem,
-              active && { backgroundColor: theme.accent },
-              pressed && !active && { opacity: 0.7 },
-            ]}>
-            <Text
-              style={[
-                styles.rangePillText,
-                active ? { color: activeFg, fontWeight: '700' } : { color: theme.text.secondary },
-              ]}>
-              {opt.label}
-            </Text>
-          </Pressable>
-        );
-      })}
     </View>
   );
 }
@@ -320,7 +278,7 @@ function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowPro
           {anime.startDate?.year ? <Text style={styles.tag}>· {anime.startDate.year}</Text> : null}
           {score ? (
             <View style={styles.score}>
-              <Ionicons name="star" size={11} color={theme.accent} />
+              <Ionicons name="star" size={11} color={theme.rating} />
               <Text style={styles.scoreText}>{score}</Text>
             </View>
           ) : null}
@@ -358,8 +316,7 @@ const makeStyles = (theme: ThemePalette) =>
       justifyContent: 'center',
     },
     iconButtonGhost: {
-      width: 40,
-      height: 40,
+      width: Size.minTouchTarget,
     },
     headerCenter: {
       flex: 1,
@@ -380,26 +337,9 @@ const makeStyles = (theme: ThemePalette) =>
       marginBottom: Spacing.md,
       alignItems: 'center',
     },
-    rangePill: {
-      flexDirection: 'row',
-      padding: 3,
-      borderRadius: Radius.sm,
-      backgroundColor: theme.background.secondary,
-      borderWidth: 1,
-      borderColor: theme.glassBorder,
-      gap: 2,
-    },
-    rangePillItem: {
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: Radius.sm,
-      alignItems: 'center',
-      justifyContent: 'center',
-      minWidth: 96,
-    },
-    rangePillText: {
-      fontSize: 13,
-      fontWeight: '600',
+    rangeControl: {
+      width: '100%',
+      maxWidth: 360,
     },
     listContent: {
       paddingHorizontal: Spacing.md,

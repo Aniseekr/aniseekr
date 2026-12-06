@@ -1,8 +1,8 @@
 import { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Spacing } from '../../constants/DesignSystem';
+import { Size, Spacing } from '../../constants/DesignSystem';
 import { useT } from '../../libs/i18n';
 import { ThemedIconButton } from './ThemedIconButton';
 import { ThemedText } from './ThemedText';
@@ -15,7 +15,24 @@ export interface ScreenHeaderProps {
   right?: ReactNode;
 }
 
-const SIDE = 40;
+export function ScreenBackButton({
+  onPress,
+  style,
+}: {
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const router = useRouter();
+  const t = useT();
+  return (
+    <ThemedIconButton
+      accessibilityLabel={t('common.back')}
+      icon={(color) => <MaterialIcons name="arrow-back" size={20} color={color} />}
+      onPress={onPress ?? (() => router.back())}
+      style={style}
+    />
+  );
+}
 
 /**
  * The one pushed-screen header: square ink-framed back button, centred title,
@@ -23,21 +40,10 @@ const SIDE = 40;
  * its own nav bar so the chrome reads the same from screen to screen.
  */
 export function ScreenHeader({ title, subtitle, onBack, right }: ScreenHeaderProps) {
-  const router = useRouter();
-  const t = useT();
-  const back = onBack === undefined ? () => router.back() : onBack;
-
   return (
     <View style={styles.header}>
       <View style={styles.side}>
-        {back ? (
-          <ThemedIconButton
-            accessibilityLabel={t('common.back')}
-            size={SIDE}
-            icon={(c) => <MaterialIcons name="arrow-back" size={20} color={c} />}
-            onPress={back}
-          />
-        ) : null}
+        {onBack !== null ? <ScreenBackButton onPress={onBack} /> : null}
       </View>
       <View style={styles.titles}>
         <ThemedText variant="titleLarge" weight="800" numberOfLines={1}>
@@ -63,7 +69,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   side: {
-    minWidth: SIDE,
+    minWidth: Size.minTouchTarget,
   },
   right: {
     alignItems: 'flex-end',

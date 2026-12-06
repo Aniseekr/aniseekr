@@ -285,9 +285,11 @@ function TopCard({ item, theme, onSwipe, onOpenDetail }: TopCardProps) {
                 </Text>
               </View>
               {item.score > 0 ? (
-                <View style={styles.metaPill}>
-                  <Ionicons name="star" size={11} color={theme.status.warning} />
-                  <Text style={styles.metaText}>{(item.score / 10).toFixed(1)}</Text>
+                <View style={[styles.metaPill, { backgroundColor: theme.background.secondary }]}>
+                  <Ionicons name="star" size={11} color={theme.rating} />
+                  <Text style={[styles.metaText, { color: theme.text.primary }]}>
+                    {(item.score / 10).toFixed(1)}
+                  </Text>
                 </View>
               ) : null}
               {item.status ? (

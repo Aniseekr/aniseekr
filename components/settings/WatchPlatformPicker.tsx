@@ -241,7 +241,7 @@ function PlatformRow({
           <Ionicons
             name={isPrimary ? 'star' : 'star-outline'}
             size={18}
-            color={isPrimary ? theme.accent : theme.text.tertiary}
+            color={isPrimary ? theme.rating : theme.text.tertiary}
           />
         </Pressable>
       ) : null}

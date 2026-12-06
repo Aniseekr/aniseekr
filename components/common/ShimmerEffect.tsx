@@ -62,16 +62,12 @@ function ShimmerEffectComponent({
           width: width as any,
           height: height as any,
           borderRadius,
-          backgroundColor: withAlpha(theme.text.primary, 0.06),
+          backgroundColor: withAlpha(theme.text.primary, base),
         },
         style,
       ]}>
       <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: theme.text.primary },
-          animatedStyle,
-        ]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme.text.primary }, animatedStyle]}
       />
     </View>
   );

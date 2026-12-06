@@ -30,6 +30,8 @@ import {
   STACK_REVEAL_DISTANCE,
   runSwipeHandoff,
 } from '../../libs/services/rate/swipe-animation';
+import { useTheme } from '../../context/ThemeContext';
+import { withAlpha } from '../themed/contrast';
 import { Radius } from '../../constants/DesignSystem';
 import { formatScore } from '../../libs/utils/format-score';
 
@@ -128,6 +130,7 @@ export function PhotoCard({
   // This component is keyed by ID in parent, so it remounts for new photos anyway.
   const [isLoading, setIsLoading] = useState(true);
   const t = useT();
+  const { theme } = useTheme();
 
   const displayTitle = useAnimeDisplayTitle(
     photo.title
@@ -441,9 +444,18 @@ export function PhotoCard({
                 {metaLine ? <Text style={styles.metaSubtitle}>{metaLine}</Text> : null}
               </View>
               {formattedScore ? (
-                <View style={styles.metaScoreBadge}>
-                  <Ionicons name="star" size={14} color="#FBBF24" />
-                  <Text style={styles.metaScoreText}>{formattedScore}</Text>
+                <View
+                  style={[
+                    styles.metaScoreBadge,
+                    {
+                      backgroundColor: theme.background.secondary,
+                      borderColor: withAlpha(theme.rating, 0.35),
+                    },
+                  ]}>
+                  <Ionicons name="star" size={14} color={theme.rating} />
+                  <Text style={[styles.metaScoreText, { color: theme.text.primary }]}>
+                    {formattedScore}
+                  </Text>
                 </View>
               ) : null}
             </View>
@@ -603,12 +615,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: Radius.card,
-    backgroundColor: 'rgba(0,0,0,0.45)',
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.35)',
   },
   metaScoreText: {
-    color: '#FBBF24',
     fontSize: 13,
     fontWeight: '700',
   },

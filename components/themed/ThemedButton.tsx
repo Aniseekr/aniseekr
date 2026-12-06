@@ -53,6 +53,7 @@ export interface ThemedButtonProps {
   iconRight?: ReactNode;
   haptic?: ButtonHaptic;
   accessibilityLabel?: string;
+  selected?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   /** Override the accent used as the primary background. Defaults to theme.accent. */
@@ -78,6 +79,7 @@ function ThemedButtonComponent({
   iconRight,
   haptic,
   accessibilityLabel,
+  selected,
   style,
   textStyle,
   accent: accentOverride,
@@ -172,7 +174,7 @@ function ThemedButtonComponent({
           disabled={isDisabled}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityState={{ disabled: isDisabled, busy: loading }}
+          accessibilityState={{ disabled: isDisabled, busy: loading, selected }}
           testID={testID}
           style={({ pressed }) => [
             styles.base,

@@ -402,7 +402,7 @@ function TopCard({ anime, slot, theme, onSwipe, onOpenDetail, activeTranslation 
             <View style={styles.cardMetaRow}>
               {formatScore(anime.score) ? (
                 <View style={styles.scorePill}>
-                  <Ionicons name="star" size={11} color={theme.status.warning} />
+                  <Ionicons name="star" size={11} color={theme.rating} />
                   <Text style={styles.scoreText}>{formatScore(anime.score)}</Text>
                 </View>
               ) : null}
@@ -562,11 +562,11 @@ const makeStyles = (theme: ThemePalette) =>
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: Radius.sm,
-      backgroundColor: 'rgba(0,0,0,0.45)',
+      backgroundColor: theme.background.secondary,
     },
     scoreText: {
       ...Typography.captionSmall,
-      color: '#FFFFFF',
+      color: theme.text.primary,
       fontWeight: '700',
     },
     metaText: {
