@@ -320,7 +320,7 @@ function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowPro
           {anime.startDate?.year ? <Text style={styles.tag}>· {anime.startDate.year}</Text> : null}
           {score ? (
             <View style={styles.score}>
-              <Ionicons name="star" size={11} color={theme.accent} />
+              <Ionicons name="star" size={11} color={theme.rating} />
               <Text style={styles.scoreText}>{score}</Text>
             </View>
           ) : null}

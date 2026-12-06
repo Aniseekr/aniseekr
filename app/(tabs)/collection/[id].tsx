@@ -430,7 +430,7 @@ export default function FolderDetailScreen() {
           ) : null}
           {item.score > 0 ? (
             <View style={styles.scoreChip}>
-              <MaterialIcons name="star" size={11} color={theme.accent} />
+              <MaterialIcons name="star" size={11} color={theme.rating} />
               <ThemedText variant="captionSmall" weight="700" style={{ color: theme.accent }}>
                 {(item.score / 10).toFixed(1)}
               </ThemedText>

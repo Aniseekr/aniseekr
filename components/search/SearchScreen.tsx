@@ -861,7 +861,7 @@ function ResultCard({
           ) : null}
           {score ? (
             <View style={styles.resultScore}>
-              <Ionicons name="star" size={11} color={theme.accent} />
+              <Ionicons name="star" size={11} color={theme.rating} />
               <Text style={styles.resultScoreText}>{score}</Text>
             </View>
           ) : null}
