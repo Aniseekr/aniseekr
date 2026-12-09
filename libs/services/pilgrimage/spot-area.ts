@@ -7,6 +7,8 @@ const PREFECTURE = /^(東京都|北海道|(?:京都|大阪)府|[^都道府県\s]
 const MUNICIPALITY = /^(.+?(?:市|区|郡.+?[町村]|町|村))/;
 const NUMBERS_ON = /[0-9０-９一二三四五六七八九十〇]+丁目.*$|[0-9０-９].*$|[-－−].*$/;
 const VAGUE_SUFFIX = /(付近|周辺|辺り|あたり)$/;
+// The only city names with 市 before 市 itself; the lazy match stops one 市 short.
+const CITY_ENDING_IN_ICHI = new Set(['四日市', '廿日市']);
 
 export interface SpotArea {
   /** Municipality, e.g. 高山市 / 千代田区 / 安八郡神戸町. Empty when unknown. */
@@ -21,8 +23,8 @@ export function spotArea(address: string): SpotArea {
   if (!cityMatch) return { city: '', area: cleanArea(rest) };
   let city = cityMatch[1];
   rest = rest.slice(city.length);
-  // City names that end in 市 before 市 itself: 四日市市, 廿日市市.
-  if (city.endsWith('市') && rest.startsWith('市')) {
+  // 四日市市 / 廿日市市 — but not 沼津市市場町, whose town starts with 市.
+  if (CITY_ENDING_IN_ICHI.has(city) && rest.startsWith('市')) {
     city += '市';
     rest = rest.slice(1);
   }
