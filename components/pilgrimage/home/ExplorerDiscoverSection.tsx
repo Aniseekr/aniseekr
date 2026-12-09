@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { ThemedButton, ThemedText, withAlpha } from '../../themed';
+import { ThemedButton, ThemedSurface, ThemedText, withAlpha } from '../../themed';
 import { PosterRailCard } from './PosterRailCard';
 import { Spacing, Typography } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
@@ -14,9 +14,10 @@ import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
 import type { UsePilgrimageHubScreenData } from '../../../hooks/usePilgrimageHubScreenData';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
-import { OfficialEventCard, useOfficialEventPicks } from './OfficialEvents';
+import { OfficialEventRow, useOfficialEventPicks } from './OfficialEvents';
 
 const RAIL_LIMIT = 15;
+const EVENT_LIMIT = 4;
 
 type DiscoverTab = 'events' | 'popular' | 'officialMaps' | 'tourism88';
 
@@ -41,7 +42,10 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
   };
 
   const posterRail = (works: readonly PilgrimageWork[], meta: (work: PilgrimageWork) => string) => (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.rail}>
       {works.slice(0, RAIL_LIMIT).map((work) => {
         const title = getPilgrimageAnimeTitles(work, { appLanguage: language }).primary;
         return (
@@ -60,7 +64,9 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
               </ThemedText>
             }
             onPress={() => openWork(work)}
-            onPressIn={() => void pilgrimageRepository.getSpotsByKey(work.key).catch(() => undefined)}
+            onPressIn={() =>
+              void pilgrimageRepository.getSpotsByKey(work.key).catch(() => undefined)
+            }
           />
         );
       })}
@@ -73,15 +79,18 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
       key: 'events',
       label: t('tabs.pilgrimageHome.tabEvents'),
       all: () => router.push('/pilgrimage/news'),
+      // Events read as a short list, not a swipe of big cards.
       rail: (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.rail}>
-          {events.slice(0, RAIL_LIMIT).map((pick) => (
-            <OfficialEventCard key={pick.row.event.id} pick={pick} works={data.allWorks} />
+        <ThemedSurface variant="card" style={styles.eventList}>
+          {events.slice(0, EVENT_LIMIT).map((pick, index) => (
+            <OfficialEventRow
+              key={pick.row.event.id}
+              pick={pick}
+              works={data.allWorks}
+              divider={index > 0}
+            />
           ))}
-        </ScrollView>
+        </ThemedSurface>
       ),
     });
   }
@@ -235,4 +244,5 @@ const styles = StyleSheet.create({
   tabsScroll: { flexShrink: 1 },
   tabs: { flexDirection: 'row', gap: Spacing.xxs },
   rail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },
+  eventList: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xxs },
 });

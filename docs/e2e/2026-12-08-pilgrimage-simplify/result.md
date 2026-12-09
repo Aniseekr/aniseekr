@@ -30,3 +30,7 @@
 - 景點清單加上 icon（`after/spots-sheet-icons.png`）：精確定位的點用 pin，只有區域的點（`precision === 'area'`）用區域圖示，和地圖圖例一致；城市標題前加地圖 icon。PDF 上有圈號的景點照舊顯示圈號。iOS 模擬器 PASS。
 - 景點清單改成兩層（iOS 模擬器 PASS）：先顯示城市方塊（`after/spots-city-tiles.png`，一排兩個，依景點數排序；沒有城市的歸成「其他」）。點城市才列出該城市的景點（`after/spots-city-list.png`，有返回鍵）。只有一個城市時直接列出。
 - 地址解析 bug：`沼津市市場町` 被拆成「沼津市市」。原本補「市」的規則只該套用在 四日市市／廿日市市，已改成只對這兩個名稱生效，並在 `spot-area.test.ts` 加了回歸測試。修正後沼津市從 69 變 70。
+
+## 活動改成直列清單（2026-12-09）
+- Explorer 首頁「活動」頁籤：原本左右滑的大卡改成直列 ListRow（小海報、名稱、剩幾天・地點），最多 4 筆，其餘走「全部」。
+- iOS 模擬器（Release 殼 + 新 bundle）截圖：`after/events-list.png`。Android 未跑。
