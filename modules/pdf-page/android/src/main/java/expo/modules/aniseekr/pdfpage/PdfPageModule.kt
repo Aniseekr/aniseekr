@@ -68,11 +68,14 @@ class PdfPageModule : Module() {
       }
     }
 
-    // A sharp crop of one page: region x, y, w, h (0–1, top-left origin)
-    // drawn at outWidth × outHeight pixels.
+    // A sharp crop of one page: region [x, y, w, h] (0–1, top-left origin)
+    // drawn at outWidth × outHeight pixels. The region is one array because
+    // Expo's Kotlin functions take at most 8 arguments.
     AsyncFunction("renderRegion") {
-      pdfUri: String, pageIndex: Int, x: Double, y: Double, w: Double, h: Double,
+      pdfUri: String, pageIndex: Int, region: List<Double>,
       outWidth: Double, outHeight: Double, outUri: String ->
+      require(region.size == 4) { "Region must be [x, y, w, h]" }
+      val (x, y, w, h) = region
       require(w > 0 && h > 0 && outWidth >= 1 && outHeight >= 1) { "Empty region" }
       val out = File(Uri.parse(outUri).path ?: throw IllegalArgumentException("Not a file URI"))
       openRenderer(pdfUri) { renderer ->

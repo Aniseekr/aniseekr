@@ -65,11 +65,13 @@ public class AniseekrPdfPageModule: Module {
       return detectPanels(page).map { [Double($0.minX), Double($0.minY), Double($0.width), Double($0.height)] }
     }
 
-    /// A sharp crop of page `pageIndex`: the region `x, y, w, h` (0–1 of the
+    /// A sharp crop of page `pageIndex`: the region `[x, y, w, h]` (0–1 of the
     /// displayed page, top-left origin) drawn at `outWidth × outHeight` pixels.
     AsyncFunction("renderRegion") {
-      (pdfUri: String, pageIndex: Int, x: Double, y: Double, w: Double, h: Double,
+      (pdfUri: String, pageIndex: Int, region: [Double],
        outWidth: Double, outHeight: Double, outUri: String) throws -> Bool in
+      guard region.count == 4 else { throw PdfPageError("Region must be [x, y, w, h]") }
+      let (x, y, w, h) = (region[0], region[1], region[2], region[3])
       let document = try openDocument(pdfUri)
       guard let page = document.page(at: pageIndex) else {
         throw PdfPageError("No page \(pageIndex)")

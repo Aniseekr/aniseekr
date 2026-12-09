@@ -12,10 +12,8 @@ interface NativePdfPageModule {
   renderRegion?(
     pdfUri: string,
     pageIndex: number,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
+    /** [x, y, w, h] — one array: Expo's Kotlin functions take at most 8 arguments. */
+    region: number[],
     outWidth: number,
     outHeight: number,
     outUri: string
@@ -64,7 +62,14 @@ export async function renderPdfRegion(
   outUri: string
 ): Promise<void> {
   if (!native?.renderRegion) throw new Error('PDF region renderer unavailable');
-  await native.renderRegion(pdfUri, pageIndex, rect.x, rect.y, rect.w, rect.h, outWidth, outHeight, outUri);
+  await native.renderRegion(
+    pdfUri,
+    pageIndex,
+    [rect.x, rect.y, rect.w, rect.h],
+    outWidth,
+    outHeight,
+    outUri
+  );
 }
 
 /** Whether this build can find a page's panels. */
