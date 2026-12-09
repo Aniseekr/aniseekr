@@ -34,3 +34,7 @@
 ## 活動改成直列清單（2026-12-09）
 - Explorer 首頁「活動」頁籤：原本左右滑的大卡改成直列 ListRow（小海報、名稱、剩幾天・地點），最多 4 筆，其餘走「全部」。
 - iOS 模擬器（Release 殼 + 新 bundle）截圖：`after/events-list.png`。Android 未跑。
+
+## 作品地圖頂部按鈕統一大小（2026-12-09）
+- 返回／分享原本 40×40、圖層 44×44：`RoundHeaderButton` 改成 44（`Size.minTouchTarget`），圖層按鈕改用同一元件，外框和底色也一致。
+- iOS 模擬器截圖 `after/header-buttons.png`；圖層選單打開位置正常。Android 未跑。

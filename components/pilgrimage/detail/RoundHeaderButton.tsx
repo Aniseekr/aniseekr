@@ -1,11 +1,12 @@
-// RoundHeaderButton — circular sticky-header action (back / album / share).
+// RoundHeaderButton — square sticky-header action (back / share / layers), one
+// size for every button in the map header.
 // Tiny pressable; memo'd to match sibling extraction style.
 
 import React, { memo, useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ThemePalette } from '../../../context/ThemeContext';
-import { Radius } from '../../../constants/DesignSystem';
+import { Radius, Size } from '../../../constants/DesignSystem';
 import { Pictogram, type PictogramName } from '../../themed';
 
 export interface RoundHeaderButtonProps {
@@ -64,8 +65,8 @@ export const RoundHeaderButton = memo(RoundHeaderButtonImpl, areEqual);
 function makeHeaderStyles(theme: ThemePalette) {
   return StyleSheet.create({
     roundBtn: {
-      width: 40,
-      height: 40,
+      width: Size.minTouchTarget,
+      height: Size.minTouchTarget,
       borderRadius: Radius.sm,
       alignItems: 'center',
       justifyContent: 'center',

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius, Shadow, Size, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
+import { RoundHeaderButton } from './RoundHeaderButton';
 import { Pictogram, SheetBackdrop, ThemedText } from '../../themed';
 
 interface PilgrimageDetailToolsMenuProps {
@@ -82,7 +83,14 @@ export function PilgrimageDetailToolsMenu({
         ]
       : []),
     ...(browseLabel
-      ? [{ key: 'source', label: browseLabel, icon: 'open-outline' as const, onPress: onOpenBrowse }]
+      ? [
+          {
+            key: 'source',
+            label: browseLabel,
+            icon: 'open-outline' as const,
+            onPress: onOpenBrowse,
+          },
+        ]
       : []),
   ];
 
@@ -94,21 +102,13 @@ export function PilgrimageDetailToolsMenu({
 
   return (
     <>
-      <Pressable
+      <RoundHeaderButton
+        pictogram="layers"
         onPress={() => setVisible(true)}
-        accessibilityRole="button"
         accessibilityLabel={t('pilgrimage.detail.openToolsA11y')}
-        hitSlop={6}
-        style={({ pressed }) => [
-          styles.trigger,
-          {
-            backgroundColor: `${theme.background.secondary}E8`,
-            borderColor: `${themeColor}55`,
-          },
-          pressed && { opacity: 0.78 },
-        ]}>
-        <Pictogram name="layers" size={22} ink={theme.text.primary} accent={themeColor} />
-      </Pressable>
+        tint={themeColor}
+        theme={theme}
+      />
 
       <Modal
         visible={visible}
@@ -196,14 +196,6 @@ export function PilgrimageDetailToolsMenu({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  trigger: {
-    width: Size.minTouchTarget,
-    height: Size.minTouchTarget,
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   menu: {
     position: 'absolute',
