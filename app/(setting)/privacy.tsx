@@ -3,6 +3,8 @@ import { Radius, Spacing, Typography } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { SettingsScreenLayout } from '../../components/setting/SettingsScreenLayout';
 import { useT } from '../../libs/i18n';
+import { useAdsPrivacyOptions } from '../../libs/services/ads/consent';
+import { ThemedButton } from '../../components/themed';
 
 const SECTION_KEYS = [
   'storeLocal',
@@ -21,6 +23,8 @@ const SECTION_KEYS = [
 export default function PrivacyScreen() {
   const { theme } = useTheme();
   const t = useT();
+  // Only where the law asks (EEA, UK, Switzerland): change the ad consent.
+  const adChoices = useAdsPrivacyOptions();
 
   return (
     <SettingsScreenLayout
@@ -47,6 +51,14 @@ export default function PrivacyScreen() {
           </Text>
         </View>
       ))}
+      {adChoices.required ? (
+        <ThemedButton
+          variant="secondary"
+          fullWidth
+          label={t('settings.privacyScreen.adChoices')}
+          onPress={() => void adChoices.open()}
+        />
+      ) : null}
       <Text style={[styles.updated, { color: theme.text.tertiary }]}>
         {t('settings.privacyScreen.updated')}
       </Text>

@@ -6,6 +6,7 @@
  */
 import { AppState } from 'react-native';
 import { NPA_REQUEST_OPTIONS, getAdUnitId } from './ad-config';
+import { ensureAdsConsent } from './consent';
 import {
   isNativeAdBackingOff,
   noteNativeAdLoadFailed,
@@ -60,7 +61,8 @@ function getAdsModule(): AdsModule | null {
   return adsModule;
 }
 
-let initPromise: Promise<void> | null = null;
+/** Consent, then SDK init; false when ads may not be requested this launch. */
+let initPromise: Promise<boolean> | null = null;
 
 // Back in the foreground after a dead-signal stretch: let the next request try
 // instead of waiting out a backoff built up while offline.
@@ -86,11 +88,14 @@ export function requestNativeAd(): Promise<NativeAdLike | null> {
   if (!mod) return Promise.resolve(null);
   attachForegroundReset();
 
-  initPromise ??= mod
-    .default()
-    .initialize()
-    .then(() => undefined)
-    .catch((error) => console.warn('[ads] initialize failed', error));
+  initPromise ??= ensureAdsConsent().then(async (canRequestAds) => {
+    if (!canRequestAds) return false;
+    await mod
+      .default()
+      .initialize()
+      .catch((error) => console.warn('[ads] initialize failed', error));
+    return true;
+  });
   const ready = initPromise;
 
   return new Promise((resolve) => {
@@ -105,7 +110,13 @@ export function requestNativeAd(): Promise<NativeAdLike | null> {
     };
 
     void ready
-      .then(() => {
+      .then((canRequestAds) => {
+        // No consent where it is required: no ad, and not a load failure.
+        if (!canRequestAds) {
+          settled = true;
+          resolve(null);
+          return null;
+        }
         // Timed from the request, not from SDK init: the first initialize()
         // can take seconds on a cold start.
         timeout = setTimeout(fail, REQUEST_TIMEOUT_MS);
@@ -117,6 +128,7 @@ export function requestNativeAd(): Promise<NativeAdLike | null> {
         });
       })
       .then((ad) => {
+        if (!ad) return;
         if (settled) {
           ad.destroy();
           return;
