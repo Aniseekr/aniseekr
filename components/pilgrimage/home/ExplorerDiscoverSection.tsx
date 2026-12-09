@@ -14,17 +14,20 @@ import { bangumiSubjectImageUrl } from '../../../libs/clients/bangumi-client';
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
 import type { UsePilgrimageHubScreenData } from '../../../hooks/usePilgrimageHubScreenData';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
+import { OfficialEventCard, useOfficialEventPicks } from './OfficialEvents';
 
 const RAIL_LIMIT = 15;
 
-type DiscoverTab = 'popular' | 'tourism88';
+type DiscoverTab = 'events' | 'popular' | 'officialMaps' | 'tourism88';
 
 export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreenData }) {
   const router = useRouter();
   const t = useT();
   const { language } = useI18n();
   const { theme } = useTheme();
-  const [picked, setPicked] = useState<DiscoverTab>('popular');
+  const events = useOfficialEventPicks();
+  // Time-bound events first while any are on; otherwise the popular works.
+  const [picked, setPicked] = useState<DiscoverTab | null>(null);
 
   const openWork = (work: PilgrimageWork) => {
     hapticsBridge.tap();
@@ -37,42 +40,68 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
     );
   };
 
+  const posterRail = (works: readonly PilgrimageWork[], meta: (work: PilgrimageWork) => string) => (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
+      {works.slice(0, RAIL_LIMIT).map((work) => {
+        const title = getPilgrimageAnimeTitles(work, { appLanguage: language }).primary;
+        return (
+          <PosterRailCard
+            key={work.key}
+            accessibilityLabel={title}
+            imageUri={work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : undefined}
+            title={
+              <ThemedText variant="caption" weight="700" numberOfLines={1}>
+                {title}
+              </ThemedText>
+            }
+            meta={
+              <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+                {meta(work)}
+              </ThemedText>
+            }
+            onPress={() => openWork(work)}
+            onPressIn={() => void pilgrimageRepository.getSpotsByKey(work.key).catch(() => undefined)}
+          />
+        );
+      })}
+    </ScrollView>
+  );
+
   const tabs: { key: DiscoverTab; label: string; all: () => void; rail: ReactNode }[] = [];
-  if (data.popularList.length) {
+  if (events.length) {
     tabs.push({
-      key: 'popular',
-      label: t('tabs.pilgrimageHome.popular'),
-      all: () => router.push('/pilgrimage/list/popular'),
+      key: 'events',
+      label: t('tabs.pilgrimageHome.tabEvents'),
+      all: () => router.push('/pilgrimage/news'),
       rail: (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.rail}>
-          {data.popularList.slice(0, RAIL_LIMIT).map((work) => {
-            const title = getPilgrimageAnimeTitles(work, { appLanguage: language }).primary;
-            return (
-              <PosterRailCard
-                key={work.key}
-                accessibilityLabel={title}
-                imageUri={work.bgm?.[0] ? bangumiSubjectImageUrl(work.bgm[0], 'common') : undefined}
-                title={
-                  <ThemedText variant="caption" weight="700" numberOfLines={1}>
-                    {title}
-                  </ThemedText>
-                }
-                meta={
-                  <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                    {t('tabs.pilgrimageHome.spotCount', { count: work.n })}
-                  </ThemedText>
-                }
-                onPress={() => openWork(work)}
-                onPressIn={() =>
-                  void pilgrimageRepository.getSpotsByKey(work.key).catch(() => undefined)
-                }
-              />
-            );
-          })}
+          {events.slice(0, RAIL_LIMIT).map((pick) => (
+            <OfficialEventCard key={pick.row.event.id} pick={pick} works={data.allWorks} />
+          ))}
         </ScrollView>
+      ),
+    });
+  }
+  if (data.popularList.length) {
+    tabs.push({
+      key: 'popular',
+      label: t('tabs.pilgrimageHome.popular'),
+      all: () => router.push('/pilgrimage/list/popular'),
+      rail: posterRail(data.popularList, (work) =>
+        t('tabs.pilgrimageHome.spotCount', { count: work.n })
+      ),
+    });
+  }
+  if (data.officialMapWorks.length) {
+    tabs.push({
+      key: 'officialMaps',
+      label: t('tabs.pilgrimageHome.tabOfficialMaps'),
+      all: () => router.push('/pilgrimage/list/officialMaps'),
+      rail: posterRail(data.officialMapWorks, (work) =>
+        t('tabs.pilgrimageHome.mapCount', { count: work.maps ?? 0 })
       ),
     });
   }
@@ -149,11 +178,15 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
   if (!tabs.length) return null;
   const active = tabs.find((tab) => tab.key === picked) ?? tabs[0];
 
-  // One rail at a time behind tabs, instead of three stacked rails to scroll past.
+  // One rail at a time behind tabs, instead of stacked rails and entry tiles.
   return (
     <View style={styles.category}>
       <View style={styles.header}>
-        <View style={styles.tabs}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tabsScroll}
+          contentContainerStyle={styles.tabs}>
           {tabs.map((tab) => {
             const on = tab.key === active.key;
             return (
@@ -174,7 +207,7 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
               />
             );
           })}
-        </View>
+        </ScrollView>
         <ThemedButton
           label={t('tabs.pilgrimageHome.all')}
           variant="ghost"
@@ -199,6 +232,7 @@ function find88Work(
 const styles = StyleSheet.create({
   category: { gap: Spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  tabs: { flexDirection: 'row', gap: Spacing.xxs, flexShrink: 1 },
+  tabsScroll: { flexShrink: 1 },
+  tabs: { flexDirection: 'row', gap: Spacing.xxs },
   rail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },
 });

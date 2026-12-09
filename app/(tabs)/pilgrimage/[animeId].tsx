@@ -409,7 +409,10 @@ export default function PilgrimageDetailScreen() {
   const spotIntel = usePilgrimageDetailIntel(anime?.bgm?.[0] ?? bangumiId ?? null, activeSpot);
 
   useEffect(() => {
-    const focusedGroup = focusSpotId ? groupedSpotByPointId.get(focusSpotId) : null;
+    // `?? null`: Map.get gives undefined while the work's spots are still
+    // loading, and that must not count as "available" — it would mark the
+    // focus consumed before the spot exists (cold opens, e.g. from saved maps).
+    const focusedGroup = focusSpotId ? (groupedSpotByPointId.get(focusSpotId) ?? null) : null;
     const focusedSpot = focusedGroup;
     const resolved = resolvePilgrimageSpotFocus({
       workId: routeAnimeId,

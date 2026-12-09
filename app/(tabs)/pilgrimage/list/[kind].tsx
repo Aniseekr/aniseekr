@@ -2,7 +2,15 @@ import { useMemo } from 'react';
 import { FlatList, Linking, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ScreenHeader, ThemedButton, ThemedText, Skeleton } from '../../../../components/themed';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {
+  ScreenHeader,
+  ThemedButton,
+  ThemedIconButton,
+  ThemedText,
+  Skeleton,
+} from '../../../../components/themed';
+import { useSavedOfficialMaps } from '../../../../libs/services/pilgrimage/official-map-files';
 import { SpotImage } from '../../../../components/pilgrimage/SpotImage';
 import { NearbySpotRow } from '../../../../components/pilgrimage/home/ExplorerHomeRows';
 import { usePilgrimageHubScreenData } from '../../../../hooks/usePilgrimageHubScreenData';
@@ -36,6 +44,8 @@ export default function PilgrimageListScreen() {
   const t = useT();
   const { language } = useI18n();
   const { theme } = useTheme();
+  // Saved map PDFs live with the official maps they came from.
+  const hasSavedMaps = useSavedOfficialMaps().length > 0;
   const title =
     kind === 'nearby'
       ? t('tabs.pilgrimageHome.nearby')
@@ -127,7 +137,18 @@ export default function PilgrimageListScreen() {
       edges={['top', 'bottom']}
       style={[styles.root, { backgroundColor: theme.background.primary }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader title={title} />
+      <ScreenHeader
+        title={title}
+        right={
+          kind === 'officialMaps' && hasSavedMaps ? (
+            <ThemedIconButton
+              accessibilityLabel={t('pilgrimage.savedMaps.title')}
+              icon={(color) => <Ionicons name="download-outline" size={22} color={color} />}
+              onPress={() => router.push('/pilgrimage/maps')}
+            />
+          ) : undefined
+        }
+      />
       {kind === 'nearby' ? (
         data.nearbyPending || data.locationStatus === 'pending' ? (
           <Skeleton.AnimeCardList count={5} />

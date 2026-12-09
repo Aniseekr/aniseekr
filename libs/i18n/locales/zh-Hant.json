@@ -534,7 +534,8 @@
         }
       },
       "subtitle": "你的資料會怎麼處理",
-      "updated": "最後更新：2026 年 7 月"
+      "updated": "最後更新：2026 年 7 月",
+      "adChoices": "廣告隱私選項"
     },
     "syncHubScreen": {
       "conflictsTitle": "同步衝突",
@@ -1000,7 +1001,9 @@
       "eventOngoingShort": "常設",
       "eventSource": "來源：{host}",
       "tourism88Source": "アニメツーリズム協會 · {year} 年版",
-      "noEventsNow": "目前沒有進行中的官方活動"
+      "noEventsNow": "目前沒有進行中的官方活動",
+      "tabEvents": "活動",
+      "tabOfficialMaps": "官方地圖"
     },
     "pilgrimageScreen": {
       "errorLoadFailed": "載入失敗"
@@ -1907,7 +1910,15 @@
       "spotsUnavailable": "無法載入景點",
       "showOnMap": "在地圖上顯示",
       "showOnPdf": "在這份地圖上顯示",
-      "page": "第 {n} 頁"
+      "page": "第 {n} 頁",
+      "chooseMap": "選擇地圖",
+      "prevPage": "上一頁",
+      "nextPage": "下一頁",
+      "savedShort": "已存",
+      "wholePage": "全頁",
+      "prevPanel": "上一區",
+      "nextPanel": "下一區",
+      "otherArea": "其他"
     },
     "planner": {
       "title": "巡禮行程",

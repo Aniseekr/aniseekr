@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
+import { Pictogram, ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
 import { HubMapHero } from '../../../components/pilgrimage/home/HubMapHero';
 import {
   usePilgrimageHubScreenData,
@@ -25,13 +25,9 @@ import {
 import { useWorkShortcuts } from '../../../hooks/useWorkShortcuts';
 import { myWorksRail } from '../../../libs/services/pilgrimage/work-shortcuts';
 import { ExplorerDiscoverSection } from '../../../components/pilgrimage/home/ExplorerDiscoverSection';
-import { OfficialPicksSection } from '../../../components/pilgrimage/home/OfficialPicksSection';
-import { HomeSearchField } from '../../../components/common/HomeSearchField';
 import { TrackShortcut } from '../../../components/pilgrimage/track/TrackEntry';
-import { WALK_RECORDING_SUPPORTED } from '../../../libs/services/pilgrimage/track/track-recorder';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { pilgrimageRepository } from '../../../libs/services/pilgrimage/pilgrimage-repository';
-import { useSavedOfficialMaps } from '../../../libs/services/pilgrimage/official-map-files';
 import type { NearbySpotHit } from '../../../libs/services/pilgrimage/spot-index';
 import { getPilgrimageAnimeTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 
@@ -57,7 +53,9 @@ function ExplorerHomeList({
   const { theme } = useTheme();
   const t = useT();
   const { visibleTabs } = useExperienceMode();
-  const hasSavedMaps = useSavedOfficialMaps().length > 0;
+  // Camera and footprints get a button on the map when they have no tab.
+  const showCamera = !visibleTabs.includes('explorerCamera');
+  const showJournal = !visibleTabs.includes('explorerJournal');
   const bottom = bottomPad(insets) + TabBar.height;
   const shortcuts = useWorkShortcuts();
   const workMeta = useMyWorkMeta();
@@ -147,53 +145,19 @@ function ExplorerHomeList({
           <ThemedText variant="headlineLarge" weight="700" style={styles.headingTitle}>
             {t('tabs.pilgrimage')}
           </ThemedText>
-          {hasSavedMaps ? (
-            <ThemedIconButton
-              accessibilityLabel={t('pilgrimage.savedMaps.title')}
-              icon={(color) => <Ionicons name="document-text-outline" size={22} color={color} />}
-              onPress={() => router.push('/pilgrimage/maps')}
-            />
-          ) : null}
+          <ThemedIconButton
+            accessibilityLabel={t('tabs.pilgrimageHome.search')}
+            icon={(color) => <Ionicons name="search" size={22} color={color} />}
+            onPress={() =>
+              router.push({ pathname: '/search', params: { context: 'pilgrimage' } })
+            }
+          />
           <ThemedIconButton
             accessibilityLabel={t('pilgrimage.planner.title')}
             icon={(color) => <Ionicons name="calendar-outline" size={22} color={color} />}
             onPress={() => router.push('/pilgrimage/plan')}
           />
         </View>
-        <HomeSearchField
-          label={t('tabs.pilgrimageHome.search')}
-          onPress={() => router.push({ pathname: '/search', params: { context: 'pilgrimage' } })}
-        />
-        {WALK_RECORDING_SUPPORTED ||
-        !visibleTabs.includes('explorerCamera') ||
-        !visibleTabs.includes('explorerJournal') ? (
-          <View style={styles.shortcuts}>
-            <TrackShortcut />
-            {!visibleTabs.includes('explorerCamera') ? (
-              <ThemedButton
-                size="sm"
-                variant="secondary"
-                label={t('tabs.explorerCamera')}
-                onPress={() => router.push('/pilgrimage/capture')}
-              />
-            ) : null}
-            {!visibleTabs.includes('explorerJournal') ? (
-              <ThemedButton
-                size="sm"
-                variant="secondary"
-                label={t('tabs.explorerJournal')}
-                onPress={() => router.push('/pilgrimage/album')}
-              />
-            ) : null}
-          </View>
-        ) : null}
-        <OfficialPicksSection data={data} />
-        {myWorkItems.length ? (
-          // Pinned, then recently opened, then the collection: one tap back to a
-          // work instead of another search. First because it is the most direct
-          // thing a returning user wants.
-          <MyWorksRail title={t('tabs.pilgrimageHome.myWorks')} items={myWorkItems} />
-        ) : null}
         <View style={styles.section}>
           {/* The map is the entry: real nearby pins, or Japan plus one
               "enable location" action when we don't know where the user is. */}
@@ -208,6 +172,31 @@ function ExplorerHomeList({
             onOpenMap={onShowMap}
             onRequestLocation={() => void data.requestLocation()}
             onOpenSettings={() => void Linking.openSettings()}
+            action={<TrackShortcut />}
+            tools={
+              showCamera || showJournal ? (
+                <>
+                  {showCamera ? (
+                    <ThemedIconButton
+                      accessibilityLabel={t('tabs.explorerCamera')}
+                      icon={(color) => (
+                        <Pictogram name="camera" size={22} ink={color} accent={theme.accent} />
+                      )}
+                      onPress={() => router.push('/pilgrimage/capture')}
+                    />
+                  ) : null}
+                  {showJournal ? (
+                    <ThemedIconButton
+                      accessibilityLabel={t('tabs.explorerJournal')}
+                      icon={(color) => (
+                        <Pictogram name="album" size={22} ink={color} accent={theme.accent} />
+                      )}
+                      onPress={() => router.push('/pilgrimage/album')}
+                    />
+                  ) : null}
+                </>
+              ) : null
+            }
           />
           {data.locationStatus === 'granted' && data.nearbySpots.length ? (
             <View style={styles.nearbyRows}>
@@ -239,6 +228,11 @@ function ExplorerHomeList({
             </ThemedText>
           ) : null}
         </View>
+        {myWorkItems.length ? (
+          // Pinned, then recently opened, then the collection: one tap back to a
+          // work instead of another search.
+          <MyWorksRail title={t('tabs.pilgrimageHome.myWorks')} items={myWorkItems} />
+        ) : null}
         <ExplorerDiscoverSection data={data} />
         {data.error ? (
           <ThemedText variant="bodyMedium" tone="secondary">
@@ -284,7 +278,6 @@ const styles = StyleSheet.create({
   headingTitle: { flex: 1 },
   root: { flex: 1 },
   content: { paddingHorizontal: Spacing.screenPadding, paddingTop: Spacing.md, gap: Spacing.lg },
-  shortcuts: { flexDirection: 'row', gap: Spacing.sm },
   section: { gap: Spacing.sm },
   nearbyRows: { gap: Spacing.xs },
   rail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },

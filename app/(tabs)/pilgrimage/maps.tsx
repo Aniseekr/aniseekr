@@ -1,12 +1,12 @@
 // Official map PDFs saved on this phone, grouped by work: open one, or delete it.
 import { useMemo } from 'react';
-import { Alert, Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { Alert, SectionList, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { ScreenHeader, ThemedIconButton, ThemedText } from '../../../components/themed';
-import { Size, Spacing } from '../../../constants/DesignSystem';
+import { ListRow, ScreenHeader, ThemedIconButton, ThemedText } from '../../../components/themed';
+import { Radius, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import {
@@ -15,7 +15,6 @@ import {
   type SavedOfficialMap,
 } from '../../../libs/services/pilgrimage/official-map-files';
 import { formatPackBytes } from '../../../libs/services/pilgrimage/offline-pack/pack-format';
-import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 
 export default function SavedOfficialMapsScreen() {
   const router = useRouter();
@@ -34,7 +33,6 @@ export default function SavedOfficialMapsScreen() {
   }, [maps]);
 
   const open = (map: SavedOfficialMap) => {
-    hapticsBridge.tap();
     router.push({
       pathname: '/pilgrimage/map-pdf',
       params: {
@@ -80,46 +78,44 @@ export default function SavedOfficialMapsScreen() {
         }
         renderSectionHeader={({ section }) => (
           <ThemedText
-            variant="captionSmall"
-            tone="tertiary"
+            variant="bodySmall"
             weight="700"
             numberOfLines={1}
             style={styles.sectionHeader}>
             {section.title}
           </ThemedText>
         )}
-        renderItem={({ item, index }) => (
+        renderItem={({ item, index, section }) => (
+          // Each work's maps sit in one card, like the spot list's towns.
           <View
             style={[
-              styles.row,
-              index > 0 && {
-                borderTopColor: theme.glassBorder,
-                borderTopWidth: StyleSheet.hairlineWidth,
+              styles.cardRow,
+              {
+                backgroundColor: theme.background.secondary,
+                borderColor: theme.glassBorder,
               },
+              index === 0 && styles.cardTop,
+              index === section.data.length - 1 && styles.cardBottom,
             ]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${item.title}, ${item.mapTitle ?? item.publisher}`}
+            <ListRow
+              divider={index > 0}
+              leading={<Ionicons name="document-text-outline" size={22} color={theme.accent} />}
+              title={item.mapTitle ?? item.publisher}
+              meta={
+                item.mapTitle
+                  ? `${item.publisher} · ${formatPackBytes(item.bytes)}`
+                  : formatPackBytes(item.bytes)
+              }
               onPress={() => open(item)}
-              style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
-              <Ionicons name="document-text-outline" size={22} color={theme.accent} />
-              <View style={styles.text}>
-                <ThemedText variant="bodySmall" weight="700" numberOfLines={1}>
-                  {item.mapTitle ?? item.publisher}
-                </ThemedText>
-                <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                  {item.mapTitle
-                    ? `${item.publisher} · ${formatPackBytes(item.bytes)}`
-                    : formatPackBytes(item.bytes)}
-                </ThemedText>
-              </View>
-            </Pressable>
-            <ThemedIconButton
-              variant="ghost"
-              haptic="none"
-              accessibilityLabel={t('common.delete')}
-              icon={(color) => <Ionicons name="trash-outline" size={20} color={color} />}
-              onPress={() => confirmDelete(item)}
+              trailing={
+                <ThemedIconButton
+                  variant="ghost"
+                  haptic="none"
+                  accessibilityLabel={t('common.delete')}
+                  icon={(color) => <Ionicons name="trash-outline" size={20} color={color} />}
+                  onPress={() => confirmDelete(item)}
+                />
+              }
             />
           </View>
         )}
@@ -139,15 +135,25 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     padding: Spacing.xl,
   },
-  sectionHeader: { paddingTop: Spacing.md, paddingBottom: Spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  open: {
-    flex: 1,
-    minHeight: Size.minTouchTarget + Spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
+  sectionHeader: {
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.xs,
+    paddingHorizontal: Spacing.xxs,
   },
-  text: { flex: 1, minWidth: 0, gap: 2 },
-  pressed: { opacity: 0.6 },
+  cardRow: {
+    paddingLeft: Spacing.sm,
+    paddingRight: Spacing.xxs,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+  },
+  cardTop: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: Radius.lg,
+    borderTopRightRadius: Radius.lg,
+  },
+  cardBottom: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomLeftRadius: Radius.lg,
+    borderBottomRightRadius: Radius.lg,
+  },
 });

@@ -540,7 +540,8 @@
         }
       },
       "subtitle": "What happens to your data",
-      "updated": "Last updated: July 2026"
+      "updated": "Last updated: July 2026",
+      "adChoices": "Ad privacy choices"
     },
     "syncHubScreen": {
       "conflictsTitle": "Sync conflicts",
@@ -1021,7 +1022,9 @@
       "eventOngoingShort": "Ongoing",
       "eventSource": "Source: {host}",
       "tourism88Source": "Anime Tourism Association · {year} edition",
-      "noEventsNow": "No official events running right now"
+      "noEventsNow": "No official events running right now",
+      "tabEvents": "Events",
+      "tabOfficialMaps": "Official maps"
     },
     "pilgrimageScreen": {
       "errorLoadFailed": "Failed to load"
@@ -1944,7 +1947,15 @@
       "spotsUnavailable": "Couldn’t load the spots",
       "showOnMap": "Show on the map",
       "showOnPdf": "Show on this map",
-      "page": "Page {n}"
+      "page": "Page {n}",
+      "chooseMap": "Choose a map",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "savedShort": "Saved",
+      "wholePage": "Whole page",
+      "prevPanel": "Previous section",
+      "nextPanel": "Next section",
+      "otherArea": "Other"
     },
     "planner": {
       "title": "Itinerary",

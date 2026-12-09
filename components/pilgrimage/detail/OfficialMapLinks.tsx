@@ -52,7 +52,15 @@ function OfficialMapChip({
     if (isPdf) {
       router.push({
         pathname: '/pilgrimage/map-pdf',
-        params: { url, publisher, mapTitle: map.title ?? '', workKey, title: workTitle },
+        params: {
+          url,
+          publisher,
+          mapTitle: map.title ?? '',
+          workKey,
+          title: workTitle,
+          // The work's map is right under the viewer: "map" goes back to it.
+          fromWork: '1',
+        },
       });
       return;
     }

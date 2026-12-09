@@ -534,7 +534,8 @@
         }
       },
       "subtitle": "あなたのデータの扱いについて",
-      "updated": "最終更新：2026年7月"
+      "updated": "最終更新：2026年7月",
+      "adChoices": "広告のプライバシー設定"
     },
     "syncHubScreen": {
       "conflictsTitle": "同期の競合",
@@ -1000,7 +1001,9 @@
       "eventOngoingShort": "開催中",
       "eventSource": "出典：{host}",
       "tourism88Source": "アニメツーリズム協会 · {year}年版",
-      "noEventsNow": "開催中の公式イベントはありません"
+      "noEventsNow": "開催中の公式イベントはありません",
+      "tabEvents": "イベント",
+      "tabOfficialMaps": "公式マップ"
     },
     "pilgrimageScreen": {
       "errorLoadFailed": "読み込みに失敗しました"
@@ -1907,7 +1910,15 @@
       "spotsUnavailable": "スポットを読み込めませんでした",
       "showOnMap": "地図で表示",
       "showOnPdf": "このマップで表示",
-      "page": "{n} ページ"
+      "page": "{n} ページ",
+      "chooseMap": "マップを選ぶ",
+      "prevPage": "前のページ",
+      "nextPage": "次のページ",
+      "savedShort": "保存済み",
+      "wholePage": "全体",
+      "prevPanel": "前のエリア",
+      "nextPanel": "次のエリア",
+      "otherArea": "その他"
     },
     "planner": {
       "title": "旅程",

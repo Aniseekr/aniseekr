@@ -1,11 +1,11 @@
-// Official picks — the first thing on the pilgrimage hub after search: running
-// official events (period + source), the Anime Tourism 88 selection, and works
-// whose page has an official pilgrimage map. Everything shown comes from Atlas
-// locality data or the Atlas works index; an event drops off the day after it ends.
+// Official events for the pilgrimage hub's discover rail: running and upcoming
+// events from Atlas locality data, one card each (timing, name, area; the
+// source is on the event page and in the card's label). An event drops off the
+// day after it ends.
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Pictogram, ThemedSurface, ThemedText, type PictogramName } from '../../themed';
+import { Pictogram, ThemedSurface, ThemedText } from '../../themed';
 import { SpotImage } from '../SpotImage';
 import { useTheme } from '../../../context/ThemeContext';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
@@ -18,98 +18,14 @@ import {
   type OfficialEventPick,
 } from '../../../libs/services/pilgrimage/official-picks';
 import type { PilgrimageWork } from '../../../libs/services/pilgrimage/types';
-import type { UsePilgrimageHubScreenData } from '../../../hooks/usePilgrimageHubScreenData';
 import { useStampRallyRows } from '../rally/useStampRallyRows';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
-import animeTourism88 from '../../../libs/services/pilgrimage/anime-tourism-88.data.json';
 
-const RAIL_LIMIT = 12;
-const EDITION_YEAR = (animeTourism88 as { year: number }).year;
 
-export function OfficialPicksSection({ data }: { data: UsePilgrimageHubScreenData }) {
-  const router = useRouter();
-  const t = useT();
+/** Running and upcoming official events, newest-relevant first. */
+export function useOfficialEventPicks(): OfficialEventPick[] {
   const { rows } = useStampRallyRows();
-  // `rows` is re-derived when the day rolls over, so picks follow it.
-  const allPicks = useMemo(() => selectOfficialEventPicks(rows, new Date(), Infinity), [rows]);
-  const picks = allPicks.slice(0, RAIL_LIMIT);
-  const runningCount = allPicks.filter((pick) => pick.startsInDays === null).length;
-
-  return (
-    <View style={styles.section}>
-      <ThemedText variant="titleLarge" weight="700">
-        {t('tabs.pilgrimageHome.officialPicks')}
-      </ThemedText>
-      <View style={styles.tiles}>
-        <EntryTile
-          icon="stamp"
-          title={t('tabs.pilgrimageHome.eventsNow')}
-          meta={t('tabs.pilgrimageHome.eventsCount', { count: runningCount })}
-          onPress={() => router.push('/pilgrimage/news')}
-        />
-        <EntryTile
-          icon="bookmark"
-          title={t('tabs.pilgrimageHome.tourism88Title')}
-          meta={t('tabs.pilgrimageHome.tourism88Edition', { year: EDITION_YEAR })}
-          onPress={() => router.push('/pilgrimage/list/tourism88')}
-        />
-        <EntryTile
-          icon="map"
-          title={t('tabs.pilgrimageHome.officialMaps')}
-          meta={t('tabs.pilgrimageHome.officialMapsCount', { count: data.officialMapWorks.length })}
-          onPress={() => router.push('/pilgrimage/list/officialMaps')}
-        />
-      </View>
-      {picks.length ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.rail}>
-          {picks.map((pick) => (
-            <OfficialEventCard key={pick.row.event.id} pick={pick} works={data.allWorks} />
-          ))}
-        </ScrollView>
-      ) : (
-        <ThemedText variant="bodyMedium" tone="secondary">
-          {t('tabs.pilgrimageHome.noEventsNow')}
-        </ThemedText>
-      )}
-    </View>
-  );
-}
-
-function EntryTile({
-  icon,
-  title,
-  meta,
-  onPress,
-}: {
-  icon: PictogramName;
-  title: string;
-  meta: string;
-  onPress: () => void;
-}) {
-  const { theme } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${meta}`}
-      onPress={() => {
-        hapticsBridge.tap();
-        onPress();
-      }}
-      style={({ pressed }) => [styles.tileWrap, { opacity: pressed ? 0.85 : 1 }]}>
-      <ThemedSurface variant="card" style={styles.tile}>
-        <Pictogram name={icon} size={24} ink={theme.text.primary} accent={theme.accent} />
-        <ThemedText variant="caption" weight="700" numberOfLines={2}>
-          {title}
-        </ThemedText>
-        <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-          {meta}
-        </ThemedText>
-      </ThemedSurface>
-    </Pressable>
-  );
+  return useMemo(() => selectOfficialEventPicks(rows, new Date(), Infinity), [rows]);
 }
 
 function formatMonthDay(date: string): string {
@@ -117,7 +33,7 @@ function formatMonthDay(date: string): string {
   return `${Number(month)}/${Number(day)}`;
 }
 
-function OfficialEventCard({
+export function OfficialEventCard({
   pick,
   works,
 }: {
@@ -199,11 +115,6 @@ function OfficialEventCard({
               {area}
             </ThemedText>
           ) : null}
-          {source ? (
-            <ThemedText variant="captionSmall" tone="tertiary" numberOfLines={1}>
-              {t('tabs.pilgrimageHome.eventSource', { host: source })}
-            </ThemedText>
-          ) : null}
         </View>
       </ThemedSurface>
     </Pressable>
@@ -211,17 +122,6 @@ function OfficialEventCard({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: Spacing.sm },
-  tiles: { flexDirection: 'row', gap: Spacing.xs },
-  tileWrap: { flex: 1 },
-  tile: {
-    flex: 1,
-    minHeight: 88,
-    padding: Spacing.sm,
-    gap: Spacing.xxs,
-    borderRadius: Radius.card,
-  },
-  rail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },
   eventCard: { width: 280 },
   eventSurface: {
     flexDirection: 'row',
