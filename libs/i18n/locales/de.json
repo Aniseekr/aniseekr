@@ -3046,6 +3046,18 @@
     "purchaseIncomplete": "Der Kauf wurde nicht abgeschlossen. Bitte versuch es erneut.",
     "noActiveSubscription": "Auf diesem Konto wurde kein aktives Abo gefunden.",
     "renewalDisclosure": "Abos verlängern sich automatisch zum angezeigten Preis, bis sie mindestens 24 Stunden vor Ende des aktuellen Zeitraums gekündigt werden. Die Zahlung wird bei Kaufbestätigung über deine Apple-ID abgerechnet. Verwalte oder kündige jederzeit in den Einstellungen deines Apple-ID-Kontos. Lebenslang ist ein einmaliger Kauf und verlängert sich nicht.",
+    "trialDisclosure": "Der kostenlose Test wird zu einem kostenpflichtigen Abo, wenn du nicht mindestens 24 Stunden vor dem Ende kündigst.",
+    "trialDays": {
+      "one": "{count} Tag kostenlos testen",
+      "other": "{count} Tage kostenlos testen"
+    },
+    "trialMonths": {
+      "one": "{count} Monat kostenlos testen",
+      "other": "{count} Monate kostenlos testen"
+    },
+    "trialThenPerYear": "{trial}, danach {price}/Jahr",
+    "trialThenPerMonth": "{trial}, danach {price}/Monat",
+    "trialThen": "{trial}, danach {price}",
     "offeringsUnavailable": "Abo-Pläne sind derzeit nicht verfügbar.",
     "retry": "Erneut versuchen",
     "proBadge": "Pro",

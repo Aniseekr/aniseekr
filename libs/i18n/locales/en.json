@@ -3057,6 +3057,18 @@
     "purchaseIncomplete": "Purchase did not complete. Please try again.",
     "noActiveSubscription": "No active subscription found on this account.",
     "renewalDisclosure": "Subscriptions auto-renew at the displayed price until cancelled at least 24 hours before the end of the current period. Payment is charged to your Apple ID at confirmation of purchase. Manage or cancel anytime in your Apple ID account settings. Lifetime is a one-time purchase and does not renew.",
+    "trialDisclosure": "The free trial turns into a paid subscription unless you cancel at least 24 hours before it ends.",
+    "trialDays": {
+      "one": "{count}-day free trial",
+      "other": "{count}-day free trial"
+    },
+    "trialMonths": {
+      "one": "{count}-month free trial",
+      "other": "{count}-month free trial"
+    },
+    "trialThenPerYear": "{trial}, then {price}/year",
+    "trialThenPerMonth": "{trial}, then {price}/month",
+    "trialThen": "{trial}, then {price}",
     "offeringsUnavailable": "Subscription plans are currently unavailable.",
     "retry": "Try again",
     "proBadge": "Pro",

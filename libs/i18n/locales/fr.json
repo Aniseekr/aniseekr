@@ -3046,6 +3046,18 @@
     "purchaseIncomplete": "L'achat n'a pas abouti. Veuillez réessayer.",
     "noActiveSubscription": "Aucun abonnement actif trouvé sur ce compte.",
     "renewalDisclosure": "Les abonnements se renouvellent automatiquement au prix affiché, sauf annulation au moins 24 heures avant la fin de la période en cours. Le paiement est débité sur votre identifiant Apple à la confirmation de l'achat. Gérez ou annulez à tout moment dans les réglages de votre identifiant Apple. L'offre À vie est un achat unique et ne se renouvelle pas.",
+    "trialDisclosure": "L’essai gratuit devient un abonnement payant, sauf si vous l’annulez au moins 24 heures avant sa fin.",
+    "trialDays": {
+      "one": "{count} jour d’essai gratuit",
+      "other": "{count} jours d’essai gratuit"
+    },
+    "trialMonths": {
+      "one": "{count} mois d’essai gratuit",
+      "other": "{count} mois d’essai gratuit"
+    },
+    "trialThenPerYear": "{trial}, puis {price}/an",
+    "trialThenPerMonth": "{trial}, puis {price}/mois",
+    "trialThen": "{trial}, puis {price}",
     "offeringsUnavailable": "Les formules d'abonnement sont actuellement indisponibles.",
     "retry": "Réessayer",
     "proBadge": "Pro",

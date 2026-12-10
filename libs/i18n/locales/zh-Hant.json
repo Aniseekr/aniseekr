@@ -3011,6 +3011,16 @@
     "purchaseIncomplete": "購買未完成，請再試一次。",
     "noActiveSubscription": "此帳號沒有有效訂閱。",
     "renewalDisclosure": "訂閱會以畫面顯示的價格自動續訂，除非在目前期間結束至少 24 小時前取消。確認購買時會向你的 Apple ID 收款。你可以隨時在 Apple ID 帳號設定中管理或取消訂閱。終身方案為一次性購買，不會續訂。",
+    "trialDisclosure": "免費試用結束前至少 24 小時沒有取消，就會轉為付費訂閱。",
+    "trialDays": {
+      "other": "免費試用 {count} 天"
+    },
+    "trialMonths": {
+      "other": "免費試用 {count} 個月"
+    },
+    "trialThenPerYear": "{trial}，之後每年 {price}",
+    "trialThenPerMonth": "{trial}，之後每月 {price}",
+    "trialThen": "{trial}，之後 {price}",
     "offeringsUnavailable": "目前無法載入訂閱方案。",
     "retry": "重試",
     "proBadge": "Pro",

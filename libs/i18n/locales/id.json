@@ -2999,6 +2999,16 @@
     "purchaseIncomplete": "Pembelian tidak selesai. Coba lagi.",
     "noActiveSubscription": "Tidak ada langganan aktif di akun ini.",
     "renewalDisclosure": "Langganan diperpanjang otomatis dengan harga yang ditampilkan sampai dibatalkan paling lambat 24 jam sebelum periode berjalan berakhir. Pembayaran ditagihkan ke Apple ID kamu saat pembelian dikonfirmasi. Kelola atau batalkan kapan saja di pengaturan akun Apple ID kamu. Seumur hidup adalah pembelian satu kali dan tidak diperpanjang.",
+    "trialDisclosure": "Uji coba gratis berubah menjadi langganan berbayar kecuali dibatalkan paling lambat 24 jam sebelum berakhir.",
+    "trialDays": {
+      "other": "Uji coba gratis {count} hari"
+    },
+    "trialMonths": {
+      "other": "Uji coba gratis {count} bulan"
+    },
+    "trialThenPerYear": "{trial}, lalu {price}/tahun",
+    "trialThenPerMonth": "{trial}, lalu {price}/bulan",
+    "trialThen": "{trial}, lalu {price}",
     "offeringsUnavailable": "Paket langganan sedang tidak tersedia.",
     "retry": "Coba lagi",
     "proBadge": "Pro",

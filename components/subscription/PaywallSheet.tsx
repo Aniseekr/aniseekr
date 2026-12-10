@@ -20,7 +20,7 @@ import {
   isPurchaseCancelled,
   type SubscriptionOfferingPackage,
 } from '../../libs/services/subscription/subscription-service';
-import { useT, type TranslationKey } from '../../libs/i18n';
+import { useT, type TranslationKey, type TranslationValues } from '../../libs/i18n';
 import { trackClarityEvent } from '../../libs/services/analytics/clarity';
 import { isCameraLookAvailable } from '../../modules/camera-look/src';
 
@@ -273,6 +273,11 @@ export function PaywallSheet({ visible, onClose }: PaywallSheetProps) {
                   <Text style={[styles.packageTitle, { color: theme.text.primary }]}>
                     {labelForPackage(pkg, t)}
                   </Text>
+                  {pkg.freeTrial ? (
+                    <Text style={[styles.packageTrial, { color: theme.accent }]}>
+                      {trialLine(pkg, t)}
+                    </Text>
+                  ) : null}
                   {pkg.product?.description ? (
                     <Text style={[styles.packageDescription, { color: theme.text.secondary }]}>
                       {pkg.product.description}
@@ -291,7 +296,9 @@ export function PaywallSheet({ visible, onClose }: PaywallSheetProps) {
 
             {!subscription.unsupported ? (
               <Text style={[styles.disclosure, { color: theme.text.tertiary }]}>
-                {t('subscription.renewalDisclosure')}
+                {candidates.some((pkg) => pkg.freeTrial)
+                  ? `${t('subscription.trialDisclosure')}\n${t('subscription.renewalDisclosure')}`
+                  : t('subscription.renewalDisclosure')}
               </Text>
             ) : null}
 
@@ -374,6 +381,25 @@ function labelForPackage(
   }
 }
 
+/** "7-day free trial, then $29.99/year" — what the store sheet will charge after. */
+function trialLine(
+  pkg: SubscriptionOfferingPackage,
+  t: (key: TranslationKey, values?: TranslationValues) => string
+): string {
+  const trial = pkg.freeTrial!;
+  const trialLabel =
+    trial.unit === 'DAY' || trial.unit === 'WEEK'
+      ? t('subscription.trialDays', { count: trial.count * (trial.unit === 'WEEK' ? 7 : 1) })
+      : t('subscription.trialMonths', { count: trial.count * (trial.unit === 'YEAR' ? 12 : 1) });
+  const key: TranslationKey =
+    pkg.packageType === 'ANNUAL'
+      ? 'subscription.trialThenPerYear'
+      : pkg.packageType === 'MONTHLY'
+        ? 'subscription.trialThenPerMonth'
+        : 'subscription.trialThen';
+  return t(key, { trial: trialLabel, price: pkg.priceString });
+}
+
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
@@ -441,6 +467,10 @@ const styles = StyleSheet.create({
   },
   packageTitle: {
     ...Typography.titleLarge,
+  },
+  packageTrial: {
+    ...Typography.titleSmall,
+    marginTop: 2,
   },
   packageDescription: {
     ...Typography.bodySmall,

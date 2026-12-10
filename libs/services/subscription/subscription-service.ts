@@ -5,11 +5,19 @@ export type EntitlementId = 'pro';
 
 const NATIVE_PACKAGE = Symbol('rc.nativePackage');
 
+/** A free first period the store will grant this user on purchase. */
+export interface FreeTrial {
+  unit: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
+  count: number;
+}
+
 export interface SubscriptionOfferingPackage {
   identifier: string;
   packageType: string;
   productIdentifier: string;
   priceString: string;
+  /** Only set when the store will actually grant it to this user. */
+  freeTrial: FreeTrial | null;
   product?: {
     title?: string;
     description?: string;
@@ -67,6 +75,9 @@ interface PurchasesModule {
     logOut: () => Promise<unknown>;
     setLogLevel: (level: string) => void;
     showManageSubscriptions?: () => Promise<void>;
+    checkTrialOrIntroductoryPriceEligibility: (
+      productIds: string[]
+    ) => Promise<Record<string, { status: number }>>;
     setLogHandler?: (handler: (level: string, message: string) => void) => void;
   };
   LOG_LEVEL: { VERBOSE?: string; DEBUG: string; INFO: string; WARN: string; ERROR: string };
@@ -211,7 +222,9 @@ class SubscriptionService {
     if (!mod || !this.configured) return [];
     try {
       const raw = await mod.default.getOfferings();
-      return mapOfferings(raw);
+      const offerings = mapOfferings(raw);
+      await dropIneligibleTrials(mod, offerings);
+      return offerings;
     } catch (error) {
       const reason = classifyPurchasesError(error);
       if (reason) {
@@ -377,6 +390,11 @@ interface RawOffering {
   availablePackages?: RawPackage[];
 }
 
+interface RawPeriod {
+  unit?: string;
+  value?: number;
+}
+
 interface RawPackage {
   identifier: string;
   packageType: string;
@@ -385,7 +403,65 @@ interface RawPackage {
     title?: string;
     description?: string;
     priceString?: string;
+    // iOS: the introductory offer, a free trial when price is 0.
+    introPrice?: {
+      price: number;
+      cycles: number;
+      periodUnit: string;
+      periodNumberOfUnits: number;
+    } | null;
+    // Android: Google only lists offers this user is eligible for.
+    defaultOption?: { freePhase?: { billingPeriod?: RawPeriod | null } | null } | null;
   };
+}
+
+const TRIAL_UNITS = new Set<FreeTrial['unit']>(['DAY', 'WEEK', 'MONTH', 'YEAR']);
+
+function freeTrialOf(product: RawPackage['product']): FreeTrial | null {
+  if (!product) return null;
+  let unit: string | undefined;
+  let count = 0;
+  if (Platform.OS === 'android') {
+    const period = product.defaultOption?.freePhase?.billingPeriod;
+    unit = period?.unit;
+    count = period?.value ?? 0;
+  } else if (product.introPrice && product.introPrice.price === 0) {
+    unit = product.introPrice.periodUnit;
+    count = product.introPrice.periodNumberOfUnits * Math.max(1, product.introPrice.cycles);
+  }
+  if (!unit || count <= 0 || !TRIAL_UNITS.has(unit as FreeTrial['unit'])) return null;
+  return { unit: unit as FreeTrial['unit'], count };
+}
+
+const INTRO_ELIGIBLE = 2; // INTRO_ELIGIBILITY_STATUS_ELIGIBLE
+
+/**
+ * On iOS the product carries its intro offer whether or not this Apple ID can
+ * still use it, so ask StoreKit. Unknown or failed counts as not eligible: the
+ * paywall must not promise a trial the store sheet then won't give.
+ */
+async function dropIneligibleTrials(
+  mod: PurchasesModule,
+  offerings: SubscriptionOffering[]
+): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  const packages = offerings.flatMap((o) =>
+    [o.monthly, o.annual, o.lifetime, ...o.availablePackages].filter(
+      (p): p is SubscriptionOfferingPackage => Boolean(p?.freeTrial)
+    )
+  );
+  if (packages.length === 0) return;
+  let eligibility: Record<string, { status: number }> = {};
+  try {
+    eligibility = await mod.default.checkTrialOrIntroductoryPriceEligibility([
+      ...new Set(packages.map((p) => p.productIdentifier)),
+    ]);
+  } catch (error) {
+    if (__DEV__) console.log('[subscription] trial eligibility failed', error);
+  }
+  for (const pkg of packages) {
+    if (eligibility[pkg.productIdentifier]?.status !== INTRO_ELIGIBLE) pkg.freeTrial = null;
+  }
 }
 
 function mapPackage(pkg?: RawPackage | null): SubscriptionOfferingPackage | null {
@@ -395,6 +471,7 @@ function mapPackage(pkg?: RawPackage | null): SubscriptionOfferingPackage | null
     packageType: pkg.packageType,
     productIdentifier: pkg.product?.identifier ?? pkg.identifier,
     priceString: pkg.product?.priceString ?? '',
+    freeTrial: freeTrialOf(pkg.product),
     product: pkg.product
       ? {
           title: pkg.product.title,

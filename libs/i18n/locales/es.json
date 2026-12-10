@@ -3046,6 +3046,18 @@
     "purchaseIncomplete": "La compra no se completó. Inténtalo de nuevo.",
     "noActiveSubscription": "No se encontró ninguna suscripción activa en esta cuenta.",
     "renewalDisclosure": "Las suscripciones se renuevan automáticamente al precio mostrado hasta que se cancelen al menos 24 horas antes del final del periodo actual. El pago se carga a tu ID de Apple al confirmar la compra. Gestiona o cancela cuando quieras en los ajustes de tu cuenta de ID de Apple. Vitalicio es una compra única y no se renueva.",
+    "trialDisclosure": "La prueba gratuita se convierte en una suscripción de pago salvo que la canceles al menos 24 horas antes de que termine.",
+    "trialDays": {
+      "one": "{count} día de prueba gratis",
+      "other": "{count} días de prueba gratis"
+    },
+    "trialMonths": {
+      "one": "{count} mes de prueba gratis",
+      "other": "{count} meses de prueba gratis"
+    },
+    "trialThenPerYear": "{trial}, luego {price}/año",
+    "trialThenPerMonth": "{trial}, luego {price}/mes",
+    "trialThen": "{trial}, luego {price}",
     "offeringsUnavailable": "Los planes de suscripción no están disponibles en este momento.",
     "retry": "Reintentar",
     "proBadge": "Pro",
