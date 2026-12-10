@@ -93,6 +93,11 @@ function installQuietLogHandler(mod: PurchasesModule): void {
   });
 }
 
+/** RevenueCat sets `userCancelled` when the user closes the store sheet. */
+export function isPurchaseCancelled(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as { userCancelled?: boolean }).userCancelled === true;
+}
+
 function classifyPurchasesError(error: unknown): UnsupportedReason | null {
   if (!error || typeof error !== 'object') return null;
   const err = error as {
@@ -234,8 +239,7 @@ class SubscriptionService {
     try {
       result = await mod.default.purchasePackage(native ?? pkg);
     } catch (error) {
-      // A store-sheet cancel lands here too; the funnel only needs "did not complete".
-      trackClarityEvent('purchase_failed');
+      trackClarityEvent(isPurchaseCancelled(error) ? 'purchase_cancelled' : 'purchase_failed');
       throw error;
     }
     trackClarityEvent('purchase_completed');

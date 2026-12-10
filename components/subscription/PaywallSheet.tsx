@@ -16,7 +16,10 @@ import { useTheme } from '../../context/ThemeContext';
 import { ThemedButton, readableTextOn } from '../themed';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { useSubscription } from '../../context/SubscriptionContext';
-import type { SubscriptionOfferingPackage } from '../../libs/services/subscription/subscription-service';
+import {
+  isPurchaseCancelled,
+  type SubscriptionOfferingPackage,
+} from '../../libs/services/subscription/subscription-service';
 import { useT, type TranslationKey } from '../../libs/i18n';
 import { trackClarityEvent } from '../../libs/services/analytics/clarity';
 import { isCameraLookAvailable } from '../../modules/camera-look/src';
@@ -112,9 +115,8 @@ export function PaywallSheet({ visible, onClose }: PaywallSheetProps) {
       }
     } catch (e) {
       hapticsBridge.error();
-      const message = e instanceof Error ? e.message : t('subscription.purchaseFailed');
-      if (!/cancel/i.test(message)) {
-        setError(message);
+      if (!isPurchaseCancelled(e)) {
+        setError(e instanceof Error ? e.message : t('subscription.purchaseFailed'));
       }
     } finally {
       setBusy(false);
