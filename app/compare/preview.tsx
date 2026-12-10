@@ -25,6 +25,7 @@ import { useT, type TranslationKey } from '../../libs/i18n';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import {
   ON_DARK,
+  Pictogram,
   readableTextOn,
   Skeleton,
   ThemedButton,
@@ -781,7 +782,7 @@ export default function ComparePreviewScreen() {
             <View style={styles.headerBtn} />
           </View>
           <View style={styles.emptyWrap}>
-            <Ionicons name="images-outline" size={48} color={theme.text.tertiary} />
+            <Pictogram name="album" size={48} ink={theme.text.primary} accent={themeColor} />
             <ThemedText variant="titleMedium" weight="700" align="center">
               {t('pilgrimageUi.noShotsYet')}
             </ThemedText>
@@ -796,7 +797,7 @@ export default function ComparePreviewScreen() {
               ]}
               accessibilityRole="button"
               accessibilityLabel={t('pilgrimageUi.retake')}>
-              <Ionicons name="camera" size={18} color={readableTextOn(themeColor)} />
+              <Pictogram name="camera" size={20} ink={readableTextOn(themeColor)} accent={themeColor} plain />
               <ThemedText
                 variant="bodyMedium"
                 weight="700"
@@ -989,7 +990,7 @@ export default function ComparePreviewScreen() {
               }
               variant={imageUrl ? 'ghost' : 'secondary'}
               size="sm"
-              icon={<Ionicons name="images-outline" size={16} color={theme.text.primary} />}
+              icon={<Pictogram name="album" size={18} ink={theme.text.primary} accent={themeColor} />}
               onPress={() => setReferencePickerOpen(true)}
             />
           </View>
@@ -1163,7 +1164,7 @@ export default function ComparePreviewScreen() {
                 <ThemedText variant="titleMedium" weight="700">
                   {t('pilgrimageUi.positionLock')}
                 </ThemedText>
-                <Ionicons name="navigate" size={14} color={theme.accent} />
+                <Pictogram name="location" size={16} ink={theme.accent} accent={theme.accent} plain />
               </View>
               {sensorSnapshot.distanceMeters != null && positionScore.position != null ? (
                 <AnalysisBar
@@ -1208,7 +1209,7 @@ export default function ComparePreviewScreen() {
                 <ThemedText variant="titleMedium" weight="700">
                   {t('pilgrimageUi.frameMatch')}
                 </ThemedText>
-                <Ionicons name="image" size={14} color={theme.accent} />
+                <Pictogram name="frame" size={16} ink={theme.accent} accent={theme.accent} plain />
               </View>
               {frameMatch.layout != null ? (
                 <AnalysisBar
@@ -1246,7 +1247,7 @@ export default function ComparePreviewScreen() {
                 styles.tipCard,
                 { backgroundColor: `${theme.accent}14`, borderColor: `${theme.accent}55` },
               ]}>
-              <Ionicons name="bulb-outline" size={16} color={theme.accent} />
+              <Pictogram name="tip" size={18} ink={theme.accent} accent={theme.accent} plain />
               <View style={{ flex: 1 }}>
                 <ThemedText variant="captionSmall" weight="700" style={{ color: theme.accent }}>
                   {t('pilgrimageUi.tipsToImprove')}
@@ -1270,7 +1271,7 @@ export default function ComparePreviewScreen() {
               <ThemedText variant="titleMedium" weight="700">
                 {t('pilgrimageUi.albumDescription')}
               </ThemedText>
-              <Ionicons name="create-outline" size={14} color={theme.accent} />
+              <Pictogram name="edit" size={16} ink={theme.accent} accent={theme.accent} plain />
             </View>
             <TextInput
               value={note}
@@ -1326,11 +1327,11 @@ export default function ComparePreviewScreen() {
                   : t('pilgrimageUi.preview.saveA11y')
               }
               icon={
-                <Ionicons
-                  name={saved ? 'checkmark' : 'download-outline'}
-                  size={18}
-                  color={theme.text.primary}
-                />
+                saved ? (
+                  <Ionicons name="checkmark" size={18} color={theme.text.primary} />
+                ) : (
+                  <Pictogram name="download" size={20} ink={theme.text.primary} accent={themeColor} />
+                )
               }
               label={
                 saved
@@ -1347,7 +1348,9 @@ export default function ComparePreviewScreen() {
               accent={themeColor}
               haptic="none"
               onPress={handleShare}
-              icon={<Ionicons name="share-outline" size={18} color={readableTextOn(themeColor)} />}
+              icon={
+                <Pictogram name="share" size={20} ink={readableTextOn(themeColor)} accent={themeColor} plain />
+              }
               label={t('commonUi.share')}
             />
           </View>
@@ -1508,7 +1511,7 @@ function CaptureExifInfoCard({
     <View style={styles.exifCardWrap}>
       <ThemedSurface variant="card" padded>
         <ThemedText variant="titleSmall" weight="700">
-          拍攝資訊
+          {t('pilgrimageUi.preview.shotInfo')}
         </ThemedText>
         <View style={styles.exifRows}>
           {animeWithEpisode ? (

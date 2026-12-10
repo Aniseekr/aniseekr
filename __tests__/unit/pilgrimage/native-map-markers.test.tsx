@@ -76,7 +76,10 @@ describe('NativeMapMarker', () => {
     });
 
     expect(getAllText(area)).toContain('Numazu area');
-    expect(findAll(area, (node) => node.props.name === 'map-outline').length).toBe(1);
+    // The area pictogram: a dashed ring round the point.
+    expect(
+      findAll(area, (node) => node.type === 'Svg:Circle' && !!node.props.strokeDasharray).length
+    ).toBe(1);
     expect(findAll(area, (node) => node.props.name === 'navigate-outline').length).toBe(0);
   });
 });

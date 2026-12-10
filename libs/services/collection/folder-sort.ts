@@ -40,12 +40,13 @@ export function sortFolderItems<T extends SortableFolderItem>(
 /** Match stored and localized titles exactly as the visible title does. */
 export function matchesTitleQuery(
   storedTitle: string,
-  localizedTitle: string | null | undefined,
+  localizedTitle: string | null | undefined | readonly (string | null | undefined)[],
   query: string
 ): boolean {
   const normalizedQuery = normalizeTitleKey(query);
   if (!normalizedQuery) return true;
-  return [storedTitle, localizedTitle].some((title) =>
+  const localized = Array.isArray(localizedTitle) ? localizedTitle : [localizedTitle];
+  return [storedTitle, ...localized].some((title) =>
     normalizeTitleKey(title ?? '').includes(normalizedQuery)
   );
 }
@@ -53,7 +54,9 @@ export function matchesTitleQuery(
 export function filterFolderItems<T extends { title: string }>(
   items: readonly T[],
   query: string,
-  getLocalizedTitle?: (item: T) => string | null | undefined
+  getLocalizedTitle?: (
+    item: T
+  ) => string | null | undefined | readonly (string | null | undefined)[]
 ): T[] {
   return items.filter((item) => matchesTitleQuery(item.title, getLocalizedTitle?.(item), query));
 }

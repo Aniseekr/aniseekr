@@ -57,6 +57,9 @@ export interface PlatformRatingData {
   scoredBy?: number;
   popularityRank?: number;
   ratingDistribution?: Record<string, number>;
+  statusDistribution?: Partial<
+    Record<'watching' | 'completed' | 'onHold' | 'dropped' | 'planToWatch' | 'total', number>
+  >;
 }
 
 // MARK: - Protocols (Interface Segregation Principle)
@@ -83,9 +86,9 @@ export interface AnimeStatsProvider {
 }
 
 export interface AnimeMediaProvider {
-  fetchAnimeStaff(id: string): Promise<AnimeStaff[]>;
-  fetchAnimeRelations(id: string): Promise<AnimeRelation[]>;
-  fetchAnimeStreaming(id: string): Promise<AnimeStreaming[]>;
+  fetchAnimeStaff(id: string, sourcePlatform?: PlatformType): Promise<AnimeStaff[]>;
+  fetchAnimeRelations(id: string, sourcePlatform?: PlatformType): Promise<AnimeRelation[]>;
+  fetchAnimeStreaming(id: string, sourcePlatform?: PlatformType): Promise<AnimeStreaming[]>;
   fetchAnimeThemes(id: string): Promise<AnimeTheme | null>;
 }
 

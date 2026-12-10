@@ -35,7 +35,11 @@ import { IconSize, Radius, Spacing, Typography } from '../../../constants/Design
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { useT } from '../../../libs/i18n';
 import { useAnimeDisplayTitle } from '../../../libs/i18n/use-display-title';
-import { titleLocalizationService } from '../../../libs/services/title-localization-service';
+import {
+  searchTitleLanguages,
+  titleLocalizationService,
+} from '../../../libs/services/title-localization-service';
+import { useUiLanguage } from '../../../libs/i18n/ui-language';
 
 interface FolderItem {
   id: string;
@@ -114,6 +118,7 @@ export default function FolderDetailScreen() {
   const router = useRouter();
   const { theme } = useTheme();
   const t = useT();
+  const uiLanguage = useUiLanguage();
   // Rule 10: seed from the sync snapshot so the grid is on screen frame 1.
   const initialItems = id ? (folderSnapshotCache.get(id) ?? []) : [];
   const [items, setItems] = useState<FolderItem[]>(initialItems);
@@ -330,21 +335,28 @@ export default function FolderDetailScreen() {
     return titleLocalizationService.subscribe(() => setTitleCacheVersion((v) => v + 1));
   }, [searching]);
 
+  const searchLanguages = useMemo(
+    () => searchTitleLanguages(uiLanguage, search),
+    [uiLanguage, search]
+  );
   useEffect(() => {
-    if (!searching || !/[\u3040-\u30ff\u3400-\u9fff]/.test(search)) return;
+    const lang = searchLanguages.fetch;
+    if (!searching || !lang) return;
     for (const item of items) {
-      titleLocalizationService.ensure('chinese', 'anilist', item.id);
+      titleLocalizationService.ensure(lang, 'anilist', item.id);
     }
-  }, [items, search, searching]);
+  }, [items, searchLanguages, searching]);
 
   const visibleItems = useMemo(() => {
     // Title-localization cache updates are external to React; this
     // subscription value intentionally invalidates the filtered result.
     void titleCacheVersion;
     return filterFolderItems(sortFolderItems(items, sortMode), search, (item) =>
-      titleLocalizationService.getSync('chinese', 'anilist', item.id)
+      searchLanguages.match.map((lang) =>
+        titleLocalizationService.getSync(lang, 'anilist', item.id)
+      )
     );
-  }, [items, sortMode, search, titleCacheVersion]);
+  }, [items, sortMode, search, searchLanguages, titleCacheVersion]);
 
   const handleSort = useCallback((mode: FolderSortMode) => {
     hapticsBridge.selection();
@@ -418,7 +430,7 @@ export default function FolderDetailScreen() {
           ) : null}
           {item.score > 0 ? (
             <View style={styles.scoreChip}>
-              <MaterialIcons name="star" size={11} color={theme.accent} />
+              <MaterialIcons name="star" size={11} color={theme.rating} />
               <ThemedText variant="captionSmall" weight="700" style={{ color: theme.accent }}>
                 {(item.score / 10).toFixed(1)}
               </ThemedText>

@@ -1,0 +1,30 @@
+{
+  "url": "https://yurucamp-shizuoka.com/wp-content/themes/Yurucamp/assets/images/map_camp2024.pdf",
+  "markers": {
+    "page": 1,
+    "area": [0, 0, 1, 1],
+    "dpi": 600,
+    "colors": ["rgb(232,75,163)", "rgb(246,135,18)", "rgb(69,187,79)", "rgb(46,174,233)"],
+    "side": [60, 110]
+  },
+  "anchors": [
+    {
+      "spotIds": ["yuru-camp-nagisa-park-campground"],
+      "page": 1,
+      "text": "1",
+      "region": [140, 760, 180, 795]
+    },
+    {
+      "spotIds": ["yuru-camp-nodayama-fujikawa-campground"],
+      "page": 1,
+      "text": "47",
+      "region": [735, 355, 770, 390]
+    },
+    {
+      "spotIds": ["yuru-camp-hosono-treehouse-village"],
+      "page": 1,
+      "text": "64",
+      "region": [1008, 600, 1042, 636]
+    }
+  ]
+}

@@ -21,10 +21,8 @@ import {
   type TranslationKey,
 } from '../../libs/i18n';
 import {
-  getAutotranslateSync,
   getShowOriginalSync,
   getVocabLanguageSync,
-  setAutotranslate,
   setShowOriginal,
   setVocabLanguage,
 } from '../../libs/i18n/data-language-prefs';
@@ -46,6 +44,9 @@ const TITLE_FLAGS: Record<TitleLanguageId, string> = {
   japanese: '🇯🇵',
   chinese: '🇹🇼',
   russian: '🇷🇺',
+  spanish: '🇪🇸',
+  french: '🇫🇷',
+  german: '🇩🇪',
 };
 
 const TITLE_NAME_KEY: Record<TitleLanguageId, TranslationKey> = {
@@ -54,6 +55,9 @@ const TITLE_NAME_KEY: Record<TitleLanguageId, TranslationKey> = {
   japanese: 'titleLanguage.japanese',
   chinese: 'titleLanguage.chinese',
   russian: 'titleLanguage.russian',
+  spanish: 'titleLanguage.spanish',
+  french: 'titleLanguage.french',
+  german: 'titleLanguage.german',
 };
 
 // --- screen ---
@@ -71,7 +75,6 @@ export default function LanguageScreen() {
 
   // Anime data prefs — each owned by its own MMKV key, mirrored in local state.
   const [vocabLang, setVocabLangState] = useState<AppLanguagePreference>(getVocabLanguageSync);
-  const [autotranslate, setAutotranslateState] = useState<boolean>(getAutotranslateSync);
   const [showOriginal, setShowOriginalState] = useState<boolean>(getShowOriginalSync);
 
   const appOptions: {
@@ -89,7 +92,11 @@ export default function LanguageScreen() {
     }>((id: LanguageId) => ({
       id,
       label: languages[id].nativeName,
-      subtitle: languages[id].englishName,
+      // Unreviewed catalogs are machine-drafted: label them so the user knows,
+      // and so the system-default row doesn't silently pick them.
+      subtitle: languages[id].reviewed
+        ? languages[id].englishName
+        : `${languages[id].englishName} · ${t('language.betaTag')}`,
       flag: languages[id].flag,
     })),
   ];
@@ -119,11 +126,6 @@ export default function LanguageScreen() {
     hapticsBridge.selection();
     setVocabLangState(id);
     setVocabLanguage(id);
-  };
-
-  const toggleAutotranslate = (value: boolean) => {
-    setAutotranslateState(value);
-    setAutotranslate(value);
   };
 
   const toggleShowOriginal = (value: boolean) => {
@@ -286,17 +288,8 @@ export default function LanguageScreen() {
         })}
       </Card>
 
-      {/* 2c — Auto-translate synopsis (disabled until P3 ships MT) */}
+      {/* 2c — Original text under translated anime data */}
       <Card theme={theme} style={{ marginTop: Spacing.lg }}>
-        <ToggleRow
-          theme={theme}
-          title={t('language.autotranslateSynopsis')}
-          subtitle={`${t('language.autotranslateSynopsisDesc')} · ${t('common.comingSoon')}`}
-          value={autotranslate}
-          onValueChange={toggleAutotranslate}
-          disabled
-        />
-        <Divider color={theme.glassBorder} />
         <ToggleRow
           theme={theme}
           title={t('language.showOriginal')}
@@ -405,17 +398,15 @@ function ToggleRow({
   subtitle,
   value,
   onValueChange,
-  disabled,
 }: {
   theme: ReturnType<typeof useTheme>['theme'];
   title: string;
   subtitle?: string;
   value: boolean;
   onValueChange: (v: boolean) => void;
-  disabled?: boolean;
 }) {
   return (
-    <View style={[styles.row, { opacity: disabled ? 0.55 : 1 }]}>
+    <View style={styles.row}>
       <View style={{ flex: 1 }}>
         <Text style={[Typography.bodyMedium, { color: theme.text.primary }]}>{title}</Text>
         {subtitle ? (
@@ -424,13 +415,9 @@ function ToggleRow({
           </Text>
         ) : null}
       </View>
-      <ThemedSwitch value={value} onValueChange={onValueChange} disabled={disabled} />
+      <ThemedSwitch value={value} onValueChange={onValueChange} />
     </View>
   );
-}
-
-function Divider({ color }: { color: string }) {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color }} />;
 }
 
 const styles = StyleSheet.create({

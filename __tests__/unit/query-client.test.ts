@@ -61,10 +61,10 @@ describe('QueryClient', () => {
 
   it('QC-005 rejected fetcher does not poison cache (next call retries)', async () => {
     let attempts = 0;
-    const fetcher = async () => {
+    const fetcher = () => {
       attempts++;
       if (attempts === 1) throw new Error('boom');
-      return 'ok';
+      return Promise.resolve('ok');
     };
     await expect(client.fetch('flaky-key', fetcher)).rejects.toThrow('boom');
     const second = await client.fetch('flaky-key', fetcher);
@@ -72,9 +72,14 @@ describe('QueryClient', () => {
     expect(attempts).toBe(2);
   });
 
-  it('QC-006 invalidateForPlatform clears all entries containing the platform name', async () => {
+  it('QC-006 invalidateForPlatform clears exact source tags and legacy seasonal keys', async () => {
     await client.fetch('seasonal_anilist_2024_WINTER_1', async () => ['a']);
     await client.fetch('seasonal_bangumi_2024_WINTER_1', async () => ['b']);
+    const unrelated = {
+      name: 'search',
+      params: { source: 'kitsu', q: 'fullmetal&source=anilist' },
+    };
+    await client.fetch(unrelated, async () => []);
     await client.fetch({ name: 'detail', params: { source: 'anilist', id: '1' } }, async () => 'd');
 
     expect(client.has('seasonal_anilist_2024_WINTER_1')).toBe(true);
@@ -84,7 +89,7 @@ describe('QueryClient', () => {
 
     expect(client.has('seasonal_anilist_2024_WINTER_1')).toBe(false);
     expect(client.has({ name: 'detail', params: { source: 'anilist', id: '1' } })).toBe(false);
-    // Bangumi entry untouched.
+    expect(client.has(unrelated)).toBe(true);
     expect(client.has('seasonal_bangumi_2024_WINTER_1')).toBe(true);
   });
 
@@ -95,6 +100,7 @@ describe('QueryClient', () => {
       () => new Promise<string[]>((r) => (resolveOld = r))
     );
 
+    await Promise.resolve();
     client.invalidateForPlatform('anilist');
     resolveOld(['stale']);
     expect(await late).toEqual(['stale']);

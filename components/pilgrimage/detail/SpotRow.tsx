@@ -9,8 +9,9 @@ import { useT } from '../../../libs/i18n';
 import { spotRowLayout } from '../../../libs/animations/presets';
 import { getPilgrimageSpotTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
 import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
-import { ThemedIconButton, ThemedText } from '../../themed';
+import { Pictogram, ThemedIconButton, ThemedText } from '../../themed';
 import { formatDistanceKm, getSpotGeo, getSpotEpisode } from './_helpers';
+import { SpotPhotoThumb } from '../SpotPhoto';
 
 export interface SpotRowProps {
   group: PilgrimageSpot;
@@ -66,39 +67,46 @@ function SpotRowImpl({
             .filter(Boolean)
             .join(', ')}
           style={styles.rowBody}>
-          <ThemedText
-            variant="bodyMedium"
-            weight="700"
-            numberOfLines={1}
-            style={selected ? { color: themeColor } : undefined}>
-            {titles.primary}
-          </ThemedText>
-          {subtitle || !located ? (
-            <View style={styles.subtitle}>
-              {/* No coordinates yet: a question mark instead of a sentence. */}
-              {located ? null : (
-                <Ionicons name="help-circle-outline" size={13} color={theme.text.tertiary} />
-              )}
-              {subtitle ? (
-                <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
-                  {subtitle}
-                </ThemedText>
-              ) : null}
-            </View>
-          ) : null}
+          <SpotPhotoThumb target={spot} size={56} />
+          <View style={styles.rowText}>
+            <ThemedText
+              variant="bodyMedium"
+              weight="700"
+              numberOfLines={1}
+              style={selected ? { color: themeColor } : undefined}>
+              {titles.primary}
+            </ThemedText>
+            {subtitle || !located ? (
+              <View style={styles.subtitle}>
+                {/* No coordinates yet: a question mark instead of a sentence. */}
+                {located ? null : (
+                  <Ionicons name="help-circle-outline" size={13} color={theme.text.tertiary} />
+                )}
+                {subtitle ? (
+                  <ThemedText variant="captionSmall" tone="secondary" numberOfLines={1}>
+                    {subtitle}
+                  </ThemedText>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
         </Pressable>
         <ThemedIconButton
           variant="ghost"
           haptic="none"
-          icon={() => (
-            <Ionicons
-              name={
-                onsite ? 'ribbon' : visited ? 'checkmark-circle' : 'ellipse-outline'
-              }
-              size={25}
-              color={visited ? themeColor : theme.text.tertiary}
-            />
-          )}
+          icon={() =>
+            // Checked in on site gets the brand pin; a manual tick stays the
+            // universal check / empty ring.
+            onsite ? (
+              <Pictogram name="checkin" size={26} ink={theme.text.primary} accent={themeColor} />
+            ) : (
+              <Ionicons
+                name={visited ? 'checkmark-circle' : 'ellipse-outline'}
+                size={25}
+                color={visited ? themeColor : theme.text.tertiary}
+              />
+            )
+          }
           accessibilityLabel={t(
             visited ? 'pilgrimage.detail.markNotVisitedA11y' : 'pilgrimage.detail.markVisitedA11y'
           )}
@@ -121,7 +129,15 @@ function makeStyles(theme: ThemePalette) {
       paddingLeft: Spacing.sm,
     },
     row: { flexDirection: 'row', alignItems: 'center' },
-    rowBody: { flex: 1, minWidth: 0, minHeight: 56, justifyContent: 'center', gap: 2 },
+    rowBody: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 72,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
+    rowText: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     subtitle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   });
 }

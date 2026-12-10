@@ -1,4 +1,5 @@
 import type { PlatformType } from './auth/types';
+import { CacheService } from './cache-service';
 import { QueryClient } from './query-client';
 import { Logger } from '../utils/logger';
 
@@ -27,25 +28,10 @@ export type SwitchingState =
 /** Subscriber callback fired on every state transition. */
 export type SwitchingSubscriber = (state: SwitchingState) => void;
 
-/**
- * Tunables exposed for tests so the 100 ms / 300 ms transition delays don't
- * slow the suite down. Production keeps the human-perceptible defaults.
- */
-export interface SwitchingTimings {
-  switchingDelayMs: number;
-  completedHoldMs: number;
-}
-
-const DEFAULT_TIMINGS: SwitchingTimings = {
-  switchingDelayMs: 100,
-  completedHoldMs: 300,
-};
-
 export class DataSourceSwitchingCoordinator {
   private static instance: DataSourceSwitchingCoordinator | null = null;
   private state: SwitchingState = { kind: 'idle' };
   private readonly subscribers = new Set<SwitchingSubscriber>();
-  private timings: SwitchingTimings = { ...DEFAULT_TIMINGS };
   private currentSwitchToken = 0;
 
   static getInstance(): DataSourceSwitchingCoordinator {
@@ -59,11 +45,6 @@ export class DataSourceSwitchingCoordinator {
     DataSourceSwitchingCoordinator.instance = null;
   }
 
-  /** Override transition delays. Tests typically set both to 0. */
-  __setTimings(timings: Partial<SwitchingTimings>): void {
-    this.timings = { ...this.timings, ...timings };
-  }
-
   getState(): SwitchingState {
     return this.state;
   }
@@ -75,34 +56,19 @@ export class DataSourceSwitchingCoordinator {
     };
   }
 
-  /**
-   * Drive the state machine through `switching → completed → idle`. Caches
-   * for the source we're switching FROM are dropped at the end of the
-   * `switching` window so the new source's results aren't stale.
-   *
-   * Returns a Promise that resolves when the machine returns to `idle`.
-   */
   async beginSwitch(from: PlatformType, to: PlatformType): Promise<void> {
     const myToken = ++this.currentSwitchToken;
-
+    QueryClient.getInstance().invalidateForPlatform(from);
+    const invalidation = CacheService.invalidateForPlatform(from);
     this.transitionTo({ kind: 'switching', from, to });
-
-    await delay(this.timings.switchingDelayMs);
-    if (this.currentSwitchToken !== myToken) return; // superseded
-
     try {
-      QueryClient.getInstance().invalidateForPlatform(from);
+      await invalidation;
     } catch (err) {
       Logger.warn('[DataSourceSwitchingCoordinator] cache invalidation failed', err);
     }
-
-    this.transitionTo({ kind: 'completed', source: to });
-    await delay(this.timings.completedHoldMs);
     if (this.currentSwitchToken !== myToken) return;
-
-    if (this.state.kind === 'completed') {
-      this.transitionTo({ kind: 'idle' });
-    }
+    this.transitionTo({ kind: 'completed', source: to });
+    if (this.currentSwitchToken === myToken) this.transitionTo({ kind: 'idle' });
   }
 
   /**
@@ -132,11 +98,6 @@ export class DataSourceSwitchingCoordinator {
       }
     }
   }
-}
-
-function delay(ms: number): Promise<void> {
-  if (ms <= 0) return Promise.resolve();
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export const dataSourceSwitchingCoordinator = DataSourceSwitchingCoordinator.getInstance();

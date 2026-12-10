@@ -45,8 +45,10 @@ import { kvGet, kvSet } from '../../libs/services/storage/app-storage';
 import { SEARCH_RECENT_KEY } from '../../libs/services/storage/keys';
 import { Skeleton, ThemedButton, ThemedIconButton } from '../themed';
 import { useT } from '../../libs/i18n';
+import { animeFormatLabel } from '../../libs/utils/anime-data-labels';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
 import { translateGenre } from '../../libs/i18n/data-translator';
+import { vocabLanguageFor } from '../../libs/i18n/data-language-prefs';
 import { useUiLanguage } from '../../libs/i18n/ui-language';
 import { airingStatusLabel } from '../../libs/utils/airing-status';
 import { listItemEnter } from '../../libs/animations/presets';
@@ -235,8 +237,8 @@ export default function SearchScreen() {
         setResults((prev) => (sameSearchResults(prev, nextResults) ? prev : nextResults));
       } catch (e) {
         if (requestId !== searchRequestRef.current) return;
-        setError(e instanceof Error ? e.message : t('search.errorGeneric'));
-        setResults((prev) => (prev.length === 0 ? prev : []));
+        console.warn('[SearchScreen] search failed', e);
+        setError(t('search.errorGeneric'));
       } finally {
         if (requestId === searchRequestRef.current) {
           setLoading(false);
@@ -801,7 +803,9 @@ function ResultCard({
   const displayTitle = isPilgrimageRow ? anime.title : localizedTitle || anime.title;
   const score = formatScore(anime.score);
   const uiLanguage = useUiLanguage();
-  const tags = (anime.tags?.slice(0, 3) ?? []).map((tag) => translateGenre(tag, uiLanguage).value);
+  const tags = (anime.tags?.slice(0, 3) ?? []).map(
+    (tag) => translateGenre(tag, vocabLanguageFor(uiLanguage)).value
+  );
   return (
     <Pressable
       onPress={onPress}
@@ -844,7 +848,9 @@ function ResultCard({
         <View style={styles.resultMetaRow}>
           {anime.format || anime.type ? (
             <View style={styles.typeChip}>
-              <Text style={styles.typeChipText}>{anime.format ?? anime.type}</Text>
+              <Text style={styles.typeChipText}>
+                {animeFormatLabel(anime.format ?? anime.type, t)}
+              </Text>
             </View>
           ) : null}
           {anime.startDate?.year ? (
@@ -855,7 +861,7 @@ function ResultCard({
           ) : null}
           {score ? (
             <View style={styles.resultScore}>
-              <Ionicons name="star" size={11} color={theme.accent} />
+              <Ionicons name="star" size={11} color={theme.rating} />
               <Text style={styles.resultScoreText}>{score}</Text>
             </View>
           ) : null}
@@ -893,7 +899,6 @@ function ResultCard({
     </Pressable>
   );
 }
-
 
 function makeStyles(theme: ThemePalette) {
   return StyleSheet.create({

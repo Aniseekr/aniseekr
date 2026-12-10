@@ -308,8 +308,8 @@ export class NotificationService {
     await this.cancelByKind('daily_digest');
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Today on Aniseekr',
-        body: 'Your daily digest of new episodes and recommendations.',
+        title: translate(getAppLanguageSync(), 'notifications.dailyDigest.title'),
+        body: translate(getAppLanguageSync(), 'notifications.dailyDigest.body'),
         data: { kind: 'daily_digest' },
       },
       trigger: {
@@ -322,7 +322,7 @@ export class NotificationService {
     await this.recordSchedule({
       id,
       kind: 'daily_digest',
-      title: 'Daily digest',
+      title: translate(getAppLanguageSync(), 'notifications.dailyDigest.label'),
       scheduledAt: nextDailyOccurrence(hour, minute),
     });
     return id;

@@ -1,4 +1,8 @@
 import * as SQLite from 'expo-sqlite';
+import type { PlatformType } from './auth/types';
+import { hasSourceTag } from './cache/source-cache-key';
+import { DataSourceError } from './data-sources/data-source-error';
+import { cacheLru, type CacheRow } from './storage/cache-mmkv';
 
 const DB_NAME = 'aniseekr_cache.db';
 
@@ -6,68 +10,56 @@ const DB_NAME = 'aniseekr_cache.db';
 // See libs/db.ts for the same fix and the Android NullPointerException it avoids.
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
-// Synchronous in-memory mirror so cache hits don't block the first paint.
-// Set() writes both layers; get()/getSync() check memory first. Bounded LRU.
-// See CLAUDE.md Rule 10.
-//
-// Reads never delete. A row past its ttl is still the stale copy that a
-// stale-while-revalidate caller (getWithMeta / getSyncWithMeta with graceMs)
-// renders while it refreshes, so a plain get()/getSync() must not destroy it
-// for them. Expired rows are removed only by prune().
-type MemEntry = { value: unknown; timestamp: number; ttl: number };
-type MemPool = { map: Map<string, MemEntry>; max: number };
-
-const mainPool: MemPool = { map: new Map(), max: 256 };
-// Localized titles are one tiny row per anime. Sharing the main pool let one
-// long list scroll flush every large hot entry (details, seasonal, Atlas) out.
-const prefixPools: readonly { prefix: string; pool: MemPool }[] = [
-  { prefix: 'title_loc_', pool: { map: new Map(), max: 2048 } },
-];
-
-/**
- * Stale rows prune() keeps by default: the longest graceMs any SWR caller uses
- * (Atlas, 30 days). Boot-time pruning with a strict ttl cut would wipe every
- * grace window on each restart, so the offline copy never survived a relaunch.
- */
 export const STALE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-function poolFor(key: string): MemPool {
-  for (const { prefix, pool } of prefixPools) if (key.startsWith(prefix)) return pool;
-  return mainPool;
+type Listener = (value: unknown) => void;
+const subscribers = new Map<string, Set<Listener>>();
+const refreshes = new Map<string, Promise<unknown>>();
+const refreshFailures = new Map<string, { error: unknown; count: number; retryAt: number }>();
+let mutationTail: Promise<unknown> = Promise.resolve();
+const pendingInvalidations = new Set<(key: string) => boolean>();
+
+function mutate<T>(write: () => Promise<T>): Promise<T> {
+  const next = mutationTail.then(write);
+  mutationTail = next.catch(() => undefined);
+  return next;
 }
 
-function* memEntries(): Generator<[string, MemEntry]> {
-  yield* mainPool.map;
-  for (const { pool } of prefixPools) yield* pool.map;
+function evictWhere(matches: (key: string) => boolean): void {
+  cacheLru.deleteWhere(matches);
+  for (const key of refreshes.keys()) if (matches(key)) refreshes.delete(key);
+  for (const key of refreshFailures.keys()) if (matches(key)) refreshFailures.delete(key);
 }
 
-function memDelete(key: string) {
-  poolFor(key).map.delete(key);
+function invalidate<T>(matches: (key: string) => boolean, write: () => Promise<T>): Promise<T> {
+  pendingInvalidations.add(matches);
+  evictWhere(matches);
+  return mutate(write).finally(() => {
+    pendingInvalidations.delete(matches);
+  });
 }
 
-function memClear() {
-  mainPool.map.clear();
-  for (const { pool } of prefixPools) pool.map.clear();
+function isInvalidating(key: string): boolean {
+  for (const matches of pendingInvalidations) if (matches(key)) return true;
+  return false;
 }
 
-function memTouch(key: string, entry: MemEntry) {
-  const pool = poolFor(key);
-  pool.map.delete(key);
-  pool.map.set(key, entry);
-  if (pool.map.size > pool.max) {
-    const oldest = pool.map.keys().next().value as string | undefined;
-    if (oldest !== undefined) pool.map.delete(oldest);
+function readLru(key: string): CacheRow | null {
+  return isInvalidating(key) ? null : cacheLru.read(key);
+}
+
+function prefixRange(prefix: string): { sql: string; args: string[] } {
+  if (!prefix) return { sql: '1 = 1', args: [] };
+  const chars = Array.from(prefix);
+  for (let i = chars.length - 1; i >= 0; i--) {
+    const point = chars[i].codePointAt(0)!;
+    if (point < 0x10ffff) {
+      const next = point === 0xd7ff ? 0xe000 : point + 1;
+      const end = chars.slice(0, i).join('') + String.fromCodePoint(next);
+      return { sql: 'key >= ? AND key < ?', args: [prefix, end] };
+    }
   }
-}
-
-/** Memory lookup with no freshness rule. Refreshes LRU recency on hit. */
-function memRead(key: string): { entry: MemEntry; age: number } | null {
-  const pool = poolFor(key);
-  const entry = pool.map.get(key);
-  if (!entry) return null;
-  pool.map.delete(key);
-  pool.map.set(key, entry);
-  return { entry, age: Date.now() - entry.timestamp };
+  return { sql: 'key >= ?', args: [prefix] };
 }
 
 const CREATE_TABLE_SQL = `
@@ -77,6 +69,8 @@ const CREATE_TABLE_SQL = `
     timestamp INTEGER,
     ttl INTEGER
   );
+  CREATE INDEX IF NOT EXISTS cache_timestamp_ttl ON cache(timestamp, ttl);
+  CREATE INDEX IF NOT EXISTS cache_expiry ON cache(timestamp + ttl);
 `;
 
 function openDb(): Promise<SQLite.SQLiteDatabase> {
@@ -127,36 +121,22 @@ export class CacheService {
     await openDb();
   }
 
-  /**
-   * Cold-launch seed of the memory mirror for a few first-paint keys, read
-   * synchronously so `useState(() => …Sync())` hits on frame 1 of a cold
-   * launch instead of only after the first async read. The opened handle
-   * becomes the shared connection. Keep the key list small: every row is
-   * parsed on the JS thread before the first render. Returns rows mirrored;
-   * no-op (0) when the DB is already open or the sync API is unavailable.
-   */
+  /** Backfill selected SQLite rows from installations predating the L1 cache. */
   static warmSync(keys: readonly string[]): number {
     if (dbPromise || keys.length === 0 || typeof SQLite.openDatabaseSync !== 'function') return 0;
     try {
       const db = SQLite.openDatabaseSync(DB_NAME);
       db.execSync(CREATE_TABLE_SQL);
       dbPromise = Promise.resolve(db);
-      const rows = db.getAllSync<{ key: string; value: string; timestamp: number; ttl: number }>(
+      const rows = db.getAllSync<CacheRow & { key: string }>(
         `SELECT key, value, timestamp, ttl FROM cache WHERE key IN (${keys.map(() => '?').join(',')})`,
         [...keys]
       );
       let warmed = 0;
-      for (const row of rows) {
-        try {
-          memTouch(row.key, {
-            value: JSON.parse(row.value),
-            timestamp: row.timestamp,
-            ttl: row.ttl,
-          });
-          warmed += 1;
-        } catch {
-          // A corrupt row stays a cold miss; the async path re-fetches it.
-        }
+      for (const { key, ...row } of rows) {
+        if (row.timestamp + row.ttl < Date.now()) continue;
+        cacheLru.write(key, row);
+        warmed++;
       }
       return warmed;
     } catch (error) {
@@ -165,154 +145,209 @@ export class CacheService {
     }
   }
 
-  /**
-   * Synchronous read against the in-memory mirror only. Returns `null` on miss
-   * (memory cold, expired, or never written this session). Designed for the
-   * first-paint path of detail screens — see CLAUDE.md Rule 10. Use inside a
-   * lazy `useState` initializer to seed initial state without an `await`.
-   */
   static getSync<T>(key: string): T | null {
-    const hit = memRead(key);
-    return hit && hit.age <= hit.entry.ttl ? (hit.entry.value as T) : null;
+    return this.getSyncWithMeta<T>(key)?.value ?? null;
   }
 
-  /** Sync variant of getWithMeta — memory mirror only. Returns null on miss. */
   static getSyncWithMeta<T>(key: string, graceMs = 0): CachedMeta<T> | null {
-    const hit = memRead(key);
-    if (!hit || hit.age > hit.entry.ttl + graceMs) return null;
-    return { value: hit.entry.value as T, age: hit.age, isStale: hit.age > hit.entry.ttl };
+    const row = readLru(key);
+    if (!row) return null;
+    try {
+      return this.decode<T>(row, graceMs);
+    } catch {
+      cacheLru.deleteWhere((candidate) => candidate === key);
+      return null;
+    }
   }
 
   static async get<T>(key: string): Promise<T | null> {
-    // Memory is never older than SQLite (set() writes both), so a memory hit
-    // answers fresh-or-stale without a SQLite round-trip or a re-parse.
-    const memHit = memRead(key);
-    if (memHit) return memHit.age <= memHit.entry.ttl ? (memHit.entry.value as T) : null;
-
-    try {
-      const db = await openDb();
-      const result = await db.getFirstAsync<{
-        value: string;
-        timestamp: number;
-        ttl: number;
-      }>('SELECT value, timestamp, ttl FROM cache WHERE key = ?', key);
-
-      if (!result) return null;
-
-      const parsed = JSON.parse(result.value) as T;
-      // Mirror stale rows too: an SWR caller may still render them.
-      memTouch(key, { value: parsed, timestamp: result.timestamp, ttl: result.ttl });
-      return Date.now() - result.timestamp > result.ttl ? null : parsed;
-    } catch (error) {
-      console.warn('CacheService.get error:', error);
-      return null;
-    }
+    return (await this.read<T>(key, 0, false))?.value ?? null;
   }
 
-  /**
-   * Stale-while-revalidate variant of `get`. Within `ttl` the entry is fresh
-   * (isStale=false). Within `ttl + graceMs` it is returned with isStale=true
-   * so the caller can render it instantly while triggering a background
-   * refresh. Past `ttl + graceMs` the row is deleted and `null` is returned.
-   */
-  static async getWithMeta<T>(key: string, graceMs: number = 0): Promise<CachedMeta<T> | null> {
-    const memHit = memRead(key);
-    if (memHit) {
-      const { entry, age } = memHit;
-      if (age > entry.ttl + graceMs) return null;
-      return { value: entry.value as T, age, isStale: age > entry.ttl };
-    }
-
-    try {
-      const db = await openDb();
-      const result = await db.getFirstAsync<{
-        value: string;
-        timestamp: number;
-        ttl: number;
-      }>('SELECT value, timestamp, ttl FROM cache WHERE key = ?', key);
-
-      if (!result) return null;
-
-      const age = Date.now() - result.timestamp;
-      // Past this caller's grace, but another caller may allow a longer one.
-      if (age > result.ttl + graceMs) return null;
-
-      const parsed = JSON.parse(result.value) as T;
-      memTouch(key, { value: parsed, timestamp: result.timestamp, ttl: result.ttl });
-      return { value: parsed, age, isStale: age > result.ttl };
-    } catch (error) {
-      console.warn('CacheService.getWithMeta error:', error);
-      return null;
-    }
+  static getWithMeta<T>(key: string, graceMs = 0): Promise<CachedMeta<T> | null> {
+    return this.read<T>(key, graceMs, true);
   }
 
-  /** List persisted and in-memory entries for a literal key prefix. */
-  static async getEntriesByPrefix<T>(prefix: string): Promise<{ key: string; value: T }[]> {
-    const db = await openDb();
-    const rows = await db.getAllAsync<{ key: string; value: string }>(
-      'SELECT key, value FROM cache WHERE substr(key, 1, ?) = ?',
-      prefix.length,
-      prefix
-    );
-    const entries = new Map<string, T>();
-    for (const row of rows) {
-      try {
-        entries.set(row.key, JSON.parse(row.value) as T);
-      } catch {
-        // A corrupt cache value should not hide other recoverable rows.
+  private static decode<T>(row: CacheRow, graceMs: number): CachedMeta<T> | null {
+    const age = Date.now() - row.timestamp;
+    if (age > row.ttl + Math.max(0, graceMs)) return null;
+    return { value: JSON.parse(row.value) as T, age, isStale: age > row.ttl };
+  }
+
+  private static async read<T>(
+    key: string,
+    graceMs: number,
+    cleanup: boolean
+  ): Promise<CachedMeta<T> | null> {
+    try {
+      const hot = readLru(key);
+      if (hot) {
+        const decoded = this.decode<T>(hot, graceMs);
+        if (decoded || !cleanup) return decoded;
       }
+      return await mutate(async () => {
+        const db = await openDb();
+        const row = await db.getFirstAsync<CacheRow>(
+          'SELECT value, timestamp, ttl FROM cache WHERE key = ?',
+          key
+        );
+        if (!row || isInvalidating(key)) return null;
+        const decoded = this.decode<T>(row, graceMs);
+        if (decoded && !decoded.isStale) cacheLru.write(key, row);
+        if (!decoded && cleanup) {
+          const cutoff = Date.now() - Math.max(0, graceMs);
+          await db.runAsync('DELETE FROM cache WHERE key = ? AND timestamp + ttl < ?', key, cutoff);
+          cacheLru.deleteWhere((candidate, expiresAt) => candidate === key && expiresAt < cutoff);
+        }
+        return decoded;
+      });
+    } catch (error) {
+      console.warn('CacheService.read error:', error);
+      return null;
     }
-    for (const [key, entry] of memEntries()) {
-      if (key.startsWith(prefix)) entries.set(key, entry.value as T);
-    }
-    return [...entries].map(([key, value]) => ({ key, value }));
   }
 
-  static async set(key: string, value: any, ttlMs: number = 3600000) {
-    const timestamp = Date.now();
-    memTouch(key, { value, timestamp, ttl: ttlMs });
+  /** List persisted entries for a literal key prefix. */
+  static async getEntriesByPrefix<T>(prefix: string): Promise<{ key: string; value: T }[]> {
+    await mutationTail;
+    const db = await openDb();
+    const range = prefixRange(prefix);
+    const rows = await db.getAllAsync<{ key: string; value: string }>(
+      `SELECT key, value FROM cache WHERE ${range.sql}`,
+      ...range.args
+    );
+    return rows.flatMap(({ key, value }) => {
+      try {
+        return [{ key, value: JSON.parse(value) as T }];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  static async set(key: string, value: unknown, ttlMs = 3_600_000): Promise<void> {
     try {
-      const db = await openDb();
-      const stringValue = JSON.stringify(value);
-      await db.runAsync(
-        'INSERT OR REPLACE INTO cache (key, value, timestamp, ttl) VALUES (?, ?, ?, ?)',
-        key,
-        stringValue,
-        timestamp,
-        ttlMs
-      );
+      const serialized = JSON.stringify(value);
+      if (serialized === undefined) return;
+      await mutate(async () => {
+        const db = await openDb();
+        const row = { value: serialized, timestamp: Date.now(), ttl: ttlMs };
+        await db.runAsync(
+          'INSERT OR REPLACE INTO cache (key, value, timestamp, ttl) VALUES (?, ?, ?, ?)',
+          key,
+          row.value,
+          row.timestamp,
+          row.ttl
+        );
+        if (isInvalidating(key)) return;
+        cacheLru.write(key, row);
+        refreshFailures.delete(key);
+        for (const listener of subscribers.get(key) ?? []) {
+          try {
+            listener(JSON.parse(serialized));
+          } catch (error) {
+            console.warn('CacheService subscriber error:', error);
+          }
+        }
+      });
     } catch (error) {
       console.warn('CacheService.set error:', error);
     }
   }
 
-  static async delete(key: string) {
-    memDelete(key);
+  static subscribe(key: string, listener: Listener): () => void {
+    const listeners = subscribers.get(key) ?? new Set<Listener>();
+    listeners.add(listener);
+    subscribers.set(key, listeners);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0 && subscribers.get(key) === listeners) subscribers.delete(key);
+    };
+  }
+
+  /** Deduplicate foreground fetches and revalidations and back off failed keys. */
+  static refresh<T>(
+    key: string,
+    fetcher: () => Promise<T>,
+    ttlMs: number,
+    shouldStore: (value: T) => boolean = () => true
+  ): Promise<T> {
+    const existing = refreshes.get(key);
+    if (existing) return existing as Promise<T>;
+    const previous = refreshFailures.get(key);
+    if (previous && previous.retryAt > Date.now()) return Promise.reject(previous.error);
+    const work = Promise.resolve().then(async () => {
+      try {
+        const value = await fetcher();
+        if (refreshes.get(key) === work) {
+          refreshFailures.delete(key);
+          if (shouldStore(value)) await this.set(key, value, ttlMs);
+        }
+        return value;
+      } catch (error) {
+        if (
+          refreshes.get(key) === work &&
+          !(error instanceof Error && error.name === 'CancellationError')
+        ) {
+          const count = (previous?.count ?? 0) + 1;
+          const retryAfter = error instanceof DataSourceError ? (error.retryAfterMs ?? 0) : 0;
+          const delay = Math.max(retryAfter, Math.min(5_000 * 2 ** (count - 1), 120_000));
+          refreshFailures.delete(key);
+          refreshFailures.set(key, { error, count, retryAt: Date.now() + delay });
+          if (refreshFailures.size > 512) {
+            const oldest = refreshFailures.keys().next().value;
+            if (oldest !== undefined) refreshFailures.delete(oldest);
+          }
+        }
+        throw error;
+      } finally {
+        if (refreshes.get(key) === work) refreshes.delete(key);
+      }
+    });
+    refreshes.set(key, work);
+    return work;
+  }
+
+  static async delete(key: string): Promise<void> {
     try {
-      const db = await openDb();
-      await db.runAsync('DELETE FROM cache WHERE key = ?', key);
+      await invalidate(
+        (candidate) => candidate === key,
+        async () => {
+          const db = await openDb();
+          await db.runAsync('DELETE FROM cache WHERE key = ?', key);
+        }
+      );
     } catch (error) {
       console.warn('CacheService.delete error:', error);
     }
   }
 
-  /** Delete every cache entry whose key begins with `prefix`. */
-  static async deleteByPrefix(prefix: string): Promise<void> {
-    for (const [key] of Array.from(memEntries())) {
-      if (key.startsWith(prefix)) memDelete(key);
-    }
-    const db = await openDb();
-    await db.runAsync('DELETE FROM cache WHERE substr(key, 1, ?) = ?', prefix.length, prefix);
+  static deleteByPrefix(prefix: string): Promise<void> {
+    return this.deletePrefix(prefix).then(() => undefined);
   }
 
-  static async clear() {
-    memClear();
+  static async clear(): Promise<void> {
     try {
-      const db = await openDb();
-      await db.runAsync('DELETE FROM cache');
+      await invalidate(
+        () => true,
+        async () => {
+          const db = await openDb();
+          await db.runAsync('DELETE FROM cache');
+        }
+      );
     } catch (error) {
       console.warn('CacheService.clear error:', error);
     }
+  }
+
+  static invalidateForPlatform(platform: PlatformType): Promise<void> {
+    const matches = (key: string) => hasSourceTag(key, platform);
+    return invalidate(matches, async () => {
+      const db = await openDb();
+      const rows = await db.getAllAsync<{ key: string }>('SELECT key FROM cache');
+      for (const { key } of rows)
+        if (matches(key)) await db.runAsync('DELETE FROM cache WHERE key = ?', key);
+    });
   }
 
   /**
@@ -418,51 +453,45 @@ export class CacheService {
     }
   }
 
-  /** Delete every row whose key begins with `prefix`. Returns the row count removed. */
   static async clearByPrefix(prefix: string): Promise<number> {
     if (!prefix) return 0;
-    for (const [k] of Array.from(memEntries())) if (k.startsWith(prefix)) memDelete(k);
     try {
-      const db = await openDb();
-      // SQLite LIKE wildcard: escape `_` / `%` so prefixes that contain them
-      // (e.g. `anime_detail_`) behave as literal-prefix matches.
-      const escaped = prefix.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
-      const result = await db.runAsync(
-        "DELETE FROM cache WHERE key LIKE ? ESCAPE '\\'",
-        `${escaped}%`
-      );
-      return result?.changes ?? 0;
+      return await this.deletePrefix(prefix);
     } catch (error) {
       console.warn('CacheService.clearByPrefix error:', error);
       return 0;
     }
   }
 
-  /**
-   * Delete rows whose key begins with `prefix` AND whose serialized value
-   * equals `valueJson` exactly. Used by TitleLocalizationService to flush
-   * negative entries (`{"v":null}`) after a mapping-data refresh without
-   * touching positive hits. Returns the SQLite row count removed (mem-mirror
-   * evictions are not counted).
-   */
   static async clearByPrefixWhereValue(prefix: string, valueJson: string): Promise<number> {
     if (!prefix) return 0;
-    for (const [k, e] of Array.from(memEntries())) {
-      if (k.startsWith(prefix) && JSON.stringify(e.value) === valueJson) memDelete(k);
-    }
     try {
-      const db = await openDb();
-      const escaped = prefix.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
-      const result = await db.runAsync(
-        "DELETE FROM cache WHERE key LIKE ? ESCAPE '\\' AND value = ?",
-        `${escaped}%`,
-        valueJson
-      );
-      return result?.changes ?? 0;
+      return await this.deletePrefix(prefix, valueJson);
     } catch (error) {
       console.warn('CacheService.clearByPrefixWhereValue error:', error);
       return 0;
     }
+  }
+
+  private static deletePrefix(prefix: string, valueJson?: string): Promise<number> {
+    const range = prefixRange(prefix);
+    const matches = (key: string) => key.startsWith(prefix);
+    const write = async () => {
+      const db = await openDb();
+      const args = [...range.args];
+      if (valueJson !== undefined) args.push(valueJson);
+      const result = await db.runAsync(
+        `DELETE FROM cache WHERE ${range.sql}${valueJson === undefined ? '' : ' AND value = ?'}`,
+        ...args
+      );
+      if (valueJson !== undefined) {
+        cacheLru.deleteWhere(
+          (key) => matches(key) && cacheLru.read(key, false)?.value === valueJson
+        );
+      }
+      return result.changes;
+    };
+    return valueJson === undefined ? invalidate(matches, write) : mutate(write);
   }
 
   /**
@@ -472,13 +501,13 @@ export class CacheService {
    */
   static async prune(retainStaleMs = 0): Promise<number> {
     const cutoff = Date.now() - retainStaleMs;
-    for (const [k, e] of Array.from(memEntries())) {
-      if (e.timestamp + e.ttl < cutoff) memDelete(k);
-    }
     try {
-      const db = await openDb();
-      const result = await db.runAsync('DELETE FROM cache WHERE timestamp + ttl < ?', cutoff);
-      return result?.changes ?? 0;
+      return await mutate(async () => {
+        const db = await openDb();
+        const result = await db.runAsync('DELETE FROM cache WHERE timestamp + ttl < ?', cutoff);
+        cacheLru.deleteWhere((_key, expiresAt) => expiresAt < cutoff);
+        return result.changes;
+      });
     } catch (error) {
       console.warn('CacheService.prune error:', error);
       return 0;

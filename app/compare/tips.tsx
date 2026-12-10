@@ -16,7 +16,13 @@ import { bottomPad, Radius } from '../../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { useT, type TranslationKey } from '../../libs/i18n';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import { readableTextOn, ThemedIconButton, ThemedText } from '../../components/themed';
+import {
+  Pictogram,
+  readableTextOn,
+  ThemedIconButton,
+  ThemedText,
+  type PictogramName,
+} from '../../components/themed';
 import {
   inferAspectRatio,
   inferBestTime,
@@ -47,22 +53,10 @@ const WARN_ICONS: Record<WarningItem['icon'], React.ComponentProps<typeof Ionico
 
 // Shown only when scene analysis is unavailable (offline, decode error). Once
 // analysis succeeds we hand control to inferWarnings() which is driven by the
-// actual image signals. `titleKey` carries the fixed-UI translation key for
-// these static fallbacks; real inferWarnings() titles stay as computed strings.
-type FallbackWarningItem = WarningItem & { titleKey?: TranslationKey };
-const FALLBACK_WARNINGS: FallbackWarningItem[] = [
-  {
-    icon: 'people',
-    title: 'Avoid peak crowds',
-    titleKey: 'pilgrimageUi.avoidPeakCrowds',
-    body: 'Crowds peak on weekend afternoons — try early morning or weekdays.',
-  },
-  {
-    icon: 'flash-off',
-    title: 'Keep flash off',
-    titleKey: 'pilgrimageUi.keepFlashOff',
-    body: 'Flash washes out the cinematic depth — keep it off.',
-  },
+// actual image signals.
+const FALLBACK_WARNINGS: WarningItem[] = [
+  { icon: 'people', id: 'crowds' },
+  { icon: 'flash-off', id: 'flash' },
 ];
 
 export default function PhotoTipsScreen() {
@@ -72,7 +66,10 @@ export default function PhotoTipsScreen() {
   const t = useT();
   const params = useLocalSearchParams();
   const paramsSignature = JSON.stringify(params);
-  const stableParams = useMemo(() => JSON.parse(paramsSignature) as typeof params, [paramsSignature]);
+  const stableParams = useMemo(
+    () => JSON.parse(paramsSignature) as typeof params,
+    [paramsSignature]
+  );
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const accent = getStringParam(params, 'themeColor') || theme.accent;
@@ -124,7 +121,7 @@ export default function PhotoTipsScreen() {
         [
           { text: t('common.cancel'), style: 'cancel' },
           {
-            text: 'Open Settings',
+            text: t('pilgrimageUi.camera.openSettings'),
             onPress: () => {
               Linking.openSettings().catch(() => undefined);
             },
@@ -208,7 +205,7 @@ export default function PhotoTipsScreen() {
             </View>
             <View style={styles.heroCaption}>
               <View style={styles.captionRow}>
-                <Ionicons name="film" size={14} color={accent} />
+                <Pictogram name="film" size={16} ink={accent} accent={accent} plain />
                 <ThemedText variant="bodySmall" weight="600">
                   {epLabel
                     ? t('pilgrimage.album.sceneEpisodeLabel', { episode: epLabel })
@@ -231,7 +228,7 @@ export default function PhotoTipsScreen() {
                       color: theme.text.tertiary,
                       letterSpacing: 1,
                     }}>
-                    PALETTE
+                    {t('sceneAnalysis.palette')}
                   </ThemedText>
                   <View style={styles.paletteDots}>
                     {palette.map((hex) => (
@@ -254,7 +251,7 @@ export default function PhotoTipsScreen() {
                       style={{
                         color: theme.text.secondary,
                       }}>
-                      · {mood.en}
+                      · {t(`sceneAnalysis.mood.${mood.id}`)}
                     </ThemedText>
                   ) : null}
                 </View>
@@ -264,15 +261,14 @@ export default function PhotoTipsScreen() {
 
           {/* Best Shot Settings */}
           <SectionHeader
-            iconName="locate"
-            iconColor={theme.status.warning}
+            icon={<Pictogram name="tip" size={18} ink={theme.text.primary} accent={accent} />}
             title={t('pilgrimageUi.bestShotSettings')}
             subtitle={t('pilgrimageUi.referenceBasedGuidance')}
             theme={theme}
           />
           <View style={styles.grid2}>
             <TipTile
-              icon="sunny"
+              icon="sun"
               tone={theme.status.warning}
               theme={theme}
               label={t('pilgrimageUi.bestTime')}
@@ -281,14 +277,14 @@ export default function PhotoTipsScreen() {
                 errored,
                 bestTime,
                 (d) => ({
-                  value: d.en,
+                  value: t(`sceneAnalysis.bestTime.${d.id}`),
                   subtitle: d.range,
                 }),
                 t
               )}
             />
             <TipTile
-              icon="partly-sunny"
+              icon="weather"
               tone={theme.status.info}
               theme={theme}
               label={t('pilgrimageUi.weather')}
@@ -297,7 +293,7 @@ export default function PhotoTipsScreen() {
                 errored,
                 weather,
                 (d) => ({
-                  value: d.en,
+                  value: t(`sceneAnalysis.weather.${d.id}`),
                 }),
                 t
               )}
@@ -312,14 +308,14 @@ export default function PhotoTipsScreen() {
                 errored,
                 cameraAngle,
                 (d) => ({
-                  value: d.en,
-                  subtitle: `${d.en} · ${d.light}`,
+                  value: t(`sceneAnalysis.angle.${d.id}`),
+                  subtitle: t(`sceneAnalysis.light.${d.light}`),
                 }),
                 t
               )}
             />
             <TipTile
-              icon="resize"
+              icon="walk"
               tone={theme.status.success}
               theme={theme}
               label={t('pilgrimageUi.distance')}
@@ -328,8 +324,7 @@ export default function PhotoTipsScreen() {
                 errored,
                 distance,
                 (d) => ({
-                  value: d.en,
-                  subtitle: d.en,
+                  value: t('sceneAnalysis.stepBack', { metres: d.metres }),
                 }),
                 t
               )}
@@ -338,8 +333,7 @@ export default function PhotoTipsScreen() {
 
           {/* Composition Tips */}
           <SectionHeader
-            iconName="camera"
-            iconColor={theme.status.warning}
+            icon={<Pictogram name="frame" size={18} ink={theme.text.primary} accent={accent} />}
             title={t('pilgrimageUi.compositionTips')}
             subtitle={t('pilgrimageUi.framingGuidance')}
             theme={theme}
@@ -351,11 +345,19 @@ export default function PhotoTipsScreen() {
                 accent={accent}
                 accentFg={accentFg}
                 theme={theme}
-                title={focal ? `Place the subject ${focal.en}` : 'Use the rule of thirds'}
+                title={
+                  focal
+                    ? t('sceneAnalysis.tips.placeSubject', {
+                        position: t(`sceneAnalysis.focal.${focal.id}`),
+                      })
+                    : t('sceneAnalysis.tips.ruleOfThirds')
+                }
                 body={
                   focal
-                    ? `Anchor the subject at the ${focal.en} third-line intersection.`
-                    : 'Align the main subject with a third-line intersection for cinematic balance.'
+                    ? t('sceneAnalysis.tips.placeSubjectBody', {
+                        position: t(`sceneAnalysis.focal.${focal.id}`),
+                      })
+                    : t('sceneAnalysis.tips.ruleOfThirdsBody')
                 }
                 variant="thirds"
                 focalLeftPct={focal?.leftPct}
@@ -372,8 +374,11 @@ export default function PhotoTipsScreen() {
                 title={t('pilgrimageUi.keepTheAnimeCameraAngle')}
                 body={
                   cameraAngle
-                    ? `Match the anime — ${cameraAngle.en.toLowerCase()} shot, ${cameraAngle.light.toLowerCase()}.`
-                    : 'Match the camera height and tilt in the reference frame.'
+                    ? t('sceneAnalysis.tips.matchAngleBody', {
+                        angle: t(`sceneAnalysis.angle.${cameraAngle.id}`),
+                        light: t(`sceneAnalysis.light.${cameraAngle.light}`),
+                      })
+                    : t('sceneAnalysis.tips.matchAngleFallback')
                 }
                 variant="angle"
               />
@@ -385,11 +390,23 @@ export default function PhotoTipsScreen() {
                 accent={accent}
                 accentFg={accentFg}
                 theme={theme}
-                title={aspect ? `Suggested ratio ${aspect.ratio}` : 'Include the landmark'}
+                title={
+                  aspect
+                    ? t('sceneAnalysis.tips.suggestedRatio', { ratio: aspect.ratio })
+                    : t('sceneAnalysis.tips.includeLandmark')
+                }
                 body={
                   aspect && contrast
-                    ? `${aspect.en} · ${contrast.en.toLowerCase()}${exposure && exposure.ev !== '0' ? ` · suggest ${exposure.ev} EV` : ''}.`
-                    : 'Keep the recognisable landmark and its surrounding edges inside the frame.'
+                    ? [
+                        t(`sceneAnalysis.aspect.${aspect.id}`),
+                        t(`sceneAnalysis.contrast.${contrast.id}`),
+                        exposure && exposure.ev !== '0'
+                          ? t(`sceneAnalysis.exposure.${exposure.id}`, { ev: exposure.ev })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : t('sceneAnalysis.tips.includeLandmarkBody')
                 }
                 variant="frame"
               />
@@ -398,28 +415,23 @@ export default function PhotoTipsScreen() {
 
           {/* Things to Avoid */}
           <SectionHeader
-            iconName="warning"
-            iconColor={theme.status.error}
+            icon={<Ionicons name="warning" size={16} color={theme.status.error} />}
             title={t('pilgrimageUi.thingsToAvoid')}
             subtitle={t('pilgrimageUi.accuracyAndSafetyChecks')}
             theme={theme}
           />
           <View style={styles.warnBox}>
-            {((warnings ?? FALLBACK_WARNINGS) as FallbackWarningItem[]).map((w, i, arr) => {
-              const warnTitle = w.titleKey ? t(w.titleKey) : w.title;
-              return (
-                <Fragment key={`${w.icon}-${i}`}>
-                  {i > 0 ? <View style={styles.warnDivider} /> : null}
-                  <WarnRow
-                    icon={WARN_ICONS[w.icon]}
-                    theme={theme}
-                    title={warnTitle}
-                    body={w.body}
-                  />
-                  {i === arr.length - 1 ? null : null}
-                </Fragment>
-              );
-            })}
+            {(warnings ?? FALLBACK_WARNINGS).map((w, i) => (
+              <Fragment key={`${w.icon}-${i}`}>
+                {i > 0 ? <View style={styles.warnDivider} /> : null}
+                <WarnRow
+                  icon={WARN_ICONS[w.icon]}
+                  theme={theme}
+                  title={t(`sceneAnalysis.warning.${w.id}.title`)}
+                  body={t(`sceneAnalysis.warning.${w.id}.body`)}
+                />
+              </Fragment>
+            ))}
           </View>
         </ScrollView>
 
@@ -440,7 +452,7 @@ export default function PhotoTipsScreen() {
               styles.startBtn,
               { backgroundColor: accent, opacity: pressed ? 0.9 : 1 },
             ]}>
-            <Ionicons name="camera" size={20} color={accentFg} />
+            <Pictogram name="camera" size={22} ink={accentFg} accent={accent} plain />
             <View style={{ alignItems: 'center', gap: 1 }}>
               <ThemedText variant="bodySmall" weight="700" style={{ color: accentFg }}>
                 {t('pilgrimageUi.startArCamera2')}
@@ -471,15 +483,15 @@ function tileState<T>(
 ): { value: string; subtitle: string; loading: boolean; muted: boolean } {
   if (loading) {
     return {
-      value: 'Analyzing…',
-      subtitle: 'Analyzing scene…',
+      value: t('sceneAnalysis.analyzingShort'),
+      subtitle: t('sceneAnalysis.analyzing'),
       loading: true,
       muted: false,
     };
   }
   if (errored || !data) {
     return {
-      value: 'Unavailable',
+      value: t('common.unavailable'),
       subtitle: t('pilgrimageUi.imageUnavailable'),
       loading: false,
       muted: true,
@@ -490,14 +502,12 @@ function tileState<T>(
 }
 
 function SectionHeader({
-  iconName,
-  iconColor,
+  icon,
   title,
   subtitle,
   theme,
 }: {
-  iconName: React.ComponentProps<typeof Ionicons>['name'];
-  iconColor: string;
+  icon: React.ReactNode;
   title: string;
   subtitle?: string;
   theme: ThemePalette;
@@ -505,7 +515,7 @@ function SectionHeader({
   return (
     <View style={sectionHeaderStyles.wrap}>
       <View style={sectionHeaderStyles.left}>
-        <Ionicons name={iconName} size={16} color={iconColor} />
+        {icon}
         <ThemedText variant="bodySmall" weight="700">
           {title}
         </ThemedText>
@@ -543,7 +553,7 @@ function TipTile({
   loading,
   muted,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: PictogramName;
   tone: string;
   theme: ThemePalette;
   label: string;
@@ -559,7 +569,7 @@ function TipTile({
     <View style={[styles.tile, loading && { opacity: 0.65 }]}>
       <View style={styles.tileHead}>
         <View style={[styles.tileIcon, { backgroundColor: `${tone}26` }]}>
-          <Ionicons name={icon} size={14} color={tone} />
+          <Pictogram name={icon} size={16} ink={tone} accent={tone} plain />
         </View>
         <ThemedText variant="captionSmall" weight="600" style={{ color: theme.text.secondary }}>
           {label}

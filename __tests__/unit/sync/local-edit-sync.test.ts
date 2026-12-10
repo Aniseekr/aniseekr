@@ -18,6 +18,8 @@ import { offlineQueueService } from '../../../libs/services/sync/offline-queue-s
 import { syncDirtyTracker } from '../../../libs/services/sync/sync-dirty-tracker';
 import type { SyncJob } from '../../../libs/services/sync/offline-queue-service';
 import type * as SQLite from 'expo-sqlite';
+import { kvRemove, kvSet } from '../../../libs/services/storage/app-storage';
+import { SYNC_ROLES_KEY } from '../../../libs/services/storage/keys';
 
 const SOURCE_ID = '810001';
 const MAL_ID = '810002';
@@ -43,6 +45,18 @@ function item(platformId = SOURCE_ID): UniversalAnimeItem {
 
 beforeEach(() => {
   queued.length = 0;
+  // These tests cover how each platform's write is dispatched, so every
+  // connected platform has its write switch on (Bangumi is off by default).
+  kvSet(
+    SYNC_ROLES_KEY,
+    JSON.stringify({
+      mode: 'simple',
+      read: ['anilist'],
+      write: ['anilist', 'myanimelist', 'annict', 'bangumi', 'simkl'],
+      known: ['anilist', 'myanimelist', 'annict', 'bangumi', 'simkl'],
+      reviewNextPull: false,
+    })
+  );
   annictProvider.supportsScoreUpdates = false;
   Object.assign(annictProvider, { supportsProgressUpdates: false });
   Object.assign(bangumiProvider, { supportsProgressUpdates: false });
@@ -109,6 +123,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  kvRemove(SYNC_ROLES_KEY);
   annictProvider.supportsScoreUpdates = originalScoreSupport;
   mock.restore();
 });
@@ -242,8 +257,9 @@ describe('local edit writeback', () => {
     const fakeDb = {
       getFirstAsync: async () => null,
       getAllAsync: async () => [],
-      runAsync: async () => {
-        events.push('outside-transaction');
+      runAsync: async (sql: string) => {
+        // After a remote add succeeds, the list membership note is its own write.
+        if (!sql.includes('remote_list_entries')) events.push('outside-transaction');
         return { changes: 1, lastInsertRowId: 1 };
       },
       withExclusiveTransactionAsync: async (

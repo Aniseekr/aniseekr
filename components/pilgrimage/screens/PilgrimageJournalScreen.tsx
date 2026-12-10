@@ -1,7 +1,6 @@
 // Journal root and folder detail share the capture data and navigation flow.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -14,10 +13,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useTheme, type ThemePalette } from '../../../context/ThemeContext';
-import { ON_DARK, ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
+import { ON_DARK, Pictogram, ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
 import { Radius, Spacing, Typography } from '../../../constants/DesignSystem';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
-import { useT } from '../../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../../libs/i18n';
+import { localizeEpisodeLabel } from '../../../libs/services/pilgrimage/episode-label';
 import { useExperienceMode } from '../../../hooks/useExperienceMode';
 import {
   usePilgrimageJournalData,
@@ -212,20 +212,18 @@ export default function PilgrimageJournalScreen({ tabRoot = false }: { tabRoot?:
             {selectedFolder ? folderTitle(selectedFolder, t) : t('tabs.explorerJournal')}
           </ThemedText>
           {isDetail ? null : (
-            <ThemedIconButton
+            // Icon + one word: an album glyph alone does not say "import".
+            <ThemedButton
+              variant="secondary"
+              size="sm"
               onPress={importPhotos}
-              disabled={importing}
+              loading={importing}
+              label={t('pilgrimage.album.importShort')}
               accessibilityLabel={t(
                 importing ? 'pilgrimage.album.importing' : 'pilgrimage.album.importPhotos'
               )}
               haptic="none"
-              icon={(color) =>
-                importing ? (
-                  <ActivityIndicator size="small" color={color} />
-                ) : (
-                  <Ionicons name="images-outline" size={20} color={color} />
-                )
-              }
+              icon={<Pictogram name="album" size={20} ink={theme.text.primary} accent={theme.accent} />}
             />
           )}
         </View>
@@ -511,7 +509,9 @@ function CompareCard({
             </ThemedText>
             {entry.spot?.scenes[0]?.episode ? (
               <ThemedText variant="captionSmall" weight="600" style={{ color: theme.accent }}>
-                {entry.spot.scenes[0].episode}
+                {localizeEpisodeLabel(entry.spot.scenes[0].episode, getAppLanguageSync(), (ep) =>
+                  t('pilgrimage.album.epLabel', { ep })
+                )}
               </ThemedText>
             ) : null}
           </View>

@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme, type ThemePalette } from '../../../context/ThemeContext';
-import { ON_DARK, ThemedButton, ThemedText } from '../../themed';
+import { ON_DARK, Pictogram, ThemedButton, ThemedText } from '../../themed';
 import { Radius, Size, Spacing } from '../../../constants/DesignSystem';
 import { useT } from '../../../libs/i18n';
 import type { PilgrimageAlbumEntry } from '../../../libs/services/pilgrimage/album-captures';
@@ -149,7 +149,7 @@ function DaySection({
             accessibilityRole="button"
             accessibilityLabel={t('pilgrimage.track.walkA11y', { summary: label })}
             style={({ pressed }) => [styles.walk, { opacity: pressed ? 0.6 : 1 }]}>
-            <Ionicons name="walk" size={18} color={theme.accent} />
+            <Pictogram name="track" size={20} ink={theme.text.primary} accent={theme.accent} />
             <ThemedText variant="bodySmall" weight="700" style={styles.walkLabel}>
               {label}
             </ThemedText>

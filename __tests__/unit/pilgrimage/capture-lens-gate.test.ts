@@ -32,7 +32,7 @@ describe('captureAnalysisGate', () => {
     expect(gate.allowHdrComposite).toBe(true);
     expect(gate.allowFrameMatch).toBe(true);
     expect(gate.allowSceneAnalysis).toBe(true);
-    expect(gate.bannerMessage).toBeNull();
+    expect(gate.bannerKey).toBeNull();
   });
 
   it('ultra-wide capture skips HDR / frame-match / scene-analysis and emits a banner', () => {
@@ -44,8 +44,7 @@ describe('captureAnalysisGate', () => {
     expect(gate.allowHdrComposite).toBe(false);
     expect(gate.allowFrameMatch).toBe(false);
     expect(gate.allowSceneAnalysis).toBe(false);
-    expect(gate.bannerMessage).not.toBeNull();
-    expect(gate.bannerMessage).toMatch(/超廣角|ultra/i);
+    expect(gate.bannerKey).toBe('pilgrimage.camera.lensUltraWideBanner');
   });
 
   it('telephoto capture also blocks the analysis pipelines', () => {
@@ -53,7 +52,7 @@ describe('captureAnalysisGate', () => {
     expect(gate.allowHdrComposite).toBe(false);
     expect(gate.allowFrameMatch).toBe(false);
     expect(gate.allowSceneAnalysis).toBe(false);
-    expect(gate.bannerMessage).toMatch(/望遠|telephoto/i);
+    expect(gate.bannerKey).toBe('pilgrimage.camera.lensTelephotoBanner');
   });
 
   it('unknown lens (legacy capture) opts into analysis (back-compat)', () => {
@@ -63,6 +62,6 @@ describe('captureAnalysisGate', () => {
     // every existing user's compare screen.
     const gate = captureAnalysisGate({});
     expect(gate.allowHdrComposite).toBe(true);
-    expect(gate.bannerMessage).toBeNull();
+    expect(gate.bannerKey).toBeNull();
   });
 });

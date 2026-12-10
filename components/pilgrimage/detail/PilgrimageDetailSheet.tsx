@@ -2,7 +2,6 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import BottomSheet, { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,13 +15,23 @@ import type { VisitedMap } from '../../../libs/services/pilgrimage/visited-prefs
 import type { StampDetailMap } from '../../../libs/services/pilgrimage/stamp-details';
 import type { SpotIntentKind } from '../../../libs/services/pilgrimage/spot-intents';
 import type { PilgrimageSpotFilter } from '../../../libs/services/pilgrimage/pilgrimage-detail-filter';
-import { Pictogram, ThemedBottomSheet, ThemedButton, ThemedIconButton, ThemedText } from '../../themed';
+import {
+  Pictogram,
+  ThemedBottomSheet,
+  ThemedButton,
+  ThemedIconButton,
+  ThemedText,
+} from '../../themed';
 import { IntelEventsList } from './IntelEventsList';
 import { PilgrimageDetailControls } from './PilgrimageDetailControls';
 import { SpotRow } from './SpotRow';
 import { SelectedSpotCard } from './SelectedSpotCard';
 import { OfflinePackBadge } from './OfflinePackRow';
 import { WorkActionRail } from './ActionRail';
+import { WorkOfficialResources } from './WorkOfficialResources';
+
+const NO_MAPS: readonly never[] = [];
+const NO_IDS: readonly number[] = [];
 
 export interface PilgrimageDetailSheetProps {
   anime: PilgrimageWork | null;
@@ -30,7 +39,6 @@ export interface PilgrimageDetailSheetProps {
   fallbackTitle: string;
   posterUri: string;
   onOpenAlbum: () => void;
-  onShare: () => void;
   filteredGroupedSpots: readonly PilgrimageSpot[];
   viewMode: 'list' | 'map';
   themeColor: string;
@@ -82,7 +90,6 @@ function PilgrimageDetailSheetImpl({
   fallbackTitle,
   posterUri,
   onOpenAlbum,
-  onShare,
   filteredGroupedSpots,
   viewMode,
   themeColor,
@@ -218,12 +225,23 @@ function PilgrimageDetailSheetImpl({
         />
       </View>
 
+      {anime ? (
+        <WorkOfficialResources
+          maps={anime.officialMaps ?? NO_MAPS}
+          bangumiIds={anime.bgm ?? NO_IDS}
+          workKey={anime.key}
+          workTitle={animeTitles?.primary ?? fallbackTitle}
+          theme={theme}
+          themeColor={themeColor}
+        />
+      ) : null}
+
       <WorkActionRail
         anime={anime}
         themeColor={themeColor}
         theme={theme}
+        posterUri={posterUri}
         onOpenAlbum={onOpenAlbum}
-        onShare={onShare}
       />
 
       <PilgrimageDetailControls
@@ -262,54 +280,54 @@ function PilgrimageDetailSheetImpl({
   return (
     <>
       {hidden ? null : (
-      <BottomSheet
-        ref={sheetRef}
-        index={0}
-        snapPoints={snapPoints}
-        enableDynamicSizing={false}
-        enableContentPanningGesture
-        animatedPosition={animatedPosition}
-        backgroundStyle={[styles.sheetBg, { backgroundColor: theme.background.primary }]}
-        handleIndicatorStyle={[styles.sheetHandle, { backgroundColor: theme.glassBorder }]}>
-        {selectedSpot ? (
-          <SelectedSpotCard
-            spot={representativeForGroup(selectedSpot)}
-            distanceKm={distanceForGroup(selectedSpot)}
-            themeColor={themeColor}
-            theme={theme}
-            onClose={onClearSelection}
-            onStartGuide={onStartGuide}
-            onStartCamera={onStartCamera}
-            saved={hasIntentForGroup(selectedSpot, 'saved')}
-            onToggleSaved={() => onToggleSaved(selectedSpot)}
-            onFrameShot={() => onFrameShot(selectedSpot)}
-            onIdentifyScene={() => onIdentifyScene(selectedSpot)}
-            onOpenDetails={() => onOpenDetails(selectedSpot)}
+        <BottomSheet
+          ref={sheetRef}
+          index={0}
+          snapPoints={snapPoints}
+          enableDynamicSizing={false}
+          enableContentPanningGesture
+          animatedPosition={animatedPosition}
+          backgroundStyle={[styles.sheetBg, { backgroundColor: theme.background.primary }]}
+          handleIndicatorStyle={[styles.sheetHandle, { backgroundColor: theme.glassBorder }]}>
+          {selectedSpot ? (
+            <SelectedSpotCard
+              spot={representativeForGroup(selectedSpot)}
+              distanceKm={distanceForGroup(selectedSpot)}
+              themeColor={themeColor}
+              theme={theme}
+              onClose={onClearSelection}
+              onStartGuide={onStartGuide}
+              onStartCamera={onStartCamera}
+              saved={hasIntentForGroup(selectedSpot, 'saved')}
+              onToggleSaved={() => onToggleSaved(selectedSpot)}
+              onFrameShot={() => onFrameShot(selectedSpot)}
+              onIdentifyScene={() => onIdentifyScene(selectedSpot)}
+              onOpenDetails={() => onOpenDetails(selectedSpot)}
+            />
+          ) : null}
+          <BottomSheetFlatList
+            data={filteredGroupedSpots as PilgrimageSpot[]}
+            keyExtractor={(item: PilgrimageSpot) => item.id}
+            renderItem={renderRow}
+            // One header at a time: a picked spot's card replaces the work header
+            // and filters until it is closed.
+            ListHeaderComponent={selectedSpot ? undefined : headerNode}
+            ListEmptyComponent={
+              <View style={styles.emptyCard}>
+                <MaterialIcons name="explore-off" size={30} color={theme.text.tertiary} />
+                <ThemedText variant="bodyMedium" tone="secondary" align="center">
+                  {emptyMessage}
+                </ThemedText>
+              </View>
+            }
+            ListFooterComponent={footerNode}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.sheetContent,
+              { paddingBottom: Spacing.xxl + bottomInset },
+            ]}
           />
-        ) : null}
-        <BottomSheetFlatList
-          data={filteredGroupedSpots as PilgrimageSpot[]}
-          keyExtractor={(item: PilgrimageSpot) => item.id}
-          renderItem={renderRow}
-          // One header at a time: a picked spot's card replaces the work header
-          // and filters until it is closed.
-          ListHeaderComponent={selectedSpot ? undefined : headerNode}
-          ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <MaterialIcons name="explore-off" size={30} color={theme.text.tertiary} />
-              <ThemedText variant="bodyMedium" tone="secondary" align="center">
-                {emptyMessage}
-              </ThemedText>
-            </View>
-          }
-          ListFooterComponent={footerNode}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.sheetContent,
-            { paddingBottom: Spacing.xxl + bottomInset },
-          ]}
-        />
-      </BottomSheet>
+        </BottomSheet>
       )}
 
       <ThemedBottomSheet visible={menuSpot !== null} onClose={onMenuClose} maxHeightPct={0.55}>
@@ -321,10 +339,11 @@ function PilgrimageDetailSheetImpl({
             variant="secondary"
             fullWidth
             icon={
-              <Ionicons
-                name={menuSaved ? 'bookmark' : 'bookmark-outline'}
-                size={18}
-                color={theme.text.primary}
+              <Pictogram
+                name="bookmark"
+                size={20}
+                ink={menuSaved ? themeColor : theme.text.primary}
+                accent={themeColor}
               />
             }
             label={t(menuSaved ? 'pilgrimage.detail.unsaveScene' : 'pilgrimage.detail.saveScene')}
@@ -333,21 +352,23 @@ function PilgrimageDetailSheetImpl({
           <ThemedButton
             variant="secondary"
             fullWidth
-            icon={<Ionicons name="crop-outline" size={18} color={theme.text.primary} />}
+            icon={<Pictogram name="frame" size={20} ink={theme.text.primary} accent={themeColor} />}
             label={t('pilgrimage.detail.frameShot')}
             onPress={() => runMenuAction(onFrameShot)}
           />
           <ThemedButton
             variant="secondary"
             fullWidth
-            icon={<Ionicons name="scan-outline" size={18} color={theme.text.primary} />}
+            icon={
+              <Pictogram name="identify" size={20} ink={theme.text.primary} accent={themeColor} />
+            }
             label={t('pilgrimage.detail.identifyScene')}
             onPress={() => runMenuAction(onIdentifyScene)}
           />
           <ThemedButton
             variant="secondary"
             fullWidth
-            icon={<Ionicons name="information-circle-outline" size={18} color={theme.text.primary} />}
+            icon={<Pictogram name="info" size={20} ink={theme.text.primary} accent={themeColor} />}
             label={t('pilgrimage.detail.sceneDetails')}
             onPress={() => runMenuAction(onOpenDetails)}
           />
@@ -374,7 +395,13 @@ function makeStyles(theme: ThemePalette) {
       backgroundColor: theme.background.tertiary,
     },
     poster: { width: '100%', height: '100%' },
-    titleColumn: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+    titleColumn: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+    },
     title: { flexShrink: 1 },
     stampBookRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
     pressed: { opacity: 0.7 },

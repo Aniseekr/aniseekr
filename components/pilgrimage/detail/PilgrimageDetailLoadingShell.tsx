@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Radius, Spacing } from '../../../constants/DesignSystem';
-import { Skeleton, ThemedText } from '../../themed';
+import { Pictogram, Skeleton, ThemedText } from '../../themed';
 import { useT } from '../../../libs/i18n';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import { RoundHeaderButton } from './RoundHeaderButton';
@@ -84,7 +84,7 @@ function PilgrimageDetailLoadingShellImpl({
       <View style={styles.loadingContent}>
         <View style={styles.controlsStub}>
           <View style={styles.searchStub}>
-            <Ionicons name="search" size={17} color={theme.text.tertiary} />
+            <Pictogram name="search" size={18} ink={theme.text.tertiary} accent={themeColor} plain />
             <ThemedText variant="bodyMedium" tone="tertiary">
               {t('pilgrimageUi.loading')}
             </ThemedText>

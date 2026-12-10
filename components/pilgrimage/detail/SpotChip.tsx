@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius } from '../../../constants/DesignSystem';
 import { ThemedText } from '../../themed';
+import { useT } from '../../../libs/i18n';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import type { PilgrimageSpot } from '../../../libs/services/pilgrimage/types';
 import { getPilgrimageSpotTitles } from '../../../libs/services/pilgrimage/pilgrimage-localization';
@@ -41,6 +42,7 @@ function SpotChipImpl({
   onPress,
 }: SpotChipProps) {
   const styles = useMemo(() => makeSpotChipStyles(theme), [theme]);
+  const t = useT();
   const label = getPilgrimageSpotTitles(spot).primary;
   const epLabel = getSpotEpisode(spot) ?? '—';
   const handlePress = useCallback(() => onPress(spot), [onPress, spot]);
@@ -56,7 +58,7 @@ function SpotChipImpl({
       ]}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={`Focus map on ${label}`}>
+      accessibilityLabel={t('pilgrimageUi.focusMapOn', { name: label })}>
       <View
         style={[
           styles.epBadge,

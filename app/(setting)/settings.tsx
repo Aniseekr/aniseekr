@@ -30,6 +30,10 @@ import {
 } from '../../libs/services/user-prefs';
 import { UserRepository, type UserProfile } from '../../libs/repositories/user-repository';
 import { authService } from '../../libs/services/auth/auth-service';
+import { PLATFORM_CONFIGS } from '../../libs/services/auth/types';
+import { getStreamingPlatform } from '../../libs/services/streaming/streaming-platforms';
+import { QuickPrefSheet, type QuickPref } from '../../components/settings/QuickPrefSheet';
+import { useBrowseSource } from '../../components/settings/useBrowseSource';
 
 const THEME_MODE_LABEL_KEY = {
   light: 'settingsUi.light',
@@ -47,6 +51,7 @@ export default function SettingsScreen() {
   const [nameSheetVisible, setNameSheetVisible] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [connectedCount, setConnectedCount] = useState(0);
+  const [quickPref, setQuickPref] = useState<QuickPref | null>(null);
 
   const appVersion =
     Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.0';
@@ -127,6 +132,16 @@ export default function SettingsScreen() {
   const activeThemeName = themes.find((option) => option.id === themeId)?.name ?? 'Aniseekr';
   const displayName = user?.username || t('tabs.profileScreen.anonName');
   const avatarUri = user?.avatarUrl ?? '';
+  const { source: browseSource } = useBrowseSource();
+  const { enabled: watchEnabled, primary: watchPrimary } = prefs.streamingPlatforms;
+  const watchSummary =
+    watchEnabled.length === 0
+      ? t('settings.connectedNone')
+      : watchPrimary
+        ? `${getStreamingPlatform(watchPrimary)?.displayName ?? watchPrimary}${
+            watchEnabled.length > 1 ? ` +${watchEnabled.length - 1}` : ''
+          }`
+        : `${watchEnabled.length}`;
   const open = (route: Parameters<typeof router.push>[0]) => () => router.push(route);
 
   return (
@@ -183,20 +198,10 @@ export default function SettingsScreen() {
             />
           ) : null}
           <SettingsRow
-            icon="people"
-            label={t('settings.connectedPlatforms')}
+            icon="sync"
+            label={t('settings.accountsAndSync')}
             value={connectedCount > 0 ? `${connectedCount}` : t('settings.connectedNone')}
             onPress={open('/(setting)/account')}
-          />
-          <SettingsRow
-            icon="sync"
-            label={t('settings.syncHub')}
-            onPress={open('/(setting)/sync-hub')}
-          />
-          <SettingsRow
-            icon="file-upload"
-            label={t('settings.importWizard.title')}
-            onPress={open('/(setting)/import-wizard')}
           />
           <SettingsRow
             icon="cloud-upload"
@@ -214,21 +219,14 @@ export default function SettingsScreen() {
           <SettingsRow
             icon="cloud-queue"
             label={t('settings.browseSource')}
-            onPress={open('/(setting)/data-source')}
+            value={PLATFORM_CONFIGS[browseSource].displayName}
+            onPress={() => setQuickPref('browseSource')}
           />
           <SettingsRow
             icon="play-circle-outline"
             label={t('settings.watchPlatforms')}
-            description={
-              prefs.streamingPlatforms.enabled.length > 0
-                ? t('settings.watchPlatformsSummary', {
-                    count: prefs.streamingPlatforms.enabled.length,
-                    primary:
-                      prefs.streamingPlatforms.primary ?? t('settings.watchPlatformsNoPrimary'),
-                  })
-                : undefined
-            }
-            onPress={open('/(setting)/watch-platforms')}
+            value={watchSummary}
+            onPress={() => setQuickPref('watchPlatforms')}
           />
           <SettingsRow
             icon="warning-amber"
@@ -244,7 +242,6 @@ export default function SettingsScreen() {
           <SettingsRow
             icon="sports-esports"
             label={t('settings.prefs.includeGames')}
-            description={t('settings.prefs.includeGamesDesc')}
             rightSlot={
               <ThemedSwitch
                 accessibilityLabel={t('settings.prefs.includeGames')}
@@ -256,7 +253,6 @@ export default function SettingsScreen() {
           <SettingsRow
             icon="star-outline"
             label={t('settings.prefs.showScore')}
-            description={t('settings.prefs.showScoreDesc')}
             rightSlot={
               <ThemedSwitch
                 accessibilityLabel={t('settings.prefs.showScore')}
@@ -335,6 +331,7 @@ export default function SettingsScreen() {
         </View>
       </SettingsScreenLayout>
 
+      <QuickPrefSheet pref={quickPref} onClose={() => setQuickPref(null)} />
       <PaywallSheet visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
       <EditDisplayNameSheet
         visible={nameSheetVisible}

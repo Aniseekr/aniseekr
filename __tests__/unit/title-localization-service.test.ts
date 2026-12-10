@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { TitleLocalizationService } from '../../libs/services/title-localization-service';
+import {
+  pickMalAltTitle,
+  TitleLocalizationService,
+} from '../../libs/services/title-localization-service';
 
 function makeFakeCache() {
   const store = new Map<string, unknown>();
@@ -306,5 +309,92 @@ describe('TitleLocalizationService', () => {
     service.ensure('chinese', 'anilist', '154587');
     await settle();
     expect(service.getSync('chinese', 'anilist', '154587')).toBe('葬送的芙莉蓮');
+  });
+
+  it('TLS-011 spanish resolves through the MAL id and picks only the Spanish alt title', async () => {
+    const cache = makeFakeCache();
+    const mapped: string[] = [];
+    const fetchedWith: string[] = [];
+    const service = new TitleLocalizationService({
+      cache,
+      idMapping: makeIdMapping({
+        mapID: async (_from, _id, to) => {
+          mapped.push(String(to));
+          return to === 'myanimelist' ? 16498 : null;
+        },
+      }),
+      fetchers: {
+        spanish: async (id) => {
+          fetchedWith.push(id);
+          return 'Ataque a los titanes';
+        },
+      },
+    });
+
+    service.ensure('spanish', 'anilist', '16498');
+    await settle();
+
+    expect(mapped).toEqual(['myanimelist']);
+    expect(fetchedWith).toEqual(['16498']);
+    expect(service.getSync('spanish', 'anilist', '16498')).toBe('Ataque a los titanes');
+  });
+
+  it('LOC-013 the server title file wins; the MAL lookup runs only when it has nothing', async () => {
+    const files: Record<string, Record<string, { text: string }> | undefined> = {};
+    const listeners = new Set<() => void>();
+    const requested: string[] = [];
+    const bundle = {
+      getTitleSync: (lang: string, id: number) => {
+        const file = files[lang];
+        if (!file) return undefined;
+        return (file[String(id)] as never) ?? null;
+      },
+      titlesFailed: () => false,
+      ensureTitles: (lang: string) => {
+        requested.push(lang);
+        files[lang] = { '16498': { text: "L'Attaque des Titans" } };
+        listeners.forEach((l) => l());
+      },
+      subscribe: (l: () => void) => {
+        listeners.add(l);
+        return () => listeners.delete(l);
+      },
+    };
+    const fetchedWith: string[] = [];
+    const service = new TitleLocalizationService({
+      cache: makeFakeCache(),
+      idMapping: makeIdMapping({ mapID: async () => 999 }),
+      fetchers: {
+        french: async (id) => {
+          fetchedWith.push(id);
+          return 'from MAL';
+        },
+      },
+      bundle: bundle as never,
+    });
+
+    service.ensure('french', 'anilist', '16498');
+    await settle();
+    expect(requested).toEqual(['fr']);
+    expect(service.getSync('french', 'anilist', '16498')).toBe("L'Attaque des Titans");
+
+    // Built file, nothing for this anime: the client's own lookup takes over.
+    service.ensure('french', 'anilist', '5114');
+    await settle();
+    expect(fetchedWith).toEqual(['999']);
+    expect(service.getSync('french', 'anilist', '5114')).toBe('from MAL');
+  });
+
+  it('TLS-012 pickMalAltTitle matches the exact type and skips blanks', () => {
+    const titles = [
+      { type: 'Default', title: 'Shingeki no Kyojin' },
+      { type: 'Spanish', title: '  ' },
+      { type: 'French', title: "L'Attaque des Titans" },
+      { type: 'Spanish', title: 'Ataque a los titanes' },
+    ];
+    expect(pickMalAltTitle(titles, 'Spanish')).toBe('Ataque a los titanes');
+    expect(pickMalAltTitle(titles, 'French')).toBe("L'Attaque des Titans");
+    expect(pickMalAltTitle(titles, 'German')).toBeNull();
+    expect(pickMalAltTitle(null, 'German')).toBeNull();
   });
 });

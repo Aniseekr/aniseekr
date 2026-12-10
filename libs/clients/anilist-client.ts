@@ -10,55 +10,19 @@
  * Spec: `spec/api_contracts.md` §1.
  */
 
-import { DataSourceError } from '../services/data-sources/data-source-error';
-import { rateLimiter } from '../services/rate-limiter';
+import { DataSourceError, isRequestTimeout } from '../services/data-sources/data-source-error';
+import { acquirePlatformSlot, fetchWithTimeout, registerHttpBlock } from './http-utils';
 import { Logger } from '../utils/logger';
 
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 const ANILIST_USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
 
-/** AniList's own timeout after a 429 when it sends no Retry-After. */
-const RATE_LIMIT_COOLDOWN_MS = 60_000;
-/**
- * A 403 that is not a GraphQL JSON body comes from the edge (Cloudflare)
- * blocking this IP, not from the API. Retrying inside the block extends it.
- */
-const EDGE_BLOCK_COOLDOWN_MS = 10 * 60_000;
-/** Cooldowns longer than this fail fast instead of parking the request. */
-const FAIL_FAST_COOLDOWN_MS = 3_000;
-
-/**
- * Wait for an AniList slot. Every AniList request — the data client, the
- * account sync API and the import provider — goes through this one gate,
- * because AniList limits per IP, not per call site. During a server-imposed
- * cooldown it throws RATE_LIMITED at once so callers can show cached data
- * instead of hanging on a spinner for a minute.
- */
-export async function acquireAniListSlot(): Promise<void> {
-  const remaining = rateLimiter.getCooldownRemaining('anilist');
-  if (remaining > FAIL_FAST_COOLDOWN_MS) {
-    throw new DataSourceError({
-      code: 'RATE_LIMITED',
-      platform: 'anilist',
-      message: `AniList cooling down for ${Math.ceil(remaining / 1000)}s`,
-    });
-  }
-  await rateLimiter.waitForAvailability('anilist');
+export function acquireAniListSlot(): Promise<void> {
+  return acquirePlatformSlot('anilist');
 }
 
-/** Register the cooldown a 429 or an edge 403 asks for. Returns true if one applied. */
 export function registerAniListBlock(response: Response): boolean {
-  if (response.status === 429) {
-    const retryAfter = parseRetryAfter(response.headers.get('Retry-After'));
-    rateLimiter.registerCooldown('anilist', retryAfter ?? RATE_LIMIT_COOLDOWN_MS);
-    return true;
-  }
-  const contentType = response.headers.get('Content-Type') ?? '';
-  if (response.status === 403 && !contentType.includes('json')) {
-    rateLimiter.registerCooldown('anilist', EDGE_BLOCK_COOLDOWN_MS);
-    return true;
-  }
-  return false;
+  return registerHttpBlock('anilist', response) !== null;
 }
 
 /**
@@ -89,7 +53,7 @@ export interface AniListClientOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
-const DEFAULT_TIMEOUT_MS = 20_000;
+const DEFAULT_TIMEOUT_MS = 13_000;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const NETWORK_RETRY_BACKOFF_MS = [500, 1500];
 const DEFAULT_SLEEP = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -254,7 +218,7 @@ export class AniListClient {
    *   - GraphQL `errors[]` via a synthesized `SERVER_ERROR`
    *
    * Resilience:
-   *   - Per-request timeout via AbortController (`timeoutMs`, default 20s)
+   *   - Per-request timeout via AbortController (`timeoutMs`, default 13s)
    *   - Up to `maxAttempts` total tries on transient `NETWORK_ERROR`
    *     (DNS / TLS / connection blips). HTTP failures and decode failures
    *     are NOT retried — they aren't transient by definition.
@@ -270,68 +234,7 @@ export class AniListClient {
     }
     const body = JSON.stringify({ query: graphql, variables });
 
-    let response: Response | null = null;
-    for (let attempt = 0; attempt < this.maxAttempts; attempt++) {
-      await acquireAniListSlot();
-
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
-      const timer =
-        controller !== undefined && this.timeoutMs > 0
-          ? setTimeout(() => controller.abort(), this.timeoutMs)
-          : undefined;
-
-      try {
-        response = await this.fetchImpl(ANILIST_ENDPOINT, {
-          method: 'POST',
-          headers,
-          body,
-          signal: controller?.signal,
-        });
-        break;
-      } catch (cause) {
-        const isLast = attempt >= this.maxAttempts - 1;
-        if (isLast) throw DataSourceError.fromNetwork(cause, 'anilist');
-        const waitMs = NETWORK_RETRY_BACKOFF_MS[attempt] ?? 1500;
-        Logger.warn(
-          `[AniListClient] network error — attempt ${attempt + 1}/${this.maxAttempts}, retrying in ${waitMs}ms`,
-          cause instanceof Error ? cause.message : cause
-        );
-        await this.sleep(waitMs);
-        continue;
-      } finally {
-        if (timer !== undefined) clearTimeout(timer);
-      }
-    }
-
-    if (!response) {
-      // Defensive: loop either assigned response or threw on the last attempt.
-      throw DataSourceError.fromNetwork(
-        new Error('AniList request produced no response'),
-        'anilist'
-      );
-    }
-
-    registerAniListBlock(response);
-    if (response.status === 429) {
-      throw DataSourceError.fromHttpStatus(429, {
-        platform: 'anilist',
-        message: 'AniList rate limited',
-      });
-    }
-
-    if (!response.ok) {
-      throw DataSourceError.fromHttpStatus(response.status, {
-        platform: 'anilist',
-        message: `AniList HTTP ${response.status}`,
-      });
-    }
-
-    let json: AniListGraphQLResponse<T>;
-    try {
-      json = (await response.json()) as AniListGraphQLResponse<T>;
-    } catch (cause) {
-      throw DataSourceError.fromDecoding(cause, 'anilist');
-    }
+    const json = await this.request<AniListGraphQLResponse<T>>({ method: 'POST', headers, body });
 
     if (json.errors && json.errors.length > 0) {
       const message = json.errors.map((e) => e.message).join('; ');
@@ -351,6 +254,28 @@ export class AniListClient {
     }
 
     return json.data;
+  }
+
+  private async request<T>(init: RequestInit): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await fetchWithTimeout<T>('anilist', ANILIST_ENDPOINT, init, {
+          fetchImpl: this.fetchImpl,
+          timeoutMs: this.timeoutMs,
+        });
+      } catch (error) {
+        if (
+          !(error instanceof DataSourceError) ||
+          error.code !== 'NETWORK_ERROR' ||
+          error.retryAfterMs !== undefined ||
+          isRequestTimeout(error) ||
+          attempt >= this.maxAttempts
+        ) {
+          throw error;
+        }
+        await this.sleep(NETWORK_RETRY_BACKOFF_MS[attempt - 1] ?? 1500);
+      }
+    }
   }
 
   // MARK: - Legacy static facade
@@ -711,19 +636,4 @@ ${fieldBlocks.join('\n')}
 
 function adultQueryVariables(options: AniListLegacyQueryOptions): { isAdult?: false } {
   return options.includeAdult === false ? { isAdult: false } : {};
-}
-
-function parseRetryAfter(value: string | null): number | null {
-  if (!value) return null;
-  const seconds = Number.parseInt(value, 10);
-  if (Number.isFinite(seconds) && seconds > 0) {
-    return seconds * 1000;
-  }
-  // HTTP-date form: parse and compute delta.
-  const date = Date.parse(value);
-  if (Number.isFinite(date)) {
-    const delta = date - Date.now();
-    return delta > 0 ? delta : null;
-  }
-  return null;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import en from '../../libs/i18n/locales/en.json';
+import { isPluralNode } from '../../libs/i18n/plural';
 
 // `t()` accepts `TranslationKey | string`, so a typo'd or since-removed key
 // compiles and renders as the raw key (e.g. "settings.appearance.title"). This
@@ -30,7 +31,7 @@ function resolves(key: string): boolean {
     if (!node || typeof node !== 'object' || !(part in node)) return false;
     node = (node as Record<string, unknown>)[part];
   }
-  return typeof node === 'string';
+  return typeof node === 'string' || isPluralNode(node);
 }
 
 describe('i18n literal keys', () => {

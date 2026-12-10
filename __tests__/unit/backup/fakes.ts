@@ -100,7 +100,7 @@ function run(tables: FakeDb['tables'], sql: string, params: unknown[]): { change
     tables.ratings.set(id, { id, rating, timestamp });
     return { changes: 1 };
   }
-  if (upper.startsWith('INSERT OR REPLACE INTO USER_ANIME')) {
+  if (upper.startsWith('INSERT OR REPLACE INTO USER_ANIME') || upper.startsWith('INSERT INTO USER_ANIME')) {
     const [
       anime_id,
       title,

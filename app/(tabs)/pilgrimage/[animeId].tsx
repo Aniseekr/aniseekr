@@ -69,6 +69,7 @@ import { usePilgrimageInteractions } from '../../../hooks/usePilgrimageInteracti
 import { usePilgrimageDerivedSpots } from '../../../hooks/usePilgrimageDerivedSpots';
 import { usePilgrimageDetailIntel } from '../../../hooks/usePilgrimageDetailIntel';
 import { usePilgrimageSpotSheet } from '../../../hooks/usePilgrimageSpotSheet';
+import { recordWorkOpened } from '../../../libs/services/pilgrimage/work-shortcuts';
 import {
   PilgrimageDetailToolsMenu,
   PilgrimageDetailLoadingShell,
@@ -408,10 +409,13 @@ export default function PilgrimageDetailScreen() {
   const spotIntel = usePilgrimageDetailIntel(anime?.bgm?.[0] ?? bangumiId ?? null, activeSpot);
 
   useEffect(() => {
-    const focusedGroup = focusSpotId ? groupedSpotByPointId.get(focusSpotId) : null;
+    // `?? null`: Map.get gives undefined while the work's spots are still
+    // loading, and that must not count as "available" — it would mark the
+    // focus consumed before the spot exists (cold opens, e.g. from saved maps).
+    const focusedGroup = focusSpotId ? (groupedSpotByPointId.get(focusSpotId) ?? null) : null;
     const focusedSpot = focusedGroup;
     const resolved = resolvePilgrimageSpotFocus({
-      bangumiId,
+      workId: routeAnimeId,
       focusSpotId,
       spotIsAvailable: focusedSpot !== null,
       consumedKey: consumedSpotFocusRef.current,
@@ -424,7 +428,7 @@ export default function PilgrimageDetailScreen() {
       }
       selectSpot(focusedSpot);
     }
-  }, [bangumiId, focusSpotId, groupedSpotByPointId, filteredGroupedSpots, selectSpot, setView]);
+  }, [routeAnimeId, focusSpotId, groupedSpotByPointId, filteredGroupedSpots, selectSpot, setView]);
 
   const posterUri = useMemo(() => {
     if (chromeSeed.poster) return chromeSeed.poster;
@@ -434,6 +438,19 @@ export default function PilgrimageDetailScreen() {
     }
     return '';
   }, [bangumiId, anime?.bgm, chromeSeed.poster]);
+
+  // Every open goes to the front of the home's "my works" rail, so coming back
+  // to a work found through search does not need another search.
+  const openedTitle = animeTitles?.primary;
+  const openedKey = anime?.key;
+  useEffect(() => {
+    if (!openedKey || !openedTitle) return;
+    recordWorkOpened({
+      key: openedKey,
+      title: openedTitle,
+      ...(posterUri ? { poster: posterUri } : {}),
+    });
+  }, [openedKey, openedTitle, posterUri]);
 
   const handleOpenMaps = useCallback((spot: PilgrimageSpot) => {
     const geo = getSpotGeo(spot);
@@ -894,6 +911,16 @@ export default function PilgrimageDetailScreen() {
                 {guideSpot ? null : (
                 <View style={styles.headerRightGroup}>
                   <TrackHeaderButton tint={themeColor} />
+                  {/* Share is a page-level action: top bar, where iOS puts it. */}
+                  {anime ? (
+                    <RoundHeaderButton
+                      pictogram="share"
+                      onPress={handleShare}
+                      accessibilityLabel={t('pilgrimage.detail.shareA11y')}
+                      tint={themeColor}
+                      theme={theme}
+                    />
+                  ) : null}
                   <PilgrimageDetailToolsMenu
                     browseLabel={anime ? browseLabel : null}
                     onOpenBrowse={handleOpenBrowse}
@@ -933,7 +960,6 @@ export default function PilgrimageDetailScreen() {
               fallbackTitle={fallbackTitle}
               posterUri={posterUri}
               onOpenAlbum={handleOpenAlbum}
-              onShare={handleShare}
               filteredGroupedSpots={filteredGroupedSpots}
               viewMode={viewMode}
               themeColor={themeColor}

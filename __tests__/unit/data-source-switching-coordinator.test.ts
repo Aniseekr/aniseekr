@@ -3,6 +3,7 @@ import {
   DataSourceSwitchingCoordinator,
   type SwitchingState,
 } from '../../libs/services/data-source-switching-coordinator';
+import { CacheService } from '../../libs/services/cache-service';
 import { QueryClient } from '../../libs/services/query-client';
 
 describe('DataSourceSwitchingCoordinator state machine', () => {
@@ -18,12 +19,13 @@ describe('DataSourceSwitchingCoordinator state machine', () => {
 
   it('DSSW-002 switching exposes from and to platforms', async () => {
     const coord = DataSourceSwitchingCoordinator.getInstance();
-    coord.__setTimings({ switchingDelayMs: 50, completedHoldMs: 50 });
 
     const states: SwitchingState[] = [];
     coord.subscribe((s) => states.push(s));
 
+    await CacheService.set('top?source=anilist', [1]);
     const promise = coord.beginSwitch('anilist', 'bangumi');
+    expect(CacheService.getSync('top?source=anilist')).toBeNull();
     // Synchronous read just after kick-off — must already be switching.
     const first = coord.getState();
     expect(first.kind).toBe('switching');
@@ -42,7 +44,6 @@ describe('DataSourceSwitchingCoordinator state machine', () => {
 
   it('DSSW-003 completed transitions back to idle after delay', async () => {
     const coord = DataSourceSwitchingCoordinator.getInstance();
-    coord.__setTimings({ switchingDelayMs: 0, completedHoldMs: 0 });
     await coord.beginSwitch('anilist', 'bangumi');
     expect(coord.getState().kind).toBe('idle');
   });

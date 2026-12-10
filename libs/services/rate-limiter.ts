@@ -12,15 +12,7 @@
 import { kvGet, kvRemove, kvSet } from './storage/app-storage';
 
 export type RateLimiterChannel =
-  | 'anilist'
-  | 'jikan'
-  | 'bangumi'
-  | 'annict'
-  | 'kitsu'
-  | 'shikimori'
-  | 'simkl'
-  | 'rss'
-  | 'traceMoe';
+  'anilist' | 'jikan' | 'bangumi' | 'annict' | 'kitsu' | 'shikimori' | 'simkl' | 'rss' | 'traceMoe';
 
 export interface RateLimiterChannelConfig {
   minIntervalMs: number;
@@ -75,6 +67,12 @@ function persistCooldown(channel: RateLimiterChannel, until: number): void {
     kvSet(COOLDOWN_KEY_PREFIX + channel, String(until));
   } catch {
     // Persistence is best-effort; the in-memory cooldown still applies.
+  }
+}
+
+export class RateLimitWaitError extends Error {
+  constructor(readonly retryAfterMs: number) {
+    super('Rate limiter wait exceeds request budget');
   }
 }
 
@@ -144,13 +142,16 @@ export class RateLimiter {
    * starts once caller N has updated `nextAvailableAt`, so the second
    * caller sees the first caller's footprint and waits.
    */
-  async waitForAvailability(channel: RateLimiterChannel): Promise<number> {
+  async waitForAvailability(channel: RateLimiterChannel, maxWaitMs = Infinity): Promise<number> {
     const config = this.configs[channel];
     if (!config) {
       throw new Error(`Unknown rate-limiter channel: ${channel}`);
     }
+    const deadline = this.nowFn() + maxWaitMs;
+    const remaining = this.getCooldownRemaining(channel);
+    if (remaining > maxWaitMs) throw new RateLimitWaitError(remaining);
     const previous = this.queues.get(channel) ?? Promise.resolve();
-    const current = previous.then(() => this.takeSlot(channel, config));
+    const current = previous.then(() => this.takeSlot(channel, config, deadline));
     // Swallow any rejection so the chain doesn't latch onto an error and
     // poison every subsequent caller. The caller of `current` still receives
     // the rejection.
@@ -161,12 +162,25 @@ export class RateLimiter {
         () => undefined
       )
     );
-    return current;
+    if (!Number.isFinite(maxWaitMs)) return current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new RateLimitWaitError(this.getCooldownRemaining(channel))),
+        maxWaitMs
+      );
+    });
+    try {
+      return await Promise.race([current, expired]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private async takeSlot(
     channel: RateLimiterChannel,
-    config: RateLimiterChannelConfig
+    config: RateLimiterChannelConfig,
+    deadline: number
   ): Promise<number> {
     const startedAt = this.nowFn();
     const state = this.state.get(channel);
@@ -179,22 +193,31 @@ export class RateLimiter {
       target = Math.max(target, recent[recent.length - maxPerWindow] + windowMs);
     }
 
-    let waited = 0;
-    if (target > startedAt) {
-      waited = target - startedAt;
-      await this.sleep(waited);
+    if (startedAt > deadline || target > deadline) {
+      throw new RateLimitWaitError(Math.max(0, target - startedAt));
+    }
+    let completedAt = startedAt;
+    while (target > completedAt) {
+      await this.sleep(target - completedAt);
+      completedAt = this.nowFn();
+      target = this.state.get(channel)?.nextAvailableAt ?? 0;
+      if (target > deadline) throw new RateLimitWaitError(target - completedAt);
     }
 
     // Record this request — next call must wait `minIntervalMs` from now.
-    const completedAt = this.nowFn();
     const latest = this.state.get(channel);
     this.state.set(channel, {
-      nextAvailableAt: completedAt + config.minIntervalMs,
+      nextAvailableAt: Math.max(latest?.nextAvailableAt ?? 0, completedAt + config.minIntervalMs),
       cooldownUntil: latest?.cooldownUntil ?? 0,
       recent:
-        maxPerWindow !== undefined ? [...recent, completedAt].slice(-maxPerWindow) : undefined,
+        maxPerWindow !== undefined
+          ? [
+              ...recent.filter((t) => windowMs === undefined || t > completedAt - windowMs),
+              completedAt,
+            ].slice(-maxPerWindow)
+          : undefined,
     });
-    return waited;
+    return completedAt - startedAt;
   }
 
   /**
@@ -212,9 +235,13 @@ export class RateLimiter {
     const now = this.nowFn();
     const candidate = now + ms;
     const state = this.state.get(channel);
-    const existing = state?.nextAvailableAt ?? 0;
+    const existing = state?.cooldownUntil ?? 0;
     if (candidate > existing) {
-      this.state.set(channel, { ...state, nextAvailableAt: candidate, cooldownUntil: candidate });
+      this.state.set(channel, {
+        ...state,
+        nextAvailableAt: Math.max(candidate, state?.nextAvailableAt ?? 0),
+        cooldownUntil: candidate,
+      });
       persistCooldown(channel, candidate);
     }
   }
@@ -241,6 +268,8 @@ export class RateLimiter {
   reset(): void {
     this.state.clear();
     this.queues.clear();
+    this.nowFn = Date.now;
+    this.sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     for (const channel of CHANNELS) kvRemove(COOLDOWN_KEY_PREFIX + channel);
   }
 }

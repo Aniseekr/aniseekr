@@ -1,4 +1,5 @@
 import { NPA_REQUEST_OPTIONS, getAdUnitId } from './ad-config';
+import { ensureAdsConsent } from './consent';
 
 export type { AdSlot } from './ad-config';
 
@@ -69,6 +70,7 @@ export class AdsService {
     if (this.initialized) return;
     const mod = await loadAdsModule();
     if (!mod) return;
+    if (!(await ensureAdsConsent())) return;
 
     try {
       await mod.default().initialize();
@@ -91,6 +93,7 @@ export class AdsService {
     if (this.suppressed) return;
     const mod = await loadAdsModule();
     if (!mod) return;
+    if (!(await ensureAdsConsent())) return;
     if (this.interstitial && this.interstitialReady) return;
 
     const unitId = getAdUnitId('interstitial');
@@ -130,6 +133,7 @@ export class AdsService {
     if (this.suppressed) return;
     const mod = await loadAdsModule();
     if (!mod) return;
+    if (!(await ensureAdsConsent())) return;
     if (this.rewarded && this.rewardedReady) return;
 
     const unitId = getAdUnitId('rewarded');

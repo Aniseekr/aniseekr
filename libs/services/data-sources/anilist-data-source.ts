@@ -6,12 +6,11 @@
  * this module owns the AniList → `UnifiedAnimeItem` field mapping defined
  * in `spec/api_contracts.md` §1.
  *
- * Per spec, AniList does not expose aggregate per-anime statistics in the
- * same way Jikan does, so `fetchStatistics` returns `null` (the protocol
- * default behavior).
+ * Aggregate scores come from the shared GraphQL detail query.
  */
 
 import { UnifiedAnimeItem } from '../../models/unified-anime-item';
+import { QueryClient } from '../query-client';
 import type { PlatformImageData } from '../../models/platform-image-data';
 import type { PlatformType } from '../auth/types';
 import { AniListClient } from '../../clients/anilist-client';
@@ -111,6 +110,8 @@ interface RawAniListMedia {
   season?: string | null;
   seasonYear?: number | null;
   averageScore?: number | null;
+  meanScore?: number | null;
+  stats?: { scoreDistribution?: { score: number; amount: number }[] | null } | null;
   popularity?: number | null;
   coverImage?: RawAniListCoverImage | null;
   bannerImage?: string | null;
@@ -207,6 +208,8 @@ const DETAIL_QUERY = `
   query ($id: Int, $idMal: Int) {
     Media(id: $id, idMal: $idMal, type: ANIME) {
       ${MEDIA_FIELDS}
+      meanScore
+      stats { scoreDistribution { score amount } }
       externalLinks { site url type }
       staff(sort: RELEVANCE, perPage: 25) {
         edges {
@@ -242,6 +245,7 @@ export class AniListDataSource implements AnimeDataSource {
   readonly type: PlatformType = 'anilist';
 
   private readonly client: AniListClient;
+  private readonly detailQueries = new QueryClient();
   /** Synthetic genre id (1000+) → genre name. Built up by `fetchGenres`. */
   private readonly genreIdToName: Map<number, string> = new Map();
 
@@ -260,7 +264,9 @@ export class AniListDataSource implements AnimeDataSource {
 
   async fetchAnime(page: number, genreId?: number): Promise<UnifiedAnimeItem[]> {
     if (typeof genreId === 'number') {
-      const name = this.genreIdToName.get(genreId);
+      const name =
+        this.genreIdToName.get(genreId) ??
+        (await this.fetchGenres()).find((genre) => genre.id === genreId)?.name;
       if (name) {
         const vars: Record<string, unknown> = { genres: [name], page };
         if (this.shouldFilterAdult()) vars.isAdult = false;
@@ -330,13 +336,13 @@ export class AniListDataSource implements AnimeDataSource {
 
     let data: MediaWrapper<RawAniListMedia>;
     try {
-      data = await this.client.query<MediaWrapper<RawAniListMedia>>(DETAIL_QUERY, variables);
+      data = await this.queryDetail(variables);
     } catch (err) {
       // NOT_FOUND with `id` → retry once with `idMal` (per api_contracts.md §1).
       if (err instanceof DataSourceError && err.code === 'NOT_FOUND' && 'id' in variables) {
         const numeric = Number(id);
         if (Number.isFinite(numeric)) {
-          data = await this.client.query<MediaWrapper<RawAniListMedia>>(DETAIL_QUERY, {
+          data = await this.queryDetail({
             idMal: numeric,
           });
         } else {
@@ -357,14 +363,41 @@ export class AniListDataSource implements AnimeDataSource {
     return this.mapMedia(data.Media);
   }
 
-  // MARK: - AnimeStatsProvider
-  //
-  // AniList exposes per-user stats (Viewer.statistics) but no aggregate-anime
-  // statistics endpoint comparable to Jikan's `/anime/{id}/statistics`. The
-  // protocol contract is to return `null` rather than throw.
+  async fetchStatistics(id: string): Promise<PlatformRatingData | null> {
+    const media = await this.fetchDetailRaw(id);
+    if (!media) return null;
+    const averageScore = media.averageScore ?? media.meanScore ?? undefined;
+    const scores = media.stats?.scoreDistribution ?? [];
+    if (averageScore === undefined && scores.length === 0) return null;
+    return {
+      averageScore,
+      ...(scores.length > 0 && {
+        scoredBy: scores.reduce((count, bucket) => count + bucket.amount, 0),
+        ratingDistribution: Object.fromEntries(scores.map(({ score, amount }) => [score, amount])),
+      }),
+    };
+  }
 
-  async fetchStatistics(_id: string): Promise<PlatformRatingData | null> {
-    return null;
+  getCachedMalId(id: number): number | null {
+    return (
+      this.detailQueries.peek<MediaWrapper<RawAniListMedia>>(this.detailKey({ id }))?.Media
+        ?.idMal ?? null
+    );
+  }
+
+  private detailKey(variables: Record<string, number | undefined>) {
+    return {
+      name: 'aniListMedia',
+      params: { source: this.type, id: variables.id ?? '', idMal: variables.idMal ?? '' },
+    };
+  }
+
+  private queryDetail(
+    variables: Record<string, number | undefined>
+  ): Promise<MediaWrapper<RawAniListMedia>> {
+    return this.detailQueries.fetch(this.detailKey(variables), () =>
+      this.client.query<MediaWrapper<RawAniListMedia>>(DETAIL_QUERY, variables)
+    );
   }
 
   // MARK: - AnimeMediaProvider
@@ -457,7 +490,7 @@ export class AniListDataSource implements AnimeDataSource {
   ): Promise<{ id?: number } | { idMal?: number } | Record<string, never>> {
     const intId = Number.parseInt(id, 10);
 
-    if (sourcePlatform === 'anilist' && Number.isFinite(intId)) {
+    if ((sourcePlatform === undefined || sourcePlatform === 'anilist') && Number.isFinite(intId)) {
       return { id: intId };
     }
     if (sourcePlatform === 'myanimelist' && Number.isFinite(intId)) {
@@ -513,7 +546,7 @@ export class AniListDataSource implements AnimeDataSource {
     const variables = await this.resolveAniListVariables(id, sourcePlatform);
     if (Object.keys(variables).length === 0) return null;
     try {
-      const data = await this.client.query<MediaWrapper<RawAniListMedia>>(DETAIL_QUERY, variables);
+      const data = await this.queryDetail(variables);
       return data.Media ?? null;
     } catch (err) {
       if (err instanceof DataSourceError && err.code === 'NOT_FOUND') return null;

@@ -306,6 +306,7 @@ interface SkeletonTimelineProps extends CountProps {
 }
 
 function TimelineBase({ count = 5, showHeader = true, style }: SkeletonTimelineProps) {
+  const { theme } = useTheme();
   return (
     <View style={[styles.timeline, style]}>
       {showHeader ? (
@@ -318,7 +319,9 @@ function TimelineBase({ count = 5, showHeader = true, style }: SkeletonTimelineP
         <Row key={i} style={styles.step}>
           <Col style={styles.stepRail}>
             <ShimmerEffect width={12} height={12} borderRadius={Radius.sm} />
-            {i < count - 1 ? <View style={styles.stepConnector} /> : null}
+            {i < count - 1 ? (
+              <View style={[styles.stepConnector, { backgroundColor: theme.glassBorder }]} />
+            ) : null}
           </Col>
           <Col style={styles.stepBody}>
             <ShimmerEffect width="55%" height={14} />
@@ -410,7 +413,6 @@ const styles = StyleSheet.create({
     width: 2,
     flex: 1,
     minHeight: 36,
-    backgroundColor: 'rgba(255,255,255,0.08)',
     marginTop: 4,
   },
   stepBody: { flex: 1, paddingBottom: Spacing.lg },

@@ -2,12 +2,11 @@ import { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router } from 'expo-router';
 import { Radius, Spacing, Typography } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { useT } from '../../libs/i18n';
-import { BrowseSourceChip } from '../common/BrowseSourceChip';
+import { BrowseSourcePicker } from '../settings/BrowseSourcePicker';
 import { ThemedBottomSheet, readableTextOn } from '../themed';
 import type {
   SwipeContentMode,
@@ -73,13 +72,7 @@ function ImageDisplaySettingsSheetComponent({
           {t('commonUi.dataSource')}
         </CapsText>
         <View style={styles.sourceRow}>
-          <BrowseSourceChip
-            onPress={() => {
-              hapticsBridge.tap();
-              onClose();
-              router.push('/(setting)/data-source');
-            }}
-          />
+          <BrowseSourcePicker variant="chips" />
         </View>
 
         <CapsText style={[styles.sectionLabel, { color: theme.text.secondary }]}>
@@ -123,8 +116,8 @@ function ImageDisplaySettingsSheetComponent({
               label={t('rate.restartThisGenre')}
               description={
                 restartGenreName
-                  ? `Start ${restartGenreName} from the first card again`
-                  : 'Start this genre from the first card again'
+                  ? t('rate.restartGenreNamed', { genre: restartGenreName })
+                  : t('rate.restartGenreDesc')
               }
               onPress={handleRestartGenre}
               destructive

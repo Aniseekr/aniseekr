@@ -8,6 +8,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Radius } from '../../constants/DesignSystem';
+import { useTheme } from '../../context/ThemeContext';
+import { withAlpha } from '../themed/contrast';
 
 interface ShimmerEffectProps {
   width?: number | `${number}%`;
@@ -46,6 +48,7 @@ function ShimmerEffectComponent({
   style,
   intensity = 'medium',
 }: ShimmerEffectProps) {
+  const { theme } = useTheme();
   const { base, peak } = INTENSITY[intensity];
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: base + (peak - base) * shimmerProgress.value,
@@ -55,21 +58,24 @@ function ShimmerEffectComponent({
     <View
       style={[
         styles.container,
-        { width: width as any, height: height as any, borderRadius },
+        {
+          width: width as any,
+          height: height as any,
+          borderRadius,
+          backgroundColor: withAlpha(theme.text.primary, base),
+        },
         style,
       ]}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.fill, animatedStyle]} />
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme.text.primary }, animatedStyle]}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
     overflow: 'hidden',
-  },
-  fill: {
-    backgroundColor: '#FFFFFF',
   },
 });
 

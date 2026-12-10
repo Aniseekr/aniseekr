@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>帳號與同步現況</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE work: an internal product review, dense and plain, finding first
+   IDEA the app's own v6 look (ink frames, small radii, one amber accent): the review reads like a screen of the app
+   PICTURE one title's score fanned out to the device and seven platforms: eight copies, five different answers
+   COLOUR app ink ground #0b0b0c / paper white, amber #ff9f0a accent, red #ff453a for failures, muted grey
+   TYPE Noto Sans TC 900 titles + Noto Sans TC / Inter text
+   LAYOUT title across the top, diagram + three figures below; phone: title, diagram, figures stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fafaf8,#0b0b0c);--panel:light-dark(#ffffff,#161618);--ink:light-dark(#111113,#f2f2f0);--mute:light-dark(#5c5c62,#9a9aa2);--line:light-dark(#1111131f,#ffffff24);--acc:#ff9f0a;--accInk:#111113;--bad:light-dark(#d92d20,#ff6b5e);--ok:light-dark(#16803c,#4ade80);--hero:#0b0b0c;--heroInk:#f2f2f0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Sans TC",Inter,sans-serif;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.12;font-weight:900}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;font-weight:900;margin-bottom:14px}
+h3{font-size:19px;line-height:1.35;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--hero);color:var(--heroInk)}
+.hero .lead{font-size:18px;color:#d6d6d2;max-width:62ch;margin-top:14px}
+.hero .lead b{color:var(--acc)}
+.top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;margin-top:28px;align-items:stretch}
+.fig{position:relative;min-height:400px;border:1px solid #ffffff24;border-radius:8px;background:#121214}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.figs{display:grid;gap:14px;align-content:start}
+.stat{border:1px solid #ffffff24;border-radius:8px;padding:16px 18px;background:#121214}
+.stat .n{font:800 clamp(34px,4vw,44px)/1 Inter,sans-serif;color:var(--acc)}
+.stat .n.bad{color:#ff6b5e}
+.stat .t{font-size:15px;color:#d6d6d2;margin-top:6px}
+.cap{font-size:13px;color:#9a9aa2;margin-top:10px}
+nav.scroll{display:flex;gap:8px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:6px}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--acc);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.shots{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.shot{scroll-snap-align:start;display:grid;gap:10px;align-content:start}
+.shot img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block}
+.shot h3{font-size:17px}
+.shot ul{margin:0;padding-left:18px;font-size:15px;color:var(--mute)}
+.shot li{margin-bottom:4px}
+.shot .where{font-size:13px;color:var(--mute)}
+.probs{display:grid;gap:18px}
+.prob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;padding:20px 0;border-top:1px solid var(--line)}
+.prob .ev{font-size:15px;color:var(--mute)}
+.prob .ev ul{margin:0;padding-left:18px}
+.prob .ev li{margin-bottom:6px}
+.prob .ev b{color:var(--ink);font-weight:600}
+.sev{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:4px;margin-bottom:8px;background:var(--acc);color:var(--accInk)}
+.sev.hi{background:var(--bad);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:700;padding:10px 10px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;width:20%}
+td.stuck{color:var(--bad)}
+.scroll{overflow-x:auto}
+.dir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}
+.card p{font-size:15px;color:var(--mute);margin:8px 0 0}
+.ask{margin-top:28px;display:grid;gap:12px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+.q b{display:block;margin-bottom:4px}
+.q span{color:var(--mute);font-size:15px}
+.q em{font-style:normal;color:var(--acc);font-weight:700}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer code{overflow-wrap:anywhere}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.prob{grid-template-columns:minmax(0,1fr);gap:8px}.dir{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr)}.fig{min-height:360px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0;width:auto}.stack td::before{content:attr(data-l);display:block;font-size:13px;font-weight:700;color:var(--mute)}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}
+</style>
+</head>
+<body>
+<header class="band hero">
+<div class="wrap">
+<h1>帳號與同步：畫面已經改了三輪，問題出在底下的同步模型</h1>
+<p class="lead">現在這台裝置和 7 個平台<b>互相對等、雙向同步</b>，同一部作品最多有 8 份值，沒有一份算數。任何差異都變成要使用者裁決的卡片；寫進哪些平台使用者控制不了，狀態顯示的也是「上一次發生過什麼」。再修文案和圖示都不會變簡單，要先決定<b>哪一份才是真的</b>。</p>
+<div class="top">
+<div><div class="fig" id="fig" role="img" aria-label="一部作品在這台裝置評 8.5 分後，7 個平台各存了不同的值"></div>
+<p class="cap">2026-12-04 QA 實測：《藥屋少女的呢喃 第三季》在這台裝置評 8.5。之後「捨入不算衝突」已修（5448a1d），但 8 份各自為政的結構沒變。</p></div>
+<div class="figs">
+<div class="stat"><div class="n">8 份</div><div class="t">一部作品同時存在的值：這台裝置＋7 個平台，沒有主次</div></div>
+<div class="stat"><div class="n">4 頁</div><div class="t">跟「資料安全」有關的頁面：帳號與同步、本機備份、進階、備份與還原</div></div>
+<div class="stat"><div class="n bad">2 個</div><div class="t">加了作品就會寫進去、App 卻刪不掉的平台（Bangumi、SIMKL）</div></div>
+</div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="段落">
+<a href="#now">現況四頁</a><a href="#core">核心問題</a><a href="#stories">User stories</a><a href="#next">方向與待決定</a>
+</nav>
+
+<section class="band" id="now">
+<div class="wrap">
+<h2>現況：資料安全被拆成四頁、三種「備份」</h2>
+<p>1.3.3、iPhone 18 Pro 模擬器、真實帳號（7 平台已連結），2026-12-05 截圖。</p>
+<div class="shots">
+<figure class="shot"><img src="img/account.jpg" alt="帳號與同步頁：紅框顯示同步失敗 6 小時前" width="420" height="913">
+<h3>帳號與同步</h3><div class="where">設定 → 帳號與同步</div>
+<ul><li>紅框「同步失敗・6 小時前」是昨天手動做的失敗測試，之後沒再同步就一直掛著</li><li>平台 logo 上的橘點要點了才知道原因</li><li>待確認卡標題是「不在這台裝置上的作品」，沒寫是哪一部</li><li>「重送」與「重試」並排，意思不同</li></ul></figure>
+<figure class="shot"><img src="img/local-backups.jpg" alt="本機備份頁：八列幾乎相同的同步前快照" width="420" height="913">
+<h3>本機備份</h3><div class="where">帳號與同步 → 本機備份</div>
+<ul><li>8 列「同步前・6 小時前・15 部・0 則評分」，看不出差別、不知該還原哪個</li><li>「0 則評分」與收藏裡 13 部有分數對不上（評分紀錄 ≠ 作品分數，使用者分不出）</li><li>這裡的「立即備份」只存本機，跟雲端那顆同名</li></ul></figure>
+<figure class="shot"><img src="img/advanced.jpg" alt="進階頁：每個平台都寫尚未檢查遠端清單" width="420" height="913">
+<h3>進階</h3><div class="where">帳號與同步 → 進階</div>
+<ul><li>剛同步完，每個平台仍寫「尚未檢查遠端清單」</li><li>內容是開發用的診斷，使用者看了不知道要做什麼</li></ul></figure>
+<figure class="shot"><img src="img/cloud-backup.jpg" alt="備份與還原頁：iCloud 無法使用但仍是勾選狀態" width="420" height="913">
+<h3>備份與還原</h3><div class="where">設定 → 備份（另一個入口）</div>
+<ul><li>副標寫「CloudKit」這種開發名詞</li><li>iCloud 無法使用，目的地仍打勾，「立即備份」是灰的</li><li>「加密：需在同一台裝置才能還原」，換手機正是用不到它的時候</li><li>自動備份 24 小時、自動同步 6 小時：兩個開關分在兩頁</li></ul></figure>
+</div>
+</div>
+</section>
+
+<section class="band" id="core" style="padding-top:0">
+<div class="wrap">
+<h2>核心問題</h2>
+<div class="probs">
+<div class="prob"><div><span class="sev hi">根本</span><h3>沒有「哪一份才是真的」：8 份值互相對等，差異全部丟給使用者裁決</h3></div>
+<div class="ev"><ul><li><b>評一次分，得到 5 種結果</b>：8.5 → MAL / Bangumi / SIMKL 存 9、Shikimori 存 8、Kitsu 存 8.5（QA 12/04）。捨入現在不算衝突了，但每種平台差異都要各自寫例外。</li><li><b>平台不支援的欄位也會冒出差異</b>：Bangumi 不能寫進度，拉回 0 就曾變成衝突卡（已加「忽略 0」的特例）。</li><li><b>「拉取只補空的」</b>：我在 AniList 網站上改的，回到 App 還要再確認一次。</li><li>結果：`conflict-resolution-service` 與 `mergeItems` 一直在加特例，分季作品還曾被併到下一季（a30da3a）。</li></ul></div></div>
+<div class="prob"><div><span class="sev hi">高</span><h3>寫進哪些平台，使用者控制不了也看不到</h3></div>
+<div class="ev"><ul><li><b>加入作品會寫進所有已連結的平台</b>（右滑一次＝7 個帳號），Bangumi、SIMKL 的 App 刪不掉，QA 後留下的資料要手動上網站清。</li><li>每個平台只有「連結 / 中斷」兩種狀態，沒有「只讀取」或「只鏡像」。</li><li>連結當下就會自動同步一次，事先不告訴你會帶進幾部、改到什麼。</li></ul></div></div>
+<div class="prob"><div><span class="sev">高</span><h3>狀態顯示的是「上一次發生過什麼」，不是「現在怎樣」</h3></div>
+<div class="ev"><ul><li>一次失敗的同步，會讓卡片紅框到下一次成功為止，不管後來有沒有修好。</li><li>重送成功後，平台的橘點要等下一次完整同步才消失（今天 Annict job 40 重送成功，點還在）。</li><li>作品頁的「已同步」只代表沒有失敗的 job：平台沒有這部（Annict）時也顯示已同步。</li><li>進階頁剛同步完仍寫「尚未檢查遠端清單」。</li></ul></div></div>
+<div class="prob"><div><span class="sev">中</span><h3>「資料安全」被拆成四個名詞、兩個入口</h3></div>
+<div class="ev"><ul><li>同步、本機備份（同步前快照）、雲端備份（iCloud / Drive）、CloudKit（舊版 App 用）：使用者要自己弄懂哪一個能在換手機時救資料。</li><li>兩顆「立即備份」：一顆存本機、一顆傳雲端。兩個自動開關、兩種頻率、兩頁。</li><li>匯入（一鍵匯入）其實跟同步是同一次合併，但名字和入口不同。</li></ul></div></div>
+<div class="prob"><div><span class="sev">中</span><h3>要使用者做決定的地方，缺了做決定需要的東西</h3></div>
+<div class="ev"><ul><li>待確認卡沒有片名或海報（作品不在這台裝置時只顯示「不在這台裝置上的作品」）。</li><li>本機備份列表沒有差異或內容摘要。</li><li>平台詳情只有「中斷連結」，連的是哪個帳號常常看不到（連結時沒存 username）。</li></ul></div></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="stories" style="padding-top:0">
+<div class="wrap">
+<h2>User stories：現在怎麼做、卡在哪</h2>
+<p>只列帳號、同步、備份。「應該要」是方向，尚未定案。</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>我想…</th><th>現在怎麼做</th><th>卡在哪</th><th>應該要</th></tr></thead>
+<tbody>
+<tr><td>第一次連 AniList，把清單帶進來</td><td>設定 → 帳號與同步 → 連結 → OAuth → 自動同步一次（先存快照）</td><td class="stuck">不知道會帶進幾部；連完就變成「之後也會寫進去」的平台</td><td>連完先預覽「將加入 N 部、M 部不同」，同時問這個平台要讀、寫還是兩者都要</td></tr>
+<tr><td>在 App 改進度，AniList 也跟上</td><td>自動排隊，送到清單裡有這部的平台</td><td class="stuck">看不到送去哪；作品頁只說「已同步」</td><td>作品頁列出各平台目前的值與是否已送達</td></tr>
+<tr><td>在 AniList 網站改了分數，App 跟上</td><td>按立即同步（Pro 每 6 小時自動）；值不同 → 待確認卡</td><td class="stuck">在主要平台改的，還要再確認一次</td><td>主平台的變更直接套用，只有本機也改過才問</td></tr>
+<tr><td>AniList 為主，MAL 只是順便</td><td>沒有這個設定，所有平台對等</td><td class="stuck">加作品寫進 7 個帳號；平台之間互相不一致也算我的事</td><td>選一個主平台；其他平台設成鏡像或只讀</td></tr>
+<tr><td>換手機不丟資料</td><td>設定 → 備份 → iCloud / Drive → 立即備份；新手機 → 從雲端還原</td><td class="stuck">跟「本機備份」同名；加密備份換手機不能還原；iCloud 不能用時仍打勾</td><td>一個「資料安全」頁：一顆備份、一個自動開關、清楚寫「換手機可還原」</td></tr>
+<tr><td>同步搞砸了，想回去</td><td>帳號與同步 → 復原（僅限最近一次且之後沒改過）或本機備份 → 從 8 列挑一列</td><td class="stuck">8 列看起來一樣</td><td>每列寫出那次同步改了什麼（＋3 部、改 2 部分數），相同內容的快照合併</td></tr>
+<tr><td>確認這部作品有沒有在各平台上</td><td>作品頁一行狀態；帳號頁 logo 橘點</td><td class="stuck">「已同步」不含沒有這部的平台；橘點重送後不消失</td><td>狀態以目前的佇列與最後一次讀回為準，即時更新</td></tr>
+<tr><td>處理一張待確認卡</td><td>帳號與同步 → 卡片 → 選一個平台的值或「這台裝置」</td><td class="stuck">不知道是哪部作品、為什麼不一致</td><td>卡片有海報與片名；有主平台後，這類卡片大多不會出現</td></tr>
+<tr><td>不再用某個平台</td><td>點平台 → 中斷連結</td><td class="stuck">看不到帳號名；只能全斷，不能「停止寫入、保留讀取」</td><td>平台詳情顯示帳號、讀 / 寫開關、上次讀回時間</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="next" style="padding-top:0">
+<div class="wrap">
+<h2>方向（建議）與需要你決定的事</h2>
+<div class="dir">
+<div class="card"><h3>一個主平台，其他當鏡像</h3><p>使用者選一個平台（或「只在這台裝置」）當真實來源。主平台的變更直接進來；本機的變更送到主平台與勾了「寫入」的鏡像。平台之間的差異不再問使用者。</p></div>
+<div class="card"><h3>一個「資料安全」頁</h3><p>本機快照、雲端備份、復原合在一起：最近一次備份、還原點列表（附差異）、一個自動開關。CloudKit 舊版功能移到進階。</p></div>
+<div class="card"><h3>狀態即時、說人話</h3><p>卡片只顯示現在的狀態：全部送達／N 筆等待送出／某平台需要重新登入。歷史失敗放進明細，修好就消失。</p></div>
+</div>
+<div class="ask">
+<div class="q"><b>1. 要不要改成「主平台＋鏡像」？</b><span>建議：<em>要</em>。這是 8 份對等的根本解法，衝突卡會少掉大部分。代價：改同步模型（size L），舊使用者要選一次主平台，預設用最早連結的那個。</span></div>
+<div class="q"><b>2. 本機備份和雲端備份合成一頁？</b><span>建議：<em>合</em>，入口留在「帳號與同步」底下，設定頁的「備份」改成連過去。</span></div>
+<div class="q"><b>3. 新增作品預設寫入哪些平台？</b><span>建議：<em>只寫主平台</em>，其他平台要在平台詳情打開「寫入」才寫。Bangumi、SIMKL 因為刪不掉，預設只讀。</span></div>
+</div>
+<p class="note">以上「應該要」與方向是提案，還沒有任何程式改動。</p>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p>來源：<code>docs/e2e/2026-12-04-data-safety-qa/result.md</code>（QA，判定 FAIL）、<code>docs/e2e/2026-12-04-sync-center/result.md</code>、<code>docs/e2e/2026-12-05-collection-rail-folder-menu/result.md</code>；程式：<code>app/(setting)/account.tsx</code>、<code>components/settings/SyncStatusCard.tsx</code>、<code>libs/services/sync/safe-sync.ts</code>、<code>libs/services/sync/multi-platform-sync-service.ts</code>、<code>app/(setting)/backup.tsx</code>。截圖 2026-12-05，branch 1.3.3。</p>
+</div>
+</footer>
+
+<script>
+{
+const nodes=[
+{n:'AniList',v:'沒有分數',c:'#02a9ff',bad:true},
+{n:'MAL',v:'9',c:'#2e51a2'},
+{n:'Bangumi',v:'9',c:'#f09199'},
+{n:'Kitsu',v:'8.5',c:'#fd755c',ok:true},
+{n:'Annict',v:'沒有這部',c:'#f85b73',bad:true},
+{n:'Shikimori',v:'8',c:'#8b8b8b'},
+{n:'SIMKL',v:'9',c:'#e6e6e6'}];
+const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+const box=document.getElementById('fig');box.appendChild(s);
+const draw=()=>{const W=box.clientWidth,H=box.clientHeight;const narrow=W<520;
+const cx=W/2,cy=H/2+(narrow?6:0),R=Math.min(W*.36,H*.36),r=narrow?24:30;
+let g=`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b6b72"/></marker></defs>`;
+nodes.forEach((d,i)=>{const t=-Math.PI/2+i*2*Math.PI/nodes.length;d.x=cx+R*Math.cos(t);d.y=cy+R*Math.sin(t);d.t=t});
+nodes.forEach(d=>{const dx=d.x-cx,dy=d.y-cy,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,a=44,b=r+6;
+g+=`<line x1="${cx+ux*a}" y1="${cy+uy*a}" x2="${d.x-ux*b}" y2="${d.y-uy*b}" stroke="#6b6b72" stroke-width="1.6" marker-start="url(#a)" marker-end="url(#a)"/>`});
+g+=`<circle cx="${cx}" cy="${cy}" r="40" fill="#ff9f0a"/><text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="13" font-weight="700" fill="#111113">這台裝置</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="17" font-weight="800" fill="#111113">8.5</text>`;
+nodes.forEach(d=>{const out=Math.cos(d.t)>.2?'start':Math.cos(d.t)<-.2?'end':'middle';const lx=d.x+(out==='start'?r+8:out==='end'?-r-8:0);const ly=out==='middle'?(Math.sin(d.t)<0?d.y-r-10:d.y+r+20):d.y-2;
+const col=d.bad?'#ff6b5e':d.ok?'#4ade80':'#f2f2f0';
+g+=`<circle cx="${d.x}" cy="${d.y}" r="${r}" fill="${d.c}" stroke="#0b0b0c" stroke-width="3"/><text x="${d.x}" y="${d.y+5}" text-anchor="middle" font-size="${narrow?11:13}" font-weight="800" fill="${d.c==='#e6e6e6'?'#111':'#fff'}">${d.n.slice(0,narrow?3:4)}</text>`;
+g+=`<text x="${lx}" y="${ly}" text-anchor="${out}" font-size="14" font-weight="700" fill="${col}">${d.v}</text>`;
+if(!narrow&&out!=='middle')g+=`<text x="${lx}" y="${ly+17}" text-anchor="${out}" font-size="13" fill="#9a9aa2">${d.n}</text>`});
+g+=`<text x="16" y="28" font-size="15" font-weight="700" fill="#f2f2f0">評一次分，8 份各存各的</text><text x="16" y="48" font-size="13" fill="#9a9aa2">每條線都是雙向同步</text>`;
+s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g};
+const ro=new ResizeObserver(draw);ro.observe(box);draw();
+}
+</script>
+</body>
+</html>

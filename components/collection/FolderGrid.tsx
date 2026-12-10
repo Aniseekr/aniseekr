@@ -88,9 +88,7 @@ export function FolderGridItem({ folder, cover, onPress, onLongPress, onManage }
           </ThemedText>
           <View style={styles.metaRow}>
             <ThemedText variant="captionSmall" tone="secondary">
-              {folder.animeCount === 1
-                ? t('collectionUi.folderItemCount.one', { count: String(folder.animeCount) })
-                : t('collectionUi.folderItemCount.other', { count: String(folder.animeCount) })}
+              {t('collectionUi.folderItemCount', { count: folder.animeCount })}
             </ThemedText>
             <View style={styles.metaIcons}>
               {folder.isR18 ? (

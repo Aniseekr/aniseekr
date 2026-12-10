@@ -6,7 +6,7 @@ import { Radius, Size, Spacing, Typography } from '../../../constants/DesignSyst
 import type { ThemePalette } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
 import type { PilgrimageSpotFilter } from '../../../libs/services/pilgrimage/pilgrimage-detail-filter';
-import { ThemedButton, ThemedIconButton, withAlpha } from '../../themed';
+import { DropdownButton, ThemedIconButton } from '../../themed';
 
 type MainFilter = 'all' | 'unvisited' | 'visited';
 const FILTERS: readonly MainFilter[] = ['all', 'unvisited', 'visited'];
@@ -68,34 +68,17 @@ function PilgrimageDetailControlsImpl({
   }
 
   return (
-    <View style={styles.segments}>
-      {FILTERS.map((filter) => {
-        const label = t(`pilgrimage.detail.filter.${filter}`);
-        const active = activeFilter === filter;
-        return (
-          <View key={filter} style={styles.segmentWrap}>
-            <ThemedButton
-              label={`${label} ${groupedCounts[filter]}`}
-              variant="ghost"
-              size="sm"
-              shape="rounded"
-              fullWidth
-              haptic="selection"
-              onPress={() => onSpotFilterChange(filter)}
-              style={[
-                styles.segmentButton,
-                active && { backgroundColor: withAlpha(themeColor, 0.14) },
-              ]}
-              textStyle={[
-                Typography.captionSmall,
-                styles.count,
-                { color: active ? themeColor : theme.text.tertiary },
-              ]}
-            />
-          </View>
-        );
-      })}
-    </View>
+    <DropdownButton
+      accessibilityLabel={t('pilgrimage.detail.filterA11y')}
+      tint={themeColor}
+      value={activeFilter}
+      onChange={onSpotFilterChange}
+      options={FILTERS.map((filter) => ({
+        value: filter,
+        label: t(`pilgrimage.detail.filter.${filter}`),
+        detail: String(groupedCounts[filter]),
+      }))}
+    />
   );
 }
 
@@ -120,10 +103,5 @@ function makeStyles(theme: ThemePalette) {
       paddingVertical: 0,
       ...Typography.bodyMedium,
     },
-    // Plain tabs, no box: the active one is a tinted pill.
-    segments: { flexDirection: 'row', gap: Spacing.xs },
-    segmentWrap: { flex: 1 },
-    segmentButton: { paddingHorizontal: 2 },
-    count: { fontVariant: ['tabular-nums'] },
   });
 }

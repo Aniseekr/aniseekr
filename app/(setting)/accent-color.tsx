@@ -105,7 +105,7 @@ export default function AccentColorScreen() {
                   key={hex}
                   onPress={() => handleSelect(hex)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Use recent color ${hex}`}
+                  accessibilityLabel={t('settingsUi.a11y.useColor', { color: hex })}
                   style={({ pressed }) => [
                     styles.recentDot,
                     {
@@ -183,7 +183,7 @@ function PresetSwatch({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Select ${preset.name}`}
+      accessibilityLabel={preset.name}
       accessibilityState={{ selected }}
       style={({ pressed }) => [styles.swatchWrap, pressed && { opacity: 0.85 }]}>
       <View
@@ -231,7 +231,7 @@ function GradientCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Select ${gradient.name} gradient`}
+      accessibilityLabel={gradient.name}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
         styles.gradientCard,

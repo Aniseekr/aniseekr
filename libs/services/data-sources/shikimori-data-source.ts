@@ -1,6 +1,7 @@
 // Shikimori data source — implements `AnimeDataSource` against the Shikimori
 // REST API. Mapping rules mirror the iOS aniseeker port (see api_contracts.md §6).
 
+import { dataSourceConfig } from '../data-source-config';
 import { prefixShikimoriImage, ShikimoriClient } from '../../clients/shikimori-client';
 import type { PlatformImageData } from '../../models/platform-image-data';
 import { UnifiedAnimeItem } from '../../models/unified-anime-item';
@@ -30,6 +31,7 @@ interface ShikimoriGenre {
   name: string;
   russian?: string | null;
   kind?: string | null;
+  entry_type?: string | null;
 }
 
 interface ShikimoriStudio {
@@ -182,7 +184,7 @@ function buildShikimoriItem(
 
   const studios = (detail?.studios ?? []).map((s) => s.name).filter((n): n is string => !!n);
 
-  const idMal = detail?.myanimelist_id ?? null;
+  const idMal = detail?.myanimelist_id ?? item.id;
   const synopsis = stripShikimoriDescription(detail?.description ?? null);
 
   return new UnifiedAnimeItem({
@@ -193,7 +195,7 @@ function buildShikimoriItem(
     titleRomaji,
     synonyms,
     synopsis,
-    idMal: idMal ?? undefined,
+    idMal,
     format,
     coverImageURL,
     extraLargeImageURL: coverImageURL,
@@ -223,6 +225,7 @@ export class ShikimoriDataSource implements AnimeDataSource {
       search: query,
       page: pageNum,
       limit: SHIKIMORI_PAGE_SIZE,
+      censored: dataSourceConfig.allowR18Content ? undefined : 'true',
     });
     return (items ?? []).map((it) => buildShikimoriItem(it));
   }
@@ -232,6 +235,7 @@ export class ShikimoriDataSource implements AnimeDataSource {
       order: 'popularity',
       page: Math.max(1, page),
       limit: SHIKIMORI_PAGE_SIZE,
+      censored: dataSourceConfig.allowR18Content ? undefined : 'true',
     };
     if (genreId != null) params.genre = genreId;
     const items = await ShikimoriClient.get<ShikimoriAnimeListItem[]>('/animes', params);
@@ -241,7 +245,13 @@ export class ShikimoriDataSource implements AnimeDataSource {
   async fetchGenres(): Promise<AnimeGenre[]> {
     const items = await ShikimoriClient.get<ShikimoriGenre[]>('/genres', {});
     return (items ?? []).flatMap((g) =>
-      g.kind === 'anime' || g.kind == null ? [{ id: g.id, name: g.name }] : []
+      (
+        g.entry_type
+          ? g.entry_type.toLowerCase() === 'anime'
+          : ['anime', 'genre', 'theme', 'demographic'].includes(g.kind?.toLowerCase() ?? '')
+      )
+        ? [{ id: g.id, name: g.name }]
+        : []
     );
   }
 
@@ -251,6 +261,7 @@ export class ShikimoriDataSource implements AnimeDataSource {
       order: 'ranked',
       page: pageNum,
       limit: SHIKIMORI_PAGE_SIZE,
+      censored: dataSourceConfig.allowR18Content ? undefined : 'true',
     });
     return (items ?? []).map((it) => buildShikimoriItem(it));
   }
@@ -265,6 +276,7 @@ export class ShikimoriDataSource implements AnimeDataSource {
       order: 'popularity',
       page: pageNum,
       limit: SHIKIMORI_PAGE_SIZE,
+      censored: dataSourceConfig.allowR18Content ? undefined : 'true',
     };
     if (season && year != null) {
       // Shikimori wants `<season>_<year>` (e.g. `fall_2026`); `2026_fall` is a 422.

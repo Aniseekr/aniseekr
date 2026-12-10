@@ -1,10 +1,44 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, spyOn } from 'bun:test';
+import { Database, type SQLQueryBindings } from 'bun:sqlite';
+import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { CacheService } from '../../libs/services/cache-service';
 
 describe('CacheService', () => {
+  let sql: Database;
+  let restore: (() => void)[];
+  let failWrite: boolean;
+
   beforeEach(async () => {
+    // The repo-wide mock only handles a few SQL shapes. Use SQLite for this
+    // suite so range deletes, grace cleanup and exact values exercise real SQL.
+    sql = new Database(':memory:');
+    sql.exec(
+      'CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT, timestamp INTEGER, ttl INTEGER)'
+    );
+    failWrite = false;
+    const fakePrototype: SQLiteDatabase = Object.getPrototypeOf(
+      await openDatabaseAsync('cache-test-probe')
+    );
+    const run = spyOn(fakePrototype, 'runAsync').mockImplementation(async (query, ...args) => {
+      if (failWrite && query.startsWith('INSERT')) throw new Error('Injected SQLite failure');
+      const result = sql.query(query).run(...(args as SQLQueryBindings[]));
+      return { changes: result.changes, lastInsertRowId: Number(result.lastInsertRowid) };
+    });
+    const first = spyOn(fakePrototype, 'getFirstAsync').mockImplementation(
+      async (query, ...args) => sql.query(query).get(...(args as SQLQueryBindings[])) as never
+    );
+    const all = spyOn(fakePrototype, 'getAllAsync').mockImplementation(
+      async (query, ...args) => sql.query(query).all(...(args as SQLQueryBindings[])) as never
+    );
+    restore = [() => run.mockRestore(), () => first.mockRestore(), () => all.mockRestore()];
     await CacheService.init();
     await CacheService.clear();
+  });
+
+  afterEach(async () => {
+    await CacheService.clear();
+    for (const reset of restore) reset();
+    sql.close();
   });
 
   it('CACHE-001 set then get returns the stored JSON value', async () => {
@@ -71,6 +105,7 @@ describe('CacheService', () => {
     await CacheService.set('swr_dead', { v: 3 }, -1);
     const meta = await CacheService.getWithMeta<{ v: number }>('swr_dead', 0);
     expect(meta).toBeNull();
+    expect(await CacheService.allKeys()).toEqual([]);
   });
 
   it('CACHE-009 getWithMeta returns null for an unknown key', async () => {
@@ -143,11 +178,16 @@ describe('CacheService', () => {
   // so the SWR readers (seasonal page, Atlas, news) lost the stale copy they
   // render while revalidating.
   it('CACHE-018 plain reads past ttl keep the stale copy for SWR readers', async () => {
-    await CacheService.set('swr_key', { v: 1 }, -1);
-    expect(CacheService.getSync('swr_key')).toBeNull();
-    expect(await CacheService.get('swr_key')).toBeNull();
-    expect(CacheService.getSyncWithMeta('swr_key', 60_000)?.isStale).toBe(true);
-    expect((await CacheService.getWithMeta('swr_key', 60_000))?.value).toEqual({ v: 1 });
+    await CacheService.set('swr_key', { v: 1 }, 60_000);
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+    try {
+      expect(CacheService.getSync('swr_key')).toBeNull();
+      expect(await CacheService.get('swr_key')).toBeNull();
+      expect(CacheService.getSyncWithMeta('swr_key', 60_000)?.isStale).toBe(true);
+      expect((await CacheService.getWithMeta('swr_key', 60_000))?.value).toEqual({ v: 1 });
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   // Regression: boot prune cut at ttl, wiping every grace window on relaunch.
@@ -185,5 +225,43 @@ describe('CacheService', () => {
       '進擊的巨人'
     );
     expect(CacheService.getSync<{ v: null }>('other_key')?.v).toBeNull();
+  });
+  it('CACHE-020 refresh deduplicates, publishes committed data and isolates consumers', async () => {
+    const key = 'swr?source=anilist';
+    const received: unknown[] = [];
+    const unsubscribe = CacheService.subscribe(key, (value) => received.push(value));
+    const value = { rows: [1] };
+    let calls = 0;
+    const fetcher = async () => {
+      calls++;
+      return value;
+    };
+    await Promise.all([
+      CacheService.refresh(key, fetcher, 60_000),
+      CacheService.refresh(key, fetcher, 60_000),
+    ]);
+    value.rows.push(2);
+    CacheService.getSync<typeof value>(key)?.rows.push(3);
+    expect(calls).toBe(1);
+    expect(received).toEqual([{ rows: [1] }]);
+    expect(CacheService.getSync(key)).toEqual({ rows: [1] });
+    failWrite = true;
+    await CacheService.set(key, value);
+    expect(await CacheService.get(key)).toEqual({ rows: [1] });
+    expect(received).toHaveLength(1);
+    unsubscribe();
+  });
+
+  it('CACHE-021 failed revalidation backs off and retains stale data', async () => {
+    await CacheService.set('stale', [1], -1);
+    let calls = 0;
+    const fail = async () => {
+      calls++;
+      throw new Error('Offline');
+    };
+    await expect(CacheService.refresh('stale', fail, 60_000)).rejects.toThrow('Offline');
+    await expect(CacheService.refresh('stale', fail, 60_000)).rejects.toThrow('Offline');
+    expect(calls).toBe(1);
+    expect((await CacheService.getWithMeta('stale', 60_000))?.value).toEqual([1]);
   });
 });

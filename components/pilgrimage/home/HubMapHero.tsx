@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -35,6 +35,10 @@ export interface HubMapHeroProps {
   onOpenMap: () => void;
   onRequestLocation: () => void;
   onOpenSettings: () => void;
+  /** Shown bottom-right once located (e.g. start a walk). */
+  action?: ReactNode;
+  /** Small buttons top-right (camera, footprints). */
+  tools?: ReactNode;
 }
 
 /**
@@ -55,6 +59,8 @@ function HubMapHeroImpl({
   onOpenMap,
   onRequestLocation,
   onOpenSettings,
+  action,
+  tools,
 }: HubMapHeroProps) {
   const { theme, effectiveMode } = useTheme();
   const t = useT();
@@ -134,7 +140,9 @@ function HubMapHeroImpl({
           </View>
           <Ionicons name="chevron-forward" size={16} color={theme.text.tertiary} />
         </View>
-        {!located ? (
+        {located ? (
+          action
+        ) : (
           <ThemedButton
             size="sm"
             label={t(
@@ -146,8 +154,13 @@ function HubMapHeroImpl({
             variant="secondary"
             onPress={locationCanAskAgain ? onRequestLocation : onOpenSettings}
           />
-        ) : null}
+        )}
       </View>
+      {tools ? (
+        <View pointerEvents="box-none" style={styles.tools}>
+          {tools}
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -181,4 +194,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
   },
   labelText: { flexShrink: 1 },
+  tools: {
+    position: 'absolute',
+    top: Spacing.sm,
+    right: Spacing.sm,
+    flexDirection: 'row',
+    gap: Spacing.xs,
+  },
 });

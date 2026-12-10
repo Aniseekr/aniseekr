@@ -178,33 +178,42 @@ describe('SimklDataSource', () => {
     expect(wrapSimklPoster(null)).toBeNull();
   });
 
-  it('SIMKL-007 premieres: simkl_id is the stable id, bare poster keys get a size suffix, one page only, filtered to the season', async () => {
-    const premiere = (simklId: number, date: string) => ({
-      title: 'Off &amp; Monster',
-      ids: { simkl_id: simklId, slug: `s-${simklId}` },
-      poster: '20/2037687747aa4ac60b',
-      date,
-      anime_type: 'movie',
-    });
+  it('SIMKL-007 paginates the airing calendar and filters to the JST season', async () => {
     const { spy, calls } = captureFetch([
-      makeJsonResponse([
-        premiere(1, '2026-11-13T00:00:00+09:00'),
-        // 1 Jan JST is still 31 Dec UTC — must count as WINTER 2027.
-        premiere(2, '2027-01-01T00:00:00+09:00'),
-      ]),
+      makeJsonResponse({
+        metadata: {
+          '1': {
+            title: 'Off &amp; Monster',
+            ids: { simkl_id: 1, imdb: 'tt0000001' },
+            fanart: '20/fanart',
+            release_date: '2026-10-01T00:00:00+09:00',
+          },
+          '2': {
+            title: 'Other',
+            ids: { simkl: 2 },
+            poster: '20/poster',
+            release_date: '2026-11-13',
+          },
+          '3': { title: 'Winter', ids: { simkl: 3 }, release_date: '2027-01-01T00:00:00+09:00' },
+        },
+      }),
     ]);
     activeSpy = spy;
-
-    const items = await source.fetchSeasonalAnime(1, 'FALL', 2026);
-    expect(items.map((i) => i.platformData.simkl?.id)).toEqual(['1']);
-    expect(items[0].id).toBe('1');
-    expect(items[0].title).toBe('Off & Monster');
-    expect(items[0].coverImageURL).toBe(
-      'https://wsrv.nl/?url=https://simkl.in/posters/20/2037687747aa4ac60b_m.jpg'
+    const [first] = await source.fetchSeasonalAnime(1, 'FALL', 2026, { perPage: 1 });
+    expect(first.id).toBe('1');
+    expect(first.title).toBe('Off & Monster');
+    expect(first.platformData).toMatchObject({ imdb: { id: 'tt0000001' } });
+    expect(first.coverImageURL).toBe(
+      'https://wsrv.nl/?url=https://simkl.in/fanart/20/fanart_medium.jpg'
     );
-
-    // The endpoint has no paging: page 2 must not repeat page 1.
-    expect(await source.fetchSeasonalAnime(2, 'FALL', 2026)).toEqual([]);
-    expect(calls).toHaveLength(1);
+    const [second] = await source.fetchSeasonalAnime(2, 'FALL', 2026, { perPage: 1 });
+    expect(second.id).toBe('2');
+    expect(second.coverImageURL).toBe(
+      'https://wsrv.nl/?url=https://simkl.in/posters/20/poster_m.jpg'
+    );
+    expect(await source.fetchSeasonalAnime(3, 'FALL', 2026, { perPage: 1 })).toEqual([]);
+    expect(calls.map(({ url }) => new URL(url).pathname)).toEqual(
+      [9, 10, 11, 12].map((month) => `/calendar/v2/2026/${month}/anime.json`)
+    );
   });
 });

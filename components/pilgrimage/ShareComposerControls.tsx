@@ -217,7 +217,7 @@ export function ShareComposerControls(props: ShareComposerControlsProps) {
                 accessibilityRole="button"
                 accessibilityLabel={t('pilgrimage.share.a11y.export', {
                   label,
-                  hint: r.hint,
+                  hint: t(`pilgrimage.share.exportHint.${r.id}`),
                 })}
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
@@ -287,7 +287,9 @@ export function ShareComposerControls(props: ShareComposerControlsProps) {
                   onFilterPresetChange(f.id);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={t('pilgrimage.share.a11y.filter', { label: f.label })}
+                accessibilityLabel={t('pilgrimage.share.a11y.filter', {
+                  label: t(`pilgrimage.share.filterName.${f.id}`),
+                })}
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
                   styles.filterChip,
@@ -301,7 +303,7 @@ export function ShareComposerControls(props: ShareComposerControlsProps) {
                   variant="captionSmall"
                   weight="700"
                   style={{ color: active ? accentFg : theme.text.primary }}>
-                  {f.label}
+                  {t(`pilgrimage.share.filterName.${f.id}`)}
                 </ThemedText>
               </Pressable>
             );
@@ -556,7 +558,7 @@ export function ShareComposerControls(props: ShareComposerControlsProps) {
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={t('pilgrimage.share.a11y.watermarkFont', {
-                      label: f.label,
+                      label: t(`pilgrimage.share.fontName.${f.id}`),
                     })}
                     accessibilityState={{ selected: active }}
                     style={({ pressed }) => [
@@ -575,7 +577,7 @@ export function ShareComposerControls(props: ShareComposerControlsProps) {
                         fontFamily: f.fontFamily,
                         letterSpacing: f.letterSpacing,
                       }}>
-                      {f.label}
+                      {t(`pilgrimage.share.fontName.${f.id}`)}
                     </ThemedText>
                   </Pressable>
                 );

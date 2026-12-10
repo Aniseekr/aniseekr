@@ -2,6 +2,7 @@ import { ReactElement, useState } from 'react';
 import { View } from 'react-native';
 import { NPA_REQUEST_OPTIONS, getAdUnitId } from '../../libs/services/ads/ad-config';
 import { useSubscription } from '../../context/SubscriptionContext';
+import { useCanRequestAds } from '../../libs/services/ads/consent';
 
 type BannerProps = {
   unitId: string;
@@ -32,8 +33,9 @@ export function AdBanner({ slot = 'home_banner', fallbackHeight = 0 }: AdBannerP
   const [errored, setErrored] = useState(false);
 
   const unitId = subscription.adFree ? null : getAdUnitId(slot);
+  const canRequestAds = useCanRequestAds(unitId !== null && BannerAdComponent !== null);
 
-  if (!unitId || !BannerAdComponent || !BannerSize || errored) {
+  if (!unitId || !BannerAdComponent || !BannerSize || errored || canRequestAds !== true) {
     return fallbackHeight > 0 ? <View style={{ height: fallbackHeight }} /> : null;
   }
 

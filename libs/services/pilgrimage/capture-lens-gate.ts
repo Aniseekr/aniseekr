@@ -34,13 +34,10 @@ export interface CaptureAnalysisGate {
   readonly allowHdrComposite: boolean;
   readonly allowFrameMatch: boolean;
   readonly allowSceneAnalysis: boolean;
-  /** Localized banner string for the camera HUD, or null when no banner is
-   *  needed (wide-angle / unknown). */
-  readonly bannerMessage: string | null;
+  /** i18n key of the camera HUD banner, or null when no banner is needed
+   *  (wide-angle / unknown). The screen translates it. */
+  readonly bannerKey: 'pilgrimage.camera.lensUltraWideBanner' | 'pilgrimage.camera.lensTelephotoBanner' | null;
 }
-
-const ULTRA_WIDE_BANNER = '已切換到超廣角鏡頭 — 構圖比對僅限主鏡頭';
-const TELEPHOTO_BANNER = '已切換到望遠鏡頭 — 構圖比對僅限主鏡頭';
 
 /**
  * Returns `true` when the photo was captured on the wide-angle lens
@@ -64,7 +61,7 @@ export function captureAnalysisGate(photo: LensRecord | EnginePhoto): CaptureAna
       allowHdrComposite: true,
       allowFrameMatch: true,
       allowSceneAnalysis: true,
-      bannerMessage: null,
+      bannerKey: null,
     };
   }
   const lens = photo.lensType;
@@ -72,6 +69,9 @@ export function captureAnalysisGate(photo: LensRecord | EnginePhoto): CaptureAna
     allowHdrComposite: false,
     allowFrameMatch: false,
     allowSceneAnalysis: false,
-    bannerMessage: lens === 'telephoto' ? TELEPHOTO_BANNER : ULTRA_WIDE_BANNER,
+    bannerKey:
+      lens === 'telephoto'
+        ? 'pilgrimage.camera.lensTelephotoBanner'
+        : 'pilgrimage.camera.lensUltraWideBanner',
   };
 }

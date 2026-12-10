@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useT } from '../libs/i18n';
 import { hapticsBridge } from '../modules/haptics/hapticsBridge';
+import { addPlannedStop, removePlannedStop } from '../libs/services/pilgrimage/plan-storage';
 import { loadCapturesSync, type PilgrimageCapture } from '../libs/services/pilgrimage/captures';
 import {
   applySpotIntentAtomic,
@@ -92,6 +94,12 @@ export function usePilgrimageInteractions(
   const [lastStamp, setLastStamp] = useState<StampEvent | null>(null);
   const [spotIntents, setSpotIntents] = useState<SpotIntentMap>(loadSpotIntentsSync);
   const [captures, setCaptures] = useState<Record<string, PilgrimageCapture>>(loadCapturesSync);
+
+  useFocusEffect(
+    useCallback(() => {
+      setSpotIntents(loadSpotIntentsSync());
+    }, [])
+  );
 
   const refreshCaptures = useCallback(() => {
     setCaptures(loadCapturesSync());
@@ -203,11 +211,23 @@ export function usePilgrimageInteractions(
     ) => {
       Haptics.selectionAsync().catch(() => undefined);
       const target = groupedSpotByPointId.get(spot.id) ?? spot;
-      setSpotIntents((previous) => {
-        const action = previous[target.id]?.[intent] ? 'remove' : 'add';
-        const meta = action === 'add' ? buildSpotIntentMeta(target, work) : undefined;
-        return applySpotIntentAtomic(target.id, intent, action, meta);
-      });
+      const current = loadSpotIntentsSync();
+      if (intent === 'planned') {
+        const result = current[target.id]?.planned
+          ? removePlannedStop(target.id)
+          : addPlannedStop(target.id, buildSpotIntentMeta(target, work));
+        setSpotIntents(result.intents);
+        return;
+      }
+      const action = current[target.id]?.saved ? 'remove' : 'add';
+      setSpotIntents(
+        applySpotIntentAtomic(
+          target.id,
+          intent,
+          action,
+          action === 'add' ? buildSpotIntentMeta(target, work) : undefined
+        )
+      );
     },
     []
   );

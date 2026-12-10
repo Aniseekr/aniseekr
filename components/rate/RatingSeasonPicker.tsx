@@ -230,7 +230,7 @@ function RatingSeasonPickerComponent({
                   { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
                 ]}>
                 <Text style={styles.confirmLabel}>
-                  Confirm {selectedSeasonLabel} {selectedYear}
+                  {t('rate.seasonPicker.confirm', { season: selectedSeasonLabel, year: selectedYear })}
                 </Text>
               </Pressable>
             </View>

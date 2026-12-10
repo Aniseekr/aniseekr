@@ -372,39 +372,38 @@ function quantizedToHex(idx: number): string {
 }
 
 // ===================== INFERENCE FUNCTIONS =====================
+//
+// Each inference returns an `id`; screens render it through
+// `t('sceneAnalysis.<kind>.<id>')` so the label follows the app language.
+
+export type BestTimeId = 'night' | 'goldenHour' | 'dusk' | 'earlyMorning' | 'midday' | 'afternoon';
 
 export interface BestTimeInference {
-  jp: string;
-  en: string;
+  id: BestTimeId;
   range: string;
 }
 
 export function inferBestTime(a: SceneAnalysis): BestTimeInference {
   const skyBrightness = (a.topSkyR + a.topSkyG + a.topSkyB) / (3 * 255);
-  if (a.brightness < 0.18) {
-    return { jp: '夜晚', en: 'Night', range: '19:30 – 22:00' };
-  }
-  if (a.warmth > 0.18 && a.brightness < 0.55) {
-    return { jp: '黃昏', en: 'Golden Hour', range: '17:30 – 18:15' };
-  }
-  if (a.warmth > 0.08 && a.brightness < 0.45) {
-    return { jp: '夕暮', en: 'Dusk', range: '18:30 – 19:15' };
-  }
+  if (a.brightness < 0.18) return { id: 'night', range: '19:30 – 22:00' };
+  if (a.warmth > 0.18 && a.brightness < 0.55) return { id: 'goldenHour', range: '17:30 – 18:15' };
+  if (a.warmth > 0.08 && a.brightness < 0.45) return { id: 'dusk', range: '18:30 – 19:15' };
   if (a.warmth < -0.05 && skyBrightness > 0.55 && a.brightness < 0.55) {
-    return { jp: '清晨', en: 'Early morning', range: '05:30 – 06:30' };
+    return { id: 'earlyMorning', range: '05:30 – 06:30' };
   }
-  if (a.brightness > 0.7) {
-    return { jp: '正午', en: 'Midday', range: '11:30 – 13:30' };
-  }
-  return { jp: '午後', en: 'Afternoon', range: '14:00 – 16:30' };
+  if (a.brightness > 0.7) return { id: 'midday', range: '11:30 – 13:30' };
+  return { id: 'afternoon', range: '14:00 – 16:30' };
 }
 
-export interface WeatherInference {
-  jp: string;
-  en: string;
-}
+export type WeatherId =
+  | 'cloudyRain'
+  | 'overcast'
+  | 'clearSky'
+  | 'thinClouds'
+  | 'hazyGolden'
+  | 'partlyCloudy';
 
-export function inferWeather(a: SceneAnalysis): WeatherInference {
+export function inferWeather(a: SceneAnalysis): { id: WeatherId } {
   const top = (a.topSkyR + a.topSkyG + a.topSkyB) / 3;
   const skyBlueScore = a.topSkyB - (a.topSkyR + a.topSkyG) / 2;
   const greyDelta = Math.max(
@@ -414,58 +413,29 @@ export function inferWeather(a: SceneAnalysis): WeatherInference {
   );
   const skyGrey = greyDelta < 18;
 
-  if (skyGrey && top < 110) {
-    return { jp: '雨天 / 多雲', en: 'Cloudy / rain' };
-  }
-  if (skyGrey) {
-    return { jp: '陰天', en: 'Overcast' };
-  }
-  if (skyBlueScore > 28 && a.saturation > 0.3) {
-    return { jp: '晴朗', en: 'Clear sky' };
-  }
-  if (skyBlueScore > 10) {
-    return { jp: '晴天 / 薄雲', en: 'Clear w/ thin clouds' };
-  }
-  if (a.warmth > 0.12 && top > 120) {
-    return { jp: '霞 / 黃昏霧', en: 'Hazy golden' };
-  }
-  return { jp: '多雲', en: 'Partly cloudy' };
+  if (skyGrey && top < 110) return { id: 'cloudyRain' };
+  if (skyGrey) return { id: 'overcast' };
+  if (skyBlueScore > 28 && a.saturation > 0.3) return { id: 'clearSky' };
+  if (skyBlueScore > 10) return { id: 'thinClouds' };
+  if (a.warmth > 0.12 && top > 120) return { id: 'hazyGolden' };
+  return { id: 'partlyCloudy' };
 }
 
 export interface CameraAngleInference {
-  jp: string;
-  en: string;
-  light: string;
+  id: 'highAngle' | 'lowAngle' | 'eyeLevel';
+  light: 'even' | 'fromLeft' | 'fromRight';
 }
 
 export function inferCameraAngle(a: SceneAnalysis): CameraAngleInference {
-  let jp: string;
-  let en: string;
-  if (a.horizonY < 0.35) {
-    jp = '俯角';
-    en = 'High-angle';
-  } else if (a.horizonY > 0.65) {
-    jp = '仰角';
-    en = 'Low-angle';
-  } else {
-    jp = '平視';
-    en = 'Eye-level';
-  }
+  const id = a.horizonY < 0.35 ? 'highAngle' : a.horizonY > 0.65 ? 'lowAngle' : 'eyeLevel';
   const diff = a.leftLum - a.rightLum;
-  let light: string;
-  if (Math.abs(diff) < 0.04) {
-    light = 'Even lighting';
-  } else if (diff > 0) {
-    light = 'Light from left';
-  } else {
-    light = 'Light from right';
-  }
-  return { jp, en, light };
+  const light = Math.abs(diff) < 0.04 ? 'even' : diff > 0 ? 'fromLeft' : 'fromRight';
+  return { id, light };
 }
 
 export interface DistanceInference {
-  jp: string;
-  en: string;
+  /** Metres to step back from the subject, one decimal (e.g. "2.5"). */
+  metres: string;
 }
 
 export function inferDistance(a: SceneAnalysis): DistanceInference {
@@ -482,92 +452,49 @@ export function inferDistance(a: SceneAnalysis): DistanceInference {
   if (centerRatio > 0.3) metres -= 0.5;
   if (centerRatio < 0.13) metres += 0.5;
   metres = Math.max(1.2, Math.min(metres, 5.5));
-  const rounded = (Math.round(metres * 10) / 10).toFixed(1);
-  return { jp: `退後 ${rounded}m`, en: `Step back ~${rounded}m` };
+  return { metres: (Math.round(metres * 10) / 10).toFixed(1) };
 }
 
 // ----- New inferences (built on the expanded SceneAnalysis fields) -----
 
 export interface ContrastInference {
-  jp: string;
-  en: string;
+  id: 'high' | 'balanced' | 'soft';
   level: 'low' | 'mid' | 'high';
 }
 
 export function inferContrast(a: SceneAnalysis): ContrastInference {
-  if (a.contrast > 0.85) return { jp: '高對比', en: 'High contrast', level: 'high' };
-  if (a.contrast > 0.55) return { jp: '均衡對比', en: 'Balanced contrast', level: 'mid' };
-  return { jp: '柔和對比', en: 'Soft / low contrast', level: 'low' };
+  if (a.contrast > 0.85) return { id: 'high', level: 'high' };
+  if (a.contrast > 0.55) return { id: 'balanced', level: 'mid' };
+  return { id: 'soft', level: 'low' };
 }
 
-export interface ComplexityInference {
-  jp: string;
-  en: string;
-}
+export type MoodId = 'moody' | 'warmCinematic' | 'coolCrisp' | 'vividPop' | 'pastelSoft' | 'natural';
 
-export function inferSceneComplexity(a: SceneAnalysis): ComplexityInference {
-  if (a.edgeMagnitude > 0.55) return { jp: '繁複場景', en: 'Detailed scene' };
-  if (a.edgeMagnitude > 0.3) return { jp: '一般細節', en: 'Moderate detail' };
-  return { jp: '簡潔場景', en: 'Minimal / clean' };
-}
-
-export interface MoodInference {
-  jp: string;
-  en: string;
-}
-
-export function inferMood(a: SceneAnalysis): MoodInference {
-  if (a.brightness < 0.25 && a.colorVariance < 0.35) {
-    return { jp: '低調幽暗', en: 'Moody / noir' };
-  }
-  if (a.warmth > 0.18 && a.saturation > 0.35) {
-    return { jp: '溫暖電影感', en: 'Warm cinematic' };
-  }
-  if (a.warmth < -0.1 && a.brightness > 0.5) {
-    return { jp: '冷冽清晨', en: 'Cool & crisp' };
-  }
-  if (a.colorVariance > 0.45 && a.saturation > 0.4) {
-    return { jp: '繽紛活潑', en: 'Vivid pop' };
-  }
-  if (a.brightness > 0.65 && a.colorVariance < 0.3) {
-    return { jp: '柔和淡色', en: 'Pastel soft' };
-  }
-  return { jp: '自然樸實', en: 'Natural / neutral' };
+export function inferMood(a: SceneAnalysis): { id: MoodId } {
+  if (a.brightness < 0.25 && a.colorVariance < 0.35) return { id: 'moody' };
+  if (a.warmth > 0.18 && a.saturation > 0.35) return { id: 'warmCinematic' };
+  if (a.warmth < -0.1 && a.brightness > 0.5) return { id: 'coolCrisp' };
+  if (a.colorVariance > 0.45 && a.saturation > 0.4) return { id: 'vividPop' };
+  if (a.brightness > 0.65 && a.colorVariance < 0.3) return { id: 'pastelSoft' };
+  return { id: 'natural' };
 }
 
 export interface AspectRatioInference {
   ratio: '16:9' | '4:5' | '1:1';
-  jp: string;
-  en: string;
+  id: 'tall' | 'wide' | 'square';
 }
 
 export function inferAspectRatio(a: SceneAnalysis): AspectRatioInference {
   // verticalEdgeRatio = |gx|/total. Gx detects horizontal change → vertical
   // edges (building walls, pillars). So high value → portrait / 4:5.
-  if (a.verticalEdgeRatio > 0.58) {
-    return { ratio: '4:5', jp: '直幅 4:5', en: 'Tall crop emphasises verticals' };
-  }
-  if (a.verticalEdgeRatio < 0.42) {
-    return { ratio: '16:9', jp: '橫幅 16:9', en: 'Wide crop for landscape lines' };
-  }
-  return { ratio: '1:1', jp: '方形 1:1', en: 'Square balances both axes' };
-}
-
-export interface ColorVarietyInference {
-  jp: string;
-  en: string;
-}
-
-export function inferColorVariety(a: SceneAnalysis): ColorVarietyInference {
-  if (a.colorVariance > 0.5) return { jp: '色彩豐富', en: 'Rich palette' };
-  if (a.colorVariance > 0.28) return { jp: '中等色彩', en: 'Moderate palette' };
-  return { jp: '單色傾向', en: 'Monochrome leaning' };
+  if (a.verticalEdgeRatio > 0.58) return { ratio: '4:5', id: 'tall' };
+  if (a.verticalEdgeRatio < 0.42) return { ratio: '16:9', id: 'wide' };
+  return { ratio: '1:1', id: 'square' };
 }
 
 export interface ExposureInference {
-  ev: string; // signed string, e.g. '+0.7' or '−0.3' or '0'
-  jp: string;
-  en: string;
+  ev: string; // signed string, e.g. '+0.7' or '-0.3' or '0'
+  id: 'brighten' | 'slightBrighten' | 'darken' | 'slightDarken' | 'balanced';
 }
 
 export function inferExposureCompensation(a: SceneAnalysis): ExposureInference {
@@ -577,51 +504,41 @@ export function inferExposureCompensation(a: SceneAnalysis): ExposureInference {
     weightedSum += i * a.luminanceHistogram[i];
   }
   const offset = weightedSum - 7.5;
-  if (offset < -2.5) return { ev: '+0.7', jp: '提亮 +0.7 EV', en: 'Brighten +0.7 EV' };
-  if (offset < -1) return { ev: '+0.3', jp: '微提亮 +0.3 EV', en: 'Slight brighten +0.3 EV' };
-  if (offset > 2.5) return { ev: '-0.7', jp: '壓暗 −0.7 EV', en: 'Darken −0.7 EV' };
-  if (offset > 1) return { ev: '-0.3', jp: '微壓暗 −0.3 EV', en: 'Slight darken −0.3 EV' };
-  return { ev: '0', jp: '無需補償', en: 'Balanced exposure' };
+  if (offset < -2.5) return { ev: '+0.7', id: 'brighten' };
+  if (offset < -1) return { ev: '+0.3', id: 'slightBrighten' };
+  if (offset > 2.5) return { ev: '-0.7', id: 'darken' };
+  if (offset > 1) return { ev: '-0.3', id: 'slightDarken' };
+  return { ev: '0', id: 'balanced' };
 }
 
-export interface CameraSettingsInference {
-  iso: string;
-  aperture: string;
-  shutter: string;
-  jp: string;
-}
-
-export function inferCameraSettings(a: SceneAnalysis): CameraSettingsInference {
-  if (a.brightness > 0.72) {
-    return { iso: 'ISO 100', aperture: 'f/8.0', shutter: '1/250s', jp: '明亮環境' };
-  }
-  if (a.brightness > 0.5) {
-    return { iso: 'ISO 200', aperture: 'f/5.6', shutter: '1/125s', jp: '正常光線' };
-  }
-  if (a.brightness > 0.28) {
-    return { iso: 'ISO 400', aperture: 'f/4.0', shutter: '1/60s', jp: '弱光環境' };
-  }
-  return { iso: 'ISO 1600', aperture: 'f/2.8', shutter: '1/30s', jp: '夜間 / 三腳架' };
-}
+export type FocalId =
+  | 'topLeft'
+  | 'topCenter'
+  | 'topRight'
+  | 'leftCenter'
+  | 'center'
+  | 'rightCenter'
+  | 'bottomLeft'
+  | 'bottomCenter'
+  | 'bottomRight';
 
 export interface FocalCellInference {
   cell: number; // 0–8 (row-major)
   leftPct: number; // 0–100, where to render the dot on a rule-of-thirds grid
   topPct: number;
-  jp: string; // "右下" etc.
-  en: string; // "bottom-right"
+  id: FocalId;
 }
 
-const FOCAL_POSITIONS: Record<number, { jp: string; en: string; left: number; top: number }> = {
-  0: { jp: '左上', en: 'top-left', left: 33.33, top: 33.33 },
-  1: { jp: '上方中央', en: 'top-center', left: 50, top: 33.33 },
-  2: { jp: '右上', en: 'top-right', left: 66.66, top: 33.33 },
-  3: { jp: '左中', en: 'left-center', left: 33.33, top: 50 },
-  4: { jp: '中央', en: 'center', left: 50, top: 50 },
-  5: { jp: '右中', en: 'right-center', left: 66.66, top: 50 },
-  6: { jp: '左下', en: 'bottom-left', left: 33.33, top: 66.66 },
-  7: { jp: '下方中央', en: 'bottom-center', left: 50, top: 66.66 },
-  8: { jp: '右下', en: 'bottom-right', left: 66.66, top: 66.66 },
+const FOCAL_POSITIONS: Record<number, { id: FocalId; left: number; top: number }> = {
+  0: { id: 'topLeft', left: 33.33, top: 33.33 },
+  1: { id: 'topCenter', left: 50, top: 33.33 },
+  2: { id: 'topRight', left: 66.66, top: 33.33 },
+  3: { id: 'leftCenter', left: 33.33, top: 50 },
+  4: { id: 'center', left: 50, top: 50 },
+  5: { id: 'rightCenter', left: 66.66, top: 50 },
+  6: { id: 'bottomLeft', left: 33.33, top: 66.66 },
+  7: { id: 'bottomCenter', left: 50, top: 66.66 },
+  8: { id: 'bottomRight', left: 66.66, top: 66.66 },
 };
 
 export function inferFocalCell(a: SceneAnalysis): FocalCellInference {
@@ -652,75 +569,43 @@ export function inferFocalCell(a: SceneAnalysis): FocalCellInference {
     cell: maxIdx,
     leftPct: pos.left,
     topPct: pos.top,
-    jp: pos.jp,
-    en: pos.en,
+    id: pos.id,
   };
 }
 
 export type WarningIcon =
   'sunny' | 'moon' | 'eye-off' | 'flash-off' | 'walk' | 'people' | 'alert-circle' | 'contrast';
 
+export type WarningId =
+  | 'highlights'
+  | 'shadows'
+  | 'highContrast'
+  | 'lowLight'
+  | 'busyScene'
+  | 'crowds'
+  | 'flash';
+
+/** Rendered as `sceneAnalysis.warning.<id>.title` / `.body`. */
 export interface WarningItem {
   icon: WarningIcon;
-  title: string;
-  body: string; // en hint
+  id: WarningId;
 }
 
 export function inferWarnings(a: SceneAnalysis): WarningItem[] {
   const list: WarningItem[] = [];
 
-  if (a.highlightRatio > 0.08) {
-    list.push({
-      icon: 'sunny',
-      title: 'Highlights may clip',
-      body: 'Bright highlights may clip — bracket exposure or use HDR.',
-    });
-  }
-  if (a.shadowRatio > 0.12) {
-    list.push({
-      icon: 'moon',
-      title: 'Shadows may crush',
-      body: 'Deep shadows lose detail — try +0.3 EV or fill light.',
-    });
-  }
+  if (a.highlightRatio > 0.08) list.push({ icon: 'sunny', id: 'highlights' });
+  if (a.shadowRatio > 0.12) list.push({ icon: 'moon', id: 'shadows' });
   if (a.contrast > 0.95 && (a.highlightRatio > 0.04 || a.shadowRatio > 0.06)) {
-    list.push({
-      icon: 'contrast',
-      title: 'Contrast is very high',
-      body: 'Extreme dynamic range — bracket or use a graduated filter.',
-    });
+    list.push({ icon: 'contrast', id: 'highContrast' });
   }
-  if (a.brightness < 0.22) {
-    list.push({
-      icon: 'walk',
-      title: 'Stabilize in low light',
-      body: 'Low light — brace your phone or use a tripod, skip the flash.',
-    });
-  }
-  if (a.edgeMagnitude > 0.65) {
-    list.push({
-      icon: 'alert-circle',
-      title: 'Scene is busy',
-      body: 'Busy scene — zoom in or simplify to keep the subject readable.',
-    });
-  }
+  if (a.brightness < 0.22) list.push({ icon: 'walk', id: 'lowLight' });
+  if (a.edgeMagnitude > 0.65) list.push({ icon: 'alert-circle', id: 'busyScene' });
 
   // Always backstop with the two evergreen tips so the section never goes
   // empty for clean / well-exposed scenes.
-  if (list.length < 2) {
-    list.push({
-      icon: 'people',
-      title: 'Avoid peak crowds',
-      body: 'Crowds peak on weekend afternoons — try early morning or weekdays.',
-    });
-  }
-  if (!list.some((w) => w.icon === 'flash-off')) {
-    list.push({
-      icon: 'flash-off',
-      title: 'Keep flash off',
-      body: 'Flash washes out the cinematic depth — keep it off.',
-    });
-  }
+  if (list.length < 2) list.push({ icon: 'people', id: 'crowds' });
+  if (!list.some((w) => w.icon === 'flash-off')) list.push({ icon: 'flash-off', id: 'flash' });
 
   return list.slice(0, 3);
 }

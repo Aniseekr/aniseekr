@@ -25,7 +25,11 @@ import { CollectionFolder } from '../../types';
 import { LocalDB } from '../../libs/db';
 import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
 import { matchesTitleQuery } from '../../libs/services/collection/folder-sort';
-import { titleLocalizationService } from '../../libs/services/title-localization-service';
+import {
+  searchTitleLanguages,
+  titleLocalizationService,
+} from '../../libs/services/title-localization-service';
+import { useUiLanguage } from '../../libs/i18n/ui-language';
 
 import { kvGet, kvSet } from '../../libs/services/storage/app-storage';
 import { COLLECTION_SEARCH_RECENTS_KEY } from '../../libs/services/storage/keys';
@@ -83,6 +87,11 @@ export function CollectionSearchModal({ visible, onClose, folders }: CollectionS
   const t = useT();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const uiLanguage = useUiLanguage();
+  const searchLanguages = useMemo(
+    () => searchTitleLanguages(uiLanguage, debouncedQuery),
+    [uiLanguage, debouncedQuery]
+  );
   const [recent, setRecent] = useState<string[]>(readCollectionRecentsSync);
   const [animeIndex, setAnimeIndex] = useState<AnimeIndexEntry[]>([]);
   const [indexReady, setIndexReady] = useState(false);
@@ -130,7 +139,8 @@ export function CollectionSearchModal({ visible, onClose, folders }: CollectionS
           watching: 'system_watching',
           completed: 'system_completed',
           dropped: 'system_dropped',
-          plan_to_watch: 'system_plan_to_watch',
+          on_hold: 'system_on_hold',
+          planned: 'system_plan_to_watch',
         };
 
         const entries: AnimeIndexEntry[] = [];
@@ -240,22 +250,25 @@ export function CollectionSearchModal({ visible, onClose, folders }: CollectionS
     const seen = new Set<string>();
     const out: AnimeHit[] = [];
     for (const entry of animeIndex) {
-      const localizedTitle = titleLocalizationService.getSync('chinese', 'anilist', entry.id);
-      if (!matchesTitleQuery(entry.title, localizedTitle, debouncedQuery)) continue;
+      const localizedTitles = searchLanguages.match.map((lang) =>
+        titleLocalizationService.getSync(lang, 'anilist', entry.id)
+      );
+      if (!matchesTitleQuery(entry.title, localizedTitles, debouncedQuery)) continue;
       if (seen.has(entry.id)) continue;
       seen.add(entry.id);
       out.push({ type: 'anime', anime: entry });
       if (out.length >= 50) break;
     }
     return out;
-  }, [debouncedQuery, animeIndex, titleCacheVersion]);
+  }, [debouncedQuery, animeIndex, searchLanguages, titleCacheVersion]);
 
   useEffect(() => {
-    if (!visible || !/[\u3040-\u30ff\u3400-\u9fff]/.test(debouncedQuery)) return;
+    const lang = searchLanguages.fetch;
+    if (!visible || !lang) return;
     for (const entry of animeIndex) {
-      titleLocalizationService.ensure('chinese', 'anilist', entry.id);
+      titleLocalizationService.ensure(lang, 'anilist', entry.id);
     }
-  }, [animeIndex, debouncedQuery, visible]);
+  }, [animeIndex, searchLanguages, visible]);
 
   const recordRecent = useCallback(
     (term: string) => {
@@ -521,13 +534,7 @@ export function CollectionSearchModal({ visible, onClose, folders }: CollectionS
                           {folder.name}
                         </Text>
                         <Text style={[styles.rowSubtitle, { color: theme.text.secondary }]}>
-                          {folder.animeCount === 1
-                            ? t('collectionUi.folderItemCount.one', {
-                                count: String(folder.animeCount),
-                              })
-                            : t('collectionUi.folderItemCount.other', {
-                                count: String(folder.animeCount),
-                              })}
+                          {t('collectionUi.folderItemCount', { count: folder.animeCount })}
                           {folder.isSystemFolder ? ` · ${t('collectionUi.systemFolder')}` : ''}
                         </Text>
                       </View>

@@ -9,7 +9,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Shadow, Spacing } from '../../../constants/DesignSystem';
-import { ThemedButton, ThemedSurface, ThemedText } from '../../themed';
+import { Pictogram, ThemedButton, ThemedSurface, ThemedText } from '../../themed';
 import type { ThemePalette } from '../../../context/ThemeContext';
 import type { useT } from '../../../libs/i18n';
 import { formatDistanceKm } from './_helpers';
@@ -54,7 +54,7 @@ export function ProximityCheckInBanner({
   return (
     <Animated.View style={[styles.wrap, animatedStyle]} pointerEvents="box-none">
       <ThemedSurface variant="elevated" radius={Radius.lg} style={[styles.surface, Shadow.subtle]}>
-        <Ionicons name="location" size={16} color={theme.accent} />
+        <Pictogram name="checkin" size={20} ink={theme.text.primary} accent={theme.accent} />
         <ThemedText
           variant="bodySmall"
           weight="700"

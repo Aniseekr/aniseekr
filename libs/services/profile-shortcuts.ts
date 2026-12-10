@@ -10,12 +10,10 @@ export type ShortcutId =
   | 'language'
   | 'privacy'
   | 'cache'
-  | 'sync-hub'
   | 'data-source'
   | 'otaku-dna'
   | 'account'
   | 'achievements'
-  | 'import'
   | 'backup'
   | 'watch-platforms'
   | 'trending'
@@ -60,12 +58,6 @@ const SHORTCUT_CATALOG: Record<ShortcutId, ShortcutSpec> = {
     icon: 'cloud-download-outline',
     route: '/(setting)/cache',
   },
-  'sync-hub': {
-    id: 'sync-hub',
-    labelKey: 'profile.shortcut.syncHub',
-    icon: 'sync-outline',
-    route: '/(setting)/sync-hub',
-  },
   'data-source': {
     id: 'data-source',
     labelKey: 'profile.shortcut.sources',
@@ -90,12 +82,6 @@ const SHORTCUT_CATALOG: Record<ShortcutId, ShortcutSpec> = {
     icon: 'trophy-outline',
     route: '/(setting)/achievements',
   },
-  import: {
-    id: 'import',
-    labelKey: 'profile.shortcut.import',
-    icon: 'download-outline',
-    route: '/(setting)/import-wizard',
-  },
   backup: {
     id: 'backup',
     labelKey: 'settings.backupShort',
@@ -104,7 +90,7 @@ const SHORTCUT_CATALOG: Record<ShortcutId, ShortcutSpec> = {
   },
   'watch-platforms': {
     id: 'watch-platforms',
-    labelKey: 'settings.watchPlatforms',
+    labelKey: 'profile.shortcut.platforms',
     icon: 'play-circle-outline',
     route: '/(setting)/watch-platforms',
   },
@@ -138,20 +124,19 @@ export function visibleShortcutCount(isPro: boolean): number {
 }
 
 // Features first: legal and developer pages live in Settings, not here.
-// The last four are the Premium third row.
+// Browse source and watch platforms sit in the free rows so they are one tap
+// from Profile. The last four are the Premium third row.
 export const DEFAULT_PROFILE_SHORTCUTS: ShortcutId[] = [
   'otaku-dna',
-  'achievements',
+  'data-source',
+  'watch-platforms',
   'account',
-  'sync-hub',
-  'import',
-  'characters',
   'notifications',
   'appearance',
+  'achievements',
+  'characters',
   'trending',
   'year-in-review',
-  'backup',
-  'watch-platforms',
 ];
 
 export function getShortcutSpec(id: string): ShortcutSpec | null {

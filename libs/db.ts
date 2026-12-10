@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-
+import { canonicalizeLegacyAniListKeys } from './services/tracking/local-anime-key';
 
 export const LOCAL_DB_NAME = 'aniseekr.db';
 const DB_NAME = LOCAL_DB_NAME;
@@ -58,6 +58,14 @@ async function initializeOpenedDb(opened: SQLite.SQLiteDatabase): Promise<void> 
   }
   await opened.execAsync(DDL);
   await runColumnMigrations(opened);
+  try {
+    await opened.withExclusiveTransactionAsync((tx) =>
+      canonicalizeLegacyAniListKeys(tx).then(() => undefined)
+    );
+  } catch (err) {
+    if (isStaleHandleError(err)) throw err;
+    console.warn('[LocalDB] legacy AniList key cleanup failed:', err);
+  }
 }
 
 // SQLite has no `ADD COLUMN IF NOT EXISTS`, so we catch the duplicate-column
@@ -330,6 +338,16 @@ const DDL = `
       );
       CREATE INDEX IF NOT EXISTS idx_dirty_platform ON sync_dirty_records(platform);
 
+      CREATE TABLE IF NOT EXISTS remote_list_entries (
+        platform TEXT NOT NULL,
+        platform_anime_id TEXT NOT NULL,
+        PRIMARY KEY (platform, platform_anime_id)
+      );
+      CREATE TABLE IF NOT EXISTS remote_list_pulls (
+        platform TEXT PRIMARY KEY,
+        pulled_at INTEGER NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS sync_jobs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         job_type TEXT NOT NULL,
@@ -586,5 +604,4 @@ export const LocalDB = {
       likedCount: likedResult?.count || 0,
     };
   },
-
 };

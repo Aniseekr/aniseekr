@@ -3,7 +3,6 @@
 // a richer rank row. Range is hydrated from `?range=week|all` query params so
 // the section the user tapped lands focused.
 /* eslint-disable no-restricted-syntax -- Existing screen styles predate token lint; Phase 3 only adds first-mount card motion. */
-/* eslint-disable react-hooks/set-state-in-effect -- Existing range loader state model; Phase 3 keeps data flow unchanged. */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -13,12 +12,18 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated from 'react-native-reanimated';
-import { readableTextOn, Skeleton, ThemedIconButton } from '../components/themed';
+import { readableTextOn, Skeleton } from '../components/themed';
+import { ScreenBackButton } from '../components/themed/ScreenHeader';
+import { SegmentedControl } from '../components/themed/SegmentedControl';
+import { ErrorStateView } from '../components/common/ErrorStateView';
 import { AnimeRepository } from '../libs/repositories/anime-repository';
+import { dataSourceConfig } from '../libs/services/data-source-config';
+import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
+import { sourceStatusBus } from '../libs/services/data-sources/source-status-bus';
 import { pushAnimeDetail } from '../libs/utils/navigate-to-anime';
 import { Anime } from '../components/rate/types';
 import { hapticsBridge } from '../modules/haptics/hapticsBridge';
-import { FontFamily, Radius, Spacing, Typography } from '../constants/DesignSystem';
+import { FontFamily, Radius, Size, Spacing, Typography } from '../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../context/ThemeContext';
 import { useT } from '../libs/i18n';
 import { useAnimeDisplayTitle } from '../libs/i18n/use-display-title';
@@ -54,9 +59,13 @@ export default function TrendingScreen() {
   );
 
   const [range, setRange] = useState<TrendRange>(() => parseRange(initialRangeParam));
-  const [weeklyAnime, setWeeklyAnime] = useState<Anime[]>([]);
+  const [weeklyAnime, setWeeklyAnime] = useState<Anime[]>(
+    () => AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []
+  );
   const [allTimeAnime, setAllTimeAnime] = useState<Anime[]>([]);
-  const [loadingWeek, setLoadingWeek] = useState(false);
+  const [loadingWeek, setLoadingWeek] = useState(
+    () => (AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []).length === 0
+  );
   const [loadingAll, setLoadingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,14 +85,23 @@ export default function TrendingScreen() {
       try {
         const data =
           target === 'week'
-            ? await AnimeRepository.getTrendingAnime(1, PER_PAGE)
+            ? await AnimeRepository.getTrendingAnime(1, PER_PAGE, force)
             : await AnimeRepository.getTopAnime(1, PER_PAGE);
         if (target === 'week') setWeeklyAnime(data);
         else setAllTimeAnime(data);
         setError(null);
       } catch (err) {
         console.error('[/trending] load failed', err);
-        setError(t('trending.errorLoadFailed'));
+        const hasCached = target === 'week' ? weeklyAnime.length > 0 : allTimeAnime.length > 0;
+        if (hasCached) {
+          sourceStatusBus.emit({
+            kind: 'serving_stale',
+            primarySource: dataSourceConfig.browseSource,
+            scope: 'browse',
+          });
+        } else {
+          setError(t('trending.errorLoadFailed'));
+        }
       } finally {
         if (target === 'week') setLoadingWeek(false);
         else setLoadingAll(false);
@@ -96,10 +114,18 @@ export default function TrendingScreen() {
     void loadRange(range);
   }, [loadRange, range]);
 
+  useEffect(
+    () =>
+      dataSourceSwitchingCoordinator.subscribe((switching) => {
+        if (switching.kind !== 'completed') return;
+        void loadRange(range, true);
+      }),
+    [loadRange, range]
+  );
+
   const handleRangeChange = useCallback(
     (next: TrendRange) => {
       if (next === range) return;
-      hapticsBridge.selection();
       setRange(next);
     },
     [range]
@@ -113,6 +139,11 @@ export default function TrendingScreen() {
     [router]
   );
 
+  const handleAnimePressIn = useCallback((anime: Anime) => {
+    void AnimeRepository.getAnimeDetails(anime.id).catch(() => undefined);
+    if (anime.image) void Image.prefetch(anime.image).catch(() => undefined);
+  }, []);
+
   const handleRefresh = useCallback(() => {
     void loadRange(range, true);
   }, [loadRange, range]);
@@ -120,7 +151,12 @@ export default function TrendingScreen() {
   const renderItem = useCallback(
     ({ item, index }: { item: Anime; index: number }) => {
       const row = (
-        <TrendingListRow anime={item} rank={index + 1} onPress={() => handleAnimePress(item)} />
+        <TrendingListRow
+          anime={item}
+          rank={index + 1}
+          onPress={() => handleAnimePress(item)}
+          onPressIn={() => handleAnimePressIn(item)}
+        />
       );
       const entry =
         index < 8 ? <Animated.View entering={listItemEnter(index)}>{row}</Animated.View> : row;
@@ -132,7 +168,7 @@ export default function TrendingScreen() {
         </>
       );
     },
-    [handleAnimePress]
+    [handleAnimePress, handleAnimePressIn]
   );
 
   const keyExtractor = useCallback((item: Anime) => item.id, []);
@@ -143,14 +179,7 @@ export default function TrendingScreen() {
       <LinearGradient colors={theme.gradient} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={[styles.safe, { paddingTop: top > 0 ? 0 : Spacing.xs }]} edges={['top']}>
         <View style={styles.headerRow}>
-          <ThemedIconButton
-            accessibilityLabel={t('common.back')}
-            icon={(c) => <Ionicons name="arrow-back" size={20} color={c} />}
-            onPress={() => {
-              hapticsBridge.tap();
-              router.back();
-            }}
-          />
+          <ScreenBackButton />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>{t('trending.title')}</Text>
             <Text style={styles.headerSubtitle}>
@@ -161,7 +190,12 @@ export default function TrendingScreen() {
         </View>
 
         <View style={styles.rangeRow}>
-          <RangePill options={rangeOptions} value={range} onChange={handleRangeChange} />
+          <SegmentedControl
+            options={rangeOptions}
+            value={range}
+            onChange={handleRangeChange}
+            style={styles.rangeControl}
+          />
         </View>
 
         {isInitialLoading ? (
@@ -169,16 +203,12 @@ export default function TrendingScreen() {
             <Skeleton.ListRow count={8} avatarShape="square" avatarSize={52} />
           </View>
         ) : error && list.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <Ionicons name="cloud-offline-outline" size={32} color={theme.text.tertiary} />
-            <Text style={styles.emptyText}>{error}</Text>
-            <Pressable
-              onPress={handleRefresh}
-              hitSlop={8}
-              style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}>
-              <Text style={styles.retryText}>{t('common.retry')}</Text>
-            </Pressable>
-          </View>
+          <ErrorStateView
+            variant="fullscreen"
+            message={error}
+            onRetry={handleRefresh}
+            retryLabel={t('common.retry')}
+          />
         ) : (
           <FlatList
             data={list}
@@ -201,54 +231,14 @@ export default function TrendingScreen() {
   );
 }
 
-interface RangePillProps {
-  options: readonly { value: TrendRange; label: string }[];
-  value: TrendRange;
-  onChange: (next: TrendRange) => void;
-}
-
-function RangePill({ options, value, onChange }: RangePillProps) {
-  const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
-  const activeFg = useMemo(() => readableTextOn(theme.accent), [theme.accent]);
-  return (
-    <View style={styles.rangePill}>
-      {options.map((opt) => {
-        const active = opt.value === value;
-        return (
-          <Pressable
-            key={opt.value}
-            onPress={() => onChange(opt.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={opt.label}
-            hitSlop={6}
-            style={({ pressed }) => [
-              styles.rangePillItem,
-              active && { backgroundColor: theme.accent },
-              pressed && !active && { opacity: 0.7 },
-            ]}>
-            <Text
-              style={[
-                styles.rangePillText,
-                active ? { color: activeFg, fontWeight: '700' } : { color: theme.text.secondary },
-              ]}>
-              {opt.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 interface TrendingListRowProps {
   anime: Anime;
   rank: number;
   onPress: () => void;
+  onPressIn?: () => void;
 }
 
-function TrendingListRow({ anime, rank, onPress }: TrendingListRowProps) {
+function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowProps) {
   const { theme } = useTheme();
   const t = useT();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -260,6 +250,7 @@ function TrendingListRow({ anime, rank, onPress }: TrendingListRowProps) {
   return (
     <Pressable
       onPress={onPress}
+      onPressIn={onPressIn}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={t('trending.rankA11y', { rank, title: displayTitle })}>
@@ -287,7 +278,7 @@ function TrendingListRow({ anime, rank, onPress }: TrendingListRowProps) {
           {anime.startDate?.year ? <Text style={styles.tag}>· {anime.startDate.year}</Text> : null}
           {score ? (
             <View style={styles.score}>
-              <Ionicons name="star" size={11} color={theme.accent} />
+              <Ionicons name="star" size={11} color={theme.rating} />
               <Text style={styles.scoreText}>{score}</Text>
             </View>
           ) : null}
@@ -325,8 +316,7 @@ const makeStyles = (theme: ThemePalette) =>
       justifyContent: 'center',
     },
     iconButtonGhost: {
-      width: 40,
-      height: 40,
+      width: Size.minTouchTarget,
     },
     headerCenter: {
       flex: 1,
@@ -347,26 +337,9 @@ const makeStyles = (theme: ThemePalette) =>
       marginBottom: Spacing.md,
       alignItems: 'center',
     },
-    rangePill: {
-      flexDirection: 'row',
-      padding: 3,
-      borderRadius: Radius.sm,
-      backgroundColor: theme.background.secondary,
-      borderWidth: 1,
-      borderColor: theme.glassBorder,
-      gap: 2,
-    },
-    rangePillItem: {
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: Radius.sm,
-      alignItems: 'center',
-      justifyContent: 'center',
-      minWidth: 96,
-    },
-    rangePillText: {
-      fontSize: 13,
-      fontWeight: '600',
+    rangeControl: {
+      width: '100%',
+      maxWidth: 360,
     },
     listContent: {
       paddingHorizontal: Spacing.md,

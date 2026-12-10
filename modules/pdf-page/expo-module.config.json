@@ -1,0 +1,11 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["AniseekrPdfPageModule"],
+    "podspecPath": "ios/AniseekrPdfPage.podspec",
+    "swiftModuleName": "AniseekrPdfPage"
+  },
+  "android": {
+    "modules": ["expo.modules.aniseekr.pdfpage.PdfPageModule"]
+  }
+}

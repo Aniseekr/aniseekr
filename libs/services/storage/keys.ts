@@ -16,6 +16,8 @@ export const THEME_GRANDFATHERED_KEY = '@aniseekr/grandfatheredTheme';
 export const MAP_THEME_STORAGE_KEY = 'aniseekr.pilgrimage.mapTheme.v1';
 export const MAP_SOURCE_STYLE_OVERRIDE_KEY = 'aniseekr.pilgrimage.mapSource.styleOverride.v1';
 export const PILGRIMAGE_MAP_VIEW_MODE_STORAGE_KEY = 'aniseekr.pilgrimage.mapViewMode.v1';
+export const PILGRIMAGE_MAP_COLLECTION_ONLY_KEY = 'aniseekr.pilgrimage.map.collectionOnly';
+export const PILGRIMAGE_PLAN_STORAGE_KEY = 'aniseekr.pilgrimage.itinerary.days';
 export const VISITED_SPOTS_STORAGE_KEY = 'aniseekr.pilgrimage.visited.v1';
 export const VISITED_SPOTS_STORAGE_KEY_V2 = 'aniseekr.pilgrimage.visited.v2';
 export const VISITED_SPOTS_LEGACY_KEY = 'aniseekr.pilgrimage.visited.legacy';
@@ -31,7 +33,9 @@ export const CAPTURES_STORAGE_KEY_V2 = '@aniseekr/pilgrimage/captures/v2';
 export const CAMERA_SETTINGS_STORAGE_KEY = 'aniseekr:camera-settings:v4';
 export const SPOT_REFERENCES_STORAGE_KEY = 'aniseekr.pilgrimage.spot-references.v1';
 export const OFFLINE_PACKS_STORAGE_KEY = 'aniseekr.pilgrimage.offline-packs.v1';
+export const OFFICIAL_MAPS_STORAGE_KEY = 'aniseekr.pilgrimage.official-maps.v1';
 export const SCENE_ID_DISCLOSURE_STORAGE_KEY = 'aniseekr.pilgrimage.sceneId.disclosure.v1';
+export const PILGRIMAGE_WORK_SHORTCUTS_KEY = 'aniseekr.pilgrimage.work-shortcuts.v1';
 export const NEWS_FOLLOWS_STORAGE_KEY = 'aniseekr.news.follows.v1';
 
 // --- Tier 2: pref services ---
@@ -61,13 +65,17 @@ export const AUTO_BACKUP_LAST_RUN_KEY = 'aniseekr.cloud.autoBackup.lastRunAt';
 export const AUTO_BACKUP_LAST_ERR_KEY = 'aniseekr.cloud.autoBackup.lastError';
 export const SYNC_PREFS_KEY = '@aniseekr/sync/prefs';
 export const SYNC_LAST_RUN_KEY = '@aniseekr/sync/lastRun';
+/** Which platforms a sync reads from and writes to (sync-roles.ts). */
+export const SYNC_ROLES_KEY = '@aniseekr/sync/roles';
+/** Index of on-device snapshots under Documents/backups (id → meta). */
+export const LOCAL_SNAPSHOTS_KEY = 'aniseekr.localSnapshots.v1';
+/** The last sync's outcome: time, change list, snapshot to undo to. */
+export const LAST_SYNC_KEY = 'aniseekr.sync.last.v1';
 export const LANGUAGE_PRIORITY_KEY = '@aniseekr/title-language-priority';
-/** App UI language preference: 'auto' | 'en' | 'zh-Hant' | 'zh-Hans' | 'ja' | 'ko'. */
+/** App UI language preference: 'auto' or a `LanguageId` (libs/i18n/types.ts). */
 export const APP_LANGUAGE_KEY = '@aniseekr/app-language';
 /** Language used to render anime vocab (genres / tags / studios). 'auto' = follow app language. */
 export const ANIME_VOCAB_LANG_KEY = '@aniseekr/anime/vocab-language';
-/** Whether to machine-translate synopsis when no localized version exists. P3 turns this on. */
-export const ANIME_AUTOTRANSLATE_KEY = '@aniseekr/anime/autotranslate-synopsis';
 /** Whether to render original text alongside every translation. */
 export const ANIME_SHOW_ORIGINAL_KEY = '@aniseekr/anime/show-original';
 export const GACHA_USER_DATA_KEY = '@gacha_user_data';

@@ -7,15 +7,13 @@
  *
  * Responsibilities:
  *   - rate-limit channel `jikan`
- *   - 429 → exponential backoff retry (3 attempts: 1s, 2s, 4s) honoring `Retry-After`
+ *   - 429 → shared cooldown honoring `Retry-After`
  *   - HTTP errors → `DataSourceError`
  *
  * Spec: `spec/api_contracts.md` §2.
  */
 
-import { DataSourceError } from '../services/data-sources/data-source-error';
-import { rateLimiter } from '../services/rate-limiter';
-import { Logger } from '../utils/logger';
+import { fetchWithTimeout } from './http-utils';
 
 const BASE_URL = 'https://api.jikan.moe/v4';
 
@@ -41,31 +39,19 @@ export interface JikanPagination {
 
 export interface JikanClientOptions {
   fetchImpl?: typeof fetch;
-  /** Override the wait helper for tests so backoff doesn't burn real wall time. */
-  sleep?: (ms: number) => Promise<void>;
+  timeoutMs?: number;
   /** Override the base URL (for tests against a local server). */
   baseUrl?: string;
 }
 
-const DEFAULT_SLEEP = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-/**
- * Jikan transport. Stateless. Construct anywhere or use the default
- * `JikanClient` static methods.
- *
- * 429 handling:
- *   - up to 3 retries (4 total attempts)
- *   - delay schedule: 1s, 2s, 4s (or `Retry-After` header if larger)
- *   - cooldown registered on the rate-limiter so concurrent callers also wait
- */
 export class JikanClient {
   private readonly fetchImpl: typeof fetch;
-  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly timeoutMs?: number;
   private readonly baseUrl: string;
 
   constructor(options: JikanClientOptions = {}) {
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
-    this.sleep = options.sleep ?? DEFAULT_SLEEP;
+    this.timeoutMs = options.timeoutMs;
     this.baseUrl = options.baseUrl ?? BASE_URL;
   }
 
@@ -77,63 +63,20 @@ export class JikanClient {
    */
   async get<T>(
     path: string,
-    params: Record<string, string | number | boolean | undefined> = {}
+    params: Record<string, string | number | boolean | undefined> = {},
+    opts: { silent?: boolean } = {}
   ): Promise<T> {
-    const url = this.buildUrl(path, params);
-
-    const MAX_ATTEMPTS = 4;
-    const BACKOFF_MS = [1000, 2000, 4000];
-
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      await rateLimiter.waitForAvailability('jikan');
-
-      let response: Response;
-      try {
-        response = await this.fetchImpl(url);
-      } catch (cause) {
-        throw DataSourceError.fromNetwork(cause, 'myanimelist');
-      }
-
-      if (response.status === 429) {
-        const isLast = attempt >= MAX_ATTEMPTS - 1;
-        if (isLast) {
-          rateLimiter.registerCooldown('jikan', 10_000);
-          throw DataSourceError.fromHttpStatus(429, {
-            platform: 'myanimelist',
-            message: 'Jikan rate limited (max retries exceeded)',
-          });
-        }
-        const retryAfterMs = parseRetryAfter(response.headers.get('Retry-After'));
-        const waitMs = Math.max(retryAfterMs ?? 0, BACKOFF_MS[attempt] ?? 4000);
-        Logger.warn(
-          `[JikanClient] 429 on ${path} — attempt ${attempt + 1}/${MAX_ATTEMPTS}, waiting ${waitMs}ms`
-        );
-        rateLimiter.registerCooldown('jikan', waitMs);
-        await this.sleep(waitMs);
-        continue;
-      }
-
-      if (!response.ok) {
-        throw DataSourceError.fromHttpStatus(response.status, {
-          platform: 'myanimelist',
-          message: `Jikan HTTP ${response.status} on ${path}`,
-        });
-      }
-
-      try {
-        return (await response.json()) as T;
-      } catch (cause) {
-        throw DataSourceError.fromDecoding(cause, 'myanimelist');
-      }
-    }
-
-    // Unreachable — the loop either returns or throws. Defensive throw to
-    // appease the type checker.
-    throw new DataSourceError({
-      code: 'RATE_LIMITED',
-      platform: 'myanimelist',
-      message: 'Jikan retry budget exhausted',
-    });
+    return fetchWithTimeout<T>(
+      'myanimelist',
+      this.buildUrl(path, params),
+      {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'Aniseekr/1.0 (https://github.com/Aniseekr)',
+        },
+      },
+      { fetchImpl: this.fetchImpl, timeoutMs: this.timeoutMs, silent: opts.silent }
+    );
   }
 
   private buildUrl(
@@ -165,29 +108,14 @@ export class JikanClient {
    */
   static async get<T>(
     endpoint: string,
-    params: Record<string, string | number | boolean | undefined> = {}
+    params: Record<string, string | number | boolean | undefined> = {},
+    opts: { silent?: boolean } = {}
   ): Promise<T> {
-    return JikanClient.getDefaultInstance().get<T>(endpoint, params);
+    return JikanClient.getDefaultInstance().get<T>(endpoint, params, opts);
   }
 
   /** Replace the default instance (test hook). */
   static __setDefaultForTests(instance: JikanClient | null): void {
     JikanClient.defaultInstance = instance;
   }
-}
-
-// MARK: - Helpers
-
-function parseRetryAfter(value: string | null): number | null {
-  if (!value) return null;
-  const seconds = Number.parseInt(value, 10);
-  if (Number.isFinite(seconds) && seconds > 0) {
-    return seconds * 1000;
-  }
-  const date = Date.parse(value);
-  if (Number.isFinite(date)) {
-    const delta = date - Date.now();
-    return delta > 0 ? delta : null;
-  }
-  return null;
 }

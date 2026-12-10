@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "AniSeekr memakai lokasimu untuk menampilkan lokasi ziarah anime di sekitar dan, saat kamu merekam jalan kaki ziarah, untuk menggambar rutemu.",
+    "NSPhotoLibraryUsageDescription": "AniSeekr membuka fotomu supaya kamu bisa mengimpor foto ziarah atau gambar referensi untuk dibandingkan, atau memilih foto profil.",
+    "NSPhotoLibraryAddUsageDescription": "AniSeekr menyimpan foto perbandingan ziarah ke galerimu supaya bisa kamu bagikan nanti.",
+    "NSCameraUsageDescription": "AniSeekr memakai kamera supaya kamu bisa membingkai dan memotret adegan ziarah berdampingan dengan referensi anime-nya.",
+    "NSMotionUsageDescription": "AniSeekr memakai kompas untuk membantumu menyamakan arah fotomu dengan arah adegan anime aslinya.",
+    "NSFaceIDUsageDescription": "AniSeekr memakai Face ID untuk konfirmasi sebelum menampilkan konten dewasa."
+  }
+}

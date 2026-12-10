@@ -96,6 +96,7 @@ The pipeline fails when any of the following is detected in `__tests__/**`:
 | Architecture | `spec/architecture.md` |
 | API contracts | `spec/api_contracts.md` |
 | Pilgrimage spec | `spec/pilgrimage_spec.md` |
+| Sync roles spec | `spec/sync_roles_spec.md` |
 | Provider matrix | `spec/provider_matrix.csv` |
 | Test cases | `spec/test_cases.csv` |
 | Traceability | `spec/test_traceability.csv` |

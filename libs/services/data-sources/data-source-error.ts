@@ -20,6 +20,7 @@ export interface DataSourceErrorInit {
   message?: string;
   platform?: PlatformType;
   cause?: unknown;
+  retryAfterMs?: number;
 }
 
 /**
@@ -34,6 +35,7 @@ export class DataSourceError extends Error {
   readonly code: DataSourceErrorCode;
   readonly platform?: PlatformType;
   readonly cause?: unknown;
+  readonly retryAfterMs?: number;
 
   constructor(init: DataSourceErrorInit) {
     super(init.message ?? init.code);
@@ -41,6 +43,7 @@ export class DataSourceError extends Error {
     this.code = init.code;
     this.platform = init.platform;
     this.cause = init.cause;
+    this.retryAfterMs = init.retryAfterMs;
 
     // Restore prototype chain for older TS targets (toolchain may downlevel).
     Object.setPrototypeOf(this, DataSourceError.prototype);
@@ -96,4 +99,11 @@ export function httpStatusToCode(status: number): DataSourceErrorCode {
 
 export function isDataSourceError(value: unknown): value is DataSourceError {
   return value instanceof DataSourceError;
+}
+
+export function isRequestTimeout(cause: unknown): boolean {
+  const error = cause instanceof DataSourceError ? cause.cause : cause;
+  return (
+    typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
+  );
 }

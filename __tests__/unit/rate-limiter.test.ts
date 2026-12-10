@@ -174,6 +174,17 @@ describe('RateLimiter', () => {
     expect(relaunched.getCooldownRemaining('jikan')).toBe(0);
   });
 
+  it('RL-009 preserves a cooldown registered while a waiter is asleep', async () => {
+    const { limiter, tick, flush } = buildVirtualLimiter();
+    await limiter.waitForAvailability('jikan');
+    const waiting = limiter.waitForAvailability('jikan', 3_000);
+    await flush();
+    limiter.registerCooldown('jikan', 60_000);
+    tick(350);
+    await expect(waiting).rejects.toHaveProperty('retryAfterMs', 59_650);
+    expect(limiter.getNextAvailableAt('jikan')).toBe(60_000);
+  });
+
   it('RL-008 a windowed channel waits for the oldest request to leave the window', async () => {
     const limiter = new RateLimiter({
       anilist: { minIntervalMs: 0, maxPerWindow: 2, windowMs: 1_000 },

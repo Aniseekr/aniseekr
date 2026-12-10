@@ -12,34 +12,35 @@
 // in P1 because only the Language settings screen mutates these.
 
 import { appStorage, kvGet, kvSet } from '../services/storage/app-storage';
-import {
-  ANIME_AUTOTRANSLATE_KEY,
-  ANIME_SHOW_ORIGINAL_KEY,
-  ANIME_VOCAB_LANG_KEY,
-} from '../services/storage/keys';
-import type { AppLanguagePreference } from './types';
-
-const VOCAB_VALUES: AppLanguagePreference[] = ['auto', 'en', 'zh-Hant', 'zh-Hans', 'ja', 'ko'];
+import { ANIME_SHOW_ORIGINAL_KEY, ANIME_VOCAB_LANG_KEY } from '../services/storage/keys';
+import { isLanguageId } from './engine';
+import type { AppLanguagePreference, LanguageId } from './types';
 
 function parseVocab(raw: string | null): AppLanguagePreference {
-  if (raw && (VOCAB_VALUES as string[]).includes(raw)) return raw as AppLanguagePreference;
-  return 'auto';
+  return raw === 'auto' || isLanguageId(raw) ? raw : 'auto';
 }
 
 export function getVocabLanguageSync(): AppLanguagePreference {
   return parseVocab(kvGet(ANIME_VOCAB_LANG_KEY));
 }
 
+/** The language genre/tag vocabulary renders in, given the active UI language. */
+export function vocabLanguageFor(uiLanguage: LanguageId): LanguageId {
+  const picked = getVocabLanguageSync();
+  return picked === 'auto' ? uiLanguage : picked;
+}
+
 export function setVocabLanguage(next: AppLanguagePreference): void {
   kvSet(ANIME_VOCAB_LANG_KEY, next);
+  for (const listener of vocabListeners) listener();
 }
 
-export function getAutotranslateSync(): boolean {
-  return appStorage.getBoolean(ANIME_AUTOTRANSLATE_KEY) ?? false;
-}
+const vocabListeners = new Set<() => void>();
 
-export function setAutotranslate(next: boolean): void {
-  appStorage.set(ANIME_AUTOTRANSLATE_KEY, next);
+/** For `useSyncExternalStore`: genre/tag chips re-render when the pick changes. */
+export function subscribeVocabLanguage(listener: () => void): () => void {
+  vocabListeners.add(listener);
+  return () => vocabListeners.delete(listener);
 }
 
 export function getShowOriginalSync(): boolean {
@@ -48,4 +49,13 @@ export function getShowOriginalSync(): boolean {
 
 export function setShowOriginal(next: boolean): void {
   appStorage.set(ANIME_SHOW_ORIGINAL_KEY, next);
+  for (const listener of showOriginalListeners) listener();
+}
+
+const showOriginalListeners = new Set<() => void>();
+
+/** For `useSyncExternalStore`: mounted texts follow the setting immediately (tabs stay mounted). */
+export function subscribeShowOriginal(listener: () => void): () => void {
+  showOriginalListeners.add(listener);
+  return () => showOriginalListeners.delete(listener);
 }

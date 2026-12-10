@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "AniSeekr nutzt deinen Standort, um Anime-Pilgerorte in deiner Nähe anzuzeigen und, während du einen Pilger-Spaziergang aufzeichnest, deine Route zu zeichnen.",
+    "NSPhotoLibraryUsageDescription": "AniSeekr öffnet deine Fotos, damit du ein Pilgerfoto oder ein Vorlagenbild zum Vergleichen importieren oder ein Profilbild wählen kannst.",
+    "NSPhotoLibraryAddUsageDescription": "AniSeekr speichert Pilger-Vergleichsfotos in deiner Mediathek, damit du sie später teilen kannst.",
+    "NSCameraUsageDescription": "AniSeekr nutzt die Kamera, damit du eine Pilgerszene neben ihrer Anime-Vorlage einrahmen und aufnehmen kannst.",
+    "NSMotionUsageDescription": "AniSeekr nutzt den Kompass, damit du dein Foto an die Blickrichtung der Original-Anime-Szene anpassen kannst.",
+    "NSFaceIDUsageDescription": "AniSeekr nutzt Face ID zur Bestätigung, bevor Inhalte für Erwachsene angezeigt werden."
+  }
+}

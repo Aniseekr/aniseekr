@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useTheme } from '../../../context/ThemeContext';
-import { ThemedIconButton, ThemedSurface, ThemedText } from '../../themed';
+import { Pictogram, ThemedIconButton, ThemedSurface, ThemedText } from '../../themed';
 import { Spacing } from '../../../constants/DesignSystem';
 import { useT } from '../../../libs/i18n';
 import type { PhotoImportSummary } from '../../../libs/services/pilgrimage/photo-import';
@@ -38,7 +38,7 @@ function ImportResultCardImpl({
     <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
       <ThemedSurface variant="card" padded style={styles.card}>
         <View style={styles.header}>
-          <Ionicons name="images-outline" size={18} color={theme.accent} />
+          <Pictogram name="album" size={20} ink={theme.text.primary} accent={theme.accent} />
           <View style={styles.headerText}>
             <ThemedText variant="bodyMedium" weight="700">
               {summary.imported > 0
@@ -96,7 +96,7 @@ function ImportResultCardImpl({
               styles.workRow,
               { borderTopColor: theme.glassBorder, opacity: pressed ? 0.8 : 1 },
             ]}>
-            <Ionicons name="albums-outline" size={16} color={theme.accent} />
+            <Pictogram name="album" size={18} ink={theme.accent} accent={theme.accent} plain />
             <ThemedText variant="captionSmall" weight="700" style={[styles.workText, { color: theme.accent }]}>
               {t('pilgrimage.album.batchUpsell')}
             </ThemedText>

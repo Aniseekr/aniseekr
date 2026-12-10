@@ -3,6 +3,7 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem } from '../auth/types';
@@ -27,6 +28,7 @@ interface KitsuLibraryEntryAttributes {
   notes: string | null;
   reconsuming: boolean;
   reconsumeCount: number;
+  updatedAt?: string;
 }
 
 interface JSONAPIResource<T> {
@@ -63,7 +65,10 @@ export class KitsuProvider implements WritableAnimeProvider {
       throw new Error(`Kitsu API Error: ${response.status}`);
     }
 
-    return response.json();
+    // DELETE answers 204 with no body: that is success, not a parse error.
+    if (response.status === 204) return undefined as T;
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
 
   async authenticate(): Promise<string> {
@@ -270,6 +275,7 @@ export class KitsuProvider implements WritableAnimeProvider {
       notes: attrs.notes || undefined,
       rewatchCount: attrs.reconsumeCount,
       updatedAt: new Date(),
+      remoteUpdatedAt: parseRemoteTime(attrs.updatedAt),
       source: 'kitsu',
     };
   }

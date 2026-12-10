@@ -9,7 +9,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, Ink, Radius, Spacing, Typography } from '../../constants/DesignSystem';
@@ -40,7 +40,6 @@ export function SettingsScreenLayout({
   refreshing,
   onRefresh,
 }: SettingsScreenLayoutProps) {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
 
@@ -68,15 +67,7 @@ export function SettingsScreenLayout({
       <Stack.Screen options={{ headerShown: false }} />
       <LinearGradient colors={theme.gradient} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScreenHeader
-          title={title}
-          subtitle={subtitle}
-          right={rightSlot}
-          onBack={() => {
-            hapticsBridge.tap();
-            router.back();
-          }}
-        />
+        <ScreenHeader title={title} subtitle={subtitle} right={rightSlot} />
         <Body {...(bodyProps as any)}>{children}</Body>
       </SafeAreaView>
     </View>

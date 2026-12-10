@@ -1,3 +1,4 @@
+import { hasSourceTag } from './cache/source-cache-key';
 import type { PlatformType } from './auth/types';
 
 /**
@@ -32,8 +33,6 @@ interface CacheEntry {
   value: unknown;
   /** ms-since-epoch when the entry was written. */
   timestamp: number;
-  /** Frozen string used by `invalidateForPlatform` for substring matching. */
-  serializedKey: string;
 }
 
 export interface QueryClientStats {
@@ -98,7 +97,7 @@ export class QueryClient {
     // 3. Otherwise create and register a new request.
     const generationAtStart = this.generation;
     let promise!: Promise<T>;
-    promise = (async () => {
+    promise = Promise.resolve().then(async () => {
       try {
         const value = await fetcher();
         // A platform invalidation drops this promise from `inFlight`; a late
@@ -108,7 +107,6 @@ export class QueryClient {
           this.cache.set(serialized, {
             value,
             timestamp: this.nowFn(),
-            serializedKey: serialized,
           });
           while (this.cache.size > MAX_CACHE_ENTRIES) {
             const oldest = this.cache.keys().next().value as string | undefined;
@@ -125,7 +123,7 @@ export class QueryClient {
           this.inFlight.delete(serialized);
         }
       }
-    })();
+    });
 
     this.inFlight.set(serialized, promise);
     return (await promise) as T;
@@ -141,22 +139,22 @@ export class QueryClient {
     this.generation += 1;
   }
 
-  /**
-   * Drop every cache entry whose serialized key contains the platform's
-   * raw value. This includes both the key name (e.g., `seasonal_anilist`)
-   * and any param value (e.g., `{ source: 'anilist' }`).
-   */
   invalidateForPlatform(platform: PlatformType): void {
     for (const [serialized] of this.cache) {
-      if (serialized.includes(platform)) {
+      if (hasSourceTag(serialized, platform)) {
         this.cache.delete(serialized);
       }
     }
     for (const [serialized] of this.inFlight) {
-      if (serialized.includes(platform)) {
+      if (hasSourceTag(serialized, platform)) {
         this.inFlight.delete(serialized);
       }
     }
+  }
+
+  peek<T>(key: QueryKeyInput, staleTimeMs = DEFAULT_STALE_TIME_MS): T | undefined {
+    const entry = this.cache.get(serializeKey(key));
+    return entry && this.nowFn() - entry.timestamp < staleTimeMs ? (entry.value as T) : undefined;
   }
 
   /** Inspection helper for tests. Returns whether a key has a cached value. */
@@ -173,13 +171,13 @@ export class QueryClient {
   }
 }
 
-function serializeKey(key: QueryKeyInput): string {
+export function serializeKey(key: QueryKeyInput): string {
   if (typeof key === 'string') return key;
   if (!key.params) return key.name;
   // Sort keys for stable hashing across call sites.
   const entries = Object.entries(key.params)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k}=${String(v)}`);
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
   return entries.length === 0 ? key.name : `${key.name}?${entries.join('&')}`;
 }
 

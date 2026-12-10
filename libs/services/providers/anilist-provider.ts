@@ -3,6 +3,7 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem, PLATFORM_CONFIGS } from '../auth/types';
@@ -30,6 +31,8 @@ interface AniListEntry {
   completedAt: { year: number | null; month: number | null; day: number | null } | null;
   notes: string | null;
   repeat: number;
+  /** Unix seconds. */
+  updatedAt?: number;
   media: AniListMedia;
 }
 
@@ -94,6 +97,7 @@ export class AniListProvider implements WritableAnimeProvider {
               completedAt { year month day }
               notes
               repeat
+              updatedAt
               media {
                 id
                 title { romaji english native }
@@ -238,6 +242,7 @@ export class AniListProvider implements WritableAnimeProvider {
       notes: entry.notes || undefined,
       rewatchCount: entry.repeat,
       updatedAt: new Date(),
+      remoteUpdatedAt: parseRemoteTime(entry.updatedAt),
       source: 'anilist',
     };
   }

@@ -15,10 +15,21 @@ type WithoutMeta<T> = T extends object
 
 type Primitive = string | number | boolean | null | undefined;
 
+type PluralKey = 'one' | 'few' | 'many' | 'other';
+
+/** A plural object (`{ one, other }`) is a single translatable leaf. */
+type IsPluralLeaf<T> = T extends { other: string }
+  ? Exclude<keyof T, PluralKey> extends never
+    ? true
+    : false
+  : false;
+
 type Path<T, Prefix extends string = ''> = T extends Primitive
   ? Prefix extends ''
     ? never
     : Prefix
+  : IsPluralLeaf<T> extends true
+    ? Prefix
   : {
       [K in keyof WithoutMeta<T> & string]: Path<
         WithoutMeta<T>[K],
@@ -36,7 +47,27 @@ export type DeepPartial<T> = T extends string
     ? T
     : { [K in keyof T]?: DeepPartial<T[K]> };
 
-export type LanguageId = 'en' | 'zh-Hant' | 'zh-Hans' | 'ja' | 'ko';
+/**
+ * Every UI language the app ships, in picker order. Adding a language = add
+ * its id here, a `locales/<id>.json`, and its `LANGUAGES` entry in engine.ts;
+ * the type, preference parsing and picker all derive from this list.
+ */
+export const LANGUAGE_IDS = [
+  'en',
+  'zh-Hant',
+  'zh-Hans',
+  'ja',
+  'ko',
+  'es',
+  'pt-BR',
+  'fr',
+  'ru',
+  'de',
+  'it',
+  'id',
+] as const;
+
+export type LanguageId = (typeof LANGUAGE_IDS)[number];
 export type AppLanguagePreference = LanguageId | 'auto';
 
 export interface LanguageMeta {
@@ -49,6 +80,12 @@ export interface LanguageMeta {
   flag: string;
   /** When true, the engine derives missing keys from zh-Hant via OpenCC. */
   derivesFromTraditional?: boolean;
+  /**
+   * A native speaker has checked the core screens. Unreviewed languages are
+   * never picked automatically from the system locale and carry a Beta label
+   * in the picker; the user can still choose them by hand.
+   */
+  reviewed: boolean;
 }
 
 export type TranslationValues = Record<string, string | number>;

@@ -4,7 +4,7 @@
 // by the engine behind MapSurface; this surface maps spots into the shared map
 // marker model and forwards the locate-FAB recenter/heading handle.
 
-import { memo, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
+import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme, type ThemePalette } from '../../../context/ThemeContext';
 import { useMapThemePref } from '../../../hooks/useMapThemePref';
@@ -140,9 +140,17 @@ function SpotMapViewImpl({
     return out;
   }, [localityMarkers, spots, ringColor, markerMode, visited, focusSpotId]);
 
+  // A flyTo sent before the style loads is dropped, so a spot focused on a cold
+  // open (e.g. from the official map) waits for the map to report ready.
+  const [loaded, setLoaded] = useState(false);
+  const handleLoaded = useCallback(() => {
+    setLoaded(true);
+    onReady?.();
+  }, [onReady]);
+
   // Chip-strip selection pans to the focused spot (native flyTo, zoom 16).
   useEffect(() => {
-    if (!focusSpotId) return;
+    if (!loaded || !focusSpotId) return;
     const spot = spotsById.get(focusSpotId);
     const geo = spot ? getSpotGeo(spot) : null;
     if (!spot || !geo) return;
@@ -152,7 +160,7 @@ function SpotMapViewImpl({
       zoom: 16,
       bottomInset: getFocusBottomInset?.(),
     });
-  }, [focusSpotId, spotsById, getFocusBottomInset]);
+  }, [loaded, focusSpotId, spotsById, getFocusBottomInset]);
 
   // Imperative recenter / heading — driven by the locate-FAB hook so location +
   // 60 Hz magnetometer ticks bypass React state entirely (CLAUDE.md Rule 9).
@@ -203,7 +211,7 @@ function SpotMapViewImpl({
           else if (picked[0]) onLocalityMarkerPress?.(picked[0]);
         }}
         onPanned={onUserPan}
-        onLoadSuccess={onReady}
+        onLoadSuccess={handleLoaded}
       />
     </View>
   );

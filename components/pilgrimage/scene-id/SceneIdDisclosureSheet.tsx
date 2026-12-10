@@ -1,12 +1,11 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Radius, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
-import { ThemedBottomSheet, ThemedButton, ThemedText } from '../../themed';
+import { Pictogram, ThemedBottomSheet, ThemedButton, ThemedText } from '../../themed';
 
 interface SceneIdDisclosureSheetProps {
   visible: boolean;
@@ -25,8 +24,8 @@ function SceneIdDisclosureSheetComponent({
   return (
     <ThemedBottomSheet visible={visible} onClose={onDismiss}>
       <SafeAreaView edges={['bottom']}>
-        <View style={[styles.iconBubble, { backgroundColor: `${theme.accent}22` }]}>
-          <Ionicons name="scan-outline" size={23} color={theme.accent} />
+        <View style={styles.iconBubble}>
+          <Pictogram name="identify" size={32} ink={theme.text.primary} accent={theme.accent} />
         </View>
         <ThemedText variant="titleMedium" weight="700" align="center">
           {t('pilgrimage.identify.disclosureTitle')}

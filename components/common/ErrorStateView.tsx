@@ -1,10 +1,10 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Colors, Radius, Spacing, Typography } from '../../constants/DesignSystem';
-import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
+import { Radius, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
+import { ThemedButton, ThemedText, withAlpha } from '../themed';
 
 interface ErrorStateViewProps {
   title?: string;
@@ -28,28 +28,29 @@ function ErrorStateViewComponent({
   const resolvedTitle = title ?? t('common.error');
   const resolvedMessage = message ?? t('commonUi.pleaseTryAgainInA');
 
-  const handleRetry = () => {
-    hapticsBridge.warning();
-    onRetry?.();
-  };
-
   return (
     <View style={[styles.container, variant === 'fullscreen' && styles.fullscreen, style]}>
-      <View style={styles.iconCircle}>
-        <MaterialIcons name="error-outline" size={32} color={Colors.error} />
+      <View
+        style={[
+          styles.iconCircle,
+          { backgroundColor: withAlpha(theme.status.error, 0.12) },
+        ]}>
+        <MaterialIcons name="error-outline" size={32} color={theme.status.error} />
       </View>
-      <Text style={[styles.title, { color: theme.text.primary }]}>{resolvedTitle}</Text>
-      <Text style={[styles.message, { color: theme.text.secondary }]}>{resolvedMessage}</Text>
+      <ThemedText variant="headlineSmall" style={styles.title}>
+        {resolvedTitle}
+      </ThemedText>
+      <ThemedText variant="bodyMedium" tone="secondary" style={styles.message}>
+        {resolvedMessage}
+      </ThemedText>
       {onRetry ? (
-        <Pressable
-          onPress={handleRetry}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
-          ]}>
-          <MaterialIcons name="refresh" size={18} color="#0E0A06" />
-          <Text style={styles.buttonLabel}>{retryLabel ?? t('commonUi.tryAgain')}</Text>
-        </Pressable>
+        <ThemedButton
+          label={retryLabel ?? t('commonUi.tryAgain')}
+          onPress={onRetry}
+          haptic="warning"
+          size="md"
+          style={styles.button}
+        />
       ) : null}
     </View>
   );
@@ -70,33 +71,19 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: Radius.sm,
-    backgroundColor: 'rgba(255, 69, 58, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.xs,
   },
   title: {
-    ...Typography.headlineSmall,
     textAlign: 'center',
   },
   message: {
-    ...Typography.bodyMedium,
     textAlign: 'center',
     maxWidth: 320,
   },
   button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
     marginTop: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.xl,
-  },
-  buttonLabel: {
-    ...Typography.titleSmall,
-    color: '#0E0A06',
-    fontWeight: '700',
   },
 });
 

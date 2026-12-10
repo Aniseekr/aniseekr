@@ -2,7 +2,6 @@ import { formatCoordinate, isFiniteCoordinate } from './coords';
 
 const MAPILLARY_BASE_URL = 'https://graph.mapillary.com/images';
 const SEARCH_RADIUS_M = 50;
-const BBOX_DELTA_DEGREES = 0.0025;
 const MAPILLARY_FIELDS = [
   'id',
   'thumb_1024_url',
@@ -12,6 +11,7 @@ const MAPILLARY_FIELDS = [
   'is_pano',
   'quality_score',
   'captured_at',
+  'creator',
 ].join(',');
 
 const EARTH_RADIUS_M = 6_371_000;
@@ -25,6 +25,8 @@ export interface MapillaryImage {
   isPano: boolean;
   qualityScore: number | null;
   capturedAt: string | null;
+  /** Mapillary username of the photographer; CC BY-SA credit names them. */
+  creatorUsername: string | null;
   distanceMeters: number;
 }
 
@@ -59,20 +61,10 @@ export class MapillaryClient {
       fetchImpl,
       opts.timeoutMs
     );
+    // Only Mapillary's own 50 m radius search: an image further away is not
+    // this place. null = error / no token; [] = answered, nothing here.
     if (!radius) return null;
-    if (radius.images.length > 0) return sortImages(radius.images);
-
-    const bbox = await fetchMapillaryImages(
-      buildBboxUrl(latitude, longitude, token),
-      latitude,
-      longitude,
-      fetchImpl,
-      opts.timeoutMs
-    );
-    if (!bbox) return null;
-    // Empty array = both queries answered and there is genuinely no imagery
-    // here — callers cache that miss, unlike null (error / no token).
-    return sortImages(bbox.images);
+    return sortImages(radius.images);
   }
 }
 
@@ -153,6 +145,7 @@ function parseMapillaryImage(
     isPano: record.is_pano === true,
     qualityScore: finiteNumberOrNull(record.quality_score),
     capturedAt: stringOrNull(record.captured_at),
+    creatorUsername: stringOrNull(asRecord(record.creator)?.username),
     distanceMeters: distanceMeters(
       [targetLatitude, targetLongitude],
       [coordinate.latitude, coordinate.longitude]
@@ -166,22 +159,6 @@ function buildRadiusUrl(latitude: number, longitude: number, token: string): str
   url.searchParams.set('lat', formatCoordinate(latitude));
   url.searchParams.set('lng', formatCoordinate(longitude));
   url.searchParams.set('radius', String(SEARCH_RADIUS_M));
-  url.searchParams.set('access_token', token);
-  return url.toString();
-}
-
-function buildBboxUrl(latitude: number, longitude: number, token: string): string {
-  const west = longitude - BBOX_DELTA_DEGREES;
-  const south = latitude - BBOX_DELTA_DEGREES;
-  const east = longitude + BBOX_DELTA_DEGREES;
-  const north = latitude + BBOX_DELTA_DEGREES;
-
-  const url = new URL(MAPILLARY_BASE_URL);
-  url.searchParams.set('fields', MAPILLARY_FIELDS);
-  url.searchParams.set(
-    'bbox',
-    [west, south, east, north].map((coord) => formatCoordinate(coord)).join(',')
-  );
   url.searchParams.set('access_token', token);
   return url.toString();
 }

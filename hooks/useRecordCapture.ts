@@ -107,6 +107,7 @@ export function useRecordCapture({ target, themeColor, showToast }: UseRecordCap
       const works = summary.works.map((work) => work.title).join('、');
       showToast({
         icon: 'images-outline',
+        pictogram: 'album',
         label:
           summary.imported > 0
             ? t('pilgrimage.album.importResultTitle', { count: summary.imported })

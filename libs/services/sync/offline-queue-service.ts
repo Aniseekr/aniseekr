@@ -2,6 +2,8 @@ import { LocalDB, LOCAL_DB_NAME } from '../../db';
 import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import type { PlatformType, AnimeStatus } from '../auth/types';
+import { ACCOUNT_DISCONNECTED_ERROR, isRetryableSyncError } from './sync-error';
+import { forgetRemoteLists } from './remote-list-membership';
 
 export type SyncJobType = 'progress' | 'status' | 'score' | 'score-clear' | 'add' | 'remove';
 
@@ -289,7 +291,19 @@ class OfflineQueueService {
     }, cancelTargets);
   }
 
-  async listPending(now: number = Date.now(), limit = 50): Promise<SyncJob[]> {
+  /**
+   * `platforms` limits the batch to accounts that can run now; jobs for a
+   * disconnected or rejected login stay pending, untouched, until it is back.
+   */
+  async listPending(
+    now: number = Date.now(),
+    limit = 50,
+    platforms?: readonly PlatformType[]
+  ): Promise<SyncJob[]> {
+    if (platforms && platforms.length === 0) return [];
+    const platformFilter = platforms
+      ? `AND job.platform IN (${platforms.map(() => '?').join(', ')})`
+      : '';
     const db = await LocalDB.getDatabase();
     const rows = await db.getAllAsync<{
       id: number;
@@ -306,7 +320,7 @@ class OfflineQueueService {
       `SELECT id, job_type, platform, payload, attempts, next_attempt_at,
               last_error, state, created_at, updated_at
        FROM sync_jobs AS job
-       WHERE state = 'pending' AND next_attempt_at <= ?
+       WHERE state = 'pending' AND next_attempt_at <= ? ${platformFilter}
          AND NOT EXISTS (
            SELECT 1 FROM sync_jobs AS prior
            WHERE prior.platform = job.platform AND prior.id < job.id
@@ -326,6 +340,7 @@ class OfflineQueueService {
        ORDER BY next_attempt_at ASC, id ASC
        LIMIT ?`,
       now,
+      ...(platforms ?? []),
       limit
     );
 
@@ -395,6 +410,34 @@ class OfflineQueueService {
     return summary;
   }
 
+  /**
+   * Where one title's edits stand: still being sent, or refused, per platform.
+   * Empty lists mean every edit for it has been delivered.
+   */
+  async getTitleSyncState(
+    localAnimeId: string
+  ): Promise<{ sending: PlatformType[]; failed: PlatformType[]; failedJobIds: number[] }> {
+    const db = await LocalDB.getDatabase();
+    const rows = await db.getAllAsync<{ id: number; platform: string; state: string }>(
+      `SELECT id, platform, state FROM sync_jobs
+       WHERE state IN ('pending', 'running', 'dead')
+         AND json_extract(payload, '$.localAnimeId') = ?`,
+      localAnimeId
+    );
+    const sending = new Set<PlatformType>();
+    const failed = new Set<PlatformType>();
+    const failedJobIds: number[] = [];
+    for (const row of rows) {
+      if (row.state === 'dead') {
+        failed.add(row.platform as PlatformType);
+        failedJobIds.push(row.id);
+      } else {
+        sending.add(row.platform as PlatformType);
+      }
+    }
+    return { sending: [...sending], failed: [...failed], failedJobIds };
+  }
+
   async retryDead(jobId: number): Promise<void> {
     const db = await LocalDB.getDatabase();
     await db.runAsync(
@@ -406,6 +449,32 @@ class OfflineQueueService {
       Date.now(),
       jobId
     );
+  }
+
+  /**
+   * Jobs only record platform + title, not which account queued them. When an
+   * account is disconnected, stop its waiting jobs so they can't be sent to a
+   * different account signed in later; the Sync hub lists them for a manual retry.
+   */
+  async stopJobsForDisconnectedAccount(platform?: PlatformType): Promise<number> {
+    await forgetRemoteLists(platform);
+    const db = await LocalDB.getDatabase();
+    const now = Date.now();
+    const result = platform
+      ? await db.runAsync(
+          `UPDATE sync_jobs SET state = 'dead', last_error = ?, updated_at = ?
+           WHERE state = 'pending' AND platform = ?`,
+          ACCOUNT_DISCONNECTED_ERROR,
+          now,
+          platform
+        )
+      : await db.runAsync(
+          `UPDATE sync_jobs SET state = 'dead', last_error = ?, updated_at = ?
+           WHERE state = 'pending'`,
+          ACCOUNT_DISCONNECTED_ERROR,
+          now
+        );
+    return result.changes;
   }
 
   async removeJob(jobId: number): Promise<void> {
@@ -423,7 +492,11 @@ class OfflineQueueService {
     return result.changes;
   }
 
-  async drain(executor: SyncJobExecutor, batchSize = 25): Promise<ProcessResult> {
+  async drain(
+    executor: SyncJobExecutor,
+    batchSize = 25,
+    platforms?: readonly PlatformType[]
+  ): Promise<ProcessResult> {
     if (this.running) {
       return {
         processed: 0,
@@ -446,8 +519,9 @@ class OfflineQueueService {
 
     try {
       await this.recoverInterruptedJobs();
+      await this.settleUnmappedJobs();
       while (true) {
-        const batch = await this.listPending(Date.now(), batchSize);
+        const batch = await this.listPending(Date.now(), batchSize, platforms);
         if (batch.length === 0) break;
 
         for (const candidate of batch) {
@@ -461,7 +535,9 @@ class OfflineQueueService {
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             const nextAttempts = job.attempts + 1;
-            if (nextAttempts >= MAX_ATTEMPTS) {
+            // A 404 or a validation error will fail the same way every time:
+            // stop now so the Sync hub can show why, instead of after 5 tries.
+            if (nextAttempts >= MAX_ATTEMPTS || !isRetryableSyncError(error)) {
               await this.markDead(job.id, nextAttempts, message);
               summary.dead += 1;
               summary.deadByPlatform[job.platform] =
@@ -480,6 +556,20 @@ class OfflineQueueService {
     }
 
     return summary;
+  }
+
+  /**
+   * Jobs from before titles missing from a platform were skipped: known on
+   * other platforms, no id on this one, so they can never be sent.
+   */
+  private async settleUnmappedJobs(): Promise<void> {
+    const db = await LocalDB.getDatabase();
+    await db.runAsync(
+      `UPDATE sync_jobs SET state = 'done', updated_at = ?
+       WHERE state = 'dead' AND last_error LIKE 'Cannot resolve % ID%'
+         AND payload LIKE '%"unresolvedPlatformIds"%'`,
+      Date.now()
+    );
   }
 
   private async recoverInterruptedJobs(): Promise<void> {

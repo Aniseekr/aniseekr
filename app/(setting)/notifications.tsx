@@ -29,7 +29,7 @@ import {
   refreshNotificationPrefs,
   saveNotificationPrefs,
 } from '../../libs/services/notifications/notification-service';
-import { useT } from '../../libs/i18n';
+import { getAppLanguageSync, useT } from '../../libs/i18n';
 import { CapsText } from '../../components/themed/CapsText';
 import { ThemedSwitch } from '../../components/themed/ThemedSwitch';
 import { ProBadge } from '../../components/subscription/ProBadge';
@@ -80,20 +80,20 @@ function bucketize(date?: Date): GroupKey {
   return 'later';
 }
 
-const scheduledFormatter = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 function formatScheduled(
   date: Date | undefined,
   t: (k: string, v?: Record<string, string | number>) => string
 ): string {
   if (!date) return t('settings.notificationsScreen.pending');
-  return scheduledFormatter.format(date).replace(',', ' ·');
+  return new Intl.DateTimeFormat(getAppLanguageSync(), {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+    .format(date)
+    .replace(',', ' ·');
 }
 
 function extractScheduled(n: Notifications.NotificationRequest): Date | undefined {
@@ -246,7 +246,7 @@ export default function NotificationsScreen() {
         [
           { text: t('common.cancel'), style: 'cancel' },
           {
-            text: 'Open settings',
+            text: t('tabs.schedule.openSettings'),
             onPress: () => Linking.openSettings(),
           },
         ]
@@ -261,7 +261,7 @@ export default function NotificationsScreen() {
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Cancel all',
+          text: t('settingsUi.cancelAll'),
           style: 'destructive',
           onPress: async () => {
             await Notifications.cancelAllScheduledNotificationsAsync();
@@ -391,7 +391,7 @@ export default function NotificationsScreen() {
                 ) : null}
               </View>
               <Text style={[styles.leadLabel, { color: theme.text.primary }]}>
-                {t('settings.notificationsScreen.leadMinutes', { mins })}
+                {t('settings.notificationsScreen.leadMinutes', { count: mins })}
               </Text>
             </Pressable>
             {idx < LEAD_OPTIONS.length - 1 ? <Divider /> : null}
@@ -521,34 +521,26 @@ function ToggleSwitchRow({
   /** Set when the row needs Pro: shows the Pro badge instead of the switch. */
   onLocked?: () => void;
 }) {
-  const { theme } = useTheme();
   return (
-    <View style={styles.toggleRow}>
-      <View style={[styles.toggleIcon, { backgroundColor: theme.background.tertiary }]}>
-        <MaterialIcons name={icon} size={18} color={theme.accent} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.toggleLabel, { color: theme.text.primary }]}>{label}</Text>
-        {description ? (
-          <Text style={[styles.toggleDescription, { color: theme.text.secondary }]}>
-            {description}
-          </Text>
-        ) : null}
-      </View>
-      {/* The row callers' update helper already fires the selection haptic. */}
-      {onLocked ? (
-        <Pressable
-          onPress={onLocked}
-          hitSlop={14}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-          <ProBadge locked />
-        </Pressable>
-      ) : (
-        <ThemedSwitch value={value} onValueChange={onChange} haptic={false} />
-      )}
-    </View>
+    <SettingsRow
+      icon={icon}
+      label={label}
+      description={description}
+      rightSlot={
+        onLocked ? (
+          <Pressable
+            onPress={onLocked}
+            hitSlop={14}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+            <ProBadge locked />
+          </Pressable>
+        ) : (
+          <ThemedSwitch value={value} onValueChange={onChange} haptic={false} />
+        )
+      }
+    />
   );
 }
 
@@ -593,26 +585,6 @@ const styles = StyleSheet.create({
   },
   leadLabel: {
     ...Typography.titleMedium,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.sm + 2,
-  },
-  toggleIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toggleLabel: {
-    ...Typography.titleMedium,
-  },
-  toggleDescription: {
-    ...Typography.bodySmall,
-    marginTop: 2,
   },
   footnote: {
     ...Typography.captionSmall,

@@ -3,12 +3,14 @@ import {
   WritableAnimeProvider,
   ImportedUserProfile,
   normalizeStatus,
+  parseRemoteTime,
   normalizeScore,
 } from './base-provider';
 import { PlatformType, AnimeStatus, UniversalAnimeItem } from '../auth/types';
 import { authService } from '../auth/auth-service';
 
 const BANGUMI_API = 'https://api.bgm.tv';
+const BANGUMI_PAGE_SIZE = 50;
 
 interface BangumiCollection {
   subject_id: number;
@@ -16,6 +18,8 @@ interface BangumiCollection {
     id: number;
     name: string;
     name_cn?: string;
+    /** Air date, `YYYY-MM-DD`. */
+    date?: string;
     images?: { large?: string; common?: string };
     eps?: number;
   };
@@ -24,6 +28,7 @@ interface BangumiCollection {
   ep_status: number;
   private: boolean;
   comment?: string;
+  updated_at?: string;
 }
 
 export class BangumiProvider implements WritableAnimeProvider {
@@ -48,7 +53,9 @@ export class BangumiProvider implements WritableAnimeProvider {
       throw new Error(`Bangumi API Error: ${response.status}`);
     }
 
-    return response.json();
+    // Collection writes answer 202 / 204 with no body.
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
 
   async authenticate(): Promise<string> {
@@ -61,12 +68,18 @@ export class BangumiProvider implements WritableAnimeProvider {
     const me = await this.request<{ username: string }>('/v0/me', token);
 
     type CollectionResponse = { data: BangumiCollection[]; total: number };
-    const collections = await this.request<CollectionResponse>(
-      `/v0/users/${me.username}/collections?subject_type=2&limit=100`,
-      token
-    );
-
-    return collections.data.map((item) => this.mapEntry(item));
+    // The collections endpoint caps `limit` at 50. A failed page rejects the
+    // whole read: a partial list would look like a complete one to the merge.
+    const items: UniversalAnimeItem[] = [];
+    for (let offset = 0; ; offset += BANGUMI_PAGE_SIZE) {
+      const page = await this.request<CollectionResponse>(
+        `/v0/users/${encodeURIComponent(me.username)}/collections?subject_type=2&limit=${BANGUMI_PAGE_SIZE}&offset=${offset}`,
+        token
+      );
+      items.push(...page.data.map((item) => this.mapEntry(item)));
+      if (page.data.length === 0 || offset + BANGUMI_PAGE_SIZE >= page.total) break;
+    }
+    return items;
   }
 
   async fetchUserProfile(token: string): Promise<ImportedUserProfile> {
@@ -118,8 +131,9 @@ export class BangumiProvider implements WritableAnimeProvider {
       dropped: 5,
     };
 
+    // POST adds the subject or updates it; PATCH 404s for one not collected yet.
     await this.request(`/v0/users/-/collections/${animeId}`, token, {
-      method: 'PATCH',
+      method: 'POST',
       body: JSON.stringify({ type: statusMap[status] }),
     });
   }
@@ -165,9 +179,11 @@ export class BangumiProvider implements WritableAnimeProvider {
       status: statusMap[item.type] || 'watching',
       progress: item.ep_status,
       totalEpisodes: item.subject.eps,
+      startDate: item.subject.date ? new Date(item.subject.date) : undefined,
       score: item.rate > 0 ? item.rate : undefined,
       notes: item.comment,
       updatedAt: new Date(),
+      remoteUpdatedAt: parseRemoteTime(item.updated_at),
       source: 'bangumi',
     };
   }

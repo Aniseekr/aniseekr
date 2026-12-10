@@ -14,6 +14,9 @@ export interface AnimeTitleBundle {
   titleChinese?: string | null;
   titleChineseTraditional?: string | null;
   titleRussian?: string | null;
+  titleSpanish?: string | null;
+  titleFrench?: string | null;
+  titleGerman?: string | null;
 }
 
 export type ChineseScript = 'hans' | 'hant';
@@ -46,6 +49,12 @@ export function titleForLanguage(
       return nonEmpty(bundle.titleJapanese);
     case 'russian':
       return nonEmpty(bundle.titleRussian);
+    case 'spanish':
+      return nonEmpty(bundle.titleSpanish);
+    case 'french':
+      return nonEmpty(bundle.titleFrench);
+    case 'german':
+      return nonEmpty(bundle.titleGerman);
     case 'chinese': {
       const simplified = nonEmpty(bundle.titleChinese);
       const traditional = nonEmpty(bundle.titleChineseTraditional);

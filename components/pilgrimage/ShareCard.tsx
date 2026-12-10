@@ -1407,10 +1407,10 @@ export const SHARE_TEMPLATES: { id: ShareTemplate; label: TranslationKey }[] = [
   { id: 'manga', label: 'pilgrimageUi.manga' },
 ];
 
-export const SHARE_RATIOS: { id: ShareRatio; label: string; hint: string }[] = [
-  { id: '1:1', label: '1:1', hint: 'Feed' },
-  { id: '9:16', label: '9:16', hint: 'Story' },
-  { id: '16:9', label: '16:9', hint: 'X' },
+export const SHARE_RATIOS: { id: ShareRatio; label: string; hintKey: TranslationKey }[] = [
+  { id: '1:1', label: '1:1', hintKey: 'pilgrimageUi.cropSheet.hintSquare' },
+  { id: '9:16', label: '9:16', hintKey: 'pilgrimageUi.cropSheet.hintPortrait' },
+  { id: '16:9', label: '16:9', hintKey: 'pilgrimageUi.cropSheet.hintLandscape' },
 ];
 
 // Re-export for callers that want to compute aspect.

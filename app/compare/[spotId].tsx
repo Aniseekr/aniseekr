@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { bottomPad, Radius } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import { ThemedButton, ThemedText, readableTextOn } from '../../components/themed';
+import { Pictogram, ThemedButton, ThemedText, readableTextOn } from '../../components/themed';
 import { compositeSubjectIntoPhoto } from '../../libs/services/pilgrimage/subject-composite';
 import { shouldCompositeSubjectOverlay } from '../../libs/services/pilgrimage/subject-composite-plan';
 import { buildAdditionalExif } from '../../libs/services/pilgrimage/build-exif-metadata';
@@ -152,7 +152,7 @@ const FLASH_FRONT_CYCLE: FlashMode[] = ['off', 'auto', 'on'];
 
 // Overlay mode switch toast copy — shown briefly when the user taps a mode pill.
 // `labelKey` / `hintKey` are resolved via t() at the spread site.
-type OverlayModeToastSeed = Pick<CamSwitchToastValue, 'icon'> & {
+type OverlayModeToastSeed = Pick<CamSwitchToastValue, 'icon' | 'pictogram'> & {
   labelKey: TranslationKey;
   hintKey?: TranslationKey;
 };
@@ -160,21 +160,25 @@ const OVERLAY_MODE_TOAST: Record<OverlayMode | 'off', OverlayModeToastSeed> = {
   off: { icon: 'eye-off-outline', labelKey: 'pilgrimageUi.overlayOff' },
   anime: {
     icon: 'image-outline',
+    pictogram: 'film',
     labelKey: 'commonUi.anime',
     hintKey: 'pilgrimageUi.camera.overlayHint.anime',
   },
   edge: {
     icon: 'analytics-outline',
+    pictogram: 'edge',
     labelKey: 'pilgrimageUi.edge',
     hintKey: 'pilgrimageUi.camera.overlayHint.edge',
   },
   sketch: {
     icon: 'pencil-outline',
+    pictogram: 'edit',
     labelKey: 'pilgrimageUi.sketch',
     hintKey: 'pilgrimageUi.camera.overlayHint.sketch',
   },
   subject: {
     icon: 'person-outline',
+    pictogram: 'person',
     labelKey: 'pilgrimageUi.subject',
     hintKey: 'pilgrimageUi.camera.overlayHint.subject',
   },
@@ -1009,11 +1013,11 @@ export default function CompareCaptureScreen({ tabRoot = false }: { tabRoot?: bo
         // for this shot. Wide-angle captures get no banner (the default
         // flow is unchanged). See `capture-lens-gate.ts` for the policy.
         const gate = captureAnalysisGate({ lensType: photo.lensType });
-        if (gate.bannerMessage) {
+        if (gate.bannerKey) {
           setHud({
             switchToast: {
               icon: 'information-circle-outline',
-              label: gate.bannerMessage,
+              label: t(gate.bannerKey),
             },
           });
         }
@@ -1042,6 +1046,7 @@ export default function CompareCaptureScreen({ tabRoot = false }: { tabRoot?: bo
       maybeCompositeCharacterShot,
       recordShot,
       setHud,
+      t,
     ]
   );
 
@@ -1349,7 +1354,7 @@ export default function CompareCaptureScreen({ tabRoot = false }: { tabRoot?: bo
         <Stack.Screen options={{ headerShown: false }} />
         <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
           <View style={styles.permContent}>
-            <Ionicons name="camera-outline" size={48} color={theme.text.secondary} />
+            <Pictogram name="camera" size={48} ink={theme.text.primary} accent={themeColor} />
             <ThemedText variant="titleLarge" weight="700" align="center">
               {t('pilgrimageUi.cameraAccessNeeded')}
             </ThemedText>
@@ -1827,6 +1832,7 @@ export default function CompareCaptureScreen({ tabRoot = false }: { tabRoot?: bo
               episode={ep}
               time={params.time}
               importing={importingReference}
+              themeColor={themeColor}
               onPress={() => void handleImportReference()}
             />
           </View>

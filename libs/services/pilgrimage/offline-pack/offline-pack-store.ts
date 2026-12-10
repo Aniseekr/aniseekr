@@ -24,6 +24,8 @@ import {
   type PackRuntime,
 } from './pack-manifest';
 import { downloadTiles } from './tile-download';
+import { getAppLanguageSync } from '../../../i18n/app-language';
+import { localizeOfficialMaps, saveOfficialMap } from '../official-map-files';
 import {
   buildOfflineStyle,
   offlineFontDir,
@@ -237,6 +239,19 @@ class OfflinePackStore {
             : []
         )
       ).catch((e: unknown) => Logger.warn('[OfflinePack] walk routes skipped', e));
+
+      // Official map PDFs ride along so they open with no signal. Best effort:
+      // a publisher refusing the download must not fail the whole pack.
+      for (const map of localizeOfficialMaps(detail.officialMaps ?? [], getAppLanguageSync())) {
+        if (map.kind !== 'pdf') continue;
+        await saveOfficialMap(map.url, {
+          publisher: map.publisher,
+          workKey,
+          title: detail.titleJa,
+        }).catch((error: unknown) =>
+          Logger.warn('[OfflinePack] official map not saved', map.url, String(error))
+        );
+      }
 
       const manifest: PackManifest = {
         v: PACK_MANIFEST_VERSION,

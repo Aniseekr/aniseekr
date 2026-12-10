@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PersonalizedPickState } from './types';
 import { AnimeRepository } from '../../libs/repositories/anime-repository';
+import { dataSourceConfig } from '../../libs/services/data-source-config';
+import { sourceStatusBus } from '../../libs/services/data-sources/source-status-bus';
 import { pickPersonalized } from '../../libs/services/recommendation/personalized-pick';
 
 export type Resource<T> = { data: T[]; status: 'loading' | 'ready' | 'error' };
@@ -12,25 +14,42 @@ function useResource<T>(readSync: () => T[] | null, fetchData: (force: boolean) 
   });
   const request = useRef(0);
   const load = useCallback(
-    async (force = false) => {
+    // `reset`: after a browse-source switch the shown list belongs to the old
+    // source. Swap in the new source's cached page (or a skeleton) so the old
+    // list never stays up while, or because, the new one fails to load.
+    async (force = false, reset = false) => {
       const id = ++request.current;
+      const seeded = reset ? readSync() : null;
       setResource((prev) =>
-        prev.status === 'ready' || prev.data.length > 0
-          ? { ...prev, status: 'ready' }
-          : { ...prev, status: 'loading' }
+        reset
+          ? { data: seeded ?? [], status: seeded === null ? 'loading' : 'ready' }
+          : prev.status === 'ready' || prev.data.length > 0
+            ? { ...prev, status: 'ready' }
+            : { ...prev, status: 'loading' }
       );
       try {
         const data = await fetchData(force);
         if (id === request.current) setResource({ data, status: 'ready' });
       } catch {
-        if (id === request.current)
-          setResource((prev) => ({
-            ...prev,
-            status: prev.status === 'ready' || prev.data.length > 0 ? 'ready' : 'error',
-          }));
+        if (id === request.current) {
+          setResource((prev) => {
+            const hasExisting = prev.status === 'ready' || prev.data.length > 0;
+            if (hasExisting && force) {
+              sourceStatusBus.emit({
+                kind: 'serving_stale',
+                primarySource: dataSourceConfig.browseSource,
+                scope: 'browse',
+              });
+            }
+            return {
+              ...prev,
+              status: hasExisting ? 'ready' : 'error',
+            };
+          });
+        }
       }
     },
-    [fetchData]
+    [fetchData, readSync]
   );
   useEffect(() => {
     void load();
@@ -42,11 +61,10 @@ function useResource<T>(readSync: () => T[] | null, fetchData: (force: boolean) 
 }
 
 const readGenres = () => AnimeRepository.getGenresSync();
-const readSeasonal = () => AnimeRepository.getSeasonalAnimeSync();
+const readSeasonal = () => AnimeRepository.getBrowseSeasonalSync();
 const readWeekly = () => AnimeRepository.getTrendingAnimeSync();
 const fetchGenres = (force: boolean) => AnimeRepository.getGenres(force);
-const fetchSeasonal = (force: boolean) =>
-  AnimeRepository.getSeasonalAnime(undefined, undefined, 1, { forceRefresh: force });
+const fetchSeasonal = (force: boolean) => AnimeRepository.getBrowseSeasonal(force);
 const fetchWeekly = (force: boolean) => AnimeRepository.getTrendingAnime(1, 20, force);
 
 export function useRateData() {

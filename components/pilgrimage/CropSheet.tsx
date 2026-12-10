@@ -44,14 +44,23 @@ export type CropSheetProps = {
 
 // `labelKey` holds a TranslationKey for the entries whose label is real UI copy
 // ('Free' / 'Match'); the aspect-ratio entries keep their literal `label`
-// (format codes like '1:1' are not translatable). `hint` copy is not yet in the
-// i18n catalog and is left literal.
-const ASPECTS: { id: CropAspectId; label: string; labelKey?: TranslationKey; hint: string }[] = [
-  { id: 'free', label: 'Free', labelKey: 'pilgrimageUi.free', hint: 'No crop' },
-  { id: 'square', label: '1:1', hint: 'Feed' },
-  { id: 'portrait', label: '9:16', hint: 'Story' },
-  { id: 'landscape', label: '16:9', hint: 'X' },
-  { id: 'matchReference', label: 'Match', labelKey: 'pilgrimageUi.match', hint: 'Same as anime' },
+// (format codes like '1:1' are not translatable).
+const ASPECTS: {
+  id: CropAspectId;
+  label: string;
+  labelKey?: TranslationKey;
+  hintKey: TranslationKey;
+}[] = [
+  { id: 'free', label: 'Free', labelKey: 'pilgrimageUi.free', hintKey: 'pilgrimageUi.cropSheet.hintFree' },
+  { id: 'square', label: '1:1', hintKey: 'pilgrimageUi.cropSheet.hintSquare' },
+  { id: 'portrait', label: '9:16', hintKey: 'pilgrimageUi.cropSheet.hintPortrait' },
+  { id: 'landscape', label: '16:9', hintKey: 'pilgrimageUi.cropSheet.hintLandscape' },
+  {
+    id: 'matchReference',
+    label: 'Match',
+    labelKey: 'pilgrimageUi.match',
+    hintKey: 'pilgrimageUi.cropSheet.hintMatch',
+  },
 ];
 
 export function CropSheet({ visible, sourceUri, referenceUri, onCancel, onApply }: CropSheetProps) {
@@ -296,7 +305,7 @@ export function CropSheet({ visible, sourceUri, referenceUri, onCancel, onApply 
                 }}
                 disabled={disabled}
                 accessibilityRole="button"
-                accessibilityLabel={`Crop aspect ${aspectLabel}`}
+                accessibilityLabel={t('pilgrimageUi.cropSheet.aspectA11y', { aspect: aspectLabel })}
                 accessibilityState={{ selected: active, disabled }}
                 style={({ pressed }) => [
                   styles.aspectChip,
@@ -316,7 +325,7 @@ export function CropSheet({ visible, sourceUri, referenceUri, onCancel, onApply 
                   variant="captionSmall"
                   weight="600"
                   style={{ color: active ? accentFg : theme.text.secondary, opacity: 0.7 }}>
-                  {a.hint}
+                  {t(a.hintKey)}
                 </ThemedText>
               </Pressable>
             );

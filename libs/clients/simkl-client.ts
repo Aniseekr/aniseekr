@@ -2,8 +2,7 @@
 // Simkl requires both a `simkl-api-key` header AND a `client_id` query
 // parameter on every request — this is documented as a Simkl quirk.
 
-import { DataSourceError } from '../services/data-sources/data-source-error';
-import { rateLimiter } from '../services/rate-limiter';
+import { fetchWithTimeout } from './http-utils';
 
 const SIMKL_BASE_URL = 'https://api.simkl.com';
 const USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
@@ -31,20 +30,6 @@ function buildUrl(path: string, params: Record<string, string | number | undefin
     url.searchParams.append(key, String(value));
   }
   return url.toString();
-}
-
-function parseRetryAfter(headerValue: string | null): number {
-  if (!headerValue) return 60_000;
-  const seconds = Number(headerValue);
-  if (Number.isFinite(seconds) && seconds > 0) {
-    return Math.floor(seconds * 1_000);
-  }
-  const dateMs = Date.parse(headerValue);
-  if (Number.isFinite(dateMs)) {
-    const delta = dateMs - Date.now();
-    return delta > 0 ? delta : 60_000;
-  }
-  return 60_000;
 }
 
 /**
@@ -77,6 +62,16 @@ export function wrapSimklFanart(path: string | null | undefined): string | null 
 }
 
 export class SimklClient {
+  static getAnimeAiringMonth<T>(year: number, month: number): Promise<T> {
+    const url = new URL(`https://data.simkl.in/calendar/v2/${year}/${month}/anime.json`);
+    url.searchParams.set('client_id', getSimklClientId());
+    url.searchParams.set('app-name', 'Aniseekr');
+    url.searchParams.set('app-version', '1.0');
+    return fetchWithTimeout<T>('simkl', url.toString(), {
+      headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+    });
+  }
+
   /**
    * Issue a GET request against the Simkl API. The client_id is added both
    * as a query param (Simkl's preferred location) and as a header (some
@@ -87,61 +82,24 @@ export class SimklClient {
     params: Record<string, string | number | undefined> = {},
     opts: SimklRequestOptions = {}
   ): Promise<T> {
-    const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
-    if (typeof fetchImpl !== 'function') {
-      throw new DataSourceError({
-        code: 'NETWORK_ERROR',
-        message: 'fetch is not available in this environment',
-        platform: 'simkl',
-      });
-    }
-
-    await rateLimiter.waitForAvailability('simkl');
-
     const clientId = opts.clientId ?? getSimklClientId();
     const finalParams: Record<string, string | number | undefined> = {
       ...params,
       client_id: clientId,
     };
 
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
-    const timeoutMs = opts.timeoutMs ?? 30_000;
-    const timer =
-      controller !== undefined && timeoutMs > 0
-        ? setTimeout(() => controller.abort(), timeoutMs)
-        : undefined;
-
-    const url = buildUrl(path, finalParams);
-    let response: Response;
-    try {
-      response = await fetchImpl(url, {
+    return fetchWithTimeout<T>(
+      'simkl',
+      buildUrl(path, finalParams),
+      {
         method: 'GET',
         headers: {
           Accept: 'application/json',
           'User-Agent': USER_AGENT,
           'simkl-api-key': clientId,
         },
-        signal: controller?.signal,
-      });
-    } catch (err) {
-      if (timer !== undefined) clearTimeout(timer);
-      throw DataSourceError.fromNetwork(err, 'simkl');
-    }
-    if (timer !== undefined) clearTimeout(timer);
-
-    if (response.status === 429) {
-      const cooldownMs = parseRetryAfter(response.headers.get('Retry-After'));
-      rateLimiter.registerCooldown('simkl', cooldownMs);
-      throw DataSourceError.fromHttpStatus(429, { platform: 'simkl' });
-    }
-    if (!response.ok) {
-      throw DataSourceError.fromHttpStatus(response.status, { platform: 'simkl' });
-    }
-
-    try {
-      return (await response.json()) as T;
-    } catch (err) {
-      throw DataSourceError.fromDecoding(err, 'simkl');
-    }
+      },
+      opts
+    );
   }
 }

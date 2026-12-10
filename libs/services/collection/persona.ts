@@ -4,6 +4,7 @@ import {
   ratioOfNightUpdates,
   longestStreakDays,
 } from './stats-service';
+import { getAppLanguageSync } from '../../i18n/app-language';
 
 export type PersonaDimensionKey =
   'sentimental' | 'adventurous' | 'romantic' | 'analytical' | 'devoted';
@@ -201,7 +202,7 @@ export function computePersona(rows: UserAnimeRow[], summary: StatsSummary): Per
       ? Math.min(...summary.updatedDates)
       : null;
   const sinceLabel = sinceTs
-    ? new Date(sinceTs).toLocaleString('en-US', { month: 'short', year: 'numeric' })
+    ? new Date(sinceTs).toLocaleString(getAppLanguageSync(), { month: 'short', year: 'numeric' })
     : null;
 
   return {

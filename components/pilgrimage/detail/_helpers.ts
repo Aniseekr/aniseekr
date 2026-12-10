@@ -7,6 +7,9 @@
 import type { PlatformType } from '../../../libs/services/auth/types';
 import type { PilgrimageSpot, PilgrimageSpotConfidence } from '../../../libs/services/pilgrimage/types';
 import type { useT } from '../../../libs/i18n';
+import { getAppLanguageSync } from '../../../libs/i18n/app-language';
+import { translate } from '../../../libs/i18n/engine';
+import { localizeEpisodeLabel } from '../../../libs/services/pilgrimage/episode-label';
 
 type Translate = ReturnType<typeof useT>;
 
@@ -36,8 +39,14 @@ export function getSpotGeo(spot: PilgrimageSpot): [number, number] | null {
   return hasValidGeo([spot.lat, spot.lon]) ? [spot.lat, spot.lon] : null;
 }
 
+/** First scene's episode, with "第N話" rewritten into the app language. */
 export function getSpotEpisode(spot: PilgrimageSpot): string | null {
-  return spot.scenes[0]?.episode ?? null;
+  const raw = spot.scenes[0]?.episode;
+  if (!raw) return null;
+  const language = getAppLanguageSync();
+  return localizeEpisodeLabel(raw, language, (ep) =>
+    translate(language, 'pilgrimage.album.epLabel', { ep })
+  );
 }
 
 export function getEpisodeNumber(spot: PilgrimageSpot): number | undefined {

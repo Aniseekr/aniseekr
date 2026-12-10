@@ -2,7 +2,7 @@ import { memo, ReactNode } from 'react';
 import { Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 import { SkinFont } from '../../constants/DesignSystem';
 import { useTheme, type SkinFontId } from '../../context/ThemeContext';
-import { isCjkLabel } from '../../libs/i18n/script';
+import { isCjkLabel, needsNonLatinFace } from '../../libs/i18n/script';
 import { useUiLanguage } from '../../libs/i18n/ui-language';
 import { resolveThemedTextStyles, type ThemedTextVariant } from './text-style';
 
@@ -30,7 +30,8 @@ function ThemedTextComponent({
   ...rest
 }: ThemedTextProps) {
   const { theme } = useTheme();
-  const cjk = isCjkLabel(children, useUiLanguage());
+  const language = useUiLanguage();
+  const cjk = isCjkLabel(children, language);
 
   let color: string;
   switch (tone) {
@@ -61,7 +62,9 @@ function ThemedTextComponent({
       break;
   }
 
-  const skinFont = !cjk ? skinDisplayFace(theme.skin?.displayFont, variant) : null;
+  const skinFont = !needsNonLatinFace(children, language)
+    ? skinDisplayFace(theme.skin?.displayFont, variant)
+    : null;
 
   return (
     <Text
