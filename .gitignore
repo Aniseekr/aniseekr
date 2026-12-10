@@ -29,6 +29,7 @@ web-build/
 /ios/AniSeekr.xcodeproj/xcshareddata/*
 !/ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/
 /ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/*
+!/ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/AniSeekr.xcscheme
 !/ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/aniseeker.xcscheme
 /android
 
