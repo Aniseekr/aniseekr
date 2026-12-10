@@ -310,7 +310,7 @@ export class LocationService {
       const granted = await this.requestPermission();
       if (!granted || cancelled) return;
       try {
-        watcher = await this.module.watchPositionAsync(
+        const sub = await this.module.watchPositionAsync(
           {
             accuracy:
               options.accuracy === 'high'
@@ -320,6 +320,7 @@ export class LocationService {
             timeInterval: options.timeIntervalMs ?? 10_000,
           },
           (fix) => {
+            if (cancelled) return;
             const value: LatLng = {
               latitude: fix.coords.latitude,
               longitude: fix.coords.longitude,
@@ -329,6 +330,12 @@ export class LocationService {
             callback(value);
           }
         );
+        // The caller may have unsubscribed while the native watcher was starting.
+        if (cancelled) {
+          sub.remove();
+          return;
+        }
+        watcher = sub;
       } catch (err) {
         console.warn('[LocationService] watchPositionAsync failed:', err);
       }
