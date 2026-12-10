@@ -49,6 +49,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import * as Location from 'expo-location';
+import { useScreenActive } from '../../../hooks/useScreenActive';
 import { locationService, type LatLng } from './location-service';
 import { sameLatLng } from './pilgrimage-screen-state';
 import {
@@ -170,6 +171,10 @@ export function useUserLocationTracking(
   const [permissionSheetVisible, setPermissionSheetVisible] = useState(false);
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
 
+  // Tabs and pushed screens stay mounted; GPS and compass only run while this
+  // map is on screen and the app is in front. Follow state survives the pause.
+  const screenActive = useScreenActive();
+
   const headingRef = useRef<number | null>(null);
   const locationRef = useRef<LatLng | null>(location);
   const followStateRef = useRef<LocateFollowState>('idle');
@@ -266,7 +271,7 @@ export function useUserLocationTracking(
   // idle keeps a battery-friendly coarse watcher so the puck stays live;
   // following/compass tighten to walking cadence for the recentre loop.
   useEffect(() => {
-    if (internal.permission !== 'granted') return;
+    if (internal.permission !== 'granted' || !screenActive) return;
     const follow = internal.followState !== 'idle';
     const unsubscribe = locationService.subscribeToUpdates(
       (loc) => {
@@ -287,11 +292,11 @@ export function useUserLocationTracking(
       follow ? { accuracy: 'high', distanceIntervalMeters: 10, timeIntervalMs: 3000 } : {}
     );
     return unsubscribe;
-  }, [internal.followState, internal.permission]);
+  }, [internal.followState, internal.permission, screenActive]);
 
   // ─── Heading watcher (only while compass) ───────────────────────────────
   useEffect(() => {
-    if (internal.followState !== 'compass') {
+    if (internal.followState !== 'compass' || !screenActive) {
       if (headingRef.current !== null) {
         headingRef.current = null;
         onHeadingChangeRef.current?.(null);
@@ -318,7 +323,7 @@ export function useUserLocationTracking(
         onHeadingChangeRef.current?.(null);
       }
     };
-  }, [internal.followState]);
+  }, [internal.followState, screenActive]);
 
   // ─── Actions ────────────────────────────────────────────────────────────
   const cycleState = useCallback(() => {

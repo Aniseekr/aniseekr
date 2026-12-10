@@ -2,7 +2,7 @@
   "expo": {
     "name": "AniSeekr",
     "slug": "aniseekr",
-    "version": "1.3.3",
+    "version": "1.3.4",
     "scheme": "aniseeker",
     "web": {
       "favicon": "./assets/favicon.png"
@@ -18,6 +18,8 @@
       "./plugins/with-storekit-config.js",
       "./plugins/with-cloudkit-bridge.js",
       "./plugins/with-subject-lifter.js",
+      "./plugins/with-precompiled-resizer-metal.js",
+      "./plugins/with-xcode-cloud-scripts.js",
       [
         "react-native-cloud-storage",
         {
@@ -343,6 +345,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "kidneyweakx.aniseeker",
+      "appleTeamId": "538MCM44UX",
       "infoPlist": {
         "LSApplicationQueriesSchemes": ["instagram", "instagram-stories", "line"],
         "UIViewControllerBasedStatusBarAppearance": false,

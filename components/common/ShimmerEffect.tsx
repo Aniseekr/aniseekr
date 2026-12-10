@@ -1,6 +1,7 @@
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   makeMutable,
   useAnimatedStyle,
@@ -34,12 +35,32 @@ const INTENSITY: Record<'low' | 'medium' | 'high', { base: number; peak: number 
 // re-composited every frame, which is what made the home Trend rail and the
 // anime detail navigation feel laggy. A module-level shared value costs the
 // same regardless of how many `useAnimatedStyle` subscribers read it.
+//
+// The loop runs only while at least one shimmer is mounted. A running
+// Reanimated animation schedules a frame callback every frame even with no
+// view reading it, so starting it at import kept the UI thread awake for the
+// whole app lifetime.
 const shimmerProgress = makeMutable(0);
-shimmerProgress.value = withRepeat(
-  withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.ease) }),
-  -1,
-  true
-);
+let mountedShimmers = 0;
+
+function retainShimmer() {
+  mountedShimmers += 1;
+  if (mountedShimmers === 1) {
+    shimmerProgress.value = withRepeat(
+      withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true
+    );
+  }
+}
+
+function releaseShimmer() {
+  mountedShimmers -= 1;
+  if (mountedShimmers === 0) {
+    cancelAnimation(shimmerProgress);
+    shimmerProgress.value = 0;
+  }
+}
 
 function ShimmerEffectComponent({
   width = '100%',
@@ -50,6 +71,10 @@ function ShimmerEffectComponent({
 }: ShimmerEffectProps) {
   const { theme } = useTheme();
   const { base, peak } = INTENSITY[intensity];
+  useEffect(() => {
+    retainShimmer();
+    return releaseShimmer;
+  }, []);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: base + (peak - base) * shimmerProgress.value,
   }));
