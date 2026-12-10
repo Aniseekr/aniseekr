@@ -31,14 +31,25 @@ install_if_missing() {
   brew install "$2"
 }
 
-# Xcode Cloud has no .env files. Turn the workflow's EXPO_PUBLIC_* environment
-# variables into .env.local (gitignored) so the "Bundle React Native code"
-# phase inlines them. Names only are logged, never values.
+# Xcode Cloud has no .env files. Write .env.local (gitignored) so the "Bundle
+# React Native code" phase inlines the keys. Source, in order:
+#   1. ANISEEKR_ENV_B64 — the whole .env.production, base64-encoded
+#      (`base64 -i .env.production | pbcopy`), one secret in the workflow;
+#   2. otherwise every EXPO_PUBLIC_* workflow variable.
+# Names only are logged, never values.
 write_env_from_ci() {
   local env_file="$REPO_ROOT/.env.local"
   local names
+  if [[ -n "${ANISEEKR_ENV_B64:-}" ]]; then
+    printf '%s' "$ANISEEKR_ENV_B64" | base64 -D > "$env_file" 2>/dev/null \
+      || die "ANISEEKR_ENV_B64 is not valid base64"
+    names="$(sed -n 's/^[[:space:]]*\(export[[:space:]]*\)\{0,1\}\(EXPO_PUBLIC_[A-Z0-9_]*\)=.*/\2/p' "$env_file" | sort)"
+    [[ -n "$names" ]] || die "ANISEEKR_ENV_B64 decoded but has no EXPO_PUBLIC_* keys"
+    green "OK decoded ANISEEKR_ENV_B64 into .env.local: $(echo $names)"
+    return 0
+  fi
   names="$(env | sed -n 's/^\(EXPO_PUBLIC_[A-Z0-9_]*\)=.*/\1/p' | sort)"
-  [[ -n "$names" ]] || die "no EXPO_PUBLIC_* environment variables set — add them to the Xcode Cloud workflow"
+  [[ -n "$names" ]] || die "neither ANISEEKR_ENV_B64 nor any EXPO_PUBLIC_* variable is set in the Xcode Cloud workflow"
   : > "$env_file"
   local name value
   for name in $names; do

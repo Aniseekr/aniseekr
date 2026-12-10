@@ -9,7 +9,7 @@
 1. brew 補裝 node / bun / cocoapods（Xcode Cloud 映像沒有的才裝）
 2. `bun install --frozen-lockfile`
 3. 檢查 node 跟 bun 是同一個 CPU 架構，不同就下載固定版本（有 SHA-256）的 node 給打包階段用（airmeishi 踩過 lightningcss 找不到 x64 binding）
-4. 把工作流程裡的 `EXPO_PUBLIC_*` 環境變數寫成 `.env.local`（log 只印名稱）；一個都沒有就直接失敗
+4. 寫 `.env.local`（log 只印名稱）：有 `ANISEEKR_ENV_B64` 就解碼它（整份 `.env.production` 的 base64）；沒有就用個別的 `EXPO_PUBLIC_*` 變數；兩者都沒有就直接失敗
 5. `expo prebuild --clean --platform ios`
 6. `pod install`
 7. 把 `scripts/ios-spm.Package.resolved` 放進 workspace 並驗證（Xcode Cloud 不會自動解析 SPM；valhalla-mobile、maplibre 都是 SPM）
@@ -44,9 +44,7 @@ RNRepo 的 deny-list（`rnrepo.config.json`，擋掉 react-native-nitro-modules�
    - **Start Conditions**（建議）：Branch Changes，自訂分支 `main` ＋ 開頭是 `1.` 的版本分支；另外保留手動開始。不要設 Pull Request 觸發（每月 25 小時額度）。
    - **Actions**：Archive → iOS → scheme `AniSeekr` → Deployment Preparation 選 **App Store Connect**。
    - **Post-Actions**：TestFlight Internal Testing → 自己的內測群組。送審還是在 App Store Connect 手動選 build。
-4. **Environment Variables**（全部勾 Secret），值照本機 `.env.production`：
-   - API：`EXPO_PUBLIC_ANILIST_CLIENT_ID`、`EXPO_PUBLIC_ANILIST_CLIENT_SECRET`、`EXPO_PUBLIC_MAL_CLIENT_ID`、`EXPO_PUBLIC_BGM_CLIENT_ID`、`EXPO_PUBLIC_BGM_CLIENT_SECRET`、`EXPO_PUBLIC_KITSU_CLIENT_ID`、`EXPO_PUBLIC_KITSU_CLIENT_SECRET`、`EXPO_PUBLIC_ANNICT_CLIENT_ID`、`EXPO_PUBLIC_ANNICT_CLIENT_SECRET`、`EXPO_PUBLIC_SIMKL_CLIENT_ID`、`EXPO_PUBLIC_SIMKL_CLIENT_SECRET`、`EXPO_PUBLIC_SHIKIMORI_CLIENT_ID`、`EXPO_PUBLIC_SHIKIMORI_CLIENT_SECRET`、`EXPO_PUBLIC_MAPILLARY_TOKEN`
-   - 付費／登入／分析：`EXPO_PUBLIC_REVENUECAT_IOS_KEY`、`EXPO_PUBLIC_GOOGLE_DRIVE_IOS_CLIENT_ID`、`EXPO_PUBLIC_GOOGLE_DRIVE_WEB_CLIENT_ID`、`EXPO_PUBLIC_CLARITY_PROJECT_ID`
-   - 廣告：`EXPO_PUBLIC_ADMOB_IOS_BANNER`、`EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL`、`EXPO_PUBLIC_ADMOB_IOS_NATIVE`、`EXPO_PUBLIC_ADMOB_IOS_REWARDED`
-   - 不要設 `EXPO_PUBLIC_ADS_DISABLED`（只給 development profile）。`.env.production` 裡有、上面沒列到的 `EXPO_PUBLIC_*` 也一起加。
+4. **Environment Variables**：只加一個 `ANISEEKR_ENV_B64`，勾 Secret。值用本機 `base64 -i .env.production | pbcopy` 產生後貼上。`.env.production` 改了就重新產生、重新貼。
+   - 也可以不用它，改成一個一個加 `EXPO_PUBLIC_*`（ANILIST／MAL／BGM／KITSU／ANNICT／SIMKL／SHIKIMORI 的 client id/secret、`MAPILLARY_TOKEN`、`REVENUECAT_IOS_KEY`、`GOOGLE_DRIVE_IOS_CLIENT_ID`、`GOOGLE_DRIVE_WEB_CLIENT_ID`、`CLARITY_PROJECT_ID`、`ADMOB_IOS_*` 四個）。有 `ANISEEKR_ENV_B64` 時個別變數不會被讀。
+   - 舊 Swift 版留下的共享變數（`ANILIST_CLIENT_ID` 等，沒有 `EXPO_PUBLIC_` 前綴）不會被用到，第一次建置成功後再刪。
 5. 第一次跑完，到 TestFlight 裝起來確認：登入各來源、付費牆有價格、廣告、相機場景分析（resizer shader）、步行路線（Valhalla）。
