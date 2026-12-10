@@ -81,10 +81,10 @@ gh secret set EXPO_TOKEN -R Aniseekr/aniseekr
 
 ## 權限基準
 
-`scripts/android-ci/permissions-baseline.txt` 目前是 **1.3.3（133）** 的權限。如果 1.3.4 加了權限，要在 1.3.5 打 tag 之前用 1.3.4 的 AAB 更新：
+`scripts/android-ci/permissions-baseline.txt` 目前是上一個上架版本 **1.3.4（136）** 的權限，和 1.3.3（133）完全一樣。之後有版本加了權限並通過聲明，就用那版的 AAB 更新：
 
 ```bash
-scripts/android-ci/check-permissions.sh build-xxxx.aab scripts/android-ci/permissions-baseline.txt /tmp/new.txt
+scripts/android-ci/check-permissions.sh app.aab scripts/android-ci/permissions-baseline.txt /tmp/new.txt
 ```
 
 再把 `/tmp/new.txt` 的內容貼到基準檔（保留開頭的註解）。
