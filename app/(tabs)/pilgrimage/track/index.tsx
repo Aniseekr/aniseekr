@@ -19,6 +19,7 @@ import { bottomPad, Radius, Size, Spacing } from '@/constants/DesignSystem';
 import { useSubscription } from '@/context/SubscriptionContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useMapThemePref } from '@/hooks/useMapThemePref';
+import { useScreenActive } from '@/hooks/useScreenActive';
 import { useAtlasWorkMap } from '@/hooks/useStamps';
 import { useActiveTrack, useTrackIndex } from '@/hooks/useTrackRecording';
 import { useT } from '@/libs/i18n';
@@ -303,11 +304,13 @@ function WalkChevron() {
 function Elapsed({ since, frozenAt }: { since: number; frozenAt: number | null }) {
   const t = useT();
   const [now, setNow] = useState(() => Date.now());
+  const screenActive = useScreenActive();
   useEffect(() => {
-    if (frozenAt !== null) return undefined;
+    if (frozenAt !== null || !screenActive) return undefined;
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [frozenAt]);
+  }, [frozenAt, screenActive]);
   return (
     <Stat
       value={formatTrackDuration((frozenAt ?? now) - since)}

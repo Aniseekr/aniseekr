@@ -13,6 +13,7 @@ import {
 import type { AlignmentScoreView } from '../components/pilgrimage/camera/types';
 import { hapticsBridge } from '../modules/haptics/hapticsBridge';
 import { resolveTargetLocation } from '../libs/services/pilgrimage/target-location';
+import { useScreenActive } from './useScreenActive';
 
 interface UseAlignmentSensorsInput {
   spotLat: string | undefined;
@@ -80,7 +81,12 @@ export function useAlignmentSensors({
     [spotLat, spotLng]
   );
 
+  // The camera is also a persistent tab: GPS, compass and motion only run
+  // while it is the screen in front and the app is active.
+  const screenActive = useScreenActive();
+
   useEffect(() => {
+    if (!screenActive) return;
     let cancelled = false;
     locationService
       .getCurrentLocation()
@@ -99,7 +105,7 @@ export function useAlignmentSensors({
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [screenActive]);
 
   // Rate adaptation: start at 200ms, drop to 500ms after a sustained high
   // score, snap back immediately when score drops. Lives in refs so flips
@@ -110,6 +116,7 @@ export function useAlignmentSensors({
   const rateChangeRef = useRef<((next: number) => void) | null>(null);
 
   useEffect(() => {
+    if (!screenActive) return;
     let cancelled = false;
 
     const subscribe = (intervalMs: number) => {
@@ -191,7 +198,7 @@ export function useAlignmentSensors({
       motionSubRef.current = null;
       rateChangeRef.current = null;
     };
-  }, [tiltShared]);
+  }, [tiltShared, screenActive]);
 
   useEffect(() => {
     return () => {
