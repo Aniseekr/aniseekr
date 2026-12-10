@@ -24,7 +24,7 @@
 | `scripts/prepare-ios-workspace.sh` | 上面 1–7 步，本機也能跑 |
 | `plugins/with-precompiled-resizer-metal.js` + `native-assets/VisionCameraResizer/default.metallib` | vision-camera-resizer 的 shader 改用預先編好的 metallib，因為 Xcode Cloud 上的 Metal Toolchain 不可靠，`-downloadComponent` 會 exit 70。resizer 升版後跑 `scripts/build-vision-camera-resizer-metallib.sh` 並更新 plugin 裡的兩個 SHA |
 | `scripts/ios-spm.Package.resolved` | SPM 版本鎖；SPM 依賴升版後照 `prepare-ios-workspace.sh` 裡的註解更新 |
-| `ios/AniSeekr.xcworkspace`、`ios/AniSeekr.xcodeproj`（只 commit pbxproj＋scheme） | 讓 Xcode Cloud 在 clone 後、跑腳本前找得到 `AniSeekr` scheme。本機 prebuild 後這幾個檔案會有 diff，除非 target / scheme 變了，否則不用 commit |
+| `ios/AniSeekr.xcworkspace`、`ios/AniSeekr.xcodeproj`（只 commit pbxproj＋scheme） | 讓 Xcode Cloud 在 clone 後、跑腳本前找得到 scheme。工作流程用的 scheme 叫 `aniseeker`（沿用 Swift 版產品，網頁改不了），所以 commit 的是 `aniseeker.xcscheme`，`prepare-ios-workspace.sh` 在 prebuild 後也會從 `AniSeekr.xcscheme` 複製一份。本機 prebuild 後這幾個檔案會有 diff，除非 target / scheme 變了，否則不用 commit |
 | `app.json` `ios.appleTeamId` | 讓 pbxproj 帶 `DEVELOPMENT_TEAM`，Xcode Cloud 自動簽章需要 |
 
 RNRepo 的 deny-list（`rnrepo.config.json`，擋掉 react-native-nitro-modules）照舊生效，pod install 一樣會讀。
@@ -42,7 +42,7 @@ RNRepo 的 deny-list（`rnrepo.config.json`，擋掉 react-native-nitro-modules�
 3. 工作流程設定：
    - **Environment**：Xcode 27.2（跟本機一致）、macOS 最新；勾 Clean。
    - **Start Conditions**（建議）：Branch Changes，自訂分支 `main` ＋ 開頭是 `1.` 的版本分支；另外保留手動開始。不要設 Pull Request 觸發（每月 25 小時額度）。
-   - **Actions**：Archive → iOS → scheme `AniSeekr` → Deployment Preparation 選 **App Store Connect**。
+   - **Actions**：Archive → iOS → scheme `aniseeker` → Deployment Preparation 選 **App Store Connect**。
    - **Post-Actions**：TestFlight Internal Testing → 自己的內測群組。送審還是在 App Store Connect 手動選 build。
 4. **Environment Variables**：只加一個 `ANISEEKR_ENV_B64`，勾 Secret。值用本機 `base64 -i .env.production | pbcopy` 產生後貼上。`.env.production` 改了就重新產生、重新貼。
    - 也可以不用它，改成一個一個加 `EXPO_PUBLIC_*`（ANILIST／MAL／BGM／KITSU／ANNICT／SIMKL／SHIKIMORI 的 client id/secret、`MAPILLARY_TOKEN`、`REVENUECAT_IOS_KEY`、`GOOGLE_DRIVE_IOS_CLIENT_ID`、`GOOGLE_DRIVE_WEB_CLIENT_ID`、`CLARITY_PROJECT_ID`、`ADMOB_IOS_*` 四個）。有 `ANISEEKR_ENV_B64` 時個別變數不會被讀。

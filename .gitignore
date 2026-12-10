@@ -16,7 +16,7 @@ web-build/
 
 # CNG-generated native dirs. Keep only the Xcode Cloud bootstrap anchor
 # (workspace + project + shared scheme + ci_scripts) so Xcode Cloud can find
-# the AniSeekr scheme before ci_post_clone.sh regenerates ios/.
+# the aniseeker scheme before ci_post_clone.sh regenerates ios/.
 /ios/*
 !/ios/ci_scripts/
 !/ios/AniSeekr.xcworkspace/
@@ -29,7 +29,7 @@ web-build/
 /ios/AniSeekr.xcodeproj/xcshareddata/*
 !/ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/
 /ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/*
-!/ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/AniSeekr.xcscheme
+!/ios/AniSeekr.xcodeproj/xcshareddata/xcschemes/aniseeker.xcscheme
 /android
 
 # macOS

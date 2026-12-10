@@ -120,6 +120,18 @@ prebuild_args=(expo prebuild --platform ios --no-install)
 is_enabled "$PREBUILD_CLEAN" && prebuild_args+=(--clean)
 bunx "${prebuild_args[@]}"
 
+# The Xcode Cloud workflow archives scheme `aniseeker` (inherited from the
+# Swift-era product; App Store Connect's web UI cannot change it). Prebuild
+# names the shared scheme after the project (AniSeekr), so add a copy under
+# the workflow's name — same idea as airmeishi's lowercase `solidarity`.
+# Keep AniSeekr too: `expo run:ios` looks for the project-named scheme.
+scheme_dir="$REPO_ROOT/ios/AniSeekr.xcodeproj/xcshareddata/xcschemes"
+if [[ -f "$scheme_dir/AniSeekr.xcscheme" ]]; then
+  cp "$scheme_dir/AniSeekr.xcscheme" "$scheme_dir/aniseeker.xcscheme"
+fi
+[[ -f "$scheme_dir/aniseeker.xcscheme" ]] || die "no shared scheme at $scheme_dir"
+green "OK shared scheme is aniseeker (the Xcode Cloud workflow's scheme)"
+
 # After prebuild: --clean wipes ios/. ios/.xcode.env.local wins over
 # .xcode.env (NODE_BINARY=$(command -v node)) in the bundle phase.
 if [[ "$BUNDLE_NODE_BINARY" != "$(command -v node)" ]]; then
@@ -135,7 +147,7 @@ step "pod install"
 # (valhalla-mobile via react-native-walk-router, maplibre) would be refused.
 # Seed the checked-in pin, then validate it under the same rules.
 # Refresh the pin after an SPM version bump:
-#   (cd ios && xcodebuild -resolvePackageDependencies -workspace AniSeekr.xcworkspace -scheme AniSeekr) \
+#   (cd ios && xcodebuild -resolvePackageDependencies -workspace AniSeekr.xcworkspace -scheme aniseeker) \
 #   && cp ios/AniSeekr.xcworkspace/xcshareddata/swiftpm/Package.resolved scripts/ios-spm.Package.resolved
 step "seed + validate Swift Package pins"
 resolved_src="$REPO_ROOT/scripts/ios-spm.Package.resolved"
@@ -143,7 +155,7 @@ resolved_dir="$REPO_ROOT/ios/AniSeekr.xcworkspace/xcshareddata/swiftpm"
 mkdir -p "$resolved_dir"
 cp "$resolved_src" "$resolved_dir/Package.resolved"
 if ( cd "$REPO_ROOT/ios" && xcodebuild -resolvePackageDependencies \
-       -workspace AniSeekr.xcworkspace -scheme AniSeekr \
+       -workspace AniSeekr.xcworkspace -scheme aniseeker \
        -disableAutomaticPackageResolution -skipPackagePluginValidation >/dev/null ); then
   green "OK checked-in Package.resolved satisfies the workspace"
 else
