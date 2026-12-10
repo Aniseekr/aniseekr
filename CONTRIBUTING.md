@@ -45,6 +45,10 @@ These are the same rules listed in [`CLAUDE.md`](./CLAUDE.md). They are not styl
 
 If a PR adds another flavour of "PrimaryButton2", inlines `#0A0A0A`, or shows a skeleton on warm cache, it will be sent back. The full rationale (with examples) is in `CLAUDE.md`.
 
+## Which branch to target
+
+Open your PR against the **current version branch** (the newest branch named like `1.3.4`), not `main`. Only version branches merge into `main`, once a release has shipped; a PR into `main` from any other branch fails the `version-branch-only` check and cannot be merged. If you opened it against `main` by mistake, use **Edit → base** to switch it.
+
 ## PR checklist
 
 - [ ] `bun run typecheck` passes
@@ -79,7 +83,7 @@ If you want to add a new aggregator (e.g. AniDB, LiveChart):
 
 ## Releasing
 
-Releases are tagged from `main`. EAS Build produces the iOS `.ipa` and Android `.aab`. The submission scripts are in `scripts/android-submit.sh` and the EAS-managed iOS flow.
+Each release lives on its own version branch (`1.3.4`). iOS builds come from Xcode Cloud on every push to a version branch and are uploaded to App Store Connect (see [`docs/release/xcode-cloud.md`](./docs/release/xcode-cloud.md)); Android uses `bun run build:android:local` and `scripts/android-submit.sh`. After the release ships, the version branch is merged into `main`.
 
 ## Code of Conduct
 

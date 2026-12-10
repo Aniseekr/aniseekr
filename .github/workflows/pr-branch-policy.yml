@@ -1,0 +1,32 @@
+# Only a version branch of this repo (e.g. 1.3.4) may open a PR into main.
+# Every other PR — features, fixes, outside contributions — targets the current
+# version branch instead. Required by the "main" ruleset.
+name: PR branch policy
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  version-branch-only:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source branch
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [[ "$BASE" != "main" ]]; then
+            echo "Base is $BASE — no restriction."
+            exit 0
+          fi
+          if [[ "$HEAD_REPO" == "$REPO" && "$HEAD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "OK: version branch $HEAD → main."
+            exit 0
+          fi
+          echo "::error::Only version branches of $REPO (like 1.3.4) can merge into main. Change this PR's base to the current version branch (Edit → base)."
+          exit 1
