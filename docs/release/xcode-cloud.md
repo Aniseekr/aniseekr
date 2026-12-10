@@ -41,7 +41,7 @@ RNRepo 的 deny-list（`rnrepo.config.json`，擋掉 react-native-nitro-modules�
 2. Xcode 打開 `ios/AniSeekr.xcworkspace` → Product → Xcode Cloud → Create Workflow，選 App Store Connect 上已有的 AniSeekr（ascAppId 6755444960），授權 GitHub repo `Aniseekr/aniseekr`。
 3. 工作流程設定：
    - **Environment**：Xcode 27.2（跟本機一致）、macOS 最新；勾 Clean。
-   - **Start Conditions**：Branch Changes，只有開頭是 `1.` 的版本分支（工作流程名稱 Release）。在版本分支上就出可送審的 build；`main` 不觸發，merge 進去不會重複建置。到 2.0 時手動加 `2.`。不要設 Pull Request 觸發（每月 25 小時額度）。
+   - **Start Conditions**：Branch Changes，只有開頭是 `1.` 的版本分支（工作流程名稱 Release）。在版本分支上就出可送審的 build；`main` 不觸發，merge 進去不會重複建置。到 2.0 時手動加 `2.`。檔案規則：若只有 `docs/`、`.github/`、`*.md` 變更就不建置。不要設 Pull Request 觸發（每月 25 小時額度）。
    - **Actions**：Archive → iOS → scheme `aniseeker` → Deployment Preparation 選 **App Store Connect**。
    - **Post-Actions**：TestFlight Internal Testing → 自己的內測群組。送審還是在 App Store Connect 手動選 build。
 4. **Environment Variables**：只加一個 `ANISEEKR_ENV_B64`，勾 Secret。值用本機 `base64 -i .env.production | pbcopy` 產生後貼上。`.env.production` 改了就重新產生、重新貼。
