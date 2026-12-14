@@ -1,10 +1,12 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
 const path = require('node:path');
-const { getDefaultConfig } = require('expo/metro-config');
+const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 const { withNativewind } = require('nativewind/metro');
 
 /** @type {import('expo/metro-config').MetroConfig} */
-const config = getDefaultConfig(__dirname);
+// Sentry's wrapper around Expo's default config: stamps Debug IDs on the
+// bundle and source map so release stack traces resolve to source.
+const config = getSentryExpoConfig(__dirname);
 
 // Per-checkout transform cache. Worktrees symlink node_modules to the main
 // checkout, so with Metro's default cache in the shared system TMPDIR every

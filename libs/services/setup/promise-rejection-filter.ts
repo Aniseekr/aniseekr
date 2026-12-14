@@ -33,7 +33,7 @@ interface RejectionTracker {
   }): void;
 }
 
-const BENIGN_PATTERNS: readonly RegExp[] = [
+export const BENIGN_REJECTION_PATTERNS: readonly RegExp[] = [
   // CameraX zoom supersession — ZoomControl.kt:136
   /Cancelled due to another zoom value being set/,
 ];
@@ -42,7 +42,7 @@ function isBenignRejection(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const message = (error as { message?: unknown }).message;
   if (typeof message !== 'string') return false;
-  return BENIGN_PATTERNS.some((pattern) => pattern.test(message));
+  return BENIGN_REJECTION_PATTERNS.some((pattern) => pattern.test(message));
 }
 
 function defaultUnhandledHandler(id: number, error: unknown): void {

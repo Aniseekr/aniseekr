@@ -47,6 +47,7 @@
     "@react-native-google-signin/google-signin": "^16.2.0",
     "@rnrepo/build-tools": "0.1.6",
     "@rnrepo/expo-config-plugin": "^0.3.6",
+    "@sentry/react-native": "~8.28.1",
     "@shopify/flash-list": "2.3.2",
     "@shopify/react-native-skia": "2.14.0",
     "@tailwindcss/postcss": "4.3.4",

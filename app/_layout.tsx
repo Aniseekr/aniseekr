@@ -46,6 +46,7 @@ import {
   markRootModuleEvaluated,
 } from '../libs/services/perf/startup-trace';
 import { installPromiseRejectionFilter } from '../libs/services/setup/promise-rejection-filter';
+import { initSentry, wrapRootWithSentry } from '../libs/services/analytics/sentry';
 
 // Re-enable RN's promise rejection tracker with a benign-pattern filter.
 // Currently swallows the CameraX zoom-supersession cancellation that
@@ -54,6 +55,10 @@ import { installPromiseRejectionFilter } from '../libs/services/setup/promise-re
 // strict list of allowed patterns. Top-level call so it runs before any
 // component renders and emits its first setZoom.
 installPromiseRejectionFilter();
+
+// After the filter: Sentry's own rejection tracker then takes over, with the
+// same benign patterns ignored. At module load so launch errors are caught.
+initSentry();
 
 // Stamp the cold-start timeline as soon as the root module finishes
 // evaluating — everything above this line is part of the bundle-eval cost.
@@ -65,7 +70,7 @@ markRootModuleEvaluated();
 const warmedFirstPaintRows = CacheService.warmSync(AnimeRepository.firstPaintCacheKeys());
 if (__DEV__) console.log(`[CacheService] warmSync mirrored ${warmedFirstPaintRows} rows`);
 
-export default function RootLayout() {
+function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const segments = useSegments();
@@ -270,3 +275,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default wrapRootWithSentry(RootLayout);
