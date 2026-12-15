@@ -16,6 +16,7 @@
 
 // Legacy filesystem API, same as id-mapping-service (proven on device).
 import * as FileSystem from 'expo-file-system/legacy';
+import { idMappingService } from '../sync/id-mapping-service';
 import type { StreamingPlatformId } from './streaming-platforms';
 
 // Pinned to the 0.3 major: the schema (items[].sites[], siteMeta) is stable
@@ -24,7 +25,11 @@ const DATA_URL = 'https://cdn.jsdelivr.net/npm/bangumi-data@0.3/dist/data.json';
 const INDEX_FILENAME = 'bangumi-data-index.json';
 const RAW_FILENAME = 'bangumi-data-raw.json';
 const FRESHNESS_MS = 3 * 24 * 60 * 60 * 1000;
-const INDEX_VERSION = 1;
+const INDEX_VERSION = 2;
+const BAHAMUT_MAP_URL = 'https://atlas.aniseekr.moe/api/v1/bahamut-map';
+const BAHAMUT_MAP_FILENAME = 'bahamut-map.json';
+// Atlas rebuilds it once a season; a weekly check picks up a rerun.
+const BAHAMUT_MAP_FRESHNESS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * bangumi-data site key → our streaming catalog id. Earlier keys win when a
@@ -40,6 +45,9 @@ const SITE_TO_PLATFORM: readonly (readonly [string, StreamingPlatformId])[] = [
   ['bilibili', 'bilibili'],
   ['muse_tw', 'muse-asia'],
   ['muse_hk', 'muse-asia'],
+  // Ani-One's official YouTube channels (playlist per title).
+  ['ani_one', 'youtube'],
+  ['ani_one_asia', 'youtube'],
   ['crunchyroll', 'crunchyroll'],
   ['disneyplus', 'disneyplus'],
   ['prime', 'amazonprime'],
@@ -60,6 +68,19 @@ export interface PlatformSite {
 /** AniList id → one entry per catalog platform. */
 export type BangumiDataIndex = Record<string, PlatformSite[]>;
 
+/**
+ * Most new-season titles reach bangumi-data without an AniList id (2026-12:
+ * 78 of 124 since September), so those are kept by Bangumi id and by native
+ * title, and joined to AniList at runtime.
+ */
+export interface CompactBangumiData {
+  anilist: BangumiDataIndex;
+  /** Bangumi subject id → sites, only for titles with no AniList id. */
+  bangumi: BangumiDataIndex;
+  /** Normalized native title → sites, only for titles with no AniList id. */
+  title: BangumiDataIndex;
+}
+
 interface RawSite {
   site: string;
   id?: string;
@@ -68,6 +89,7 @@ interface RawSite {
   broadcast?: string;
 }
 interface RawItem {
+  title?: string;
   sites?: RawSite[];
 }
 interface RawData {
@@ -75,32 +97,58 @@ interface RawData {
   items?: RawItem[];
 }
 
+/** Title key that survives spacing, width and punctuation differences. */
+export function normalizeTitleKey(title: string | null | undefined): string {
+  return (title ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s・:!?、。,.\-–—~〜「」『』【】()\[\]"'’/]/g, '');
+}
+
+function compactSites(sites: RawSite[], meta: RawData['siteMeta'] = {}): PlatformSite[] {
+  const out: PlatformSite[] = [];
+  const seen = new Set<StreamingPlatformId>();
+  for (const [siteKey, platform] of SITE_TO_PLATFORM) {
+    if (seen.has(platform)) continue;
+    const site = sites.find((s) => s.site === siteKey);
+    if (!site) continue;
+    const template = meta[siteKey]?.urlTemplate;
+    const url = site.url || (site.id && template ? template.replace('{{id}}', site.id) : '');
+    if (!url) continue;
+    seen.add(platform);
+    // Per-site `broadcast` is the platform's own slot; `begin` alone means
+    // a weekly cadence from that first release.
+    const broadcast = site.broadcast || (site.begin ? `R/${site.begin}/P7D` : undefined);
+    out.push(broadcast ? { platform, url, broadcast } : { platform, url });
+  }
+  return out;
+}
+
 /** Compact the upstream file to the fields and platforms we actually use. */
-export function compactBangumiData(raw: RawData): BangumiDataIndex {
+export function compactBangumiData(raw: RawData): CompactBangumiData {
   const meta = raw.siteMeta ?? {};
-  const index: BangumiDataIndex = {};
+  const result: CompactBangumiData = { anilist: {}, bangumi: {}, title: {} };
+  const titleCounts = new Map<string, number>();
   for (const item of raw.items ?? []) {
     const sites = item.sites ?? [];
+    const out = compactSites(sites, meta);
+    if (out.length === 0) continue;
     const anilistId = sites.find((s) => s.site === 'aniList')?.id;
-    if (!anilistId) continue;
-    const out: PlatformSite[] = [];
-    const seen = new Set<StreamingPlatformId>();
-    for (const [siteKey, platform] of SITE_TO_PLATFORM) {
-      if (seen.has(platform)) continue;
-      const site = sites.find((s) => s.site === siteKey);
-      if (!site) continue;
-      const template = meta[siteKey]?.urlTemplate;
-      const url = site.url || (site.id && template ? template.replace('{{id}}', site.id) : '');
-      if (!url) continue;
-      seen.add(platform);
-      // Per-site `broadcast` is the platform's own slot; `begin` alone means
-      // a weekly cadence from that first release.
-      const broadcast = site.broadcast || (site.begin ? `R/${site.begin}/P7D` : undefined);
-      out.push(broadcast ? { platform, url, broadcast } : { platform, url });
+    if (anilistId) {
+      result.anilist[anilistId] = out;
+      continue;
     }
-    if (out.length > 0) index[anilistId] = out;
+    const bangumiId = sites.find((s) => s.site === 'bangumi')?.id;
+    if (bangumiId) result.bangumi[bangumiId] = out;
+    const key = normalizeTitleKey(item.title);
+    if (key) {
+      titleCounts.set(key, (titleCounts.get(key) ?? 0) + 1);
+      result.title[key] = out;
+    }
   }
-  return index;
+  // Two titles sharing a key could be either work: drop rather than guess.
+  for (const [key, count] of titleCounts) if (count > 1) delete result.title[key];
+  return result;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -135,16 +183,66 @@ export function platformAiringAt(broadcast: string | undefined, jpAiringAt: numb
   return Math.round((slot.startMs + k * slot.periodMs) / 1000);
 }
 
+/** acg.gamer.com.tw database page sn → 動畫瘋 episode sn (Atlas, rebuilt each season). */
+export type BahamutMap = Record<string, string>;
+
+const ACG_DETAIL = /^https?:\/\/acg\.gamer\.com\.tw\/acgDetail\.php\?s=(\d+)/;
+
+/**
+ * bangumi-data only links 巴哈 to its ACG database page, which the watch hub
+ * rejects. Swap in the 動畫瘋 episode page where Atlas has mapped the sn; the
+ * rest keep the ACG URL (still useful for schedule slots).
+ */
+export function applyBahamutMap(data: CompactBangumiData, map: BahamutMap): CompactBangumiData {
+  const rewrite = (index: BangumiDataIndex): BangumiDataIndex => {
+    const out: BangumiDataIndex = {};
+    for (const [key, sites] of Object.entries(index)) {
+      out[key] = sites.map((site) => {
+        if (site.platform !== 'bahamut') return site;
+        const episode = map[ACG_DETAIL.exec(site.url)?.[1] ?? ''];
+        return episode
+          ? { ...site, url: `https://ani.gamer.com.tw/animeVideo.php?sn=${episode}` }
+          : site;
+      });
+    }
+    return out;
+  };
+  return {
+    anilist: rewrite(data.anilist),
+    bangumi: rewrite(data.bangumi),
+    title: rewrite(data.title),
+  };
+}
+
 // ── Runtime index ──────────────────────────────────────────────────────────
 
-let index: BangumiDataIndex | null = null;
+let raw: CompactBangumiData | null = null;
+let bahamutMap: BahamutMap = {};
+/** Bangumi id → AniList id for raw.bangumi, from the id-mapping DB. */
+let bangumiToAnilist = new Map<string, string>();
+let index: CompactBangumiData | null = null;
+/** AniList id → sites for bangumi-only titles. */
+let joined: BangumiDataIndex = {};
 let version = 0;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
-export function getPlatformSites(anilistId: string | number | null | undefined): PlatformSite[] {
-  if (anilistId == null || !index) return [];
-  return index[String(anilistId)] ?? [];
+/**
+ * Watch pages for one title. `nativeTitle` (AniList `title.native`) is the
+ * last-resort key for new titles bangumi-data has not linked to any id yet.
+ */
+export function getPlatformSites(
+  anilistId: string | number | null | undefined,
+  nativeTitle?: string | null
+): PlatformSite[] {
+  if (!index) return [];
+  if (anilistId != null) {
+    const key = String(anilistId);
+    const hit = index.anilist[key] ?? joined[key];
+    if (hit) return hit;
+  }
+  const titleKey = normalizeTitleKey(nativeTitle);
+  return (titleKey && index.title[titleKey]) || [];
 }
 
 /** Bumps every time a new index is published; use as a memo dependency. */
@@ -160,7 +258,7 @@ export function subscribeBangumiData(listener: () => void): () => void {
 interface StoredIndex {
   version: number;
   fetchedAt: number;
-  index: BangumiDataIndex;
+  index: CompactBangumiData;
 }
 
 type LegacyFs = {
@@ -173,10 +271,71 @@ type LegacyFs = {
   deleteAsync(path: string, opts?: { idempotent?: boolean }): Promise<void>;
 };
 
-function publish(next: BangumiDataIndex) {
+/** Recompute the served index from raw data, the 巴哈 map and the id join. */
+function rebuild() {
+  if (!raw) return;
+  const next = applyBahamutMap(raw, bahamutMap);
+  const nextJoined: BangumiDataIndex = {};
+  for (const [bangumiId, anilistId] of bangumiToAnilist) {
+    const sites = next.bangumi[bangumiId];
+    if (sites) nextJoined[anilistId] = sites;
+  }
   index = next;
+  joined = nextJoined;
   version += 1;
   for (const l of listeners) l();
+}
+
+function setRaw(next: CompactBangumiData) {
+  raw = next;
+  bangumiToAnilist = new Map();
+  rebuild();
+}
+
+/** Key bangumi-only titles by AniList id. Leaves the index as is on failure. */
+async function joinByBangumiId(): Promise<void> {
+  const data = raw;
+  if (!data) return;
+  try {
+    const ids = await idMappingService.anilistIdsForBangumi(Object.keys(data.bangumi));
+    if (ids.size === 0 || raw !== data) return;
+    bangumiToAnilist = ids;
+    rebuild();
+  } catch (error) {
+    console.warn('[bangumi-data] bangumi id join failed', error);
+  }
+}
+
+interface StoredBahamutMap {
+  fetchedAt: number;
+  map: BahamutMap;
+}
+
+/** Load the stored 巴哈 map, then refresh it from Atlas when stale. Never throws. */
+async function loadBahamutMap(fs: LegacyFs): Promise<void> {
+  const path = `${fs.documentDirectory}${BAHAMUT_MAP_FILENAME}`;
+  let stored: StoredBahamutMap | null = null;
+  try {
+    if ((await fs.getInfoAsync(path)).exists) {
+      stored = JSON.parse(await fs.readAsStringAsync(path)) as StoredBahamutMap;
+      bahamutMap = stored.map ?? {};
+      rebuild();
+    }
+  } catch {
+    stored = null;
+  }
+  if (stored && Date.now() - stored.fetchedAt < BAHAMUT_MAP_FRESHNESS_MS) return;
+  try {
+    const res = await fetch(BAHAMUT_MAP_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = (await res.json()) as { map?: BahamutMap };
+    if (!body.map) throw new Error('no map');
+    bahamutMap = body.map;
+    await fs.writeAsStringAsync(path, JSON.stringify({ fetchedAt: Date.now(), map: body.map }));
+    rebuild();
+  } catch (error) {
+    console.warn('[bangumi-data] 巴哈 map refresh failed', error);
+  }
 }
 
 async function readStored(fs: LegacyFs, path: string): Promise<StoredIndex | null> {
@@ -189,19 +348,24 @@ async function readStored(fs: LegacyFs, path: string): Promise<StoredIndex | nul
   }
 }
 
-async function download(fs: LegacyFs, indexPath: string): Promise<BangumiDataIndex> {
+async function download(fs: LegacyFs, indexPath: string): Promise<CompactBangumiData> {
   const rawPath = `${fs.cacheDirectory}${RAW_FILENAME}`;
   try {
     const res = await fs.downloadAsync(DATA_URL, rawPath);
     if (res.status !== 200) throw new Error(`bangumi-data download failed: ${res.status}`);
     const compact = compactBangumiData(JSON.parse(await fs.readAsStringAsync(rawPath)) as RawData);
-    if (Object.keys(compact).length === 0) throw new Error('bangumi-data: empty index');
+    if (Object.keys(compact.anilist).length === 0) throw new Error('bangumi-data: empty index');
     const stored: StoredIndex = { version: INDEX_VERSION, fetchedAt: Date.now(), index: compact };
     await fs.writeAsStringAsync(indexPath, JSON.stringify(stored));
     return compact;
   } finally {
     await fs.deleteAsync(rawPath, { idempotent: true }).catch(() => undefined);
   }
+}
+
+/** Re-run the Bangumi id join, e.g. after the id-mapping DB was re-imported. */
+export function refreshBangumiDataJoin(): Promise<void> {
+  return joinByBangumiId();
 }
 
 /**
@@ -214,14 +378,21 @@ export function ensureBangumiData(): Promise<void> {
     const fs = FileSystem as unknown as LegacyFs;
     if (!fs.documentDirectory || !fs.cacheDirectory) return;
     const indexPath = `${fs.documentDirectory}${INDEX_FILENAME}`;
+    const mapLoad = loadBahamutMap(fs);
     const stored = await readStored(fs, indexPath);
-    if (stored) publish(stored.index);
-    if (stored && Date.now() - stored.fetchedAt < FRESHNESS_MS) return;
-    try {
-      publish(await download(fs, indexPath));
-    } catch (error) {
-      console.warn('[bangumi-data] refresh failed', error);
+    if (stored) {
+      setRaw(stored.index);
+      await joinByBangumiId();
     }
+    if (!stored || Date.now() - stored.fetchedAt >= FRESHNESS_MS) {
+      try {
+        setRaw(await download(fs, indexPath));
+        await joinByBangumiId();
+      } catch (error) {
+        console.warn('[bangumi-data] refresh failed', error);
+      }
+    }
+    await mapLoad;
   })().finally(() => {
     // Allow a later call to retry a failed first download.
     if (!index) loading = null;

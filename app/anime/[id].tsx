@@ -345,7 +345,7 @@ export default function AnimeDetailScreen() {
         animeTitle: anime?.titleEnglish || anime?.title || '',
         curatedAvailabilities: getWatchAvailabilitiesSync(detailAniListId),
         anilistStreaming: streaming,
-        platformSites: getPlatformSites(detailAniListId),
+        platformSites: getPlatformSites(detailAniListId, detailTitleJa),
         prefs: streamingPrefs,
         networkRegion,
         homeRegion,

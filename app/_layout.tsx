@@ -28,7 +28,10 @@ import { authService } from '../libs/services/auth/auth-service';
 import { isOnboardingCompleteSync } from '../libs/services/onboarding-service';
 import { loadUserPrefs } from '../libs/services/user-prefs';
 import { idMappingService } from '../libs/services/sync/id-mapping-service';
-import { ensureBangumiData } from '../libs/services/streaming/bangumi-data';
+import {
+  ensureBangumiData,
+  refreshBangumiDataJoin,
+} from '../libs/services/streaming/bangumi-data';
 import { ensureWatchSeasonBundle } from '../libs/services/streaming/watch-availability';
 import { localityRepository } from '../libs/services/pilgrimage/locality/locality-repository';
 import { synopsisLocalizationService } from '../libs/services/synopsis-localization-service';
@@ -144,6 +147,7 @@ function RootLayout() {
           if (imported) {
             void titleLocalizationService.onMappingDataRefreshed();
             void synopsisLocalizationService.onMappingDataRefreshed();
+            void refreshBangumiDataJoin();
           }
         })
         .catch((e) => console.warn('[updateMappings]', e));
