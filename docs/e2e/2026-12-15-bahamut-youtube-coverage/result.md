@@ -23,7 +23,7 @@
 - 驗證：atlas-api `bun run verify`、`bun run test`（37 pass）；app typecheck 0 錯、`bun run test:unit` 1760 pass。
 
 ## 舊作補齊＋每季重查（同日第二輪）
-- 批次改成重查 bangumi-data 所有標了動畫瘋的作品；頁面沒有「動畫瘋線上看」就移除（視為下架）；被拒保留舊值；上一版大量消失（>30%）視為頁面改版、不上傳。workflow 時限 90 分鐘。
+- 批次改成重查 bangumi-data 所有標了動畫瘋的作品；頁面沒有「動畫瘋線上看」就移除（視為下架）；被拒保留舊值；上一版大量消失（>30%）視為頁面改版、不上傳。workflow 時限 180 分鐘。
 - 本機完整跑：1,731 部 → 對到 1,708 部，0 被拒，約 100 分鐘。`bahamut-map.local-run.json` 為這次輸出。
 - 用真實 `resolveWatchHub`（TW、主平台動畫瘋）比動畫瘋直連數：AniList 熱門前 500 部 16 → 278；2025 冬 2 → 31、2025 春 1 → 32；2025 夏以後各季不變（已在 18 個月內）。
 - 研究：bangumi-data 漏標部分老作品的動畫瘋（如 ONE PIECE、Re:Zero、命運石之門）；巴哈百科搜尋會混到遊戲／漫畫頁，沒有採用。
