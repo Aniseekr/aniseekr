@@ -11,19 +11,18 @@ import {
   normalizeAtlasTitle,
   type AnimeAtlasContext,
 } from '../libs/services/pilgrimage/atlas/atlas-resolver';
-import type {
-  AtlasOfficialMap,
-  AtlasWork,
-  AtlasWorkDetail,
-} from '../libs/services/pilgrimage/atlas/types';
-import { pilgrimageRepository } from '../libs/services/pilgrimage/pilgrimage-repository';
+import type { AtlasWork } from '../libs/services/pilgrimage/atlas/types';
+import {
+  atlasWorkToPilgrimageWork,
+  pilgrimageRepository,
+} from '../libs/services/pilgrimage/pilgrimage-repository';
 import { getPilgrimageAnimeTitles } from '../libs/services/pilgrimage/pilgrimage-localization';
 import {
   resolvePilgrimageSeries,
   type PilgrimageSeriesEntry,
   type PilgrimageSeriesPoint,
 } from '../libs/services/pilgrimage/pilgrimage-series';
-import type { PilgrimageSpot, PilgrimageWork } from '../libs/services/pilgrimage/types';
+import type { PilgrimageWork } from '../libs/services/pilgrimage/types';
 
 export interface DetailLoadState {
   seriesEntries: readonly PilgrimageSeriesEntry[];
@@ -154,7 +153,7 @@ export function buildSyncSeedDetailState(
   const detail = client.workSync(matchedEntry.key);
   if (!detail) return INITIAL_DETAIL_LOAD_STATE;
 
-  const work = buildPilgrimageWork(matchedEntry, detail);
+  const work = atlasWorkToPilgrimageWork(matchedEntry, detail);
   return {
     seriesEntries: [buildSingleSeriesEntry(work, bangumiId)],
     loading: false,
@@ -397,61 +396,4 @@ function numericId(value: number | string | null | undefined): number | null {
   if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
   if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value);
   return null;
-}
-
-function isSafeHttpsUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
-function buildPilgrimageWork(row: AtlasWork, detail: AtlasWorkDetail): PilgrimageWork {
-  const officialMaps = Array.isArray(detail.officialMaps)
-    ? detail.officialMaps
-        .filter((map) => {
-          if (typeof map?.publisher !== 'string' || !map.publisher.trim()) return false;
-          return (map.kind === 'page' || map.kind === 'pdf') && isSafeHttpsUrl(map.url);
-        })
-        .map(({ publisher, url, kind, title, translations }): AtlasOfficialMap => {
-          const editions = Array.isArray(translations)
-            ? translations
-                .filter((tr) => typeof tr?.lang === 'string' && isSafeHttpsUrl(tr.url))
-                .map(({ lang, url: trUrl }) => ({ lang, url: trUrl }))
-            : [];
-          return {
-            publisher,
-            url,
-            kind,
-            ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
-            ...(editions.length ? { translations: editions } : {}),
-          };
-        })
-    : [];
-
-  return {
-    ...row,
-    dataVersion: detail.dataVersion,
-    titleJa: detail.titleJa,
-    titleEn: detail.titleEn ?? row.en ?? '',
-    titleZh: row.zh ?? detail.titleZh ?? undefined,
-    ...(officialMaps.length ? { officialMaps } : {}),
-    spots: detail.spots.map((spot): PilgrimageSpot => ({
-      id: spot.id,
-      workKey: row.key,
-      name: spot.name_ja,
-      address: spot.address_ja || '',
-      note: spot.note_ja || '',
-      lat: spot.location?.lat ?? null,
-      lon: spot.location?.lon ?? null,
-      precision: spot.location?.precision ?? null,
-      muniCd: spot.location?.muniCd ?? null,
-      confidence: spot.confidence,
-      scenes: spot.scenes ?? [],
-      sources: spot.sources,
-    })),
-  };
 }

@@ -1125,6 +1125,14 @@ export class AnimeRepository {
     return data.map(mapAniListToAnime);
   }
 
+  static getTopAnimeSync(page = 1, perPage = 20): Anime[] | null {
+    const cached = CacheService.getSyncWithMeta<AniListAnime[]>(
+      `top_anime_${page}_pp${perPage}_r${r18CacheFlag()}`,
+      LEGACY_LIST_GRACE_MS
+    );
+    return cached ? cached.value.map(mapAniListToAnime) : null;
+  }
+
   static getTrendingAnimeSync(page = 1, perPage = 20): Anime[] | null {
     const cached = CacheService.getSyncWithMeta<AniListAnime[]>(
       `trending_anime_${page}_pp${perPage}_r${r18CacheFlag()}`,

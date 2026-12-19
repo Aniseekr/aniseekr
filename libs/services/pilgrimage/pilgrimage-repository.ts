@@ -44,8 +44,7 @@ export function animeDetailAtlasContext(anime: AnimeDetailAtlasSource): AnimeCon
   return {
     ...(malId != null ? { sourcePlatform: 'myanimelist', id: malId } : {}),
     anilistId:
-      anime.platformData?.anilist?.id ??
-      (anime.sourcePlatform === 'anilist' ? anime.id : null),
+      anime.platformData?.anilist?.id ?? (anime.sourcePlatform === 'anilist' ? anime.id : null),
     malId,
     bangumiId: anime.platformData?.bangumi?.id,
     titleJa: anime.titleJapanese,
@@ -98,7 +97,10 @@ export class PilgrimageRepository {
     }
     const key = await resolveAtlasWork(resolutionContext, works);
     if (!key) return null;
-    return this.loadWork(key, works.find((work) => work.key === key));
+    return this.loadWork(
+      key,
+      works.find((work) => work.key === key)
+    );
   }
 
   async getWorksIndex(): Promise<AtlasWork[]> {
@@ -202,55 +204,64 @@ export class PilgrimageRepository {
     detail: Awaited<ReturnType<AtlasClient['work']>>
   ): PilgrimageWork {
     if (!detail) throw new Error(`Atlas work missing: ${row.key}`);
-    const safeUrl = (value: unknown): value is string => {
-      if (typeof value !== 'string') return false;
-      try {
-        const url = new URL(value);
-        return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
-      } catch {
-        return false;
-      }
-    };
-    const officialMaps = Array.isArray(detail.officialMaps) ? detail.officialMaps.filter((map) => {
-      if (typeof map?.publisher !== 'string' || !map.publisher.trim()) return false;
-      return (map.kind === 'page' || map.kind === 'pdf') && safeUrl(map.url);
-    }).map(({ publisher, url, kind, title, translations }): AtlasOfficialMap => {
-      const editions = Array.isArray(translations)
-        ? translations
-            .filter((tr) => typeof tr?.lang === 'string' && safeUrl(tr.url))
-            .map(({ lang, url: trUrl }) => ({ lang, url: trUrl }))
-        : [];
-      return {
-        publisher,
-        url,
-        kind,
-        ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
-        ...(editions.length ? { translations: editions } : {}),
-      };
-    }) : [];
-    return {
-      ...row,
-      dataVersion: detail.dataVersion,
-      titleJa: detail.titleJa,
-      titleEn: detail.titleEn ?? row.en ?? '',
-      titleZh: row.zh ?? detail.titleZh ?? undefined,
-      ...(officialMaps.length ? { officialMaps } : {}),
-      spots: detail.spots.map((spot): PilgrimageSpot => ({
-        id: spot.id,
-        workKey: row.key,
-        name: spot.name_ja,
-        address: spot.address_ja || '',
-        note: spot.note_ja || '',
-        lat: spot.location?.lat ?? null,
-        lon: spot.location?.lon ?? null,
-        precision: spot.location?.precision ?? null,
-        muniCd: spot.location?.muniCd ?? null,
-        confidence: spot.confidence,
-        scenes: spot.scenes ?? [],
-        sources: spot.sources,
-      })),
-    };
+    return atlasWorkToPilgrimageWork(row, detail);
   }
+}
+
+/** Atlas index row + work detail → the PilgrimageWork screens render. */
+export function atlasWorkToPilgrimageWork(row: AtlasWork, detail: AtlasWorkDetail): PilgrimageWork {
+  const safeUrl = (value: unknown): value is string => {
+    if (typeof value !== 'string') return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  };
+  const officialMaps = Array.isArray(detail.officialMaps)
+    ? detail.officialMaps
+        .filter((map) => {
+          if (typeof map?.publisher !== 'string' || !map.publisher.trim()) return false;
+          return (map.kind === 'page' || map.kind === 'pdf') && safeUrl(map.url);
+        })
+        .map(({ publisher, url, kind, title, translations }): AtlasOfficialMap => {
+          const editions = Array.isArray(translations)
+            ? translations
+                .filter((tr) => typeof tr?.lang === 'string' && safeUrl(tr.url))
+                .map(({ lang, url: trUrl }) => ({ lang, url: trUrl }))
+            : [];
+          return {
+            publisher,
+            url,
+            kind,
+            ...(typeof title === 'string' && title.trim() ? { title: title.trim() } : {}),
+            ...(editions.length ? { translations: editions } : {}),
+          };
+        })
+    : [];
+  return {
+    ...row,
+    dataVersion: detail.dataVersion,
+    titleJa: detail.titleJa,
+    titleEn: detail.titleEn ?? row.en ?? '',
+    titleZh: row.zh ?? detail.titleZh ?? undefined,
+    ...(officialMaps.length ? { officialMaps } : {}),
+    spots: detail.spots.map((spot): PilgrimageSpot => ({
+      id: spot.id,
+      workKey: row.key,
+      name: spot.name_ja,
+      address: spot.address_ja || '',
+      note: spot.note_ja || '',
+      lat: spot.location?.lat ?? null,
+      lon: spot.location?.lon ?? null,
+      precision: spot.location?.precision ?? null,
+      muniCd: spot.location?.muniCd ?? null,
+      confidence: spot.confidence,
+      scenes: spot.scenes ?? [],
+      sources: spot.sources,
+    })),
+  };
 }
 
 function resolveContextIds(context: AnimeContext) {

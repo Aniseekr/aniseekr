@@ -18,8 +18,6 @@ import { ScreenBackButton } from '../components/themed/ScreenHeader';
 import { SegmentedControl } from '../components/themed/SegmentedControl';
 import { ErrorStateView } from '../components/common/ErrorStateView';
 import { AnimeRepository } from '../libs/repositories/anime-repository';
-import type { AniListAnime } from '../libs/clients/anilist-client';
-import { CacheService } from '../libs/services/cache-service';
 import { dataSourceConfig } from '../libs/services/data-source-config';
 import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
 import { sourceStatusBus } from '../libs/services/data-sources/source-status-bus';
@@ -46,31 +44,6 @@ function RowSeparator() {
   return <View style={{ height: 10 }} />;
 }
 
-function readTopAnimeSync(page: number, perPage: number): Anime[] | null {
-  const r18Flag = dataSourceConfig.allowR18Content ? '1' : '0';
-  const cached = CacheService.getSync<AniListAnime[]>(`top_anime_${page}_pp${perPage}_r${r18Flag}`);
-  if (!cached) return null;
-  return cached.map((item) => ({
-    id: String(item.id),
-    title: item.title.english || item.title.romaji || item.title.native || 'Unknown Title',
-    titleEnglish: item.title.english || undefined,
-    titleRomaji: item.title.romaji || undefined,
-    titleJapanese: item.title.native || undefined,
-    image: item.coverImage.extraLarge || item.coverImage.large,
-    rank: item.averageScore || 0,
-    score: item.averageScore ?? undefined,
-    episodes: item.episodes ?? undefined,
-    type: item.format || 'TV',
-    tags: item.genres.slice(0, 3),
-    mood: item.description
-      ? item.description.replace(/<[^>]*>?/gm, '').substring(0, 100) + '...'
-      : '',
-    durationMinutes: item.duration || 24,
-    startDate: item.startDate || undefined,
-    format: item.format || undefined,
-  }));
-}
-
 function parseRange(value: string | undefined): TrendRange {
   return value === 'all' ? 'all' : 'week';
 }
@@ -95,13 +68,13 @@ export default function TrendingScreen() {
     () => AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []
   );
   const [allTimeAnime, setAllTimeAnime] = useState<Anime[]>(
-    () => readTopAnimeSync(1, PER_PAGE) ?? []
+    () => AnimeRepository.getTopAnimeSync(1, PER_PAGE) ?? []
   );
   const [loadingWeek, setLoadingWeek] = useState(
     () => (AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []).length === 0
   );
   const [loadingAll, setLoadingAll] = useState(
-    () => (readTopAnimeSync(1, PER_PAGE) ?? []).length === 0
+    () => (AnimeRepository.getTopAnimeSync(1, PER_PAGE) ?? []).length === 0
   );
   const [error, setError] = useState<string | null>(null);
   const hasEnteredRef = useRef(false);
