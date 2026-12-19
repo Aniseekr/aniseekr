@@ -1,21 +1,12 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Spacing, Typography, Radius } from '../../constants/DesignSystem';
 import { useT } from '../../libs/i18n';
 import { useTheme } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
+import { ThemedBottomSheet, ThemedButton, ThemedIconButton, ThemedText } from '../themed';
 import type {
   ShareEntry,
   ShareSourceItem,
@@ -41,12 +32,13 @@ function ShareListEditorComponent({
   const t = useT();
   const [entries, setEntries] = useState<ShareEntry[]>([]);
   const [query, setQuery] = useState('');
-  const [pickerVisible, setPickerVisible] = useState(false);
+  const [mode, setMode] = useState<'list' | 'picker'>('list');
 
   useEffect(() => {
     if (visible && build) {
       setEntries(build.entries);
       setQuery('');
+      setMode('list');
     }
   }, [visible, build]);
 
@@ -106,7 +98,7 @@ function ShareListEditorComponent({
       ];
       return next.slice(0, limit);
     });
-    setPickerVisible(false);
+    setMode('list');
   };
 
   const filteredSource = useMemo(() => {
@@ -125,278 +117,242 @@ function ShareListEditorComponent({
 
   if (!build) return null;
 
+  const isPicker = mode === 'picker';
+
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.background.secondary,
-              borderColor: theme.glassBorder,
-            },
-          ]}>
-          <View style={styles.header}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.title, { color: theme.text.primary }]}>
-                {t(build.template.titleKey)}
-              </Text>
-              <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
-                {t('collectionUi.sharePicks', { count: entries.length, limit })}
-              </Text>
-            </View>
-            <TouchableOpacity onPress={onClose} hitSlop={8}>
-              <MaterialIcons name="close" size={24} color={theme.text.primary} />
-            </TouchableOpacity>
-          </View>
-
-          <FlatList
-            data={entries}
-            keyExtractor={(e, i) => `${e.animeId}-${i}`}
-            ItemSeparatorComponent={() => <View style={{ height: Spacing.xs }} />}
-            renderItem={({ item, index }) => (
-              <View
-                style={[
-                  styles.row,
-                  {
-                    backgroundColor: theme.background.tertiary,
-                    borderColor: theme.glassBorder,
-                  },
-                ]}>
-                <Text style={[styles.rowIndex, { color: theme.text.secondary }]}>{index + 1}</Text>
-                {item.coverUrl ? (
-                  <Image source={{ uri: item.coverUrl }} style={styles.cover} contentFit="cover" />
-                ) : (
-                  <View style={[styles.cover, styles.coverFallback]}>
-                    <MaterialIcons name="image" size={20} color={theme.text.tertiary} />
-                  </View>
-                )}
-                <View style={styles.meta}>
-                  <Text style={[styles.metaTitle, { color: theme.text.primary }]} numberOfLines={2}>
-                    {item.title}
-                  </Text>
-                  <View style={styles.metaSubRow}>
-                    {item.year ? (
-                      <Text style={[styles.metaSub, { color: theme.text.secondary }]}>
-                        {item.year}
-                      </Text>
-                    ) : null}
-                    {typeof item.score === 'number' ? (
-                      <Text style={[styles.metaSub, { color: theme.text.secondary }]}>
-                        ★ {(item.score / 10).toFixed(1)}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-                <View style={styles.actions}>
-                  <TouchableOpacity
-                    onPress={() => moveUp(index)}
-                    hitSlop={8}
-                    disabled={index === 0}>
-                    <MaterialIcons
-                      name="arrow-upward"
-                      size={20}
-                      color={index === 0 ? theme.text.tertiary : theme.text.primary}
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => moveDown(index)}
-                    hitSlop={8}
-                    disabled={index === entries.length - 1}>
-                    <MaterialIcons
-                      name="arrow-downward"
-                      size={20}
-                      color={
-                        index === entries.length - 1 ? theme.text.tertiary : theme.text.primary
-                      }
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => remove(index)} hitSlop={8}>
-                    <MaterialIcons name="delete-outline" size={20} color={theme.text.primary} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-            ListEmptyComponent={
-              <Text style={[styles.empty, { color: theme.text.secondary }]}>
-                {t('collectionUi.noPicksYetTapAdd')}
-              </Text>
-            }
-            style={styles.list}
-            contentContainerStyle={{ paddingBottom: Spacing.md }}
+    <ThemedBottomSheet visible={visible} onClose={isPicker ? () => setMode('list') : onClose}>
+      <View style={styles.body}>
+        <View style={styles.sheetHeader}>
+          <ThemedText variant="titleLarge" weight="700" style={{ flex: 1 }}>
+            {isPicker ? t('collectionUi.pickAnime') : t(build.template.titleKey)}
+          </ThemedText>
+          <ThemedIconButton
+            size={34}
+            accessibilityLabel={t('common.close')}
+            icon={(c) => <MaterialIcons name="close" size={20} color={c} />}
+            onPress={isPicker ? () => setMode('list') : onClose}
           />
-
-          <View style={styles.footer}>
-            <Pressable
-              onPress={() => {
-                hapticsBridge.tap();
-                setPickerVisible(true);
-              }}
-              disabled={entries.length >= limit}
-              style={({ pressed }) => [
-                styles.footerButton,
+        </View>
+        {isPicker ? (
+          <>
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('collectionUi.searchYourCollection')}
+              placeholderTextColor={theme.text.tertiary}
+              style={[
+                styles.search,
                 {
                   backgroundColor: theme.background.tertiary,
                   borderColor: theme.glassBorder,
-                  opacity: entries.length >= limit ? 0.5 : pressed ? 0.85 : 1,
+                  color: theme.text.primary,
                 },
-              ]}>
-              <MaterialIcons name="add" size={18} color={theme.text.primary} />
-              <Text style={[styles.footerButtonText, { color: theme.text.primary }]}>
-                {t('collectionUi.addAnime')}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={handleSave}
-              disabled={entries.length === 0}
-              style={({ pressed }) => [
-                styles.footerButton,
-                {
-                  backgroundColor: theme.accent,
-                  borderColor: theme.accent,
-                  opacity: entries.length === 0 ? 0.5 : pressed ? 0.85 : 1,
-                },
-              ]}>
-              <MaterialIcons name="check" size={18} color="#0E0A06" />
-              <Text style={[styles.footerButtonText, { color: '#0E0A06' }]}>
-                {t('common.save')}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <Modal
-          visible={pickerVisible}
-          animationType="slide"
-          transparent
-          onRequestClose={() => setPickerVisible(false)}>
-          <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-            <View style={styles.overlay}>
-              <View
-                style={[
-                  styles.sheet,
-                  {
-                    backgroundColor: theme.background.secondary,
-                    borderColor: theme.glassBorder,
-                  },
-                ]}>
-                <View style={styles.header}>
-                  <Text style={[styles.title, { color: theme.text.primary }]}>
-                    {t('collectionUi.pickAnime')}
-                  </Text>
-                  <TouchableOpacity onPress={() => setPickerVisible(false)} hitSlop={8}>
-                    <MaterialIcons name="close" size={24} color={theme.text.primary} />
-                  </TouchableOpacity>
-                </View>
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder={t('collectionUi.searchYourCollection')}
-                  placeholderTextColor={theme.text.tertiary}
-                  style={[
-                    styles.search,
+              ]}
+            />
+            <FlatList
+              data={filteredSource}
+              keyExtractor={(it) => it.id}
+              keyboardShouldPersistTaps="handled"
+              style={styles.list}
+              renderItem={({ item }) => (
+                <Pressable
+                  onPress={() => addEntry(item)}
+                  style={({ pressed }) => [
+                    styles.row,
                     {
                       backgroundColor: theme.background.tertiary,
                       borderColor: theme.glassBorder,
-                      color: theme.text.primary,
+                      opacity: pressed ? 0.85 : 1,
                     },
-                  ]}
-                />
-                <FlatList
-                  data={filteredSource}
-                  keyExtractor={(it) => it.id}
-                  style={styles.list}
-                  renderItem={({ item }) => (
-                    <Pressable
-                      onPress={() => addEntry(item)}
-                      style={({ pressed }) => [
-                        styles.row,
-                        {
-                          backgroundColor: theme.background.tertiary,
-                          borderColor: theme.glassBorder,
-                          opacity: pressed ? 0.85 : 1,
-                        },
+                  ]}>
+                  {item.coverUrl ? (
+                    <Image
+                      source={{ uri: item.coverUrl }}
+                      style={[styles.cover, { backgroundColor: theme.background.secondary }]}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.cover,
+                        styles.coverFallback,
+                        { backgroundColor: theme.background.secondary },
                       ]}>
-                      {item.coverUrl ? (
-                        <Image
-                          source={{ uri: item.coverUrl }}
-                          style={styles.cover}
-                          contentFit="cover"
-                        />
-                      ) : (
-                        <View style={[styles.cover, styles.coverFallback]}>
-                          <MaterialIcons name="image" size={20} color={theme.text.tertiary} />
-                        </View>
-                      )}
-                      <View style={styles.meta}>
-                        <Text
-                          style={[styles.metaTitle, { color: theme.text.primary }]}
-                          numberOfLines={2}>
-                          {item.title}
-                        </Text>
-                        <View style={styles.metaSubRow}>
-                          {item.year ? (
-                            <Text style={[styles.metaSub, { color: theme.text.secondary }]}>
-                              {item.year}
-                            </Text>
-                          ) : null}
-                          {typeof item.score === 'number' ? (
-                            <Text style={[styles.metaSub, { color: theme.text.secondary }]}>
-                              ★ {(item.score / 10).toFixed(1)}
-                            </Text>
-                          ) : null}
-                        </View>
-                      </View>
-                      <MaterialIcons name="add" size={22} color={theme.accent} />
-                    </Pressable>
+                      <MaterialIcons name="image" size={20} color={theme.text.tertiary} />
+                    </View>
                   )}
-                  ItemSeparatorComponent={() => <View style={{ height: Spacing.xs }} />}
-                  ListEmptyComponent={
-                    <Text style={[styles.empty, { color: theme.text.secondary }]}>
-                      {t('collectionUi.noMatchingAnimeInYour')}
-                    </Text>
-                  }
-                  contentContainerStyle={{ paddingBottom: Spacing.md }}
+                  <View style={styles.meta}>
+                    <ThemedText variant="titleSmall" weight="600" numberOfLines={2}>
+                      {item.title}
+                    </ThemedText>
+                    <View style={styles.metaSubRow}>
+                      {item.year ? (
+                        <ThemedText variant="captionSmall" tone="secondary">
+                          {item.year}
+                        </ThemedText>
+                      ) : null}
+                      {typeof item.score === 'number' ? (
+                        <ThemedText variant="captionSmall" tone="secondary">
+                          ★ {(item.score / 10).toFixed(1)}
+                        </ThemedText>
+                      ) : null}
+                    </View>
+                  </View>
+                  <MaterialIcons name="add-circle-outline" size={24} color={theme.accent} />
+                </Pressable>
+              )}
+              ItemSeparatorComponent={() => <View style={{ height: Spacing.xs }} />}
+              ListEmptyComponent={
+                <ThemedText variant="bodyMedium" tone="secondary" style={styles.empty}>
+                  {t('collectionUi.noMatchingAnimeInYour')}
+                </ThemedText>
+              }
+              contentContainerStyle={{ paddingBottom: Spacing.sm }}
+            />
+            <ThemedButton
+              variant="secondary"
+              size="md"
+              fullWidth
+              label={t('common.back')}
+              onPress={() => setMode('list')}
+            />
+          </>
+        ) : (
+          <>
+            <ThemedText variant="caption" tone="secondary">
+              {t('collectionUi.sharePicks', { count: entries.length, limit })}
+            </ThemedText>
+            <FlatList
+              data={entries}
+              keyExtractor={(e, i) => `${e.animeId}-${i}`}
+              ItemSeparatorComponent={() => <View style={{ height: Spacing.xs }} />}
+              renderItem={({ item, index }) => (
+                <View
+                  style={[
+                    styles.row,
+                    {
+                      backgroundColor: theme.background.tertiary,
+                      borderColor: theme.glassBorder,
+                    },
+                  ]}>
+                  <ThemedText
+                    variant="titleSmall"
+                    weight="700"
+                    tone="secondary"
+                    style={styles.rowIndex}>
+                    {index + 1}
+                  </ThemedText>
+                  {item.coverUrl ? (
+                    <Image
+                      source={{ uri: item.coverUrl }}
+                      style={[styles.cover, { backgroundColor: theme.background.secondary }]}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.cover,
+                        styles.coverFallback,
+                        { backgroundColor: theme.background.secondary },
+                      ]}>
+                      <MaterialIcons name="image" size={20} color={theme.text.tertiary} />
+                    </View>
+                  )}
+                  <View style={styles.meta}>
+                    <ThemedText variant="titleSmall" weight="600" numberOfLines={2}>
+                      {item.title}
+                    </ThemedText>
+                    <View style={styles.metaSubRow}>
+                      {item.year ? (
+                        <ThemedText variant="captionSmall" tone="secondary">
+                          {item.year}
+                        </ThemedText>
+                      ) : null}
+                      {typeof item.score === 'number' ? (
+                        <ThemedText variant="captionSmall" tone="secondary">
+                          ★ {(item.score / 10).toFixed(1)}
+                        </ThemedText>
+                      ) : null}
+                    </View>
+                  </View>
+                  <View style={styles.actions}>
+                    <ThemedIconButton
+                      size={32}
+                      disabled={index === 0}
+                      accessibilityLabel={t('collectionUi.moveEntryUp')}
+                      icon={(c) => <MaterialIcons name="arrow-upward" size={18} color={c} />}
+                      onPress={() => moveUp(index)}
+                    />
+                    <ThemedIconButton
+                      size={32}
+                      disabled={index === entries.length - 1}
+                      accessibilityLabel={t('collectionUi.moveEntryDown')}
+                      icon={(c) => <MaterialIcons name="arrow-downward" size={18} color={c} />}
+                      onPress={() => moveDown(index)}
+                    />
+                    <ThemedIconButton
+                      size={32}
+                      accessibilityLabel={t('common.delete')}
+                      icon={() => (
+                        <MaterialIcons name="delete-outline" size={18} color={theme.status.error} />
+                      )}
+                      onPress={() => remove(index)}
+                    />
+                  </View>
+                </View>
+              )}
+              ListEmptyComponent={
+                <ThemedText variant="bodyMedium" tone="secondary" style={styles.empty}>
+                  {t('collectionUi.noPicksYetTapAdd')}
+                </ThemedText>
+              }
+              style={styles.list}
+              contentContainerStyle={{ paddingBottom: Spacing.sm }}
+            />
+
+            <View style={styles.footer}>
+              <View style={{ flex: 1 }}>
+                <ThemedButton
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                  disabled={entries.length >= limit}
+                  label={t('collectionUi.addAnime')}
+                  icon={<MaterialIcons name="add" size={18} color={theme.text.primary} />}
+                  onPress={() => setMode('picker')}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <ThemedButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  disabled={entries.length === 0}
+                  label={t('common.save')}
+                  onPress={handleSave}
                 />
               </View>
             </View>
-          </KeyboardAvoidingView>
-        </Modal>
+          </>
+        )}
       </View>
-    </Modal>
+    </ThemedBottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'flex-end',
+  body: {
+    gap: Spacing.sm,
+    maxHeight: 520,
   },
-  sheet: {
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.lg,
-    maxHeight: '88%',
-  },
-  header: {
+  sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  title: {
-    ...Typography.headlineSmall,
-    fontWeight: '700',
-  },
-  subtitle: {
-    ...Typography.captionSmall,
-    marginTop: 2,
+    gap: Spacing.sm,
   },
   list: {
     flexGrow: 0,
+    maxHeight: 340,
   },
   row: {
     flexDirection: 'row',
@@ -408,16 +364,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   rowIndex: {
-    ...Typography.titleSmall,
     width: 22,
     textAlign: 'center',
-    fontWeight: '700',
   },
   cover: {
     width: 40,
     height: 56,
     borderRadius: Radius.sm,
-    backgroundColor: '#222',
   },
   coverFallback: {
     alignItems: 'center',
@@ -426,53 +379,30 @@ const styles = StyleSheet.create({
   meta: {
     flex: 1,
   },
-  metaTitle: {
-    ...Typography.titleSmall,
-    fontWeight: '600',
-  },
   metaSubRow: {
     flexDirection: 'row',
     gap: 8,
     marginTop: 4,
   },
-  metaSub: {
-    ...Typography.captionSmall,
-  },
   actions: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 4,
     alignItems: 'center',
   },
   empty: {
-    ...Typography.bodyMedium,
     textAlign: 'center',
     paddingVertical: Spacing.lg,
   },
   footer: {
     flexDirection: 'row',
-    gap: Spacing.xs,
-    marginTop: Spacing.sm,
-  },
-  footerButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-  },
-  footerButtonText: {
-    ...Typography.titleSmall,
-    fontWeight: '700',
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
   },
   search: {
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: Radius.card,
     borderWidth: 1,
-    marginBottom: Spacing.sm,
     ...Typography.bodyMedium,
   },
 });

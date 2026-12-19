@@ -34,6 +34,9 @@
     "disabled": "Disabled",
     "comingSoon": "Coming soon",
     "undo": "Undo",
+    "share": "Share",
+    "clear": "Clear",
+    "undo": "Undo",
     "clear": "Clear",
     "clear": "Clear"
   },
@@ -2185,6 +2188,8 @@
     }
   },
   "collectionUi": {
+    "moveEntryUp": "Move up",
+    "moveEntryDown": "Move down",
     "addAnime": "Add anime",
     "addFolder": "Add folder",
     "addToCollection": "Add to collection",

@@ -34,6 +34,9 @@
     "disabled": "已停用",
     "comingSoon": "即將推出",
     "undo": "復原",
+    "share": "分享",
+    "clear": "清除",
+    "undo": "復原",
     "clear": "清除",
     "clear": "清除"
   },
@@ -2145,6 +2148,8 @@
     }
   },
   "collectionUi": {
+    "moveEntryUp": "往上移",
+    "moveEntryDown": "往下移",
     "addAnime": "新增動畫",
     "addFolder": "新增資料夾",
     "addToCollection": "加入收藏",
