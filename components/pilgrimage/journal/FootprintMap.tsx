@@ -145,7 +145,7 @@ export function FootprintMap() {
       {footprint.prefectures.length ? (
         <View>
           {footprint.prefectures.map((pref, index) => (
-            <Animated.View key={pref.code} entering={listItemEnter(index)}>
+            <Animated.View key={pref.code} entering={listItemEnter(Math.min(index, 8))}>
               <Pressable
                 onPress={() => open(pref.code)}
                 accessibilityRole="button"

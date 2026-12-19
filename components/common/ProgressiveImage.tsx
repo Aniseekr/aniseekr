@@ -25,8 +25,18 @@ function ProgressiveImageComponent({
   style,
   ...rest
 }: ProgressiveImageProps) {
+  const uri = typeof source === 'number' ? source : source.uri;
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
+  // Recycled list cells swap `source` in place: reset the load flags during
+  // render so the new image gets its own shimmer instead of inheriting the
+  // previous cell's `loaded` / `errored` state.
+  const [shownUri, setShownUri] = useState(uri);
+  if (shownUri !== uri) {
+    setShownUri(uri);
+    setLoaded(false);
+    setErrored(false);
+  }
 
   return (
     <View style={[{ borderRadius, overflow: 'hidden' }, containerStyle]}>
@@ -44,6 +54,7 @@ function ProgressiveImageComponent({
         contentFit={contentFit}
         transition={transition}
         cachePolicy="memory-disk"
+        recyclingKey={typeof uri === 'string' ? uri : undefined}
         style={[styles.image, style]}
         onLoadEnd={() => setLoaded(true)}
         onError={() => setErrored(true)}
