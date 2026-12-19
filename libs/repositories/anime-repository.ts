@@ -23,7 +23,7 @@ import { platformCircuits } from '../clients/http-utils';
 import { AniListClient, type AniListAnime } from '../clients/anilist-client';
 import { BangumiClient, type BangumiV0Subject } from '../clients/bangumi-client';
 import { titleLocalizationService } from '../services/title-localization-service';
-import { LocalDB } from '../db';
+import { LocalDB, type BatchMappingPlatform } from '../db';
 import { IMAGE_PRIORITY, type ImageType, UnifiedAnimeItem } from '../models/unified-anime-item';
 import type { PlatformImageData } from '../models/platform-image-data';
 import type { PlatformType } from '../services/auth/types';
@@ -68,6 +68,8 @@ const LEGACY_SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 // Total per-page survival = TTL (1h) + grace (23h) so a stale-but-recent page
 // can render instantly while a background refresh runs.
 const SEASONAL_PAGE_GRACE_MS = 23 * 60 * 60 * 1000;
+const LEGACY_LIST_GRACE_MS = 23 * 60 * 60 * 1000;
+const LEGACY_DETAIL_GRACE_MS = 6 * 24 * 60 * 60 * 1000;
 const COMMON_SOURCE_PAGE_SIZES = new Set([20, 25]);
 
 interface SeasonalPageCacheEntry {
@@ -664,13 +666,12 @@ export class AnimeRepository {
   private async anchorToAniList(items: UnifiedAnimeItem[]): Promise<UnifiedAnimeItem[]> {
     if (items.every((item) => item.platformData.anilist?.id)) return items;
 
-    const resolved = await Promise.all(
-      items.map(async (item) => ({
-        item,
-        anilistId: await this.mappedAniListId(item),
-        malId: item.idMal ?? numericId(item.platformData.myanimelist?.id),
-      }))
-    );
+    const mappedIds = await this.batchMappedAniListIds(items);
+    const resolved = items.map((item, idx) => ({
+      item,
+      anilistId: mappedIds[idx],
+      malId: item.idMal ?? numericId(item.platformData.myanimelist?.id),
+    }));
 
     const anilistIds = unique(resolved.map((r) => r.anilistId));
     const malIds = unique(resolved.filter((r) => r.anilistId == null).map((r) => r.malId));
@@ -727,6 +728,53 @@ export class AnimeRepository {
       );
     }
     return anchored;
+  }
+
+  private async batchMappedAniListIds(items: UnifiedAnimeItem[]): Promise<(number | null)[]> {
+    const proto = Object.getPrototypeOf(idMappingService) as typeof idMappingService | null;
+    const canBatchSql =
+      this.idMapping === idMappingService &&
+      (!proto ||
+        (this.idMapping.translate === proto.translate && this.idMapping.mapID === proto.mapID));
+
+    if (!canBatchSql) {
+      return Promise.all(items.map((item) => this.mappedAniListId(item)));
+    }
+
+    const results: (number | null)[] = new Array(items.length).fill(null);
+
+    for (const platform of ANCHOR_SOURCE_PLATFORMS) {
+      const pendingIndices: number[] = [];
+      const pendingIds: string[] = [];
+
+      for (let i = 0; i < items.length; i++) {
+        if (results[i] != null || items[i].platformData.anilist?.id) continue;
+        const rawId = items[i].platformData[platform]?.id;
+        if (!rawId) continue;
+
+        const manual = numericId(this.idMapping.getManualMapping(platform, rawId, 'anilist'));
+        if (manual != null) {
+          results[i] = manual;
+          continue;
+        }
+        pendingIndices.push(i);
+        pendingIds.push(rawId);
+      }
+
+      if (pendingIds.length === 0) continue;
+
+      try {
+        const lookup = await LocalDB.batchLookupAniListIds(platform, pendingIds);
+        for (let k = 0; k < pendingIndices.length; k++) {
+          const mapped = lookup.get(pendingIds[k]);
+          if (mapped != null) results[pendingIndices[k]] = mapped;
+        }
+      } catch (err) {
+        Logger.warn(`[AnimeRepository] batch id mapping ${platform}→anilist failed`, err);
+      }
+    }
+
+    return results;
   }
 
   private async mappedAniListId(item: UnifiedAnimeItem): Promise<number | null> {
@@ -1067,21 +1115,22 @@ export class AnimeRepository {
 
   static async getTopAnime(page = 1, perPage = 20): Promise<Anime[]> {
     const cacheKey = `top_anime_${page}_pp${perPage}_r${r18CacheFlag()}`;
-    const cached = await CacheService.get<AniListAnime[]>(cacheKey);
-    if (cached) return cached.map(mapAniListToAnime);
-
-    const data = filterAniListAnime(
-      await AniListClient.getTopAnime(page, perPage, legacyAniListOptions())
+    const data = await fetchLegacyWithSWR<AniListAnime[]>(
+      cacheKey,
+      async () =>
+        filterAniListAnime(await AniListClient.getTopAnime(page, perPage, legacyAniListOptions())),
+      LEGACY_LIST_CACHE_TTL_MS,
+      { graceMs: LEGACY_LIST_GRACE_MS, shouldStore: (rows) => rows.length > 0 }
     );
-    await CacheService.set(cacheKey, data, LEGACY_LIST_CACHE_TTL_MS);
     return data.map(mapAniListToAnime);
   }
 
   static getTrendingAnimeSync(page = 1, perPage = 20): Anime[] | null {
-    const cached = CacheService.getSync<AniListAnime[]>(
-      `trending_anime_${page}_pp${perPage}_r${r18CacheFlag()}`
+    const cached = CacheService.getSyncWithMeta<AniListAnime[]>(
+      `trending_anime_${page}_pp${perPage}_r${r18CacheFlag()}`,
+      LEGACY_LIST_GRACE_MS
     );
-    return cached ? filterAniListAnime(cached).map(mapAniListToAnime) : null;
+    return cached ? filterAniListAnime(cached.value).map(mapAniListToAnime) : null;
   }
 
   static getSeasonalAnimeSync(season?: string, year?: number): Anime[] | null {
@@ -1150,14 +1199,16 @@ export class AnimeRepository {
 
   static async getTrendingAnime(page = 1, perPage = 20, forceRefresh = false): Promise<Anime[]> {
     const cacheKey = `trending_anime_${page}_pp${perPage}_r${r18CacheFlag()}`;
-    const cached = forceRefresh ? null : await CacheService.get<AniListAnime[]>(cacheKey);
-    if (cached) return filterAniListAnime(cached).map(mapAniListToAnime);
-
-    const data = filterAniListAnime(
-      await AniListClient.getTrendingAnime(page, perPage, legacyAniListOptions())
+    const data = await fetchLegacyWithSWR<AniListAnime[]>(
+      cacheKey,
+      async () =>
+        filterAniListAnime(
+          await AniListClient.getTrendingAnime(page, perPage, legacyAniListOptions())
+        ),
+      LEGACY_LIST_CACHE_TTL_MS,
+      { graceMs: LEGACY_LIST_GRACE_MS, forceRefresh, shouldStore: (rows) => rows.length > 0 }
     );
-    await CacheService.set(cacheKey, data, LEGACY_LIST_CACHE_TTL_MS);
-    return data.map(mapAniListToAnime);
+    return filterAniListAnime(data).map(mapAniListToAnime);
   }
 
   static async getSeasonalAnime(
@@ -1276,44 +1327,48 @@ export class AnimeRepository {
     const cacheQuery = variants.length > 1 ? [...variants].sort().join('|') : query;
     // v2: search sort changed POPULARITY_DESC → SEARCH_MATCH; old entries hold stale order.
     const cacheKey = `search_v2_${cacheQuery}_${page}_r${r18CacheFlag()}`;
-    const cached = await CacheService.get<AniListAnime[]>(cacheKey);
-    if (cached) return cached.map(mapAniListToAnime);
+    const data = await fetchLegacyWithSWR<AniListAnime[]>(
+      cacheKey,
+      async () => {
+        // Kick the Bangumi CJK recall search BEFORE awaiting AniList so both run
+        // concurrently — the merge then costs only the slower of the two.
+        const bangumiSubjects =
+          page === 1 && CJK_QUERY_RE.test(query) ? searchBangumiSubjects(variants) : null;
 
-    // Kick the Bangumi CJK recall search BEFORE awaiting AniList so both run
-    // concurrently — the merge then costs only the slower of the two.
-    const bangumiSubjects =
-      page === 1 && CJK_QUERY_RE.test(query) ? searchBangumiSubjects(variants) : null;
-
-    let data: AniListAnime[];
-    if (variants.length === 1) {
-      data = filterAniListAnime(
-        await AniListClient.searchAnime(query, page, 20, legacyAniListOptions())
-      );
-    } else {
-      const lists = await Promise.all(
-        variants.map((v) =>
-          AniListClient.searchAnime(v, page, 20, legacyAniListOptions())
-            .then(filterAniListAnime)
-            .catch((err) => {
-              Logger.warn(`[AnimeRepository] legacy search variant '${v}' failed`, err);
-              return [] as AniListAnime[];
-            })
-        )
-      );
-      const seen = new Set<number>();
-      data = [];
-      for (const list of lists) {
-        for (const item of list) {
-          if (seen.has(item.id)) continue;
-          seen.add(item.id);
-          data.push(item);
+        let fetched: AniListAnime[];
+        if (variants.length === 1) {
+          fetched = filterAniListAnime(
+            await AniListClient.searchAnime(query, page, 20, legacyAniListOptions())
+          );
+        } else {
+          const lists = await Promise.all(
+            variants.map((v) =>
+              AniListClient.searchAnime(v, page, 20, legacyAniListOptions())
+                .then(filterAniListAnime)
+                .catch((err) => {
+                  Logger.warn(`[AnimeRepository] legacy search variant '${v}' failed`, err);
+                  return [] as AniListAnime[];
+                })
+            )
+          );
+          const seen = new Set<number>();
+          fetched = [];
+          for (const list of lists) {
+            for (const item of list) {
+              if (seen.has(item.id)) continue;
+              seen.add(item.id);
+              fetched.push(item);
+            }
+          }
         }
-      }
-    }
-    if (bangumiSubjects) {
-      data = await mergeBangumiCnRecall(await bangumiSubjects, data);
-    }
-    await CacheService.set(cacheKey, data, LEGACY_SEARCH_CACHE_TTL_MS);
+        if (bangumiSubjects) {
+          fetched = await mergeBangumiCnRecall(await bangumiSubjects, fetched);
+        }
+        return fetched;
+      },
+      LEGACY_SEARCH_CACHE_TTL_MS,
+      { graceMs: LEGACY_SEARCH_CACHE_TTL_MS }
+    );
     return data.map(mapAniListToAnime);
   }
 
@@ -1390,20 +1445,24 @@ export class AnimeRepository {
    */
   static getAnimeDetailsSync(id: string): Anime | null {
     const cacheKey = `anime_detail_${id}_r${r18CacheFlag()}`;
-    const cached = CacheService.getSync<AniListAnime>(cacheKey);
-    return cached ? mapAniListDetailToAnime(cached) : null;
+    const cached = CacheService.getSyncWithMeta<AniListAnime>(cacheKey, LEGACY_DETAIL_GRACE_MS);
+    return cached ? mapAniListDetailToAnime(cached.value) : null;
   }
 
   static async getAnimeDetails(id: string): Promise<Anime> {
     const cacheKey = `anime_detail_${id}_r${r18CacheFlag()}`;
-    const cached = await CacheService.get<AniListAnime>(cacheKey);
-    if (cached) return mapAniListDetailToAnime(cached);
-
-    const data = await AniListClient.getAnimeDetails(Number(id));
-    if (!dataSourceConfig.allowR18Content && !isAniListAnimeSFW(data)) {
-      throw new Error('Adult content is hidden by current settings');
-    }
-    await CacheService.set(cacheKey, data, LEGACY_DETAIL_CACHE_TTL_MS);
+    const data = await fetchLegacyWithSWR<AniListAnime>(
+      cacheKey,
+      async () => {
+        const fetched = await AniListClient.getAnimeDetails(Number(id));
+        if (!dataSourceConfig.allowR18Content && !isAniListAnimeSFW(fetched)) {
+          throw new Error('Adult content is hidden by current settings');
+        }
+        return fetched;
+      },
+      LEGACY_DETAIL_CACHE_TTL_MS,
+      { graceMs: LEGACY_DETAIL_GRACE_MS }
+    );
     return mapAniListDetailToAnime(data);
   }
 
@@ -1435,10 +1494,10 @@ export class AnimeRepository {
         title: title || id,
         image,
       });
-      const collection = await LocalDB.getFavorites();
+      const collectionSize = await LocalDB.getFavoriteCount();
       await achievementService.track('rating.like', 1, stats.likedCount);
       await achievementService.track('collection.add', 1);
-      await achievementService.track('collection.size', 0, collection.length);
+      await achievementService.track('collection.size', 0, collectionSize);
     } else {
       await achievementService.track('rating.pass', 1);
     }
@@ -1538,6 +1597,29 @@ function mapAniListDetailToAnime(item: AniListAnime): Anime {
 }
 
 // MARK: - Helpers
+
+async function fetchLegacyWithSWR<T>(
+  cacheKey: string,
+  fetcher: () => Promise<T>,
+  ttlMs: number,
+  options: {
+    graceMs?: number;
+    forceRefresh?: boolean;
+    shouldStore?: (value: T) => boolean;
+  } = {}
+): Promise<T> {
+  const { graceMs = 0, forceRefresh = false, shouldStore } = options;
+  if (!forceRefresh) {
+    const cached = await CacheService.getWithMeta<T>(cacheKey, graceMs);
+    if (cached) {
+      if (cached.isStale) {
+        void CacheService.refresh(cacheKey, fetcher, ttlMs, shouldStore).catch(() => undefined);
+      }
+      return cached.value;
+    }
+  }
+  return CacheService.refresh(cacheKey, fetcher, ttlMs, shouldStore);
+}
 
 function loadLegacySeasonalPage(
   season: string,
@@ -1714,7 +1796,7 @@ const defaultAniListLookup: AniListLookup = {
 };
 
 const ANILIST_LOOKUP_CHUNK = 50;
-const ANCHOR_SOURCE_PLATFORMS: readonly PlatformType[] = [
+const ANCHOR_SOURCE_PLATFORMS: readonly BatchMappingPlatform[] = [
   'myanimelist',
   'bangumi',
   'kitsu',
