@@ -7,7 +7,6 @@ import {
   SubscriptionState,
 } from '../libs/services/subscription/subscription-service';
 import { FeatureFlags } from '../constants/FeatureFlags';
-import { runAfterInteractions } from '../libs/utils/after-interactions';
 
 interface SubscriptionContextValue extends SubscriptionState {
   /** Real paid entitlement. Unlike `isPro`, never forced on by the free-version posture. */
@@ -44,20 +43,15 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    // Cold-start RevenueCat configure()/reload() is network + native work that
-    // would compete with the splash animation and the home prefetch. Nothing on
-    // the first screen needs entitlement, so run it once the JS thread is idle.
-    const handle = runAfterInteractions(() => {
-      (async () => {
-        await subscriptionService.configure();
-        if (!mounted) return;
-        await reload();
-        if (!mounted) return;
-        setLoading(false);
-      })().catch((error) => {
-        console.error('[subscription] init failed', error);
-        if (mounted) setLoading(false);
-      });
+    (async () => {
+      await subscriptionService.configure();
+      if (!mounted) return;
+      await reload();
+      if (!mounted) return;
+      setLoading(false);
+    })().catch((error) => {
+      console.error('[subscription] init failed', error);
+      if (mounted) setLoading(false);
     });
 
     const unsub = subscriptionService.subscribe((next) => {
@@ -66,7 +60,6 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
     return () => {
       mounted = false;
-      handle.cancel();
       unsub();
     };
   }, [reload]);
@@ -103,22 +96,22 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   return <SubscriptionContext.Provider value={value}>{children}</SubscriptionContext.Provider>;
 }
 
-const FALLBACK_VALUE: SubscriptionContextValue = {
-  ...ANONYMOUS_STATE,
-  adFree: ANONYMOUS_STATE.isPro,
-  offerings: [],
-  loading: false,
-  refresh: async () => undefined,
-  purchase: async () => ANONYMOUS_STATE,
-  restore: async () => ANONYMOUS_STATE,
-  identify: async () => undefined,
-  signOut: async () => undefined,
-};
-
 export function useSubscription(): SubscriptionContextValue {
   const ctx = use(SubscriptionContext);
-  const base = ctx ?? FALLBACK_VALUE;
+  const base: SubscriptionContextValue = ctx ?? {
+    ...ANONYMOUS_STATE,
+    adFree: ANONYMOUS_STATE.isPro,
+    offerings: [],
+    loading: false,
+    refresh: async () => undefined,
+    purchase: async () => ANONYMOUS_STATE,
+    restore: async () => ANONYMOUS_STATE,
+    identify: async () => undefined,
+    signOut: async () => undefined,
+  };
   // When premium is disabled, unlock premium features. Ads key off `adFree`.
-  // Memoized so consumers keep referential equality between renders.
-  return useMemo(() => (FeatureFlags.PREMIUM_ENABLED ? base : { ...base, isPro: true }), [base]);
+  if (!FeatureFlags.PREMIUM_ENABLED) {
+    return { ...base, isPro: true };
+  }
+  return base;
 }

@@ -1,6 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
+import {
+  Alert,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { LibraryHeader } from '../../../components/collection/library/LibraryHeader';
@@ -44,20 +50,13 @@ export default function CollectionScreen() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [screenMode, setScreenMode] = useState<'collect' | 'share'>('collect');
   const [editing, setEditing] = useState<FolderAnimeWithProgress | null>(null);
-  const customFolders = useMemo(
-    () => library.folders?.filter((folder) => !folder.isSystemFolder) ?? [],
-    [library.folders]
-  );
+  const customFolders = library.folders?.filter((folder) => !folder.isSystemFolder) ?? [];
   const custom = library.selected === 'custom';
   const libraryEmpty =
     library.folders?.find((folder) => folder.id === 'system_all')?.animeCount === 0;
-  const data = useMemo<LibraryItem[]>(
-    () =>
-      custom
-        ? customFolders.map((item) => ({ kind: 'folder', item }))
-        : (library.items ?? []).map((item) => ({ kind: 'anime', item })),
-    [custom, customFolders, library.items]
-  );
+  const data: LibraryItem[] = custom
+    ? customFolders.map((item) => ({ kind: 'folder', item }))
+    : (library.items ?? []).map((item) => ({ kind: 'anime', item }));
   const managedFolder = overlay?.kind === 'manage' ? overlay.folder : null;
   const editingFolder = overlay?.kind === 'edit' ? overlay.folder : null;
   // iOS presents one Modal at a time and silently drops one asked for while
@@ -142,7 +141,7 @@ export default function CollectionScreen() {
   const empty = library.error ? (
     <ErrorStateView onRetry={library.reload} />
   ) : !library.ready ? (
-    <Skeleton.PosterGrid count={9} columns={3} posterAspectRatio={2 / 2.8} gap={Spacing.sm} />
+    <Skeleton.PosterGrid count={9} columns={3} aspectRatio={2 / 2.8} gap={Spacing.sm} />
   ) : libraryEmpty && !custom ? (
     <View style={styles.starter}>
       <ThemedText variant="titleLarge" weight="700">
@@ -187,19 +186,30 @@ export default function CollectionScreen() {
     </View>
   );
 
-  const keyExtractor = useCallback((entry: LibraryItem) => `${entry.kind}:${entry.item.id}`, []);
-
-  const renderItem = useCallback(
-    ({ item: entry, index }: ListRenderItemInfo<LibraryItem>) => {
-      const col = index % 3;
-      return (
-        <View
-          style={[
-            styles.cell,
-            {
-              alignItems: col === 0 ? 'flex-start' : col === 2 ? 'flex-end' : 'center',
-            },
-          ]}>
+  return (
+    <SafeAreaView
+      style={[styles.screen, { backgroundColor: theme.background.primary }]}
+      edges={['top']}>
+      {/* Keep the horizontal rail outside the grid's vertical scroll responder. */}
+      <View style={styles.header}>{header}</View>
+      <FlatList<LibraryItem>
+        data={library.ready ? data : []}
+        numColumns={3}
+        keyExtractor={(entry) => `${entry.kind}:${entry.item.id}`}
+        contentContainerStyle={styles.content}
+        columnWrapperStyle={styles.row}
+        refreshControl={
+          <RefreshControl
+            refreshing={library.refreshing}
+            onRefresh={library.refresh}
+            tintColor={theme.accent}
+          />
+        }
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          data.length > 0 && library.error ? <ErrorStateView onRetry={library.reload} /> : undefined
+        }
+        renderItem={({ item: entry }) => (
           <View style={{ width: cardWidth }}>
             {entry.kind === 'anime' ? (
               <LibraryAnimeCard item={entry.item} onLongPress={setEditing} />
@@ -218,35 +228,7 @@ export default function CollectionScreen() {
               />
             )}
           </View>
-        </View>
-      );
-    },
-    [cardWidth, handleEditFolder, openOverlay, router]
-  );
-
-  return (
-    <SafeAreaView
-      style={[styles.screen, { backgroundColor: theme.background.primary }]}
-      edges={['top']}>
-      {/* Keep the horizontal rail outside the grid's vertical scroll responder. */}
-      <View style={styles.header}>{header}</View>
-      <FlashList<LibraryItem>
-        data={library.ready ? data : []}
-        numColumns={3}
-        keyExtractor={keyExtractor}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={library.refreshing}
-            onRefresh={library.refresh}
-            tintColor={theme.accent}
-          />
-        }
-        ListEmptyComponent={empty}
-        ListFooterComponent={
-          data.length > 0 && library.error ? <ErrorStateView onRetry={library.reload} /> : undefined
-        }
-        renderItem={renderItem}
+        )}
       />
       <ThemedBottomSheet
         visible={overlay?.kind === 'menu'}
@@ -337,7 +319,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingHorizontal: Spacing.lg },
   content: { paddingHorizontal: Spacing.lg, paddingBottom: 160 },
-  cell: { flex: 1, paddingBottom: Spacing.md },
+  row: { gap: Spacing.sm, marginBottom: Spacing.md },
   empty: { alignItems: 'center', paddingVertical: Spacing.xl, gap: Spacing.md },
   starter: { paddingVertical: Spacing.lg, gap: Spacing.sm },
   menu: { gap: Spacing.sm },

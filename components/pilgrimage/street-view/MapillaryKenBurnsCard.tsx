@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
-  cancelAnimation,
   Easing,
   interpolate,
   useAnimatedStyle,
@@ -22,7 +21,6 @@ import Animated, {
 
 import { IconSize, Radius, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
-import { useScreenActive } from '../../../hooks/useScreenActive';
 import { useT } from '../../../libs/i18n';
 import type { StreetViewResult } from '../../../libs/services/pilgrimage/street-view/street-view-service';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
@@ -47,7 +45,6 @@ function MapillaryKenBurnsCardComponent({
   const { theme } = useTheme();
   const t = useT();
   const reducedMotion = useReducedMotion();
-  const screenActive = useScreenActive();
   const progress = useSharedValue(0);
   const [width, setWidth] = useState(0);
   const image = result.images[0] ?? null;
@@ -62,21 +59,15 @@ function MapillaryKenBurnsCardComponent({
   );
 
   useEffect(() => {
-    if (!motion.shouldAnimate || !screenActive) {
-      cancelAnimation(progress);
-      progress.value = 0;
-      return;
-    }
     progress.value = 0;
-    progress.value = withRepeat(
-      withTiming(1, { duration: motion.durationMs, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true
-    );
-    return () => {
-      cancelAnimation(progress);
-    };
-  }, [motion.durationMs, motion.shouldAnimate, progress, screenActive]);
+    if (motion.shouldAnimate) {
+      progress.value = withRepeat(
+        withTiming(1, { duration: motion.durationMs, easing: Easing.inOut(Easing.ease) }),
+        -1,
+        true
+      );
+    }
+  }, [motion.durationMs, motion.shouldAnimate, progress]);
 
   const imageMotionStyle = useAnimatedStyle(() => ({
     transform: [

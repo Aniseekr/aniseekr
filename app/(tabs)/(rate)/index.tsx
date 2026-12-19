@@ -157,7 +157,7 @@ export default function DiscoverHome() {
               ) : null}
             </View>
             {state.seasonal.status === 'loading' ? (
-              <Skeleton.AnimeCardList horizontal count={4} cardWidth={96} cardHeight={134} />
+              <Skeleton.AnimeCardList horizontal count={3} />
             ) : state.seasonal.status === 'error' ? (
               <SectionError onRetry={() => void actions.loadSeasonal(true)} />
             ) : (
@@ -242,7 +242,7 @@ export default function DiscoverHome() {
               />
             </View>
             {state.weeklyTrend.status === 'loading' ? (
-              <Skeleton.ListRow count={5} avatarShape="poster" avatarWidth={44} avatarHeight={62} />
+              <Skeleton.ListRow count={5} avatarShape="square" />
             ) : state.weeklyTrend.status === 'error' ? (
               <SectionError onRetry={() => void actions.loadWeeklyTrend(true)} />
             ) : (

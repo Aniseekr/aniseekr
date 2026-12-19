@@ -1,5 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  FlatList,
   Keyboard,
   Platform,
   Pressable,
@@ -9,7 +10,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,7 +19,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Anime } from '../rate/types';
 import { AnimeRepository } from '../../libs/repositories/anime-repository';
-import { prefetchAnimeDetail, pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
+import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
 import { EmptyStateView } from '../common/EmptyStateView';
 import { TrendingSuggestions } from './TrendingSuggestions';
 import { ErrorStateView } from '../common/ErrorStateView';
@@ -55,10 +55,6 @@ import { listItemEnter } from '../../libs/animations/presets';
 import { formatScore } from '../../libs/utils/format-score';
 
 const MAX_RECENT = 8;
-
-function ResultSeparator() {
-  return <View style={{ height: 10 }} />;
-}
 
 /**
  * Synchronous MMKV read for the recent-searches list, used as the `useState`
@@ -151,7 +147,6 @@ export default function SearchScreen() {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const routeQueryRef = useRef(initialQuery);
-  const hasEnteredRef = useRef(false);
 
   // Track the keyboard so the bookmark toast rides above it instead of being
   // covered (this screen intentionally has no KeyboardAvoidingView — the
@@ -450,64 +445,6 @@ export default function SearchScreen() {
 
   const sortLabel = t(SORT_KEYS.find((s) => s.key === sort)?.labelKey ?? 'search.sort.relevance');
 
-  useEffect(() => {
-    if (filteredResults.length === 0) {
-      hasEnteredRef.current = false;
-    } else if (!hasEnteredRef.current) {
-      hasEnteredRef.current = true;
-    }
-  }, [filteredResults.length]);
-
-  const handlePressIn = useCallback(
-    (anime: SearchAnime) => {
-      if (isPilgrimageMode) {
-        if (anime.image) void Image.prefetch(anime.image).catch(() => undefined);
-        return;
-      }
-      prefetchAnimeDetail(anime);
-    },
-    [isPilgrimageMode]
-  );
-
-  const keyExtractor = useCallback((item: SearchAnime) => item.id, []);
-
-  const listExtraData = useMemo(
-    () => ({ resolvingId, trackedIds, bookmarkPendingId }),
-    [resolvingId, trackedIds, bookmarkPendingId]
-  );
-
-  const renderResultItem = useCallback(
-    ({ item, index }: ListRenderItemInfo<SearchAnime>) => {
-      const card = (
-        <ResultCard
-          anime={item}
-          styles={styles}
-          pending={resolvingId === item.id}
-          hasPilgrimage={item.hasPilgrimage === true}
-          isBookmarked={trackedIds.has(item.id)}
-          bookmarkPending={bookmarkPendingId === item.id}
-          onPress={handleSelect}
-          onPressIn={handlePressIn}
-          onBookmarkPress={handleBookmarkToggle}
-        />
-      );
-      return !hasEnteredRef.current && index < 8 ? (
-        <Animated.View entering={listItemEnter(index)}>{card}</Animated.View>
-      ) : (
-        card
-      );
-    },
-    [
-      styles,
-      resolvingId,
-      trackedIds,
-      bookmarkPendingId,
-      handleSelect,
-      handlePressIn,
-      handleBookmarkToggle,
-    ]
-  );
-
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -687,16 +624,15 @@ export default function SearchScreen() {
             />
           </View>
         ) : (
-          <FlashList<SearchAnime>
+          <FlatList
             data={filteredResults}
-            keyExtractor={keyExtractor}
-            extraData={listExtraData}
+            keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
-            ItemSeparatorComponent={ResultSeparator}
             contentContainerStyle={{
               padding: Spacing.md,
               paddingTop: 0,
               paddingBottom: insets.bottom + 100,
+              gap: 10,
             }}
             ListHeaderComponent={
               <View style={styles.sortRow}>
@@ -748,7 +684,24 @@ export default function SearchScreen() {
                 ) : null}
               </View>
             }
-            renderItem={renderResultItem}
+            renderItem={({ item, index }) => {
+              const card = (
+                <ResultCard
+                  anime={item}
+                  pending={resolvingId === item.id}
+                  hasPilgrimage={item.hasPilgrimage === true}
+                  isBookmarked={trackedIds.has(item.id)}
+                  bookmarkPending={bookmarkPendingId === item.id}
+                  onPress={() => handleSelect(item)}
+                  onBookmarkPress={() => handleBookmarkToggle(item)}
+                />
+              );
+              return index < 8 ? (
+                <Animated.View entering={listItemEnter(index)}>{card}</Animated.View>
+              ) : (
+                card
+              );
+            }}
             ListFooterComponent={
               loading ? (
                 <View style={styles.footerLoader}>
@@ -777,11 +730,8 @@ export default function SearchScreen() {
   );
 }
 
-type SearchStyles = ReturnType<typeof makeStyles>;
-
 interface ResultCardProps {
   anime: SearchAnime;
-  styles: SearchStyles;
   pending?: boolean;
   /**
    * Whether Atlas resolved a pilgrimage entry for this anime. Renders a location-pin icon so users can see at a glance
@@ -793,10 +743,9 @@ interface ResultCardProps {
   isBookmarked?: boolean;
   /** True while the bookmark toggle's async write is in flight. */
   bookmarkPending?: boolean;
-  onPress: (anime: SearchAnime) => void;
-  onPressIn?: (anime: SearchAnime) => void;
+  onPress: () => void;
   /** Tap on the bookmark icon. Independent from the row press. */
-  onBookmarkPress?: (anime: SearchAnime) => void;
+  onBookmarkPress?: () => void;
 }
 
 function mapPilgrimageResultToAnime(
@@ -835,19 +784,18 @@ function mapPilgrimageResultToAnime(
   };
 }
 
-const ResultCard = memo(function ResultCard({
+function ResultCard({
   anime,
-  styles,
   pending,
   hasPilgrimage,
   isBookmarked,
   bookmarkPending,
   onPress,
-  onPressIn,
   onBookmarkPress,
 }: ResultCardProps) {
   const t = useT();
   const { theme } = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   // Pilgrimage rows carry a Bangumi id and a title already localized by
   // pilgrimage-localization — don't run them through the AniList-id pipeline.
   const isPilgrimageRow = anime.pilgrimageSource !== undefined;
@@ -860,8 +808,7 @@ const ResultCard = memo(function ResultCard({
   );
   return (
     <Pressable
-      onPress={() => onPress(anime)}
-      onPressIn={onPressIn ? () => onPressIn(anime) : undefined}
+      onPress={onPress}
       disabled={pending}
       accessibilityRole="button"
       accessibilityLabel={
@@ -877,8 +824,6 @@ const ResultCard = memo(function ResultCard({
         style={styles.thumb}
         contentFit="cover"
         transition={150}
-        cachePolicy="memory-disk"
-        recyclingKey={anime.id}
       />
       <View style={styles.resultBody}>
         <View style={styles.resultTitleRow}>
@@ -930,7 +875,7 @@ const ResultCard = memo(function ResultCard({
       <Pressable
         onPress={(e) => {
           e.stopPropagation?.();
-          onBookmarkPress?.(anime);
+          onBookmarkPress?.();
         }}
         hitSlop={6}
         disabled={bookmarkPending}
@@ -953,7 +898,7 @@ const ResultCard = memo(function ResultCard({
       </Pressable>
     </Pressable>
   );
-});
+}
 
 function makeStyles(theme: ThemePalette) {
   return StyleSheet.create({

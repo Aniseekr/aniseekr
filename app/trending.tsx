@@ -4,9 +4,8 @@
 // the section the user tapped lands focused.
 /* eslint-disable no-restricted-syntax -- Existing screen styles predate token lint; Phase 3 only adds first-mount card motion. */
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
@@ -18,8 +17,6 @@ import { ScreenBackButton } from '../components/themed/ScreenHeader';
 import { SegmentedControl } from '../components/themed/SegmentedControl';
 import { ErrorStateView } from '../components/common/ErrorStateView';
 import { AnimeRepository } from '../libs/repositories/anime-repository';
-import type { AniListAnime } from '../libs/clients/anilist-client';
-import { CacheService } from '../libs/services/cache-service';
 import { dataSourceConfig } from '../libs/services/data-source-config';
 import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
 import { sourceStatusBus } from '../libs/services/data-sources/source-status-bus';
@@ -41,35 +38,6 @@ const PER_PAGE = 50;
 // One ad row in the list, after this many ranks. Spaced like the row separator.
 const AD_AFTER_RANK = 5;
 const AD_ROW_STYLE = { marginTop: 10 };
-
-function RowSeparator() {
-  return <View style={{ height: 10 }} />;
-}
-
-function readTopAnimeSync(page: number, perPage: number): Anime[] | null {
-  const r18Flag = dataSourceConfig.allowR18Content ? '1' : '0';
-  const cached = CacheService.getSync<AniListAnime[]>(`top_anime_${page}_pp${perPage}_r${r18Flag}`);
-  if (!cached) return null;
-  return cached.map((item) => ({
-    id: String(item.id),
-    title: item.title.english || item.title.romaji || item.title.native || 'Unknown Title',
-    titleEnglish: item.title.english || undefined,
-    titleRomaji: item.title.romaji || undefined,
-    titleJapanese: item.title.native || undefined,
-    image: item.coverImage.extraLarge || item.coverImage.large,
-    rank: item.averageScore || 0,
-    score: item.averageScore ?? undefined,
-    episodes: item.episodes ?? undefined,
-    type: item.format || 'TV',
-    tags: item.genres.slice(0, 3),
-    mood: item.description
-      ? item.description.replace(/<[^>]*>?/gm, '').substring(0, 100) + '...'
-      : '',
-    durationMinutes: item.duration || 24,
-    startDate: item.startDate || undefined,
-    format: item.format || undefined,
-  }));
-}
 
 function parseRange(value: string | undefined): TrendRange {
   return value === 'all' ? 'all' : 'week';
@@ -94,27 +62,16 @@ export default function TrendingScreen() {
   const [weeklyAnime, setWeeklyAnime] = useState<Anime[]>(
     () => AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []
   );
-  const [allTimeAnime, setAllTimeAnime] = useState<Anime[]>(
-    () => readTopAnimeSync(1, PER_PAGE) ?? []
-  );
+  const [allTimeAnime, setAllTimeAnime] = useState<Anime[]>([]);
   const [loadingWeek, setLoadingWeek] = useState(
     () => (AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []).length === 0
   );
-  const [loadingAll, setLoadingAll] = useState(
-    () => (readTopAnimeSync(1, PER_PAGE) ?? []).length === 0
-  );
+  const [loadingAll, setLoadingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const hasEnteredRef = useRef(false);
 
   const list = range === 'week' ? weeklyAnime : allTimeAnime;
   const loading = range === 'week' ? loadingWeek : loadingAll;
   const isInitialLoading = loading && list.length === 0;
-
-  useEffect(() => {
-    if (list.length > 0 && !hasEnteredRef.current) {
-      hasEnteredRef.current = true;
-    }
-  }, [list.length]);
 
   const loadRange = useCallback(
     async (target: TrendRange, force = false) => {
@@ -192,22 +149,17 @@ export default function TrendingScreen() {
   }, [loadRange, range]);
 
   const renderItem = useCallback(
-    ({ item, index }: ListRenderItemInfo<Anime>) => {
+    ({ item, index }: { item: Anime; index: number }) => {
       const row = (
         <TrendingListRow
           anime={item}
           rank={index + 1}
-          styles={styles}
-          onPress={handleAnimePress}
-          onPressIn={handleAnimePressIn}
+          onPress={() => handleAnimePress(item)}
+          onPressIn={() => handleAnimePressIn(item)}
         />
       );
       const entry =
-        !hasEnteredRef.current && index < 8 ? (
-          <Animated.View entering={listItemEnter(index)}>{row}</Animated.View>
-        ) : (
-          row
-        );
+        index < 8 ? <Animated.View entering={listItemEnter(index)}>{row}</Animated.View> : row;
       if (index !== AD_AFTER_RANK - 1) return entry;
       return (
         <>
@@ -216,7 +168,7 @@ export default function TrendingScreen() {
         </>
       );
     },
-    [handleAnimePress, handleAnimePressIn, styles]
+    [handleAnimePress, handleAnimePressIn]
   );
 
   const keyExtractor = useCallback((item: Anime) => item.id, []);
@@ -248,7 +200,7 @@ export default function TrendingScreen() {
 
         {isInitialLoading ? (
           <View style={styles.skeletonWrap}>
-            <Skeleton.ListRow count={8} avatarShape="poster" avatarWidth={52} avatarHeight={70} />
+            <Skeleton.ListRow count={8} avatarShape="square" avatarSize={52} />
           </View>
         ) : error && list.length === 0 ? (
           <ErrorStateView
@@ -258,12 +210,12 @@ export default function TrendingScreen() {
             retryLabel={t('common.retry')}
           />
         ) : (
-          <FlashList<Anime>
+          <FlatList
             data={list}
             keyExtractor={keyExtractor}
             renderItem={renderItem}
             contentContainerStyle={styles.listContent}
-            ItemSeparatorComponent={RowSeparator}
+            ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
             refreshControl={
               <RefreshControl
                 tintColor={theme.accent}
@@ -279,25 +231,17 @@ export default function TrendingScreen() {
   );
 }
 
-type TrendingStyles = ReturnType<typeof makeStyles>;
-
 interface TrendingListRowProps {
   anime: Anime;
   rank: number;
-  styles: TrendingStyles;
-  onPress: (anime: Anime) => void;
-  onPressIn?: (anime: Anime) => void;
+  onPress: () => void;
+  onPressIn?: () => void;
 }
 
-const TrendingListRow = memo(function TrendingListRow({
-  anime,
-  rank,
-  styles,
-  onPress,
-  onPressIn,
-}: TrendingListRowProps) {
+function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowProps) {
   const { theme } = useTheme();
   const t = useT();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const displayTitle = useAnimeDisplayTitle(anime);
   // curated genre dictionary ('Action' → '動作'); unknown tags fall through unchanged
   const genre = useTranslatedGenre(anime.tags?.[0] ?? '').value;
@@ -305,8 +249,8 @@ const TrendingListRow = memo(function TrendingListRow({
   const isTop3 = rank <= 3;
   return (
     <Pressable
-      onPress={() => onPress(anime)}
-      onPressIn={onPressIn ? () => onPressIn(anime) : undefined}
+      onPress={onPress}
+      onPressIn={onPressIn}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={t('trending.rankA11y', { rank, title: displayTitle })}>
@@ -343,7 +287,7 @@ const TrendingListRow = memo(function TrendingListRow({
       <Ionicons name="chevron-forward" size={16} color={theme.text.tertiary} />
     </Pressable>
   );
-});
+}
 
 const makeStyles = (theme: ThemePalette) =>
   StyleSheet.create({

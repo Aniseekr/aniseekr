@@ -28,7 +28,10 @@ import { authService } from '../libs/services/auth/auth-service';
 import { isOnboardingCompleteSync } from '../libs/services/onboarding-service';
 import { loadUserPrefs } from '../libs/services/user-prefs';
 import { idMappingService } from '../libs/services/sync/id-mapping-service';
-import { ensureBangumiData, refreshBangumiDataJoin } from '../libs/services/streaming/bangumi-data';
+import {
+  ensureBangumiData,
+  refreshBangumiDataJoin,
+} from '../libs/services/streaming/bangumi-data';
 import { ensureWatchSeasonBundle } from '../libs/services/streaming/watch-availability';
 import { localityRepository } from '../libs/services/pilgrimage/locality/locality-repository';
 import { synopsisLocalizationService } from '../libs/services/synopsis-localization-service';
@@ -69,24 +72,6 @@ markRootModuleEvaluated();
 // Seed just those few keys synchronously before the first render.
 const warmedFirstPaintRows = CacheService.warmSync(AnimeRepository.firstPaintCacheKeys());
 if (__DEV__) console.log(`[CacheService] warmSync mirrored ${warmedFirstPaintRows} rows`);
-
-// Boot phases, measured from root mount. Splash hands off at 1800ms, so phase 1
-// lands just after the home screen mounts and phase 2 once it has settled.
-const BOOT_PHASE_1_DELAY_MS = 2000;
-const BOOT_PHASE_2_DELAY_MS = 3500;
-
-function runAfterInteractionsDelayed(delayMs: number, task: () => void): { cancel: () => void } {
-  let idle: { cancel: () => void } | null = null;
-  const timer = setTimeout(() => {
-    idle = runAfterInteractions(task);
-  }, delayMs);
-  return {
-    cancel: () => {
-      clearTimeout(timer);
-      idle?.cancel();
-    },
-  };
-}
 
 function RootLayout() {
   const router = useRouter();
@@ -147,57 +132,48 @@ function RootLayout() {
     // doesn't compete with the JS thread while the launch screen crossfades
     // into the first route. Each service short-circuits when its local copy
     // is still fresh, so deferral is cheap on warm launches.
-    //
-    // Phased so the tasks don't all land on the JS thread at once: the splash
-    // (1.8s) and the AniList home prefetch own the first 1.5s; phase 1 is cheap
-    // service init once the home screen is in; phase 2 is the heavy network /
-    // SQLite refreshes after the first screen has settled.
-    const handles = [
-      runAfterInteractionsDelayed(BOOT_PHASE_1_DELAY_MS, () => {
-        initClarity();
-        // A SecureStore failure here leaves auth uninitialised; surface it with a tag.
-        void authService.initialize().catch((e) => console.warn('[authService.initialize]', e));
-        void notificationService
-          .initialize()
-          .catch((e) => console.warn('[notificationService.initialize]', e));
-        void migrateLegacyPilgrimageRecords().catch((e) =>
-          console.warn('[migrateLegacyPilgrimageRecords]', e)
-        );
-        void hydratePilgrimageHubSnapshotFromCache().catch((e) =>
-          console.warn('[hydrateHubSnapshot]', e)
-        );
-      }),
-      runAfterInteractionsDelayed(BOOT_PHASE_2_DELAY_MS, () => {
-        void idMappingService
-          .updateMappings()
-          .then((imported) => {
-            // A real import means negative title-cache entries were judged
-            // against the old dataset — flush them so new data takes effect.
-            if (imported) {
-              void titleLocalizationService.onMappingDataRefreshed();
-              void synopsisLocalizationService.onMappingDataRefreshed();
-              void refreshBangumiDataJoin();
-            }
-          })
-          .catch((e) => console.warn('[updateMappings]', e));
-        void atlasClient.works().catch((e) => console.warn('[hydrateAtlas]', e));
-        // Official watch pages (Atlas R2 season bundle + bangumi-data fallback).
-        void ensureWatchSeasonBundle();
-        void ensureBangumiData();
-        // Events / stamp rallies / Anime Tourism 88 from R2; screens re-render via subscribe.
-        void localityRepository.refresh().catch((e) => console.warn('[locality.refresh]', e));
-        // Keep stale rows inside the longest SWR grace so offline copies survive.
-        void CacheManager.getInstance()
-          .pruneAll({ retainStaleMs: STALE_RETENTION_MS })
-          .then(({ totalRemoved }) => {
-            if (totalRemoved > 0) {
-              console.log(`[CacheManager] pruned ${totalRemoved} expired entries on boot`);
-            }
-          })
-          .catch((e) => console.warn('[CacheManager.pruneAll]', e));
-      }),
-    ];
-    return () => handles.forEach((h) => h.cancel());
+    const handle = runAfterInteractions(() => {
+      initClarity();
+      // A SecureStore failure here leaves auth uninitialised; surface it with a tag.
+      void authService.initialize().catch((e) => console.warn('[authService.initialize]', e));
+      void notificationService
+        .initialize()
+        .catch((e) => console.warn('[notificationService.initialize]', e));
+      void idMappingService
+        .updateMappings()
+        .then((imported) => {
+          // A real import means negative title-cache entries were judged
+          // against the old dataset — flush them so new data takes effect.
+          if (imported) {
+            void titleLocalizationService.onMappingDataRefreshed();
+            void synopsisLocalizationService.onMappingDataRefreshed();
+            void refreshBangumiDataJoin();
+          }
+        })
+        .catch((e) => console.warn('[updateMappings]', e));
+      void atlasClient.works().catch((e) => console.warn('[hydrateAtlas]', e));
+      // Official watch pages (Atlas R2 season bundle + bangumi-data fallback).
+      void ensureWatchSeasonBundle();
+      void ensureBangumiData();
+      // Events / stamp rallies / Anime Tourism 88 from R2; screens re-render via subscribe.
+      void localityRepository.refresh().catch((e) => console.warn('[locality.refresh]', e));
+      void migrateLegacyPilgrimageRecords().catch((e) =>
+        console.warn('[migrateLegacyPilgrimageRecords]', e)
+      );
+      void hydratePilgrimageHubSnapshotFromCache().catch((e) =>
+        console.warn('[hydrateHubSnapshot]', e)
+      );
+      // Keep stale rows inside the longest SWR grace so offline copies survive.
+      void CacheManager.getInstance()
+        .pruneAll({ retainStaleMs: STALE_RETENTION_MS })
+        .then(({ totalRemoved }) => {
+          if (totalRemoved > 0) {
+            console.log(`[CacheManager] pruned ${totalRemoved} expired entries on boot`);
+          }
+        })
+        .catch((e) => console.warn('[CacheManager.pruneAll]', e));
+    });
+    return () => handle.cancel();
   }, []);
 
   // Re-lock portrait only on initial mount or when leaving a camera-capture

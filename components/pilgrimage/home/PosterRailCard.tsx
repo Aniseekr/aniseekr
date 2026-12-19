@@ -36,8 +36,6 @@ export function PosterRailCard({
           source={imageUri ? { uri: imageUri } : undefined}
           style={[styles.poster, { backgroundColor: theme.background.secondary }]}
           contentFit="cover"
-          cachePolicy="memory-disk"
-          recyclingKey={imageUri ?? undefined}
           onError={onImageError}
         />
       )}

@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect } from 'react';
 import { Pressable, type GestureResponderEvent, type ViewStyle } from 'react-native';
 import Animated, {
-  cancelAnimation,
   Easing,
   useAnimatedProps,
   useAnimatedStyle,
@@ -16,7 +15,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { SEEKR_COLORS, useTheme } from '../../context/ThemeContext';
-import { useScreenActive } from '../../hooks/useScreenActive';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import brand from './brand.json';
 
@@ -91,7 +89,6 @@ function AniseekrLogoComponent({
 }: AniseekrLogoProps) {
   const { theme } = useTheme();
   const reduced = useReducedMotion() || still;
-  const screenActive = useScreenActive();
   const vb = viewBox(variant);
   const width = (height * vb[2]) / vb[3];
 
@@ -111,30 +108,22 @@ function AniseekrLogoComponent({
   }, [rotate, scale]);
 
   useEffect(() => {
-    if (reduced || !stampOnMount) return;
-    scale.value = withDelay(
-      180,
-      withSequence(
-        withTiming(1.35, { duration: 120, easing: Easing.out(Easing.cubic) }),
-        withSpring(1, { damping: 7, stiffness: 260 })
-      )
-    );
-    rotate.value = withDelay(
-      180,
-      withSequence(withTiming(-6, { duration: 120 }), withSpring(0, { damping: 9 }))
-    );
-  }, [reduced, rotate, scale, stampOnMount]);
-
-  // The idle blink repeats forever, so it only runs while this screen is on top
-  // and the app is foregrounded; off-screen it would keep waking the UI thread.
-  useEffect(() => {
-    if (reduced || !screenActive) return;
+    if (reduced) return;
+    if (stampOnMount) {
+      scale.value = withDelay(
+        180,
+        withSequence(
+          withTiming(1.35, { duration: 120, easing: Easing.out(Easing.cubic) }),
+          withSpring(1, { damping: 7, stiffness: 260 })
+        )
+      );
+      rotate.value = withDelay(
+        180,
+        withSequence(withTiming(-6, { duration: 120 }), withSpring(0, { damping: 9 }))
+      );
+    }
     lid.value = blinkLoop();
-    return () => {
-      cancelAnimation(lid);
-      lid.value = 1;
-    };
-  }, [lid, reduced, screenActive]);
+  }, [lid, reduced, rotate, scale, stampOnMount]);
 
   const onPressIn = useCallback(
     (e: GestureResponderEvent) => {

@@ -103,30 +103,18 @@ export default function BangumiScreen() {
     () => allAnime.filter((anime) => matchesTypeFilter(anime, prefs.typeFilter)),
     [allAnime, prefs.typeFilter]
   );
-  const trackedCount = useMemo(
-    () => allAnime.filter((anime) => trackedIds.has(anime.id)).length,
-    [allAnime, trackedIds]
-  );
+  const trackedCount = allAnime.filter((anime) => trackedIds.has(anime.id)).length;
   const segmentPending =
     segmentChoice === null && !trackingReady && params.segment !== 'season' && !trackingError;
   const segment =
     params.segment === 'season'
       ? 'season'
       : (segmentChoice ?? (trackedCount > 0 ? 'tracking' : 'season'));
-  const visibleAnime = useMemo(
-    () =>
-      segment === 'tracking'
-        ? seasonAnime.filter((anime) => trackedIds.has(anime.id))
-        : seasonAnime,
-    [segment, seasonAnime, trackedIds]
-  );
-  const { regular, special } = useMemo(() => splitSpecialAnime(visibleAnime), [visibleAnime]);
-  const grouped = useMemo(
-    () =>
-      groupAnimeByWeekday(
-        prefs.typeFilter === 'all' && segment === 'season' ? regular : visibleAnime
-      ),
-    [prefs.typeFilter, segment, regular, visibleAnime]
+  const visibleAnime =
+    segment === 'tracking' ? seasonAnime.filter((anime) => trackedIds.has(anime.id)) : seasonAnime;
+  const { regular, special } = splitSpecialAnime(visibleAnime);
+  const grouped = groupAnimeByWeekday(
+    prefs.typeFilter === 'all' && segment === 'season' ? regular : visibleAnime
   );
   const dayAnime = grouped[day];
   // Finished seasons have no airing week left and upcoming ones rarely have
@@ -146,9 +134,8 @@ export default function BangumiScreen() {
   );
   const mode = phase === 'current' ? listMode : 'season';
   const sort: SeasonSort = seasonSort ?? (phase === 'past' ? 'score' : 'popular');
-  const untriaged = useMemo(
-    () => seasonAnime.filter((anime) => !trackedIds.has(anime.id) && !actions.skips.has(anime.id)),
-    [seasonAnime, trackedIds, actions.skips]
+  const untriaged = seasonAnime.filter(
+    (anime) => !trackedIds.has(anime.id) && !actions.skips.has(anime.id)
   );
   const seasonLabel = t('tabs.schedule.seasonYear', {
     year: selection.year,
@@ -239,95 +226,11 @@ export default function BangumiScreen() {
       />
     ));
 
-  const togglePick = useCallback(
-    (target: Anime, picked: boolean) => {
-      if (picked) void actions.handleUnpick(target, (a) => setSheet({ anime: a }));
-      else actions.handleWant(target);
-    },
-    [actions]
-  );
-  const handleTileLongPress = useCallback((target: Anime) => setSheet({ anime: target }), []);
+  const togglePick = (target: Anime, picked: boolean) => {
+    if (picked) void actions.handleUnpick(target, (a) => setSheet({ anime: a }));
+    else actions.handleWant(target);
+  };
   const isEmpty = visibleAnime.length === 0;
-  const showSkeleton =
-    segmentPending ||
-    (schedule.status === 'loading' && schedule.rawAnime.length === 0) ||
-    (!trackingReady && !trackingError && segment === 'tracking');
-  const showSeasonGrid = !showSkeleton && mode === 'season' && !isEmpty;
-
-  const listTop = (
-    <View style={styles.listTop}>
-      <View style={styles.top}>
-        <View style={styles.header}>
-          <ThemedText variant="headlineLarge" weight="700" style={styles.grow}>
-            {t('tabs.bangumi')}
-          </ThemedText>
-          <ThemedButton
-            size="sm"
-            variant="secondary"
-            label={seasonLabel}
-            iconRight={
-              <MaterialIcons name="keyboard-arrow-down" size={14} color={theme.text.primary} />
-            }
-            onPress={() => setSheet('season')}
-          />
-          <ThemedIconButton
-            variant="ghost"
-            accessibilityLabel={t('tabs.schedule.options')}
-            onPress={() => setSheet('menu')}
-            icon={(color) => <MaterialIcons name="more-horiz" size={24} color={color} />}
-          />
-        </View>
-        <UpNextRail anime={upNext} />
-      </View>
-      <View style={styles.section}>
-        {mode === 'week' ? <WeekStrip selected={day} onSelect={setDay} /> : null}
-        <ScheduleSegments
-          selected={segment}
-          onSelect={setSegmentChoice}
-          trackedCount={trackingReady && schedule.status !== 'loading' ? trackedCount : null}
-          seasonCount={schedule.status !== 'loading' ? seasonAnime.length : null}
-        />
-      </View>
-      {schedule.status === 'error' || trackingError ? (
-        <ThemedSurface padded style={styles.section}>
-          <ThemedText tone="secondary">
-            {t(
-              trackingError ? 'tabs.schedule.trackingFailed' : 'tabs.bangumiScreen.errorLoadFailed'
-            )}
-          </ThemedText>
-          <ThemedButton
-            label={t('common.retry')}
-            onPress={() => {
-              if (trackingError) retryTracking();
-              else void schedule.refresh();
-            }}
-          />
-        </ThemedSurface>
-      ) : null}
-    </View>
-  );
-
-  const triageFooter =
-    trackingReady && schedule.status === 'ready' && untriaged.length > 0 ? (
-      <ThemedButton
-        variant="secondary"
-        fullWidth
-        icon={<MaterialIcons name="style" size={18} color={theme.text.primary} />}
-        label={t('tabs.schedule.triageAction', { count: untriaged.length })}
-        onPress={openDeck}
-      />
-    ) : null;
-
-  const refreshControl = (
-    <RefreshControl
-      refreshing={schedule.refreshing}
-      onRefresh={() => {
-        void schedule.refresh();
-      }}
-      tintColor={theme.accent}
-      colors={[theme.accent]}
-    />
-  );
 
   return (
     <SafeAreaView
@@ -345,22 +248,6 @@ export default function BangumiScreen() {
           skippedCount={actions.skips.size}
           onRestore={restoreSkipped}
         />
-      ) : showSeasonGrid ? (
-        <SeasonGrid
-          anime={visibleAnime}
-          sort={sort}
-          onSortChange={setSeasonSort}
-          pickedIds={trackedIds}
-          onTogglePick={togglePick}
-          onLongPress={handleTileLongPress}
-          ListHeaderComponent={listTop}
-          ListFooterComponent={triageFooter}
-          refreshControl={refreshControl}
-          contentContainerStyle={[
-            styles.gridContent,
-            { paddingBottom: bottomPad(insets) + TabBar.height },
-          ]}
-        />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -368,13 +255,82 @@ export default function BangumiScreen() {
             styles.content,
             { paddingBottom: bottomPad(insets) + TabBar.height },
           ]}
-          refreshControl={refreshControl}>
-          {listTop}
+          refreshControl={
+            <RefreshControl
+              refreshing={schedule.refreshing}
+              onRefresh={() => {
+                void schedule.refresh();
+              }}
+              tintColor={theme.accent}
+              colors={[theme.accent]}
+            />
+          }>
+          <View style={styles.top}>
+            <View style={styles.header}>
+              <ThemedText variant="headlineLarge" weight="700" style={styles.grow}>
+                {t('tabs.bangumi')}
+              </ThemedText>
+              <ThemedButton
+                size="sm"
+                variant="secondary"
+                label={seasonLabel}
+                iconRight={
+                  <MaterialIcons name="keyboard-arrow-down" size={14} color={theme.text.primary} />
+                }
+                onPress={() => setSheet('season')}
+              />
+              <ThemedIconButton
+                variant="ghost"
+                accessibilityLabel={t('tabs.schedule.options')}
+                onPress={() => setSheet('menu')}
+                icon={(color) => <MaterialIcons name="more-horiz" size={24} color={color} />}
+              />
+            </View>
+            <UpNextRail anime={upNext} />
+          </View>
           <View style={styles.section}>
-            {showSkeleton ? (
-              <Skeleton.ListRow count={5} avatarShape="poster" avatarWidth={56} avatarHeight={78} />
+            {mode === 'week' ? <WeekStrip selected={day} onSelect={setDay} /> : null}
+            <ScheduleSegments
+              selected={segment}
+              onSelect={setSegmentChoice}
+              trackedCount={trackingReady && schedule.status !== 'loading' ? trackedCount : null}
+              seasonCount={schedule.status !== 'loading' ? seasonAnime.length : null}
+            />
+          </View>
+          <View style={styles.section}>
+            {schedule.status === 'error' || trackingError ? (
+              <ThemedSurface padded style={styles.section}>
+                <ThemedText tone="secondary">
+                  {t(
+                    trackingError
+                      ? 'tabs.schedule.trackingFailed'
+                      : 'tabs.bangumiScreen.errorLoadFailed'
+                  )}
+                </ThemedText>
+                <ThemedButton
+                  label={t('common.retry')}
+                  onPress={() => {
+                    if (trackingError) retryTracking();
+                    else void schedule.refresh();
+                  }}
+                />
+              </ThemedSurface>
+            ) : null}
+            {segmentPending ||
+            (schedule.status === 'loading' && schedule.rawAnime.length === 0) ||
+            (!trackingReady && !trackingError && segment === 'tracking') ? (
+              <Skeleton.ListRow count={5} avatarSize={56} avatarShape="square" />
             ) : mode === 'week' && dayAnime.length ? (
               renderRows(dayAnime)
+            ) : mode === 'season' && !isEmpty ? (
+              <SeasonGrid
+                anime={visibleAnime}
+                sort={sort}
+                onSortChange={setSeasonSort}
+                pickedIds={trackedIds}
+                onTogglePick={togglePick}
+                onLongPress={(target) => setSheet({ anime: target })}
+              />
             ) : schedule.status === 'error' || trackingError ? null : (
               <View style={styles.section}>
                 <ThemedText tone="secondary">
@@ -420,7 +376,15 @@ export default function BangumiScreen() {
               />
             ) : null}
           </View>
-          {triageFooter}
+          {trackingReady && schedule.status === 'ready' && untriaged.length > 0 ? (
+            <ThemedButton
+              variant="secondary"
+              fullWidth
+              icon={<MaterialIcons name="style" size={18} color={theme.text.primary} />}
+              label={t('tabs.schedule.triageAction', { count: untriaged.length })}
+              onPress={openDeck}
+            />
+          ) : null}
         </ScrollView>
       )}
       {sheet === 'menu' ? (
@@ -487,8 +451,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   grow: { flex: 1 },
   content: { paddingHorizontal: Spacing.screenPadding, paddingTop: Spacing.md, gap: Spacing.lg },
-  gridContent: { paddingHorizontal: Spacing.screenPadding, paddingTop: Spacing.md },
-  listTop: { gap: Spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   section: { gap: Spacing.sm },
   top: { gap: Spacing.lg },

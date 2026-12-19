@@ -68,19 +68,6 @@ export interface AtlasSpotShard {
   dataVersion?: string;
   rows: Record<string, AtlasSpotLiteRow>;
 }
-export interface AtlasSearchShard {
-  dataVersion: string;
-  columns: string[];
-  index: Record<string, AtlasSpotLiteRow[]>;
-}
-export interface AtlasTile {
-  dataVersion: string;
-  z: number;
-  x: number;
-  y: number;
-  columns: string[];
-  rows: AtlasSpotLiteRow[];
-}
 export interface AtlasCity {
   muniCd: string;
   pref: string;
@@ -101,14 +88,8 @@ export interface AtlasMeta {
     spotsLite: string;
     work: string;
     spotShard?: string;
-    searchShard?: string;
-    tile?: string;
-    tileZooms?: number[];
     moved?: string;
     cities?: string;
-    city?: string;
-    guides?: string;
-    guide?: string;
   };
 }
 export type PilgrimageWork = AtlasWorkDetail;

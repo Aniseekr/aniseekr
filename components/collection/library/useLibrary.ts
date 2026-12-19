@@ -83,9 +83,6 @@ export function useLibrary() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const requests = useRef({ folders: 0, items: new Map<string, number>(), refresh: 0 });
-  const dirtyVersionRef = useRef(0);
-  const lastLoadedKey = useRef<string | null>(null);
-  const isFocusedRef = useRef(false);
   const loadItems = useCallback(async (id: string) => {
     const request = (requests.current.items.get(id) ?? 0) + 1;
     requests.current.items.set(id, request);
@@ -102,7 +99,6 @@ export function useLibrary() {
   }, []);
   const reload = useCallback(async () => {
     const request = ++requests.current.folders;
-    const loadKey = String(dirtyVersionRef.current);
     try {
       const folders = await collectionService.getFolders();
       if (requests.current.folders !== request) return;
@@ -111,7 +107,6 @@ export function useLibrary() {
       dispatch({ type: 'folders', folders, selected });
       const folder = folders.find((item) => item.folderType === selected && item.isSystemFolder);
       if (folder) await loadItems(folder.id);
-      lastLoadedKey.current = loadKey;
     } catch (error) {
       if (requests.current.folders !== request) return;
       console.error('Failed to load library folders:', error);
@@ -121,27 +116,20 @@ export function useLibrary() {
   useEffect(() => {
     void reload();
   }, [reload]);
+  const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      isFocusedRef.current = true;
-      const currentKey = String(dirtyVersionRef.current);
-      if (
-        lastLoadedKey.current !== currentKey ||
-        stateRef.current.folders === null ||
-        stateRef.current.foldersError
-      ) {
-        void reload();
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
       }
-      return () => {
-        isFocusedRef.current = false;
-      };
+      void reload();
     }, [reload])
   );
   useEffect(
     () =>
       trackingService.onTrackedIdsChange(() => {
-        dirtyVersionRef.current += 1;
-        if (isFocusedRef.current) void reload();
+        void reload();
       }),
     [reload]
   );

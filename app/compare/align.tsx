@@ -3,16 +3,15 @@
 // a magnetometer-driven compass dial, and a checklist of calibration steps
 // before launching the AR camera.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Magnetometer } from 'expo-sensors';
 import { Radius, bottomPad } from '../../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
-import { useScreenActive } from '../../hooks/useScreenActive';
 import { useT } from '../../libs/i18n';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { Pictogram, readableTextOn, ThemedIconButton, ThemedText } from '../../components/themed';
@@ -37,21 +36,6 @@ function cardinal(deg: number): string {
   return dirs[Math.round(deg / 45) % 8] ?? 'N';
 }
 
-function angularDiffDeg(a: number, b: number): number {
-  let d = Math.abs(a - b) % 360;
-  if (d > 180) d = 360 - d;
-  return d;
-}
-
-function normalizeSignedDelta(targetBearing: number, heading: number): number {
-  let d = targetBearing - heading;
-  if (d > 180) d -= 360;
-  if (d < -180) d += 360;
-  return d;
-}
-
-const HEADING_STATE_DELTA_DEG = 2;
-
 export default function GpsAlignScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -59,10 +43,7 @@ export default function GpsAlignScreen() {
   const t = useT();
   const params = useLocalSearchParams();
   const paramsSignature = JSON.stringify(params);
-  const stableParams = useMemo(
-    () => JSON.parse(paramsSignature) as typeof params,
-    [paramsSignature]
-  );
+  const stableParams = useMemo(() => JSON.parse(paramsSignature) as typeof params, [paramsSignature]);
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const accent = getStringParam(params, 'themeColor') || theme.accent;
@@ -75,11 +56,6 @@ export default function GpsAlignScreen() {
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
-  const screenActive = useScreenActive();
-  const lastReportedHeadingRef = useRef<number | null>(null);
-  const latestHeadingRef = useRef<number | null>(null);
-  const targetBearingRef = useRef<number | null>(null);
-  const needleDeltaDeg = useSharedValue(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,6 +70,20 @@ export default function GpsAlignScreen() {
       .catch(() => undefined);
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let sub: { remove: () => void } | null = null;
+    Magnetometer.setUpdateInterval(200);
+    sub = Magnetometer.addListener((data) => {
+      const angle = Math.atan2(data.y, data.x);
+      let deg = (angle * 180) / Math.PI;
+      deg = (90 - deg + 360) % 360;
+      setHeading(deg);
+    });
+    return () => {
+      sub?.remove();
     };
   }, []);
 
@@ -113,42 +103,13 @@ export default function GpsAlignScreen() {
     });
   }, [userLocation, targetLat, targetLng]);
 
-  useEffect(() => {
-    targetBearingRef.current = targetBearing;
-    if (targetBearing != null && latestHeadingRef.current != null) {
-      needleDeltaDeg.value = normalizeSignedDelta(targetBearing, latestHeadingRef.current);
-    }
-  }, [needleDeltaDeg, targetBearing]);
-
-  useEffect(() => {
-    if (!screenActive) return;
-    Magnetometer.setUpdateInterval(200);
-    const sub = Magnetometer.addListener((data) => {
-      const angle = Math.atan2(data.y, data.x);
-      let deg = (angle * 180) / Math.PI;
-      deg = (90 - deg + 360) % 360;
-      latestHeadingRef.current = deg;
-      if (targetBearingRef.current != null) {
-        needleDeltaDeg.value = normalizeSignedDelta(targetBearingRef.current, deg);
-      }
-      if (
-        lastReportedHeadingRef.current === null ||
-        angularDiffDeg(deg, lastReportedHeadingRef.current) >= HEADING_STATE_DELTA_DEG
-      ) {
-        lastReportedHeadingRef.current = deg;
-        setHeading(deg);
-      }
-    });
-    return () => {
-      sub.remove();
-    };
-  }, [needleDeltaDeg, screenActive]);
-
-  const radarTargetStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${needleDeltaDeg.value}deg` }, { translateY: -86 }],
-  }));
-
-  const hasHeadingDelta = heading != null && targetBearing != null;
+  const headingDelta = useMemo(() => {
+    if (heading == null || targetBearing == null) return null;
+    let d = targetBearing - heading;
+    if (d > 180) d -= 360;
+    if (d < -180) d += 360;
+    return d;
+  }, [heading, targetBearing]);
 
   const locked = useMemo(
     () =>
@@ -246,12 +207,14 @@ export default function GpsAlignScreen() {
                   YOU
                 </ThemedText>
               </View>
-              {hasHeadingDelta ? (
-                <Animated.View
+              {headingDelta != null ? (
+                <View
                   style={[
                     styles.radarTarget,
-                    { backgroundColor: theme.status.warning },
-                    radarTargetStyle,
+                    {
+                      backgroundColor: theme.status.warning,
+                      transform: [{ rotate: `${headingDelta}deg` }, { translateY: -86 }],
+                    },
                   ]}>
                   <ThemedText
                     variant="captionSmall"
@@ -259,7 +222,7 @@ export default function GpsAlignScreen() {
                     style={{ color: readableTextOn(theme.status.warning) }}>
                     SPOT
                   </ThemedText>
-                </Animated.View>
+                </View>
               ) : null}
             </View>
             <View style={styles.bearingPill}>
@@ -274,28 +237,14 @@ export default function GpsAlignScreen() {
 
           <View style={styles.summaryRow}>
             <SummaryCell
-              icon={
-                <Pictogram
-                  name="location"
-                  size={16}
-                  ink={theme.accent}
-                  accent={theme.accent}
-                  plain
-                />
-              }
+              icon={<Pictogram name="location" size={16} ink={theme.accent} accent={theme.accent} plain />}
               theme={theme}
               label={t('pilgrimageUi.accuracy')}
               value={accuracy != null ? `±${accuracy.toFixed(0)} m` : '—'}
             />
             <SummaryCell
               icon={
-                <Pictogram
-                  name="compass"
-                  size={16}
-                  ink={theme.status.info}
-                  accent={theme.accent}
-                  plain
-                />
+                <Pictogram name="compass" size={16} ink={theme.status.info} accent={theme.accent} plain />
               }
               theme={theme}
               label={t('pilgrimageUi.compass')}

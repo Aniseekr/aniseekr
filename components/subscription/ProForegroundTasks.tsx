@@ -7,7 +7,6 @@ import { AppState } from 'react-native';
 import { useSubscription } from '../../context/SubscriptionContext';
 import { maybeAutoSync } from '../../libs/services/sync/auto-sync';
 import { refreshAutoEpisodeReminders } from '../../libs/services/notifications/auto-episode-reminders';
-import { runAfterInteractions } from '../../libs/utils/after-interactions';
 import { refreshAiringWidget } from '../../libs/services/widgets/airing-widget';
 
 export function ProForegroundTasks() {
@@ -20,17 +19,12 @@ export function ProForegroundTasks() {
       void maybeAutoSync(true);
       void refreshAutoEpisodeReminders(true);
     };
-    // First run waits for idle so it stays off the splash / home-prefetch path;
-    // later foreground transitions call it directly.
-    const initial = runAfterInteractions(onForeground);
+    onForeground();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') onForeground();
       else if (state === 'background') void refreshAiringWidget(isPro);
     });
-    return () => {
-      initial.cancel();
-      sub.remove();
-    };
+    return () => sub.remove();
   }, [isPro]);
 
   return null;

@@ -12,102 +12,11 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export const STALE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-const L0_MAX_ENTRIES = 256;
-const L0_MAX_BYTES = 12 * 1024 * 1024;
-const L0_MAX_ENTRY_BYTES = 4 * 1024 * 1024;
-const DELETE_BATCH_CHUNK_SIZE = 500;
-
-interface L0Entry {
-  value: unknown;
-  timestamp: number;
-  ttl: number;
-  bytes: number;
-}
-
-function estimateL0Bytes(key: string, serializedValue: string): number {
-  return Math.max(64, (key.length + serializedValue.length) * 2);
-}
-
-/**
- * In-memory deserialized object LRU sitting in front of L1 MMKV.
- * Warm hits return the cached object reference in O(1) with zero JSON.parse.
- * Callers must treat returned values as read-only.
- */
-class RamLruCache {
-  private readonly map = new Map<string, L0Entry>();
-  private bytes = 0;
-
-  get size(): number {
-    return this.map.size;
-  }
-
-  get(key: string): L0Entry | null {
-    const entry = this.map.get(key);
-    if (!entry) return null;
-    // Promote LRU recency on hit.
-    this.map.delete(key);
-    this.map.set(key, entry);
-    return entry;
-  }
-
-  set(key: string, entry: L0Entry): void {
-    const existing = this.map.get(key);
-    if (existing) {
-      this.map.delete(key);
-      this.bytes = Math.max(0, this.bytes - existing.bytes);
-    }
-    if (entry.bytes > L0_MAX_ENTRY_BYTES) return;
-    this.map.set(key, entry);
-    this.bytes += entry.bytes;
-    this.evict();
-  }
-
-  delete(key: string): void {
-    const existing = this.map.get(key);
-    if (!existing) return;
-    this.map.delete(key);
-    this.bytes = Math.max(0, this.bytes - existing.bytes);
-  }
-
-  deleteWhere(matches: (key: string, entry: L0Entry) => boolean): void {
-    for (const [key, entry] of this.map) {
-      if (matches(key, entry)) {
-        this.map.delete(key);
-        this.bytes = Math.max(0, this.bytes - entry.bytes);
-      }
-    }
-  }
-
-  clear(): void {
-    this.map.clear();
-    this.bytes = 0;
-  }
-
-  private evict(): void {
-    if (this.map.size <= L0_MAX_ENTRIES && this.bytes <= L0_MAX_BYTES) return;
-    const now = Date.now();
-    for (const [key, entry] of this.map) {
-      if (entry.timestamp + entry.ttl < now) {
-        this.map.delete(key);
-        this.bytes = Math.max(0, this.bytes - entry.bytes);
-      }
-    }
-    while (this.map.size > L0_MAX_ENTRIES || this.bytes > L0_MAX_BYTES) {
-      const oldest = this.map.keys().next().value;
-      if (oldest === undefined) break;
-      this.delete(oldest);
-    }
-  }
-}
-
-const l0Cache = new RamLruCache();
-
 type Listener = (value: unknown) => void;
 const subscribers = new Map<string, Set<Listener>>();
 const refreshes = new Map<string, Promise<unknown>>();
 const refreshFailures = new Map<string, { error: unknown; count: number; retryAt: number }>();
 let mutationTail: Promise<unknown> = Promise.resolve();
-let mutationEpoch = 0;
 const pendingInvalidations = new Set<(key: string) => boolean>();
 
 function mutate<T>(write: () => Promise<T>): Promise<T> {
@@ -117,20 +26,15 @@ function mutate<T>(write: () => Promise<T>): Promise<T> {
 }
 
 function evictWhere(matches: (key: string) => boolean): void {
-  l0Cache.deleteWhere((key) => matches(key));
   cacheLru.deleteWhere(matches);
   for (const key of refreshes.keys()) if (matches(key)) refreshes.delete(key);
   for (const key of refreshFailures.keys()) if (matches(key)) refreshFailures.delete(key);
 }
 
 function invalidate<T>(matches: (key: string) => boolean, write: () => Promise<T>): Promise<T> {
-  mutationEpoch++;
   pendingInvalidations.add(matches);
   evictWhere(matches);
-  return mutate(async () => {
-    mutationEpoch++;
-    return write();
-  }).finally(() => {
+  return mutate(write).finally(() => {
     pendingInvalidations.delete(matches);
   });
 }
@@ -158,12 +62,6 @@ function prefixRange(prefix: string): { sql: string; args: string[] } {
   return { sql: 'key >= ?', args: [prefix] };
 }
 
-const PRAGMA_SQL = `
-  PRAGMA journal_mode = WAL;
-  PRAGMA synchronous = NORMAL;
-  PRAGMA busy_timeout = 3000;
-`;
-
 const CREATE_TABLE_SQL = `
   CREATE TABLE IF NOT EXISTS cache (
     key TEXT PRIMARY KEY,
@@ -180,11 +78,6 @@ function openDb(): Promise<SQLite.SQLiteDatabase> {
     dbPromise = (async () => {
       try {
         const opened = await SQLite.openDatabaseAsync(DB_NAME);
-        try {
-          await opened.execAsync(PRAGMA_SQL);
-        } catch (pragmaErr) {
-          console.warn('CacheService PRAGMA setup failed, continuing:', pragmaErr);
-        }
         await opened.execAsync(CREATE_TABLE_SQL);
         return opened;
       } catch (err) {
@@ -228,21 +121,11 @@ export class CacheService {
     await openDb();
   }
 
-  /** Clear L0 in-memory cache (for unit tests verifying L1/L2 fallbacks). */
-  static __clearL0ForTests(): void {
-    l0Cache.clear();
-  }
-
   /** Backfill selected SQLite rows from installations predating the L1 cache. */
   static warmSync(keys: readonly string[]): number {
     if (dbPromise || keys.length === 0 || typeof SQLite.openDatabaseSync !== 'function') return 0;
     try {
       const db = SQLite.openDatabaseSync(DB_NAME);
-      try {
-        db.execSync(PRAGMA_SQL);
-      } catch (pragmaErr) {
-        console.warn('CacheService.warmSync PRAGMA setup failed, continuing:', pragmaErr);
-      }
       db.execSync(CREATE_TABLE_SQL);
       dbPromise = Promise.resolve(db);
       const rows = db.getAllSync<CacheRow & { key: string }>(
@@ -262,37 +145,16 @@ export class CacheService {
     }
   }
 
-  /**
-   * Synchronous cache read: checks L0 RAM LRU first (O(1), zero JSON.parse),
-   * then L1 MMKV. Callers must treat returned objects as read-only.
-   */
   static getSync<T>(key: string): T | null {
     return this.getSyncWithMeta<T>(key)?.value ?? null;
   }
 
   static getSyncWithMeta<T>(key: string, graceMs = 0): CachedMeta<T> | null {
-    if (isInvalidating(key)) return null;
-    const l0Entry = l0Cache.get(key);
-    if (l0Entry) {
-      const age = Date.now() - l0Entry.timestamp;
-      if (age > l0Entry.ttl + Math.max(0, graceMs)) return null;
-      return { value: l0Entry.value as T, age, isStale: age > l0Entry.ttl };
-    }
     const row = readLru(key);
     if (!row) return null;
     try {
-      const decoded = this.decode<T>(row, graceMs);
-      if (decoded) {
-        l0Cache.set(key, {
-          value: decoded.value,
-          timestamp: row.timestamp,
-          ttl: row.ttl,
-          bytes: estimateL0Bytes(key, row.value),
-        });
-      }
-      return decoded;
+      return this.decode<T>(row, graceMs);
     } catch {
-      l0Cache.delete(key);
       cacheLru.deleteWhere((candidate) => candidate === key);
       return null;
     }
@@ -318,65 +180,27 @@ export class CacheService {
     cleanup: boolean
   ): Promise<CachedMeta<T> | null> {
     try {
-      if (isInvalidating(key)) return null;
-      const l0Entry = l0Cache.get(key);
-      if (l0Entry) {
-        const age = Date.now() - l0Entry.timestamp;
-        if (age <= l0Entry.ttl + Math.max(0, graceMs)) {
-          return { value: l0Entry.value as T, age, isStale: age > l0Entry.ttl };
-        }
-        if (!cleanup) return null;
-      }
       const hot = readLru(key);
       if (hot) {
         const decoded = this.decode<T>(hot, graceMs);
-        if (decoded) {
-          l0Cache.set(key, {
-            value: decoded.value,
-            timestamp: hot.timestamp,
-            ttl: hot.ttl,
-            bytes: estimateL0Bytes(key, hot.value),
-          });
-          return decoded;
-        }
-        if (!cleanup) return null;
+        if (decoded || !cleanup) return decoded;
       }
-      // L2 SQLite SELECT runs concurrently under WAL without waiting on mutationTail.
-      const epochBeforeRead = mutationEpoch;
-      const db = await openDb();
-      const row = await db.getFirstAsync<CacheRow>(
-        'SELECT value, timestamp, ttl FROM cache WHERE key = ?',
-        key
-      );
-      if (!row || isInvalidating(key)) return null;
-      const decoded = this.decode<T>(row, graceMs);
-      if (decoded) {
-        if (mutationEpoch === epochBeforeRead && !isInvalidating(key)) {
-          l0Cache.set(key, {
-            value: decoded.value,
-            timestamp: row.timestamp,
-            ttl: row.ttl,
-            bytes: estimateL0Bytes(key, row.value),
-          });
-          if (!decoded.isStale) cacheLru.write(key, row);
-        }
-      } else if (cleanup) {
-        const cutoff = Date.now() - Math.max(0, graceMs);
-        await mutate(async () => {
-          mutationEpoch++;
-          const writeDb = await openDb();
-          await writeDb.runAsync(
-            'DELETE FROM cache WHERE key = ? AND timestamp + ttl < ?',
-            key,
-            cutoff
-          );
+      return await mutate(async () => {
+        const db = await openDb();
+        const row = await db.getFirstAsync<CacheRow>(
+          'SELECT value, timestamp, ttl FROM cache WHERE key = ?',
+          key
+        );
+        if (!row || isInvalidating(key)) return null;
+        const decoded = this.decode<T>(row, graceMs);
+        if (decoded && !decoded.isStale) cacheLru.write(key, row);
+        if (!decoded && cleanup) {
+          const cutoff = Date.now() - Math.max(0, graceMs);
+          await db.runAsync('DELETE FROM cache WHERE key = ? AND timestamp + ttl < ?', key, cutoff);
           cacheLru.deleteWhere((candidate, expiresAt) => candidate === key && expiresAt < cutoff);
-          l0Cache.deleteWhere(
-            (candidate, entry) => candidate === key && entry.timestamp + entry.ttl < cutoff
-          );
-        });
-      }
-      return decoded;
+        }
+        return decoded;
+      });
     } catch (error) {
       console.warn('CacheService.read error:', error);
       return null;
@@ -406,7 +230,6 @@ export class CacheService {
       const serialized = JSON.stringify(value);
       if (serialized === undefined) return;
       await mutate(async () => {
-        mutationEpoch++;
         const db = await openDb();
         const row = { value: serialized, timestamp: Date.now(), ttl: ttlMs };
         await db.runAsync(
@@ -418,16 +241,6 @@ export class CacheService {
         );
         if (isInvalidating(key)) return;
         cacheLru.write(key, row);
-        if (row.timestamp + row.ttl >= Date.now()) {
-          l0Cache.set(key, {
-            value: JSON.parse(serialized),
-            timestamp: row.timestamp,
-            ttl: row.ttl,
-            bytes: estimateL0Bytes(key, serialized),
-          });
-        } else {
-          l0Cache.delete(key);
-        }
         refreshFailures.delete(key);
         for (const listener of subscribers.get(key) ?? []) {
           try {
@@ -532,26 +345,8 @@ export class CacheService {
     return invalidate(matches, async () => {
       const db = await openDb();
       const rows = await db.getAllAsync<{ key: string }>('SELECT key FROM cache');
-      const keysToDelete = rows.map((r) => r.key).filter(matches);
-      if (keysToDelete.length === 0) return;
-      const runBatchDeletes = async () => {
-        for (let i = 0; i < keysToDelete.length; i += DELETE_BATCH_CHUNK_SIZE) {
-          const chunk = keysToDelete.slice(i, i + DELETE_BATCH_CHUNK_SIZE);
-          if (chunk.length === 1) {
-            await db.runAsync('DELETE FROM cache WHERE key = ?', chunk[0]);
-          } else {
-            await db.runAsync(
-              `DELETE FROM cache WHERE key IN (${chunk.map(() => '?').join(',')})`,
-              ...chunk
-            );
-          }
-        }
-      };
-      if (typeof db.withTransactionAsync === 'function') {
-        await db.withTransactionAsync(runBatchDeletes);
-      } else {
-        await runBatchDeletes();
-      }
+      for (const { key } of rows)
+        if (matches(key)) await db.runAsync('DELETE FROM cache WHERE key = ?', key);
     });
   }
 
@@ -682,7 +477,6 @@ export class CacheService {
     const range = prefixRange(prefix);
     const matches = (key: string) => key.startsWith(prefix);
     const write = async () => {
-      mutationEpoch++;
       const db = await openDb();
       const args = [...range.args];
       if (valueJson !== undefined) args.push(valueJson);
@@ -693,9 +487,6 @@ export class CacheService {
       if (valueJson !== undefined) {
         cacheLru.deleteWhere(
           (key) => matches(key) && cacheLru.read(key, false)?.value === valueJson
-        );
-        l0Cache.deleteWhere(
-          (key, entry) => matches(key) && JSON.stringify(entry.value) === valueJson
         );
       }
       return result.changes;
@@ -712,11 +503,9 @@ export class CacheService {
     const cutoff = Date.now() - retainStaleMs;
     try {
       return await mutate(async () => {
-        mutationEpoch++;
         const db = await openDb();
         const result = await db.runAsync('DELETE FROM cache WHERE timestamp + ttl < ?', cutoff);
         cacheLru.deleteWhere((_key, expiresAt) => expiresAt < cutoff);
-        l0Cache.deleteWhere((_key, entry) => entry.timestamp + entry.ttl < cutoff);
         return result.changes;
       });
     } catch (error) {

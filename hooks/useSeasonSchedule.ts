@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import type { Anime } from '../components/rate/types';
-import type { UnifiedAnimeItem } from '../libs/models/unified-anime-item';
 import { AnimeRepository, unifiedToLegacyAnime } from '../libs/repositories/anime-repository';
-import { CacheService } from '../libs/services/cache-service';
 import { dataSourceConfig } from '../libs/services/data-source-config';
 import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
 import { sourceStatusBus } from '../libs/services/data-sources/source-status-bus';
 import { dedupeById } from '../libs/services/bangumi/schedule';
-import { getBroadcastSeason, type Season } from '../libs/utils/season-utils';
-
-const SEASONAL_PAGE_GRACE_MS = 23 * 60 * 60 * 1000;
+import type { Season } from '../libs/utils/season-utils';
 
 type Snapshot = { rawAnime: Anime[]; sourcePlatform: string };
 type State = Snapshot & {
@@ -21,68 +17,13 @@ type State = Snapshot & {
 const seasonSnapshots = new Map<string, Snapshot>();
 const snapshotKey = (season: Season, year: number, source: string, adult: boolean) =>
   `${season}_${year}_${source}_${adult}`;
-
-function readDiskSeed(
-  season: Season,
-  year: number,
-  source: string,
-  adult: boolean
-): Anime[] | null {
-  // Check the batched page-1 disk cache warmed at boot by CacheService.
-  const r18Flag = adult ? '1' : '0';
-  const batchedKey = `seasonalpage_v3_${source}_${season}_${year}_p1_pp50_r${r18Flag}`;
-  const cachedPage = CacheService.getSyncWithMeta<{ items: UnifiedAnimeItem[] }>(
-    batchedKey,
-    SEASONAL_PAGE_GRACE_MS
-  );
-  if (cachedPage?.value?.items?.length) {
-    return dedupeById(cachedPage.value.items.map(unifiedToLegacyAnime));
-  }
-  // For the active broadcast season, fall back to the browse-seasonal sync mirror
-  // (also covers AniList's legacy seasonal page key).
-  const current = getBroadcastSeason();
-  if (
-    season === current.season &&
-    year === current.year &&
-    source === dataSourceConfig.browseSource
-  ) {
-    const browseSeed = AnimeRepository.getBrowseSeasonalSync();
-    if (browseSeed && browseSeed.length > 0) {
-      return dedupeById(browseSeed);
-    }
-  }
-  return null;
-}
-
-function seed(key: string, season?: Season, year?: number, adult?: boolean): State {
+function seed(key: string): State {
   const snapshot = seasonSnapshots.get(key);
-  if (snapshot) {
-    return {
-      key,
-      rawAnime: snapshot.rawAnime,
-      sourcePlatform: snapshot.sourcePlatform,
-      status: 'ready',
-      refreshing: false,
-    };
-  }
-  const source = dataSourceConfig.browseSource;
-  if (season !== undefined && year !== undefined && adult !== undefined) {
-    const diskSeed = readDiskSeed(season, year, source, adult);
-    if (diskSeed && diskSeed.length > 0) {
-      return {
-        key,
-        rawAnime: diskSeed,
-        sourcePlatform: source,
-        status: 'ready',
-        refreshing: false,
-      };
-    }
-  }
   return {
     key,
-    rawAnime: [],
-    sourcePlatform: source,
-    status: 'loading',
+    rawAnime: snapshot?.rawAnime ?? [],
+    sourcePlatform: snapshot?.sourcePlatform ?? dataSourceConfig.browseSource,
+    status: snapshot ? 'ready' : 'loading',
     refreshing: false,
   };
 }
@@ -92,9 +33,9 @@ function reducer(state: State, action: Partial<State> & { key: string }): State 
 
 export function useSeasonSchedule(season: Season, year: number, adult: boolean) {
   const key = snapshotKey(season, year, dataSourceConfig.browseSource, adult);
-  const [state, dispatch] = useReducer(reducer, key, (k) => seed(k, season, year, adult));
+  const [state, dispatch] = useReducer(reducer, key, seed);
   // Switching seasons paints that season's snapshot in the same render.
-  const visible = state.key === key ? state : seed(key, season, year, adult);
+  const visible = state.key === key ? state : seed(key);
   const fetchVersionRef = useRef(0);
   const lastLoadedKey = useRef<string | null>(null);
   const fetchSeason = useCallback(
@@ -104,10 +45,8 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
       const version = ++fetchVersionRef.current;
       lastLoadedKey.current = requestKey;
       const snapshot = seasonSnapshots.get(requestKey);
-      const seeded = snapshot ? null : seed(requestKey, season, year, adult);
-      const hasWarmData = Boolean(snapshot?.rawAnime.length || seeded?.rawAnime.length);
       if (forceRefresh) dispatch({ key: requestKey, refreshing: true });
-      else dispatch(seeded ?? seed(requestKey, season, year, adult));
+      else dispatch(seed(requestKey));
       let acc: Anime[] = [];
       try {
         const fetched = await AnimeRepository.defaultInstance().fetchSeasonalAnimeBatched(
@@ -118,7 +57,7 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
             maxItems: 200,
             forceRefresh,
             onPageReceived:
-              !forceRefresh && !hasWarmData
+              !forceRefresh && !snapshot
                 ? (items) => {
                     if (version !== fetchVersionRef.current) return;
                     acc = dedupeById([...acc, ...items.map(unifiedToLegacyAnime)]);
@@ -137,7 +76,7 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
       } catch (error) {
         if (version !== fetchVersionRef.current) return;
         console.warn('[schedule] season fetch failed', error);
-        if (hasWarmData) {
+        if (snapshot && snapshot.rawAnime.length > 0) {
           sourceStatusBus.emit({
             kind: 'serving_stale',
             primarySource: source,

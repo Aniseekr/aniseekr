@@ -107,7 +107,7 @@ export function StampBookSection({ onBrowseRallies }: { onBrowseRallies: () => v
         {t('explorer.stampBook.title')}
       </ThemedText>
       {books.map((book, index) => (
-        <Animated.View key={book.eventId} entering={listItemEnter(Math.min(index, 8))}>
+        <Animated.View key={book.eventId} entering={listItemEnter(index)}>
           <StampBookCard book={book} onOpen={openBook} />
         </Animated.View>
       ))}

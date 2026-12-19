@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import worksSnapshot from '../libs/services/pilgrimage/atlas/works.snapshot.json';
@@ -7,7 +7,6 @@ import { pilgrimageRepository } from '../libs/services/pilgrimage/pilgrimage-rep
 import { FEATURED_PILGRIMAGE_ANIME } from '../libs/services/pilgrimage/featured-anime';
 import { LocalDB } from '../libs/db';
 import { dataSourceConfig } from '../libs/services/data-source-config';
-import { trackingService } from '../libs/services/tracking/tracking-service';
 import { locationService, type LatLng } from '../libs/services/pilgrimage/location-service';
 import { loadVisitedSpotsSync, type VisitedMap } from '../libs/services/pilgrimage/visited-prefs';
 import { getSpotIndexCount, getSpotsNear } from '../libs/services/pilgrimage/spot-index-service';
@@ -68,44 +67,26 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     error: boolean;
   } | null>(null);
 
-  const collectionVersionRef = useRef(0);
-  const lastLoadedKeyRef = useRef<string | null>(null);
-
-  useEffect(
-    () =>
-      trackingService.onTrackedIdsChange(() => {
-        collectionVersionRef.current += 1;
-      }),
-    []
-  );
-
   const refreshCollection = useCallback(async () => {
-    const requestKey = `${dataSourceConfig.browseSource}:${collectionVersionRef.current}`;
-    lastLoadedKeyRef.current = requestKey;
-    try {
-      const db = await LocalDB.getDatabase();
-      const entries = await db.getAllAsync<{ anime_id: string }>(
-        `SELECT anime_id FROM user_anime
-         UNION
-         SELECT id AS anime_id FROM favorites`
-      );
-      const ids = [...new Set(entries.map((entry) => entry.anime_id))];
-      const works = await Promise.all(
-        ids.map((id) =>
-          pilgrimageRepository
-            .getSpotsForAnime({
-              sourcePlatform: dataSourceConfig.browseSource,
-              id,
-            })
-            .catch(() => null)
-        )
-      );
-      const resolved = works.filter((work): work is PilgrimageWork => work !== null);
-      setCollectionAnimes(resolved);
-    } catch (err) {
-      if (lastLoadedKeyRef.current === requestKey) lastLoadedKeyRef.current = null;
-      throw err;
-    }
+    const db = await LocalDB.getDatabase();
+    const entries = await db.getAllAsync<{ anime_id: string }>(
+      `SELECT anime_id FROM user_anime
+       UNION
+       SELECT id AS anime_id FROM favorites`
+    );
+    const ids = [...new Set(entries.map((entry) => entry.anime_id))];
+    const works = await Promise.all(
+      ids.map((id) =>
+        pilgrimageRepository
+          .getSpotsForAnime({
+            sourcePlatform: dataSourceConfig.browseSource,
+            id,
+          })
+          .catch(() => null)
+      )
+    );
+    const resolved = works.filter((work): work is PilgrimageWork => work !== null);
+    setCollectionAnimes(resolved);
   }, []);
 
   useEffect(() => {
@@ -138,15 +119,16 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(
-      featuredIds.map((id) => pilgrimageRepository.getSpotsByBangumiId(id).catch(() => null))
-    ).then((works) => {
-      if (cancelled) return;
-      const loaded = works.filter((work): work is PilgrimageWork => work !== null);
-      if (loaded.length > 0) {
-        setFeaturedAnimes((current) => mergeWorks(current, loaded));
-      }
-    });
+    for (const id of featuredIds) {
+      pilgrimageRepository
+        .getSpotsByBangumiId(id)
+        .then((work) => {
+          if (!cancelled && work) {
+            setFeaturedAnimes((current) => mergeWorks(current, [work]));
+          }
+        })
+        .catch(() => undefined);
+    }
     return () => {
       cancelled = true;
     };
@@ -216,27 +198,12 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
 
   useFocusEffect(
     useCallback(() => {
-      setVisited((prev) => {
-        const next = loadVisitedSpotsSync();
-        return visitedMapsEqual(prev, next) ? prev : next;
-      });
-      const currentKey = `${dataSourceConfig.browseSource}:${collectionVersionRef.current}`;
-      if (lastLoadedKeyRef.current !== currentKey) {
-        void refreshCollection().catch(() => undefined);
-      }
+      setVisited(loadVisitedSpotsSync());
+      void refreshCollection().catch(() => undefined);
     }, [refreshCollection])
   );
 
   const officialMapWorks = useMemo(() => selectOfficialMapWorks(allWorks), [allWorks]);
-  const collectionWithSpots = useMemo(
-    () => collectionAnimes.filter((work) => work.n > 0),
-    [collectionAnimes]
-  );
-  const popularList = useMemo(
-    () => allWorks.filter((work) => work.n > 0).sort((a, b) => b.n - a.n),
-    [allWorks]
-  );
-  const tourism88Entries = useMemo(() => getUnique88AnimeByPopularity(), []);
   const currentNearby = locationKey && nearby?.key === locationKey ? nearby : null;
   const resolvedNearby = useMemo(
     () =>
@@ -275,22 +242,12 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     locationStatus,
     locationCanAskAgain,
     requestLocation,
-    collectionWithSpots,
-    popularList,
+    collectionWithSpots: collectionAnimes.filter((work) => work.n > 0),
+    popularList: allWorks.filter((work) => work.n > 0).sort((a, b) => b.n - a.n),
     allWorks,
     officialMapWorks,
-    tourism88Entries,
+    tourism88Entries: getUnique88AnimeByPopularity(),
   };
-}
-
-function visitedMapsEqual(a: VisitedMap, b: VisitedMap): boolean {
-  const keysA = Object.keys(a);
-  const keysB = Object.keys(b);
-  if (keysA.length !== keysB.length) return false;
-  for (const key of keysA) {
-    if (a[key] !== b[key]) return false;
-  }
-  return true;
 }
 
 function mergeWorks(

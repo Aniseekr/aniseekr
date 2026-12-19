@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { useCallback, useMemo, type ComponentProps } from 'react';
+import { useMemo } from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import FloatingTabBar from '../../components/FloatingTabBar';
 import { EXPERIENCE_TAB_META } from '../../components/navigation/experience-tab-meta';
@@ -11,10 +11,6 @@ import {
   type ExperienceTabId,
 } from '../../libs/navigation/experience-tabs';
 
-type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-
-const TAB_SCREEN_OPTIONS = { headerShown: false, freezeOnBlur: true } as const;
-
 export default function TabsLayout() {
   const t = useT();
   const { experience, visibleTabs, isPro } = useExperienceMode();
@@ -23,15 +19,12 @@ export default function TabsLayout() {
     () => resolveExperienceRouteNames(experience, isPro),
     [experience, isPro]
   );
-  // Stable identity so the floating bar only re-renders when its own inputs change.
-  const renderTabBar = useCallback(
-    (props: TabBarProps) => <FloatingTabBar {...props} visibleRouteNames={visibleRouteNames} />,
-    [visibleRouteNames]
-  );
   const href = (tab: ExperienceTabId) => (visible.has(tab) ? EXPERIENCE_TAB_HREFS[tab] : null);
 
   return (
-    <Tabs tabBar={renderTabBar} screenOptions={TAB_SCREEN_OPTIONS}>
+    <Tabs
+      tabBar={(props) => <FloatingTabBar {...props} visibleRouteNames={visibleRouteNames} />}
+      screenOptions={{ headerShown: false }}>
       <Tabs.Screen
         name="(rate)"
         options={{

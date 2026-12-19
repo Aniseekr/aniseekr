@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
-  cancelAnimation,
   Easing,
   FadeIn,
   useAnimatedStyle,
@@ -20,24 +19,12 @@ import { useT } from '../libs/i18n';
 import { isOnboardingCompleteSync } from '../libs/services/onboarding-service';
 import { loadUserPrefsSync } from '../libs/services/user-prefs';
 import { resolveExperienceLandingHref } from '../libs/navigation/experience-tabs';
-import { AnimeRepository } from '../libs/repositories/anime-repository';
 
 // Launch: the native splash shows Seekr's head on #080808 (app.json). This
 // screen keeps the head where the native splash left it, then the manga focus
 // lines burst out and the ANIS◉◉KR wordmark stamps in above the tagline.
 const MARK_H = 133; // native splash imageWidth 140 × 76 / 80 (mark.svg aspect)
 const DISC = 300;
-const SPLASH_MS = 1800;
-
-// Warm the exact reads `useRateData` seeds from (genres, browse-seasonal,
-// weekly trending 1×20), so the home tab mounts with `…Sync()` hits and no
-// skeleton flash. Non-blocking, non-forced: a fresh disk cache short-circuits.
-function prefetchHomeData() {
-  const warn = (label: string) => (e: unknown) => console.warn(`[splash.prefetch] ${label}`, e);
-  void AnimeRepository.getTrendingAnime(1, 20, false).catch(warn('trending'));
-  void AnimeRepository.getBrowseSeasonal(false).catch(warn('seasonal'));
-  void AnimeRepository.getGenres(false).catch(warn('genres'));
-}
 
 export default function Index() {
   const router = useRouter();
@@ -47,10 +34,6 @@ export default function Index() {
 
   const burst = useSharedValue(reduced ? 1 : 0);
   const spin = useSharedValue(0);
-
-  useEffect(() => {
-    prefetchHomeData();
-  }, []);
 
   useEffect(() => {
     if (!reduced) {
@@ -63,12 +46,8 @@ export default function Index() {
           ? resolveExperienceLandingHref(loadUserPrefsSync().experience)
           : '/onboarding'
       );
-    }, SPLASH_MS);
-    return () => {
-      clearTimeout(timer);
-      cancelAnimation(spin);
-      cancelAnimation(burst);
-    };
+    }, 2600);
+    return () => clearTimeout(timer);
   }, [burst, reduced, router, spin]);
 
   const linesStyle = useAnimatedStyle(() => ({
