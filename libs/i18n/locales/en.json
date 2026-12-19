@@ -245,6 +245,7 @@
       "beta": "BETA",
       "cameraDiagnostics": "Camera diagnostics",
       "cameraDiagnosticsDesc": "Hardware capabilities + cohort classification for bug reports",
+      "sourceNotices": "Show data source alerts",
       "languageDesc": "App language, title priority, and translation",
       "otakuDnaDesc": "Insights derived from your library",
       "section": {

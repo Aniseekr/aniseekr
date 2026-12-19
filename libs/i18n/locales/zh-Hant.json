@@ -241,6 +241,7 @@
       "beta": "BETA",
       "cameraDiagnostics": "相機診斷",
       "cameraDiagnosticsDesc": "硬體能力與分類資訊，用於回報問題",
+      "sourceNotices": "顯示資料來源提示",
       "languageDesc": "應用語言、標題優先順序與翻譯",
       "otakuDnaDesc": "從你的資料庫衍生的洞察",
       "section": {
