@@ -14,7 +14,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "SENTRY_ALLOW_FAILURE": "true"
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_SENTRY_DISABLED": "1"
       }
     },
     "production": {

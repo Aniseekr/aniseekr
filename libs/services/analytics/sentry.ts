@@ -8,6 +8,8 @@ const SENTRY_DSN =
   'https://28d78e08c78f000ad9fc43135d24825e@o4512598115549184.ingest.us.sentry.io/4512598138880000';
 // Sends from a dev build anyway, so a change to the setup can be checked locally.
 const FORCE_SEND = process.env.EXPO_PUBLIC_SENTRY_FORCE === '1';
+// Internal (EAS preview) builds run on real devices too; they set this to stay out.
+const BUILD_OPTED_OUT = process.env.EXPO_PUBLIC_SENTRY_DISABLED === '1';
 
 /**
  * Release builds on a simulator / emulator report as `simulator`, so they can
@@ -29,9 +31,12 @@ function environment(): string {
 export function initSentry(): void {
   if (Platform.OS === 'web' || !SENTRY_DSN) return;
   const env = environment();
+  // Store builds on real devices only: dev, simulator and internal builds never
+  // initialise it (no JS or native capture), unless forced to check the setup.
+  if (!FORCE_SEND && (env !== 'production' || BUILD_OPTED_OUT)) return;
   Sentry.init({
     dsn: SENTRY_DSN,
-    enabled: !__DEV__ || FORCE_SEND,
+    enabled: true,
     environment: env,
     // No IP, cookies or user data: ads and analytics stay non-personalised.
     sendDefaultPii: false,
