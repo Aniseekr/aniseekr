@@ -1,0 +1,222 @@
+# Android release: build the production AAB on a GitHub-hosted runner and put
+# it on Play (internal track + production DRAFT with release notes).
+#
+# Trigger: push a tag `android-v<version>` (e.g. android-v1.3.5) on the commit
+# whose app.json says that version. Rebuild of the same version:
+# android-v1.3.5-r2. Branch pushes and PRs never run this.
+# Manual run (Actions → Android release → Run workflow): builds the chosen ref,
+# uploads only when `upload` is ticked. Every build still takes a versionCode
+# from EAS (remote autoIncrement), same as `bun run build:android:local`.
+#
+# Setup and secrets: docs/release/android-ci.md
+name: Android release
+
+on:
+  push:
+    tags:
+      - "android-v[0-9]+.[0-9]+.[0-9]+"
+      - "android-v[0-9]+.[0-9]+.[0-9]+-*"
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to Play (internal + production draft). Off = build and checks only."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+env:
+  EAS_CLI_VERSION: "16.28.0"
+  FASTLANE_VERSION: "2.242.0"
+  BUNDLETOOL_VERSION: "1.18.3"
+  BUNDLETOOL_SHA256: "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    outputs:
+      version: ${{ steps.preflight.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Preflight (tag ↔ app.json version, Play notes)
+        id: preflight
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: scripts/android-ci/preflight.sh "$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Check secrets are set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          ANISEEKR_ENV_B64: ${{ secrets.ANISEEKR_ENV_B64 }}
+        run: |
+          missing=()
+          [[ -n "$EXPO_TOKEN" ]] || missing+=(EXPO_TOKEN)
+          [[ -n "$ANISEEKR_ENV_B64" ]] || missing+=(ANISEEKR_ENV_B64)
+          if (( ${#missing[@]} )); then
+            echo "::error::missing repo secrets: ${missing[*]} (see docs/release/android-ci.md)"
+            exit 1
+          fi
+
+      # The hosted image has ~20 GB free on /; an Expo release build needs
+      # ~15 GB plus Gradle caches. Drop toolchains this build never uses and
+      # put the EAS working dir and Gradle home on /mnt when it is there.
+      - name: Free disk space
+        run: |
+          df -h / /mnt 2>/dev/null || df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/boost /usr/local/julia* /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell /usr/local/share/chromium /usr/local/lib/heroku \
+            /opt/microsoft /opt/google/chrome /usr/lib/firefox
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          work=/mnt/ci
+          if ! sudo mkdir -p "$work" 2>/dev/null; then work="$RUNNER_TEMP/ci"; mkdir -p "$work"; fi
+          sudo chown -R "$(id -u):$(id -g)" "$work"
+          mkdir -p "$work/eas" "$work/gradle" "$work/out"
+          {
+            echo "CI_WORK=$work"
+            echo "EAS_LOCAL_BUILD_WORKINGDIR=$work/eas"
+            echo "GRADLE_USER_HOME=$work/gradle"
+          } >> "$GITHUB_ENV"
+          df -h / "$work"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # eas build --local runs `bun install` itself (bun.lock). Same bun as
+      # the release Mac.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      # eas-cli resolves app.json (and its config plugins) from node_modules
+      # before it copies the project for the build.
+      - name: bun install
+        run: bun install --frozen-lockfile
+
+      - name: Install tools (eas-cli, bundletool)
+        run: |
+          npm install -g "eas-cli@$EAS_CLI_VERSION"
+          jar="$CI_WORK/bundletool.jar"
+          curl -fsSL -o "$jar" \
+            "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          echo "$BUNDLETOOL_SHA256  $jar" | sha256sum -c -
+          echo "BUNDLETOOL=java -jar $jar" >> "$GITHUB_ENV"
+
+      - name: Export .env.production (masked)
+        env:
+          ANISEEKR_ENV_B64: ${{ secrets.ANISEEKR_ENV_B64 }}
+        run: scripts/android-ci/export-env.sh
+
+      # `eas build --local` downloads the EAS-managed upload keystore and takes
+      # the next versionCode from EAS, exactly like a local release build.
+      # On failure eas-cli prints `npx eas-cli-local-build-plugin@… <base64>`:
+      # that base64 holds the keystore and its password, so drop that line
+      # (and any other very long base64 run) before it reaches the log.
+      - name: Build AAB (eas build --local)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -o pipefail
+          eas build --platform android --profile production --local --non-interactive \
+            --output "$CI_WORK/out/app.aab" 2>&1 \
+            | grep --line-buffered -v 'eas-cli-local-build-plugin@' \
+            | grep --line-buffered -Ev '[A-Za-z0-9+/=]{400,}'
+          ls -lh "$CI_WORK/out/app.aab"
+
+      - name: Permission check against last shipped version
+        run: |
+          scripts/android-ci/check-permissions.sh "$CI_WORK/out/app.aab" \
+            scripts/android-ci/permissions-baseline.txt "$CI_WORK/out/permissions.txt"
+          vc="$($BUNDLETOOL dump manifest --bundle "$CI_WORK/out/app.aab" --xpath /manifest/@android:versionCode)"
+          echo "### Android ${{ steps.preflight.outputs.version }} ($vc) built" >> "$GITHUB_STEP_SUMMARY"
+
+      # Only the signed AAB and its permission list. Never build logs: see the
+      # keystore note above.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: |
+            ${{ env.CI_WORK }}/out/app.aab
+            ${{ env.CI_WORK }}/out/permissions.txt
+          retention-days: 14
+          if-no-files-found: error
+
+  # Separate job so a Play-side failure (missing declaration, API hiccup) can
+  # be retried with "Re-run failed jobs" without rebuilding or burning a
+  # versionCode.
+  upload:
+    needs: build
+    if: github.event_name == 'push' || inputs.upload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: bun install (eas submit reads app config)
+        run: bun install --frozen-lockfile
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-aab
+          path: ${{ runner.temp }}/aab
+
+      - name: Install tools (eas-cli, fastlane, bundletool)
+        run: |
+          npm install -g "eas-cli@$EAS_CLI_VERSION"
+          gem install fastlane -v "$FASTLANE_VERSION" --no-document
+          jar="$RUNNER_TEMP/bundletool.jar"
+          curl -fsSL -o "$jar" \
+            "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          echo "$BUNDLETOOL_SHA256  $jar" | sha256sum -c -
+          echo "BUNDLETOOL=java -jar $jar" >> "$GITHUB_ENV"
+
+      - name: Write Play SA key
+        env:
+          PLAY_SA_KEY_B64: ${{ secrets.PLAY_SA_KEY_B64 }}
+        run: |
+          [[ -n "$PLAY_SA_KEY_B64" ]] || { echo "::error::missing repo secret PLAY_SA_KEY_B64"; exit 1; }
+          mkdir -p secrets
+          umask 077
+          printf '%s' "$PLAY_SA_KEY_B64" | base64 -d > secrets/play-sa-key.json
+          node -e "JSON.parse(require('fs').readFileSync('secrets/play-sa-key.json','utf8'))" \
+            || { echo "::error::PLAY_SA_KEY_B64 does not decode to JSON"; exit 1; }
+
+      - name: Upload to Play (internal → production draft)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: scripts/android-ci/play-upload.sh "$RUNNER_TEMP/aab/app.aab" "$VERSION"
+
+      - name: Remove SA key
+        if: always()
+        run: rm -f secrets/play-sa-key.json
