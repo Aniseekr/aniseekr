@@ -170,16 +170,29 @@ export function AnimePilgrimageCard({
 
         {anime.spots.length > 0 ? (
           <View style={styles.previewRow}>
-            {anime.spots.slice(0, 3).map((spot) => (
-              <View key={spot.id} style={styles.previewThumb}>
-                <Text style={styles.title} numberOfLines={2}>{spot.name}</Text>
-                <Text style={styles.title} numberOfLines={1}>
-                  {spot.lat === null || spot.lon === null
-                    ? t('pilgrimage.confidence.unverified')
-                    : t(`pilgrimage.confidence.${spot.confidence}`)}
-                </Text>
-              </View>
-            ))}
+            {anime.spots.slice(0, 3).map((spot) => {
+              const level =
+                spot.lat === null || spot.lon === null ? 'unverified' : spot.confidence;
+              const dot =
+                level === 'confirmed'
+                  ? theme.status.success
+                  : level === 'single'
+                    ? theme.status.warning
+                    : theme.text.tertiary;
+              return (
+                <View key={spot.id} style={styles.previewThumb}>
+                  <Text style={styles.previewName} numberOfLines={2}>
+                    {spot.name}
+                  </Text>
+                  <View style={styles.previewMeta}>
+                    <View style={[styles.previewDot, { backgroundColor: dot }]} />
+                    <Text style={styles.previewLevel} numberOfLines={1}>
+                      {t(`pilgrimage.confidence.${level}`)}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
           </View>
         ) : null}
       </View>
@@ -305,10 +318,30 @@ function makeStyles(theme: ThemePalette) {
     previewThumb: {
       borderRadius: Radius.sm,
       flex: 1,
-      minHeight: 36,
-      paddingHorizontal: 6,
-      paddingVertical: 4,
+      justifyContent: 'space-between',
+      gap: 6,
+      paddingHorizontal: 8,
+      paddingVertical: 8,
       backgroundColor: theme.background.tertiary,
+    },
+    previewName: {
+      ...Typography.titleSmall,
+      color: theme.text.primary,
+    },
+    previewMeta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    previewDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+    },
+    previewLevel: {
+      ...Typography.captionSmall,
+      color: theme.text.secondary,
+      flexShrink: 1,
     },
   });
 }
