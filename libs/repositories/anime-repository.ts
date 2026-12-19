@@ -50,7 +50,11 @@ import {
   type SourceStatusScope,
 } from '../services/data-sources/source-status-bus';
 import { dataSourceConfig } from '../services/data-source-config';
-import { filterSFWContent, hasAdultContentSignal } from '../services/sfw-content-filter';
+import {
+  AdultContentHiddenError,
+  filterSFWContent,
+  hasAdultContentSignal,
+} from '../services/sfw-content-filter';
 import { queryClient, serializeKey, type QueryKeyObject } from '../services/query-client';
 import { idMappingService } from '../services/sync/id-mapping-service';
 import { AnnictClient } from '../clients/annict-client';
@@ -1464,7 +1468,7 @@ export class AnimeRepository {
       async () => {
         const fetched = await AniListClient.getAnimeDetails(Number(id));
         if (!dataSourceConfig.allowR18Content && !isAniListAnimeSFW(fetched)) {
-          throw new Error('Adult content is hidden by current settings');
+          throw new AdultContentHiddenError();
         }
         return fetched;
       },

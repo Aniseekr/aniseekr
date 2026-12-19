@@ -26,6 +26,7 @@ import {
 } from '../../../libs/services/data-sources/anime-data-source';
 import { CacheService, STALE_RETENTION_MS } from '../../../libs/services/cache-service';
 import { DataSourceError } from '../../../libs/services/data-sources/data-source-error';
+import { isAdultContentHiddenError } from '../../../libs/services/sfw-content-filter';
 import { dataSourceConfig } from '../../../libs/services/data-source-config';
 import { UnifiedAnimeItem } from '../../../libs/models/unified-anime-item';
 import { queryClient } from '../../../libs/services/query-client';
@@ -1049,6 +1050,34 @@ describe('AnimeRepository', () => {
 
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(genres.map((genre) => genre.displayName)).toEqual(['Action', 'Comedy']);
+  });
+
+  it('REPO-043 getAnimeDetails opens a Yuri-tagged non-adult title with R18 off, hides isAdult', async () => {
+    // Regression: Bocchi the Rock! (AniList 130003, isAdult false) carries the
+    // romance tag Yuri, which the SFW list treated as explicit, so its detail
+    // screen refused to open.
+    const bocchi = makeAniListAnime({
+      id: 130003,
+      genres: ['Comedy', 'Music', 'Slice of Life'],
+      tags: [
+        { name: 'Yuri', rank: 55, description: null, category: 'Theme-Romance' },
+        { name: 'LGBTQ+ Themes', rank: 45, description: null, category: 'Theme-Other' },
+      ],
+    });
+    const adult = makeAniListAnime({ id: 9001, isAdult: true });
+    const fetchImpl = mock(async (_url: string | URL | Request, init?: RequestInit) => {
+      const { variables } = JSON.parse((init?.body as string) ?? '{}');
+      return fakeJson({ data: { Media: variables.id === 130003 ? bocchi : adult } });
+    });
+    AniListClient.__setDefaultForTests(
+      new AniListClient({ fetchImpl: fetchImpl as unknown as typeof fetch })
+    );
+
+    const detail = await AnimeRepository.getAnimeDetails('130003');
+    expect(detail.id).toBe('130003');
+
+    const hidden = await AnimeRepository.getAnimeDetails('9001').catch((e: unknown) => e);
+    expect(isAdultContentHiddenError(hidden)).toBe(true);
   });
 
   // -------- Bangumi CJK recall merge (REPO-060..062) --------
