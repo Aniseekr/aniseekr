@@ -83,9 +83,8 @@ export function useLibrary() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const requests = useRef({ folders: 0, items: new Map<string, number>(), refresh: 0 });
-  const dirtyVersionRef = useRef(0);
-  const lastLoadedKey = useRef<string | null>(null);
   const isFocusedRef = useRef(false);
+  const firstFocus = useRef(true);
   const loadItems = useCallback(async (id: string) => {
     const request = (requests.current.items.get(id) ?? 0) + 1;
     requests.current.items.set(id, request);
@@ -102,7 +101,6 @@ export function useLibrary() {
   }, []);
   const reload = useCallback(async () => {
     const request = ++requests.current.folders;
-    const loadKey = String(dirtyVersionRef.current);
     try {
       const folders = await collectionService.getFolders();
       if (requests.current.folders !== request) return;
@@ -111,7 +109,6 @@ export function useLibrary() {
       dispatch({ type: 'folders', folders, selected });
       const folder = folders.find((item) => item.folderType === selected && item.isSystemFolder);
       if (folder) await loadItems(folder.id);
-      lastLoadedKey.current = loadKey;
     } catch (error) {
       if (requests.current.folders !== request) return;
       console.error('Failed to load library folders:', error);
@@ -121,26 +118,23 @@ export function useLibrary() {
   useEffect(() => {
     void reload();
   }, [reload]);
+  // Favorites, custom folders and their items change on other screens without
+  // an event, so every return re-reads (silently: the snapshot stays painted).
+  // The mount effect above covers the first focus.
   useFocusEffect(
     useCallback(() => {
       isFocusedRef.current = true;
-      const currentKey = String(dirtyVersionRef.current);
-      if (
-        lastLoadedKey.current !== currentKey ||
-        stateRef.current.folders === null ||
-        stateRef.current.foldersError
-      ) {
-        void reload();
-      }
+      if (firstFocus.current) firstFocus.current = false;
+      else void reload();
       return () => {
         isFocusedRef.current = false;
       };
     }, [reload])
   );
+  // While blurred, the next focus re-reads anyway.
   useEffect(
     () =>
       trackingService.onTrackedIdsChange(() => {
-        dirtyVersionRef.current += 1;
         if (isFocusedRef.current) void reload();
       }),
     [reload]

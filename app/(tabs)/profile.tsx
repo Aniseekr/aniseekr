@@ -1,7 +1,7 @@
 import { View, ScrollView, RefreshControl, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -25,7 +25,6 @@ import {
 } from '../../components/themed';
 import { UserRepository, UserProfile } from '../../libs/repositories/user-repository';
 import { CacheService } from '../../libs/services/cache-service';
-import { trackingService } from '../../libs/services/tracking/tracking-service';
 import { gachaService } from '../../libs/services/gacha-service';
 import { authService } from '../../libs/services/auth/auth-service';
 import { PLATFORM_CONFIGS, PlatformType } from '../../libs/services/auth/types';
@@ -85,8 +84,6 @@ export default function ProfileScreen() {
   const [mascot, setMascot] = useState<ProfileMascot>(() => loadUserPrefsSync().profileMascot);
   const [showMascotPicker, setShowMascotPicker] = useState(false);
   const [cardsCount, setCardsCount] = useState(cachedCardsCount);
-  const dataVersionRef = useRef(0);
-  const lastLoadedKey = useRef<string | null>(null);
   // Seed sync from MMKV so the platform switcher renders on the user's
   // chosen primary on frame 1 instead of momentarily showing `DEFAULT`.
   const [selectedPlatform, setSelectedPlatform] = useState<string>(
@@ -143,25 +140,14 @@ export default function ProfileScreen() {
     }
   }, []);
 
-  useEffect(
-    () =>
-      trackingService.onTrackedIdsChange(() => {
-        dataVersionRef.current += 1;
-      }),
-    []
-  );
-
-  // Guard focus revalidation with `lastLoadedKey` so tab switches don't
-  // unconditionally refetch; tracked-list mutations bump `dataVersionRef` so
-  // returning after rating/liking silently refreshes without flashing skeletons.
+  // Silently revalidate on every focus: stats come from ratings, favorites,
+  // cards and connected accounts, which change on other screens without an
+  // event. The cached snapshot stays painted, so this never shows a skeleton.
   useFocusEffect(
     useCallback(() => {
-      const currentKey = `${selectedPlatform}:${dataVersionRef.current}`;
-      if (lastLoadedKey.current === currentKey && cachedProfile !== null) return;
-      lastLoadedKey.current = currentKey;
       void loadData();
       void loadConnectedPlatforms();
-    }, [selectedPlatform, loadData, loadConnectedPlatforms])
+    }, [loadData, loadConnectedPlatforms])
   );
 
   const handleShortcutsChange = useCallback((next: ShortcutId[]) => {

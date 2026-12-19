@@ -7,7 +7,6 @@ import { pilgrimageRepository } from '../libs/services/pilgrimage/pilgrimage-rep
 import { FEATURED_PILGRIMAGE_ANIME } from '../libs/services/pilgrimage/featured-anime';
 import { LocalDB } from '../libs/db';
 import { dataSourceConfig } from '../libs/services/data-source-config';
-import { trackingService } from '../libs/services/tracking/tracking-service';
 import { locationService, type LatLng } from '../libs/services/pilgrimage/location-service';
 import { loadVisitedSpotsSync, type VisitedMap } from '../libs/services/pilgrimage/visited-prefs';
 import { getSpotIndexCount, getSpotsNear } from '../libs/services/pilgrimage/spot-index-service';
@@ -68,44 +67,28 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     error: boolean;
   } | null>(null);
 
-  const collectionVersionRef = useRef(0);
-  const lastLoadedKeyRef = useRef<string | null>(null);
-
-  useEffect(
-    () =>
-      trackingService.onTrackedIdsChange(() => {
-        collectionVersionRef.current += 1;
-      }),
-    []
-  );
+  const firstFocus = useRef(true);
 
   const refreshCollection = useCallback(async () => {
-    const requestKey = `${dataSourceConfig.browseSource}:${collectionVersionRef.current}`;
-    lastLoadedKeyRef.current = requestKey;
-    try {
-      const db = await LocalDB.getDatabase();
-      const entries = await db.getAllAsync<{ anime_id: string }>(
-        `SELECT anime_id FROM user_anime
-         UNION
-         SELECT id AS anime_id FROM favorites`
-      );
-      const ids = [...new Set(entries.map((entry) => entry.anime_id))];
-      const works = await Promise.all(
-        ids.map((id) =>
-          pilgrimageRepository
-            .getSpotsForAnime({
-              sourcePlatform: dataSourceConfig.browseSource,
-              id,
-            })
-            .catch(() => null)
-        )
-      );
-      const resolved = works.filter((work): work is PilgrimageWork => work !== null);
-      setCollectionAnimes(resolved);
-    } catch (err) {
-      if (lastLoadedKeyRef.current === requestKey) lastLoadedKeyRef.current = null;
-      throw err;
-    }
+    const db = await LocalDB.getDatabase();
+    const entries = await db.getAllAsync<{ anime_id: string }>(
+      `SELECT anime_id FROM user_anime
+       UNION
+       SELECT id AS anime_id FROM favorites`
+    );
+    const ids = [...new Set(entries.map((entry) => entry.anime_id))];
+    const works = await Promise.all(
+      ids.map((id) =>
+        pilgrimageRepository
+          .getSpotsForAnime({
+            sourcePlatform: dataSourceConfig.browseSource,
+            id,
+          })
+          .catch(() => null)
+      )
+    );
+    const resolved = works.filter((work): work is PilgrimageWork => work !== null);
+    setCollectionAnimes(resolved);
   }, []);
 
   useEffect(() => {
@@ -220,10 +203,10 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
         const next = loadVisitedSpotsSync();
         return visitedMapsEqual(prev, next) ? prev : next;
       });
-      const currentKey = `${dataSourceConfig.browseSource}:${collectionVersionRef.current}`;
-      if (lastLoadedKeyRef.current !== currentKey) {
-        void refreshCollection().catch(() => undefined);
-      }
+      // Likes write `favorites` without an event, so every return re-reads
+      // (silently). The mount effect above covers the first focus.
+      if (firstFocus.current) firstFocus.current = false;
+      else void refreshCollection().catch(() => undefined);
     }, [refreshCollection])
   );
 
