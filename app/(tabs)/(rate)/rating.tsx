@@ -293,6 +293,9 @@ export default function RatingScreen() {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background' || state === 'inactive') {
         flushSwipePersistenceQueue(true);
+        // The held-back swipe is written now, so it can no longer be undone.
+        lastSwipedRef.current = null;
+        setCanUndo(false);
       }
     });
     return () => {
