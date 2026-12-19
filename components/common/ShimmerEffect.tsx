@@ -1,5 +1,5 @@
 import { memo, useEffect } from 'react';
-import { StyleSheet, View, ViewStyle } from 'react-native';
+import { AppState, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -42,23 +42,48 @@ const INTENSITY: Record<'low' | 'medium' | 'high', { base: number; peak: number 
 // whole app lifetime.
 const shimmerProgress = makeMutable(0);
 let mountedShimmers = 0;
+let shimmerRunning = false;
+let appStateSub: { remove: () => void } | null = null;
+
+function startShimmerLoop() {
+  if (shimmerRunning || mountedShimmers <= 0) return;
+  shimmerRunning = true;
+  shimmerProgress.value = withRepeat(
+    withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.ease) }),
+    -1,
+    true
+  );
+}
+
+function stopShimmerLoop() {
+  if (!shimmerRunning) return;
+  shimmerRunning = false;
+  cancelAnimation(shimmerProgress);
+  shimmerProgress.value = 0;
+}
 
 function retainShimmer() {
   mountedShimmers += 1;
   if (mountedShimmers === 1) {
-    shimmerProgress.value = withRepeat(
-      withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true
-    );
+    if (AppState.currentState === 'active') {
+      startShimmerLoop();
+    }
+    appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        if (mountedShimmers > 0) startShimmerLoop();
+      } else {
+        stopShimmerLoop();
+      }
+    });
   }
 }
 
 function releaseShimmer() {
-  mountedShimmers -= 1;
+  mountedShimmers = Math.max(0, mountedShimmers - 1);
   if (mountedShimmers === 0) {
-    cancelAnimation(shimmerProgress);
-    shimmerProgress.value = 0;
+    appStateSub?.remove();
+    appStateSub = null;
+    stopShimmerLoop();
   }
 }
 

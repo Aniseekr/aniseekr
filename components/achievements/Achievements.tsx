@@ -23,6 +23,7 @@ import {
 import { AchievementWithProgress } from '../../libs/services/achievements/achievement-service';
 import { getAppLanguageSync, useT } from '../../libs/i18n';
 import { CapsText } from '../themed/CapsText';
+import { ThemedSurface } from '../themed';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
@@ -152,7 +153,10 @@ export function AchievementsGallery({ achievements }: AchievementsGalleryProps) 
 
       <View style={styles.grid}>
         {filtered.map((item, index) => (
-          <Animated.View key={item.id} entering={listItemEnter(index, 30)} style={styles.gridItem}>
+          <Animated.View
+            key={item.id}
+            entering={listItemEnter(Math.min(index, 8), 30)}
+            style={styles.gridItem}>
             <BadgeTile item={item} onPress={() => handleOpen(item)} />
           </Animated.View>
         ))}
@@ -178,7 +182,7 @@ function BadgeTile({ item, onPress }: BadgeTileProps) {
 
   return (
     <Pressable onPress={onPress} style={styles.tilePressable}>
-      <GlassCard variant="frosted" style={styles.tileCard}>
+      <ThemedSurface radius={TILE_BASE_RADIUS} style={styles.tileCard}>
         <View style={[styles.tileInner, !item.unlocked && styles.tileInnerLocked]}>
           {item.unlocked ? (
             <View style={styles.glowWrap}>
@@ -221,7 +225,7 @@ function BadgeTile({ item, onPress }: BadgeTileProps) {
             </View>
           )}
         </View>
-      </GlassCard>
+      </ThemedSurface>
     </Pressable>
   );
 }
