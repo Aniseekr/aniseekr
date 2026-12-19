@@ -19,7 +19,7 @@ import { pushAnimeDetail } from '../../../libs/utils/navigate-to-anime';
 import { trackingService } from '../../../libs/services/tracking/tracking-service';
 import { UserRepository } from '../../../libs/repositories/user-repository';
 import type { PlatformType } from '../../../libs/services/auth/types';
-import { LocalDB } from '../../../libs/db';
+import { AnimeRepository } from '../../../libs/repositories/anime-repository';
 import { NearbyPilgrimageBadge } from '../../../components/pilgrimage/NearbyPilgrimageBadge';
 import {
   AnimeProgressView,
@@ -269,8 +269,7 @@ export default function FolderDetailScreen() {
 
   const handleLike = useCallback(async (item: FolderItem) => {
     try {
-      await LocalDB.addFavorite({
-        id: item.id,
+      await AnimeRepository.rateAnime(item.id, 'like', {
         title: item.title,
         image: item.image_url,
       });

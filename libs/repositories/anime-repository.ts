@@ -1407,17 +1407,33 @@ export class AnimeRepository {
     return mapAniListDetailToAnime(data);
   }
 
-  static async rateAnime(id: string, action: 'like' | 'pass'): Promise<void> {
+  static async rateAnime(
+    id: string,
+    action: 'like' | 'pass',
+    fallbackMeta?: { title?: string; image?: string }
+  ): Promise<void> {
     await LocalDB.addRating(id, action);
     const stats = await LocalDB.getStats();
     await achievementService.track('rating.total', 1, stats.totalRated);
 
     if (action === 'like') {
-      const anime = await AnimeRepository.getAnimeDetails(id);
+      let title = fallbackMeta?.title?.trim() || '';
+      let image = fallbackMeta?.image?.trim() || '';
+      if (!title || !image) {
+        try {
+          const anime = await AnimeRepository.getAnimeDetails(id);
+          title = title || anime.title;
+          image = image || anime.image;
+        } catch {
+          // Non-AniList prefixed IDs (e.g. bangumi_123, mal_456) or offline:
+          // fall back to whatever card metadata we already have instead of
+          // dropping the favorite and achievement updates.
+        }
+      }
       await LocalDB.addFavorite({
-        id: anime.id,
-        title: anime.title,
-        image: anime.image,
+        id,
+        title: title || id,
+        image,
       });
       const collection = await LocalDB.getFavorites();
       await achievementService.track('rating.like', 1, stats.likedCount);

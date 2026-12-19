@@ -33,6 +33,8 @@
     "enabled": "已啟用",
     "disabled": "已停用",
     "comingSoon": "即將推出",
+    "undo": "復原",
+    "clear": "清除",
     "clear": "清除"
   },
   "language": {

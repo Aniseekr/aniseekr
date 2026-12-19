@@ -6,7 +6,8 @@ const inFlightGenrePages = new Map<string, Promise<Anime[]>>();
 
 function keyForGenrePage(genre: string, page: number): string {
   const r18Mode = dataSourceConfig.allowR18Content ? 'r18' : 'sfw';
-  return `${r18Mode}:${genre}:${page}`;
+  const source = dataSourceConfig.browseSource;
+  return `${source}:${r18Mode}:${genre}:${page}`;
 }
 
 export function loadGenreSwipePage(genre: string, page = 1): Promise<Anime[]> {

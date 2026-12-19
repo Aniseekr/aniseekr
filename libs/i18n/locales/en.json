@@ -33,6 +33,8 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "comingSoon": "Coming soon",
+    "undo": "Undo",
+    "clear": "Clear",
     "clear": "Clear"
   },
   "language": {

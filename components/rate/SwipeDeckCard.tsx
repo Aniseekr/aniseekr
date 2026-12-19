@@ -38,6 +38,7 @@ interface Props {
    * preview matches the screen's action buttons. */
   rightIndicator?: SwipeIndicatorConfig;
   leftIndicator?: SwipeIndicatorConfig;
+  contentFit?: 'cover' | 'contain';
   ref?: Ref<SwipeDeckCardRef>;
 }
 
@@ -86,6 +87,7 @@ export function SwipeDeckCard({
   showTapHint,
   rightIndicator,
   leftIndicator,
+  contentFit,
   ref,
 }: Props) {
   const isTop = slot === 'top';
@@ -151,6 +153,7 @@ export function SwipeDeckCard({
           activeTranslation={activeTranslation}
           rightIndicator={rightIndicator}
           leftIndicator={leftIndicator}
+          contentFit={contentFit}
         />
       ) : (
         <NativeAdCard
