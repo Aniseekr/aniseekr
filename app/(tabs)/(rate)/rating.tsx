@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { runAfterInteractions } from '../../../libs/utils/after-interactions';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { Photo, DeckItem } from '../../../components/rate/types';
 import { AnimeRepository } from '../../../libs/repositories/anime-repository';
 import { pushAnimeDetail } from '../../../libs/utils/navigate-to-anime';
@@ -29,12 +29,7 @@ import {
 } from '../../../libs/services/user-prefs';
 import { useTheme } from '../../../context/ThemeContext';
 import { useSubscription } from '../../../context/SubscriptionContext';
-import {
-  Skeleton,
-  ThemedButton,
-  ThemedIconButton,
-  ThemedText,
-} from '../../../components/themed';
+import { Skeleton, ThemedButton, ThemedIconButton, ThemedText } from '../../../components/themed';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { getDeck, peekDeck, putDeck, clearDeck } from '../../../libs/services/rate/deck-cache';
 import { loadGenreSwipePage } from '../../../libs/services/rate/genre-deck-prefetch';
@@ -83,60 +78,85 @@ function isPositiveRating(rating: RatingType): boolean {
 }
 
 async function applyOutcome(photo: Photo, rating: RatingType): Promise<void> {
-  try {
-    if (rating === 'skip') return;
+  if (rating === 'skip') return;
 
-    if (rating === 'tracking') {
-      // Plan-mode right-swipe and tracking button: write into the `planned`
-      // status so the item lands in Collection's "Plan to Watch" folder.
-      await trackingService.updateStatus(photo.id, 'planned', {
+  if (rating === 'tracking') {
+    // Plan-mode right-swipe and tracking button: write into the `planned`
+    // status so the item lands in Collection's "Plan to Watch" folder.
+    await trackingService.updateStatus(photo.id, 'planned', {
+      title: photo.title,
+      imageUrl: photo.url,
+    });
+    return;
+  }
+
+  if (rating === 'like' || rating === 'love') {
+    // ♥ means "seen it, liked it": record the like/favorite and, unless the
+    // user already tracks it, file it under Completed so it shows in Library.
+    await AnimeRepository.rateAnime(photo.id, 'like', {
+      title: photo.title,
+      image: photo.url,
+    });
+    if (!(await trackingService.getStatus(photo.id))) {
+      await trackingService.updateStatus(photo.id, 'completed', {
         title: photo.title,
         imageUrl: photo.url,
       });
-      return;
     }
-
-    if (rating === 'like' || rating === 'love') {
-      // ♥ means "seen it, liked it": record the like/favorite and, unless the
-      // user already tracks it, file it under Completed so it shows in Library.
-      await AnimeRepository.rateAnime(photo.id, 'like');
-      if (!(await trackingService.getStatus(photo.id))) {
-        await trackingService.updateStatus(photo.id, 'completed', {
-          title: photo.title,
-          imageUrl: photo.url,
-        });
-      }
-      return;
-    }
-
-    // dislike / neutral / pass — record a 'pass' for stats; nothing lands in
-    // any folder.
-    await LocalDB.addRating(photo.id, 'pass');
-  } catch (err) {
-    console.warn('[Rating] applyOutcome failed', err);
+    return;
   }
+
+  // dislike / neutral / pass — record a 'pass' for stats; nothing lands in
+  // any folder.
+  await LocalDB.addRating(photo.id, 'pass');
 }
 
 const swipePersistenceQueue: SwipePersistenceJob[] = [];
 let swipePersistenceTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Write queued swipes. `keepLast` holds back the newest swipe so Undo can
+ * still cancel it before anything is written; it is written on the next
+ * swipe, on blur, on unmount or when the app goes to the background.
+ */
+function flushSwipePersistenceQueue(immediate = false, keepLast = false): void {
+  if (swipePersistenceTimer) {
+    clearTimeout(swipePersistenceTimer);
+    swipePersistenceTimer = null;
+  }
+  const count = keepLast ? swipePersistenceQueue.length - 1 : swipePersistenceQueue.length;
+  if (count <= 0) return;
+  const jobs = swipePersistenceQueue.splice(0, count);
+  const run = () => {
+    for (const job of jobs) {
+      void persistSwipeJob(job, {
+        applyOutcome,
+        markSwipeSeen: LocalDB.markSwipeSeen,
+        warn: console.warn,
+      });
+    }
+  };
+  if (immediate) {
+    run();
+  } else {
+    runAfterInteractions(run);
+  }
+}
 
 function scheduleSwipePersistence(photo: Photo, rating: RatingType): void {
   swipePersistenceQueue.push({ photo, rating, markSeen: true });
   if (swipePersistenceTimer) clearTimeout(swipePersistenceTimer);
 
   swipePersistenceTimer = setTimeout(() => {
-    swipePersistenceTimer = null;
-    const jobs = swipePersistenceQueue.splice(0);
-    runAfterInteractions(() => {
-      for (const job of jobs) {
-        void persistSwipeJob(job, {
-          applyOutcome,
-          markSwipeSeen: LocalDB.markSwipeSeen,
-          warn: console.warn,
-        });
-      }
-    });
+    flushSwipePersistenceQueue(false, true);
   }, SWIPE_PERSISTENCE_DELAY_MS);
+}
+
+function cancelQueuedSwipeJob(photoId: string): boolean {
+  const idx = swipePersistenceQueue.findIndex((job) => job.photo.id === photoId);
+  if (idx === -1) return false;
+  swipePersistenceQueue.splice(idx, 1);
+  return true;
 }
 
 function releaseQueuedSwipeSeen(ids: string[]): void {
@@ -225,6 +245,10 @@ export default function RatingScreen() {
   const photosRef = useRef<Photo[]>([]);
   const deckRef = useRef<DeckItem[]>([]);
   const animeIdRef = useRef<string | undefined>(undefined);
+  const loadingMoreRef = useRef(false);
+  const loadRequestIdRef = useRef(0);
+  const lastSwipedRef = useRef<{ index: number; photo: Photo; rating: RatingType } | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
   // The initial top index for SwipeDeck at mount/remount time. Resetting this
   // alongside deckGeneration is how cache hydration and restart drop the user
   // onto the right card without SwipeDeck reacting to startIndex changes
@@ -262,6 +286,36 @@ export default function RatingScreen() {
     setSwipePrefs(next);
     void patchSwipePrefs(next);
   }, []);
+
+  // Flush any debounced swipe writes on unmount or app backgrounding so rapid
+  // swipes right before leaving the screen are never dropped.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') {
+        flushSwipePersistenceQueue(true);
+        // The held-back swipe is written now, so it can no longer be undone.
+        lastSwipedRef.current = null;
+        setCanUndo(false);
+      }
+    });
+    return () => {
+      sub.remove();
+      flushSwipePersistenceQueue(true);
+    };
+  }, []);
+
+  // Leaving the screen (tab switch, push) writes the held-back swipe so other
+  // tabs see it; once written it can no longer be undone.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        flushSwipePersistenceQueue(true);
+        lastSwipedRef.current = null;
+        setCanUndo(false);
+      },
+      []
+    )
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -302,6 +356,7 @@ export default function RatingScreen() {
               setDeck(cachedDeck.deck);
               setCurrentIndex(cachedDeck.currentIndex);
               startIndexRef.current = cachedDeck.currentIndex;
+              setDeckGeneration((g) => g + 1);
               setCurrentPage(snapshot.currentPage);
               setHasMore(snapshot.hasMore);
               setLoading(false);
@@ -324,6 +379,10 @@ export default function RatingScreen() {
   }, [params.genreId, params.animeId]);
 
   const loadPhotos = async () => {
+    const reqId = ++loadRequestIdRef.current;
+    loadingMoreRef.current = false;
+    lastSwipedRef.current = null;
+    setCanUndo(false);
     setLoading(true);
     try {
       let validPhotos: Photo[] = [];
@@ -359,6 +418,8 @@ export default function RatingScreen() {
         }
       }
 
+      if (reqId !== loadRequestIdRef.current) return;
+
       console.log(`Loaded ${validPhotos.length} swipe photos`);
       if (validPhotos.length > 0) {
         console.log('First photo URL:', validPhotos[0].url);
@@ -378,16 +439,21 @@ export default function RatingScreen() {
         void setGenreCoverOverride(params.genreId, validPhotos[0].url);
       }
     } catch (error) {
+      if (reqId !== loadRequestIdRef.current) return;
       console.error('Failed to load photos:', error);
     } finally {
-      setLoading(false);
+      if (reqId === loadRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   const loadMorePhotos = useCallback(async () => {
-    if (loading || loadingMore || !hasMore) return;
+    if (loading || loadingMoreRef.current || !hasMore) return;
     if (params.animeId) return;
 
+    const reqId = loadRequestIdRef.current;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
     const nextPage = currentPage + 1;
     try {
@@ -398,17 +464,21 @@ export default function RatingScreen() {
             ? loadGenreSwipePage(params.genreId, page)
             : AnimeRepository.getSeasonalAnime(undefined, undefined, page),
         mapItemToPhoto: AnimeRepository.mapAnimeToPhoto,
-        existingIds: new Set(photos.map((p) => p.id)),
+        existingIds: new Set(photosRef.current.map((p) => p.id)),
         seenIds: seenIdsRef.current,
         maxEmptyPagesToSkip: FILTERED_EMPTY_PAGE_SKIP_LIMIT,
         targetPhotoCount: LOAD_MORE_TARGET_PHOTOS,
       });
+      if (reqId !== loadRequestIdRef.current) return;
+
       const newPhotos = pageResult.photos;
       rememberRestartableSeenIds(pageResult.releasableSeenIds, 'append');
 
       if (newPhotos.length === 0) {
         setCurrentPage(pageResult.currentPage);
-        setHasMore(pageResult.hasMore);
+        // Stop auto-paging if the scan hit its limit with zero usable cards
+        // so we don't hammer the upstream API in a tight loop.
+        setHasMore(pageResult.stoppedByScanLimit ? false : pageResult.hasMore);
         if (pageResult.stoppedByScanLimit) {
           console.warn(
             `[Rating] stopped load-more swipe page scan after ${pageResult.scannedPages} empty usable pages`
@@ -422,20 +492,16 @@ export default function RatingScreen() {
       setCurrentPage(pageResult.currentPage);
       setHasMore(pageResult.hasMore);
     } catch (err) {
+      if (reqId !== loadRequestIdRef.current) return;
       console.warn('Failed to load more photos:', err);
+      setHasMore(false);
     } finally {
-      setLoadingMore(false);
+      if (reqId === loadRequestIdRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
-  }, [
-    currentPage,
-    hasMore,
-    loading,
-    loadingMore,
-    params.animeId,
-    params.genreId,
-    photos,
-    rememberRestartableSeenIds,
-  ]);
+  }, [currentPage, hasMore, loading, params.animeId, params.genreId, rememberRestartableSeenIds]);
 
   // Prefetch upcoming photo cards. SwipeDeck reports the visual top via
   // onTopChange → currentIndex, so the same value drives image preloading.
@@ -526,8 +592,13 @@ export default function RatingScreen() {
     (item: DeckItem, direction: 'left' | 'right') => {
       if (item.kind === 'photo') {
         const pending = pendingRatingRef.current;
-        const rating: RatingType =
-          pending ?? deriveRatingFromDirection(direction);
+        const rating: RatingType = pending ?? deriveRatingFromDirection(direction);
+        // Remember the committed card so the user can undo a mistaken swipe.
+        // onCommit runs before SwipeDeck re-renders, so getTopIndex() is still
+        // the committed card's index.
+        const committedIndex = swipeDeckRef.current?.getTopIndex() ?? 0;
+        lastSwipedRef.current = { index: committedIndex, photo: item.photo, rating };
+        setCanUndo(true);
         // Persist that we've shown this card, regardless of action. The next
         // session's deck filters by this set so the user resumes where they
         // left off instead of re-seeing the same items.
@@ -536,13 +607,31 @@ export default function RatingScreen() {
       }
       pendingRatingRef.current = null;
 
-      // Single-anime rating flow: nothing else queued, exit back to caller.
+      // Single-anime rating flow: flush immediately before returning so the
+      // caller screen sees the persisted update on focus.
       if (animeIdRef.current) {
+        flushSwipePersistenceQueue(true);
         router.back();
       }
     },
     [router]
   );
+
+  const handleUndo = useCallback(() => {
+    const last = lastSwipedRef.current;
+    if (!last) return;
+    lastSwipedRef.current = null;
+    setCanUndo(false);
+    hapticsBridge.selection();
+
+    // The newest swipe is always still queued (see keepLast), so cancelling it
+    // means nothing was written.
+    if (!cancelQueuedSwipeJob(last.photo.id)) return;
+    seenIdsRef.current.delete(last.photo.id);
+    setCurrentIndex(last.index);
+    startIndexRef.current = last.index;
+    setDeckGeneration((g) => g + 1);
+  }, []);
 
   const handleTopChange = useCallback((_item: DeckItem | null, index: number) => {
     setCurrentIndex(index);
@@ -638,7 +727,9 @@ export default function RatingScreen() {
 
   const confirmRestart = useCallback(() => {
     if (!params.genreId || params.animeId) return;
-    const genreName = params.genreName ? String(params.genreName) : 'this genre';
+    const genreName = params.genreName
+      ? String(params.genreName)
+      : t('tabs.ratingScreen.restartConfirm.fallbackGenre');
     hapticsBridge.warning();
     Alert.alert(
       t('rate.restartThisGenreCardsYouTitle'),
@@ -646,7 +737,7 @@ export default function RatingScreen() {
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Restart',
+          text: t('tabs.ratingScreen.restart'),
           style: 'destructive',
           onPress: () => {
             void handleRestart();
@@ -696,6 +787,14 @@ export default function RatingScreen() {
               icon={(c) => <Ionicons name="close" size={20} color={c} />}
               onPress={handleClose}
             />
+            {canUndo && !params.animeId ? (
+              <ThemedIconButton
+                size={36}
+                accessibilityLabel={t('common.undo')}
+                icon={(c) => <Ionicons name="arrow-undo" size={18} color={c} />}
+                onPress={handleUndo}
+              />
+            ) : null}
           </View>
 
           {genreLabel ? (
@@ -727,7 +826,7 @@ export default function RatingScreen() {
 
         {showEmpty ? (
           <DeckStatus
-            busy={hasMore || loadingMore}
+            busy={loadingMore}
             icon="images-outline"
             message={t('tabs.ratingScreen.noPhotos')}
             backLabel={backLabel}
@@ -750,6 +849,7 @@ export default function RatingScreen() {
             onPressTop={handlePressTopCard}
             rightIndicator={rightIndicator}
             leftIndicator={skipIndicator}
+            contentFit={swipePrefs.contentMode === 'fit' ? 'contain' : 'cover'}
           />
         ) : null}
 

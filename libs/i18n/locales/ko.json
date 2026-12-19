@@ -3010,6 +3010,16 @@
     "purchaseIncomplete": "구매가 완료되지 않았어요. 다시 시도해 주세요.",
     "noActiveSubscription": "이 계정에서 활성 구독을 찾지 못했어요.",
     "renewalDisclosure": "구독은 현재 기간이 끝나기 최소 24시간 전에 해지하지 않으면 표시된 가격으로 자동 갱신돼요. 결제는 구매 확인 시 Apple ID로 청구돼요. Apple ID 계정 설정에서 언제든지 관리하거나 해지할 수 있어요. 평생 이용권은 1회 구매이며 갱신되지 않아요.",
+    "trialDisclosure": "무료 체험이 끝나기 최소 24시간 전까지 취소하지 않으면 유료 구독으로 전환됩니다.",
+    "trialDays": {
+      "other": "{count}일 무료 체험"
+    },
+    "trialMonths": {
+      "other": "{count}개월 무료 체험"
+    },
+    "trialThenPerYear": "{trial}, 이후 연 {price}",
+    "trialThenPerMonth": "{trial}, 이후 월 {price}",
+    "trialThen": "{trial}, 이후 {price}",
     "offeringsUnavailable": "현재 구독 플랜을 이용할 수 없어요.",
     "retry": "다시 시도",
     "proBadge": "Pro",

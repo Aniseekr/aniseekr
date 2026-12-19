@@ -3010,6 +3010,16 @@
     "purchaseIncomplete": "購入が完了しませんでした。もう一度お試しください。",
     "noActiveSubscription": "このアカウントに有効なサブスクリプションは見つかりませんでした。",
     "renewalDisclosure": "サブスクリプションは、現在の期間が終了する 24 時間前までに解約しない限り、表示価格で自動更新されます。購入の確定時に Apple ID に請求されます。管理や解約は Apple ID のアカウント設定でいつでも行えます。買い切りは1回限りの購入で、更新されません。",
+    "trialDisclosure": "無料トライアル終了の24時間前までに解約しない場合、有料サブスクリプションに自動で移行します。",
+    "trialDays": {
+      "other": "{count}日間無料トライアル"
+    },
+    "trialMonths": {
+      "other": "{count}か月無料トライアル"
+    },
+    "trialThenPerYear": "{trial}、その後 {price}/年",
+    "trialThenPerMonth": "{trial}、その後 {price}/月",
+    "trialThen": "{trial}、その後 {price}",
     "offeringsUnavailable": "現在、サブスクリプションのプランを利用できません。",
     "retry": "もう一度試す",
     "proBadge": "Pro",

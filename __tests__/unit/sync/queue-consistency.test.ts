@@ -16,7 +16,7 @@ beforeEach(() => {
   sqlite.exec(`CREATE TABLE sync_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_type TEXT, platform TEXT, payload TEXT, attempts INTEGER, next_attempt_at INTEGER, last_error TEXT, state TEXT, created_at INTEGER, updated_at INTEGER);
     CREATE TABLE tracking_tombstones (anime_id TEXT PRIMARY KEY, platform_ids TEXT, created_at INTEGER);
     CREATE TABLE sync_dirty_records (anime_id TEXT, platform TEXT, field TEXT, marked_at INTEGER, UNIQUE(anime_id, platform, field));
-    CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT, score REAL, progress INTEGER, total_episodes INTEGER, notes TEXT, rewatch_count INTEGER, updated_at INTEGER);`);
+    CREATE TABLE user_anime (anime_id TEXT PRIMARY KEY, title TEXT, image_url TEXT, status TEXT, score REAL, progress INTEGER, total_episodes INTEGER, started_at INTEGER, completed_at INTEGER, notes TEXT, rewatch_count INTEGER, updated_at INTEGER);`);
   const wrapper = {
     getAllAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).all(...args),
     getFirstAsync: async (sql: string, ...args: any[]) => sqlite.query(sql).get(...args),

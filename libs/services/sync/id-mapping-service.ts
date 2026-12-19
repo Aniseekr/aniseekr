@@ -305,6 +305,30 @@ export class IDMappingService {
     return result ? (result[toCol] ?? null) : null;
   }
 
+  /** Bangumi id → AniList id for many ids at once (missing ids are left out). */
+  async anilistIdsForBangumi(bangumiIds: readonly string[]): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    if (bangumiIds.length === 0) return out;
+    const db = await LocalDB.getDatabase();
+    const CHUNK = 500;
+    for (let i = 0; i < bangumiIds.length; i += CHUNK) {
+      const chunk = bangumiIds.slice(i, i + CHUNK);
+      const rows = await db.getAllAsync<{
+        bangumi_id: number | string;
+        anilist_id: number | string;
+      }>(
+        `SELECT bangumi_id, anilist_id FROM id_mappings
+          WHERE anilist_id IS NOT NULL AND bangumi_id IN (${chunk.map(() => '?').join(',')})`,
+        ...chunk
+      );
+      for (const row of rows) {
+        const key = String(row.bangumi_id);
+        if (!out.has(key)) out.set(key, String(row.anilist_id));
+      }
+    }
+    return out;
+  }
+
   /**
    * Translate one source ID to every supported platform in a single SELECT.
    *

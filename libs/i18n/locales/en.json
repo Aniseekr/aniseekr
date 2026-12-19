@@ -32,7 +32,13 @@
     "notNow": "Not now",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "undo": "Undo",
+    "share": "Share",
+    "clear": "Clear",
+    "undo": "Undo",
+    "clear": "Clear",
+    "clear": "Clear"
   },
   "language": {
     "screenTitle": "Language",
@@ -245,6 +251,7 @@
       "beta": "BETA",
       "cameraDiagnostics": "Camera diagnostics",
       "cameraDiagnosticsDesc": "Hardware capabilities + cohort classification for bug reports",
+      "sourceNotices": "Show data source alerts",
       "languageDesc": "App language, title priority, and translation",
       "otakuDnaDesc": "Insights derived from your library",
       "section": {
@@ -1980,7 +1987,11 @@
       "walkEstimate": "{distance} straight line · ~{minutes} min walk",
       "transitEstimate": "{distance} straight line · ~{minutes} min local transit",
       "routeSegment": "Route segment {number}",
-      "directionsUnavailable": "Couldn’t open directions."
+      "directionsUnavailable": "Couldn’t open directions.",
+      "daySummaryStops": "{count} stops",
+      "daySummaryTravel": "~{minutes} min on the move",
+      "jumpToDay": "Jump to day",
+      "dragHint": "Long press to drag"
     },
     "trip": {
       "nextStop": "Next stop",
@@ -2177,6 +2188,8 @@
     }
   },
   "collectionUi": {
+    "moveEntryUp": "Move up",
+    "moveEntryDown": "Move down",
     "addAnime": "Add anime",
     "addFolder": "Add folder",
     "addToCollection": "Add to collection",
@@ -3057,6 +3070,18 @@
     "purchaseIncomplete": "Purchase did not complete. Please try again.",
     "noActiveSubscription": "No active subscription found on this account.",
     "renewalDisclosure": "Subscriptions auto-renew at the displayed price until cancelled at least 24 hours before the end of the current period. Payment is charged to your Apple ID at confirmation of purchase. Manage or cancel anytime in your Apple ID account settings. Lifetime is a one-time purchase and does not renew.",
+    "trialDisclosure": "The free trial turns into a paid subscription unless you cancel at least 24 hours before it ends.",
+    "trialDays": {
+      "one": "{count}-day free trial",
+      "other": "{count}-day free trial"
+    },
+    "trialMonths": {
+      "one": "{count}-month free trial",
+      "other": "{count}-month free trial"
+    },
+    "trialThenPerYear": "{trial}, then {price}/year",
+    "trialThenPerMonth": "{trial}, then {price}/month",
+    "trialThen": "{trial}, then {price}",
     "offeringsUnavailable": "Subscription plans are currently unavailable.",
     "retry": "Try again",
     "proBadge": "Pro",

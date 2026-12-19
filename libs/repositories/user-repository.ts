@@ -9,7 +9,6 @@ import {
   USER_PRIMARY_PLATFORM_KEY,
 } from '../services/storage/keys';
 
-
 export interface UserProfile {
   id: string;
   username: string;
@@ -45,7 +44,7 @@ export class UserRepository {
           avatarUrl: localAvatar ?? anilistProfile.avatarUrl,
           source: 'platform',
           stats: {
-            totalRated: anilistProfile.stats.totalAnime,
+            totalRated: stats.totalRated > 0 ? stats.totalRated : anilistProfile.stats.totalAnime,
             // AniList has no "liked" count; likes are local swipe/heart data.
             likedCount: stats.likedCount,
             cardsCount: 0,

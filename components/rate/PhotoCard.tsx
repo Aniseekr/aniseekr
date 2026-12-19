@@ -108,6 +108,8 @@ type Props = {
    * the action that matches the bottom button. */
   rightIndicator?: SwipeIndicatorConfig;
   leftIndicator?: SwipeIndicatorConfig;
+  /** Image scaling mode wired from swipePrefs.contentMode ('fill' -> 'cover', 'fit' -> 'contain'). */
+  contentFit?: 'cover' | 'contain';
   ref?: Ref<PhotoCardRef>;
 };
 
@@ -124,6 +126,7 @@ export function PhotoCard({
   cardStyle,
   rightIndicator = DEFAULT_RIGHT_INDICATOR,
   leftIndicator = DEFAULT_LEFT_INDICATOR,
+  contentFit = 'cover',
   ref,
 }: Props) {
   // 🟢 Performance: Start true, only set false once. No complex state resets.
@@ -409,9 +412,9 @@ export function PhotoCard({
             key={photo.url} // 🟢 Key forces fresh mount if url changes, but we rely on parent keys usually
             source={{ uri: photo.url }}
             style={styles.image}
-            contentFit="cover"
+            contentFit={contentFit}
             // 🔥 Prevent white flash during recycling
-            placeholderContentFit="cover"
+            placeholderContentFit={contentFit}
             // 🟢 Disable transition or set very short to avoid ghosting on fast swipes
             transition={200}
             // 🟢 Ensure memory-disk cache usage

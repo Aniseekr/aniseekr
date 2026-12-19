@@ -132,6 +132,24 @@ export function movePlanStop(
   );
 }
 
+/** Drop a dragged stop at `toIndex` of `toDayId` (clamped); same day or another. */
+export function placePlanStop(
+  plan: PilgrimagePlan,
+  spotId: string,
+  toDayId: string,
+  toIndex: number
+): PilgrimagePlan {
+  const from = plan.days.find((day) => day.stops.includes(spotId));
+  if (!from || !plan.days.some((day) => day.id === toDayId)) return plan;
+  if (from.id === toDayId && from.stops.indexOf(spotId) === toIndex) return plan;
+  const days = plan.days.map((day) => {
+    const stops = day.stops.filter((id) => id !== spotId);
+    if (day.id === toDayId) stops.splice(Math.max(0, Math.min(toIndex, stops.length)), 0, spotId);
+    return day.id === from.id || day.id === toDayId ? { ...day, stops } : day;
+  });
+  return { ...plan, days };
+}
+
 export function reorderPlanStop(
   plan: PilgrimagePlan,
   dayId: string,

@@ -347,10 +347,12 @@ export function getWatchAvailabilitiesSync(
 /**
  * Unified platform-sites lookup for the Schedule tab & auto-episode reminders.
  * Prefers curated Atlas R2 `broadcast` slots first, then falls back to legacy
- * `bangumi-data` entries (skipping `acg.gamer.com.tw` encyclopedia pages).
+ * `bangumi-data` entries. Only `platform` + `broadcast` are read here, so
+ * 巴哈 entries whose URL is still an `acg.gamer.com.tw` page keep their slot.
  */
 export function getMergedPlatformSites(
-  anilistId: string | number | null | undefined
+  anilistId: string | number | null | undefined,
+  nativeTitle?: string | null
 ): PlatformSite[] {
   const out: PlatformSite[] = [];
   const seen = new Set<StreamingPlatformId>();
@@ -366,9 +368,8 @@ export function getMergedPlatformSites(
     );
   }
 
-  for (const legacy of getPlatformSites(anilistId)) {
+  for (const legacy of getPlatformSites(anilistId, nativeTitle)) {
     if (seen.has(legacy.platform)) continue;
-    if (legacy.url.includes('acg.gamer.com.tw')) continue;
     seen.add(legacy.platform);
     out.push(legacy);
   }

@@ -3046,6 +3046,18 @@
     "purchaseIncomplete": "L'acquisto non è stato completato. Riprova.",
     "noActiveSubscription": "Nessun abbonamento attivo trovato per questo account.",
     "renewalDisclosure": "Gli abbonamenti si rinnovano automaticamente al prezzo indicato finché non vengono annullati almeno 24 ore prima della fine del periodo in corso. Il pagamento viene addebitato sul tuo ID Apple alla conferma dell'acquisto. Puoi gestirli o annullarli in qualsiasi momento nelle impostazioni del tuo account ID Apple. A vita è un acquisto una tantum e non si rinnova.",
+    "trialDisclosure": "La prova gratuita diventa un abbonamento a pagamento se non la annulli almeno 24 ore prima della fine.",
+    "trialDays": {
+      "one": "{count} giorno di prova gratuita",
+      "other": "{count} giorni di prova gratuita"
+    },
+    "trialMonths": {
+      "one": "{count} mese di prova gratuita",
+      "other": "{count} mesi di prova gratuita"
+    },
+    "trialThenPerYear": "{trial}, poi {price}/anno",
+    "trialThenPerMonth": "{trial}, poi {price}/mese",
+    "trialThen": "{trial}, poi {price}",
     "offeringsUnavailable": "I piani di abbonamento non sono al momento disponibili.",
     "retry": "Riprova",
     "proBadge": "Pro",

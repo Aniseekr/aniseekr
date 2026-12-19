@@ -17,6 +17,7 @@ export type ClarityEvent =
   | 'paywall_shown'
   | 'purchase_started'
   | 'purchase_completed'
+  | 'purchase_cancelled'
   | 'purchase_failed';
 
 type ClarityModule = typeof import('react-native-clarity');

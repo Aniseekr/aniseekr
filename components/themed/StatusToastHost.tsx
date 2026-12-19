@@ -13,6 +13,7 @@ import {
   sourceStatusBus,
   type SourceStatusNotice,
 } from '../../libs/services/data-sources/source-status-bus';
+import { getSourceNoticesVisible } from '../../libs/services/data-sources/source-notice-prefs';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { ThemedButton } from './ThemedButton';
 import { ThemedIconButton } from './ThemedIconButton';
@@ -53,6 +54,8 @@ function StatusToastHostComponent() {
 
   useEffect(() => {
     const unsubscribe = sourceStatusBus.subscribe((incoming) => {
+      // Silent by default; health pills in the source picker still reflect state.
+      if (!getSourceNoticesVisible()) return;
       setNotice(incoming);
       if (incoming.kind === 'source_recovered') {
         hapticsBridge.success();

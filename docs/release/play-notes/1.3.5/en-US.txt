@@ -1,0 +1,8 @@
+New trip planner, plus rating and collection fixes.
+• Planner: the map stays on top while your days list below. Long-press to drag stops, even into another day; swipe left to remove
+• Swipe deck: undo your last swipe; liked shows always land in Favorites
+• Profile stats count everything you liked
+• New share sheet with templates and a live preview
+• Clear a score; start and finish dates are saved
+• Direct Bahamut and Ani-One links for new shows
+• Annual plan shows its free trial when offered

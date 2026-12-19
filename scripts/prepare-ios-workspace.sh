@@ -139,6 +139,27 @@ if [[ "$BUNDLE_NODE_BINARY" != "$(command -v node)" ]]; then
   green "OK ios/.xcode.env.local → NODE_BINARY=$BUNDLE_NODE_BINARY"
 fi
 
+# Sentry's Xcode build phases load ios/.xcode.env.local (after the NODE_BINARY
+# write above, which truncates it). Hand them the upload token — from the CI
+# environment, else from the .env.local decoded out of ANISEEKR_ENV_B64 (no
+# EXPO_PUBLIC_ prefix, so it never lands in the JS bundle) — and never let a
+# failed upload fail the archive.
+if is_enabled "$WRITE_ENV_FROM_CI"; then
+  echo 'export SENTRY_ALLOW_FAILURE=true' >> "$REPO_ROOT/ios/.xcode.env.local"
+  sentry_token="${SENTRY_AUTH_TOKEN:-}"
+  if [[ -z "$sentry_token" && -f "$REPO_ROOT/.env.local" ]]; then
+    sentry_token="$(sed -n 's/^[[:space:]]*\(export[[:space:]]*\)\{0,1\}SENTRY_AUTH_TOKEN=//p' "$REPO_ROOT/.env.local" | tail -n 1)"
+    sentry_token="${sentry_token%\"}"; sentry_token="${sentry_token#\"}"
+    sentry_token="${sentry_token%\'}"; sentry_token="${sentry_token#\'}"
+  fi
+  if [[ -n "$sentry_token" ]]; then
+    printf 'export SENTRY_AUTH_TOKEN=%q\n' "$sentry_token" >> "$REPO_ROOT/ios/.xcode.env.local"
+    green "OK Sentry upload token handed to Xcode"
+  else
+    echo "! SENTRY_AUTH_TOKEN not set: Sentry source maps will not upload"
+  fi
+fi
+
 step "pod install"
 ( cd "$REPO_ROOT/ios" && pod install )
 

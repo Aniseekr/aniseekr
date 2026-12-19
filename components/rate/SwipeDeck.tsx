@@ -49,6 +49,7 @@ interface Props {
    * gesture preview matches the screen's current action buttons. */
   rightIndicator?: SwipeIndicatorConfig;
   leftIndicator?: SwipeIndicatorConfig;
+  contentFit?: 'cover' | 'contain';
 }
 
 const DEFAULT_THRESHOLD = 5;
@@ -64,6 +65,7 @@ export function SwipeDeck({
   onPressTop,
   rightIndicator,
   leftIndicator,
+  contentFit,
   ref,
 }: Props) {
   const [topIndex, setTopIndex] = useState(startIndex);
@@ -78,6 +80,8 @@ export function SwipeDeck({
   topIndexRef.current = topIndex;
   const onCommitRef = useRef(onCommit);
   onCommitRef.current = onCommit;
+  const onNeedMoreRef = useRef(onNeedMore);
+  onNeedMoreRef.current = onNeedMore;
   const expiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleSwipe = useCallback(
@@ -155,11 +159,11 @@ export function SwipeDeck({
   }, [items, topIndex, onTopChange]);
 
   useEffect(() => {
-    if (!onNeedMore) return;
+    if (!onNeedMoreRef.current) return;
     if (shouldLoadMore({ topIndex, itemsLength: items.length, threshold: loadMoreThreshold })) {
-      onNeedMore();
+      onNeedMoreRef.current();
     }
-  }, [items.length, topIndex, loadMoreThreshold, onNeedMore]);
+  }, [items.length, topIndex, loadMoreThreshold]);
 
   const windowEntries = useMemo(
     () => computeDeckWindow({ items, topIndex, outgoing }),
@@ -188,6 +192,7 @@ export function SwipeDeck({
             containerStyle={cardContainerStyle}
             onSwipe={handleSwipe}
             onPress={isTop && onPressTop ? () => onPressTop(entry.item) : undefined}
+            contentFit={contentFit}
             // The tap-for-info hint teaches once per visit, on the first card only.
             showTapHint={idx === startIndex}
             rightIndicator={rightIndicator}

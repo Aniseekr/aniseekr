@@ -28,7 +28,10 @@ import { authService } from '../libs/services/auth/auth-service';
 import { isOnboardingCompleteSync } from '../libs/services/onboarding-service';
 import { loadUserPrefs } from '../libs/services/user-prefs';
 import { idMappingService } from '../libs/services/sync/id-mapping-service';
-import { ensureBangumiData } from '../libs/services/streaming/bangumi-data';
+import {
+  ensureBangumiData,
+  refreshBangumiDataJoin,
+} from '../libs/services/streaming/bangumi-data';
 import { ensureWatchSeasonBundle } from '../libs/services/streaming/watch-availability';
 import { localityRepository } from '../libs/services/pilgrimage/locality/locality-repository';
 import { synopsisLocalizationService } from '../libs/services/synopsis-localization-service';
@@ -46,6 +49,7 @@ import {
   markRootModuleEvaluated,
 } from '../libs/services/perf/startup-trace';
 import { installPromiseRejectionFilter } from '../libs/services/setup/promise-rejection-filter';
+import { initSentry, wrapRootWithSentry } from '../libs/services/analytics/sentry';
 
 // Re-enable RN's promise rejection tracker with a benign-pattern filter.
 // Currently swallows the CameraX zoom-supersession cancellation that
@@ -54,6 +58,10 @@ import { installPromiseRejectionFilter } from '../libs/services/setup/promise-re
 // strict list of allowed patterns. Top-level call so it runs before any
 // component renders and emits its first setZoom.
 installPromiseRejectionFilter();
+
+// After the filter: Sentry's own rejection tracker then takes over, with the
+// same benign patterns ignored. At module load so launch errors are caught.
+initSentry();
 
 // Stamp the cold-start timeline as soon as the root module finishes
 // evaluating — everything above this line is part of the bundle-eval cost.
@@ -65,7 +73,7 @@ markRootModuleEvaluated();
 const warmedFirstPaintRows = CacheService.warmSync(AnimeRepository.firstPaintCacheKeys());
 if (__DEV__) console.log(`[CacheService] warmSync mirrored ${warmedFirstPaintRows} rows`);
 
-export default function RootLayout() {
+function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const segments = useSegments();
@@ -139,6 +147,7 @@ export default function RootLayout() {
           if (imported) {
             void titleLocalizationService.onMappingDataRefreshed();
             void synopsisLocalizationService.onMappingDataRefreshed();
+            void refreshBangumiDataJoin();
           }
         })
         .catch((e) => console.warn('[updateMappings]', e));
@@ -270,3 +279,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default wrapRootWithSentry(RootLayout);

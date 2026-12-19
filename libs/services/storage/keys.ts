@@ -83,3 +83,5 @@ export const GACHA_USER_DATA_KEY = '@gacha_user_data';
 export const COLLECTION_TIP_KEY_PREFIX = '@aniseekr/';
 /** Prefix for swipe-action tip-dismissal flags (`@aniseekr/tip/${id}`). */
 export const SWIPE_ACTION_TIP_KEY_PREFIX = '@aniseekr/tip/';
+/** '1' when Settings → Advanced shows data-source status toasts (rate limit / recovered). */
+export const SOURCE_NOTICES_VISIBLE_KEY = '@aniseekr/sourceNotices/visible';

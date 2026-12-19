@@ -84,14 +84,14 @@ export function matchesTypeFilter(anime: Anime, filter: BangumiTypeFilter): bool
 export function applyPlatformAiring(
   list: Anime[],
   platformOrder: readonly string[],
-  sitesFor: (anilistId: string) => readonly PlatformSite[],
+  sitesFor: (anilistId: string, nativeTitle?: string) => readonly PlatformSite[],
   nowSec: number = Date.now() / 1000
 ): Anime[] {
   if (platformOrder.length === 0) return list;
   return list.map((anime) => {
     const next = anime.nextAiringEpisode;
     if (!next) return anime;
-    const sites = sitesFor(anime.id);
+    const sites = sitesFor(anime.id, anime.titleJapanese);
     for (const platform of platformOrder) {
       const site = sites.find((s) => s.platform === platform);
       if (!site) continue;

@@ -217,14 +217,34 @@ function AnimeProgressViewComponent({
 
             {draft.status !== 'planning' ? (
               <>
-                <CapsText style={[styles.sectionLabel, { color: theme.text.secondary }]}>
-                  {t('commonUi.score')}
-                </CapsText>
+                <View style={styles.scoreHeaderRow}>
+                  <CapsText
+                    style={[styles.sectionLabel, { color: theme.text.secondary, marginTop: 0 }]}>
+                    {t('commonUi.score')}
+                  </CapsText>
+                  {draft.score > 0 ? (
+                    <Pressable
+                      onPress={() => update('score', 0)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('common.clear')}>
+                      <Text style={[styles.clearScoreText, { color: theme.text.tertiary }]}>
+                        {t('common.clear')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 <View style={styles.scoreRow}>
-                  <Text style={[styles.scoreValue, { color: theme.accent }]}>
-                    {draft.score.toFixed(1)}
+                  <Text
+                    style={[
+                      styles.scoreValue,
+                      { color: draft.score > 0 ? theme.accent : theme.text.tertiary },
+                    ]}>
+                    {draft.score > 0 ? draft.score.toFixed(1) : '—'}
                   </Text>
-                  <Text style={[styles.scoreMax, { color: theme.text.tertiary }]}>/ 10</Text>
+                  {draft.score > 0 ? (
+                    <Text style={[styles.scoreMax, { color: theme.text.tertiary }]}>/ 10</Text>
+                  ) : null}
                 </View>
                 <RatingSlider
                   value={draft.score}
@@ -344,6 +364,15 @@ const styles = StyleSheet.create({
   },
   counterTotal: {
     ...Typography.bodyMedium,
+  },
+  scoreHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: Spacing.md,
+  },
+  clearScoreText: {
+    ...Typography.caption,
   },
   scoreRow: {
     flexDirection: 'row',

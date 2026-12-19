@@ -1,14 +1,11 @@
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
-import {
-  Colors,
-  FontFamily,
-  Radius,
-  Shadow,
-  Spacing,
-  Typography,
-} from '../../constants/DesignSystem';
+import { FontFamily, Radius, Shadow, Spacing, Typography } from '../../constants/DesignSystem';
+import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
+import type { PlatformType } from '../../libs/services/auth/types';
+import { PLATFORM_BRANDS, PlatformMark } from '../settings/platform-brand';
+import { ThemedText, readableTextOn } from '../themed';
 import { CapsText } from '../themed/CapsText';
 
 export interface PlatformInfo {
@@ -23,7 +20,7 @@ export interface PlatformInfo {
 }
 
 const DEFAULT_PLATFORMS: PlatformInfo[] = [
-  { id: 'mal', name: 'MAL', color: '#2E51A2', initial: 'M' },
+  { id: 'myanimelist', name: 'MAL', color: '#2E51A2', initial: 'M' },
   { id: 'anilist', name: 'AniList', color: '#02A9FF', initial: 'A' },
   { id: 'bangumi', name: 'Bangumi', color: '#F09199', initial: 'B' },
   { id: 'kitsu', name: 'Kitsu', color: '#F75239', initial: 'K' },
@@ -43,31 +40,61 @@ export function PlatformSwitcher({
   onSelect,
 }: PlatformSwitcherProps) {
   const t = useT();
+  const { theme } = useTheme();
   return (
     <View style={styles.wrapper}>
-      <CapsText style={styles.label}>{t('profile.platforms')}</CapsText>
+      <CapsText style={[styles.label, { color: theme.text.tertiary }]}>
+        {t('profile.platforms')}
+      </CapsText>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}>
         {platforms.map((platform) => {
           const isActive = selected === platform.id;
+          const knownBrand = PLATFORM_BRANDS[platform.id as PlatformType];
           return (
             <Pressable
               key={platform.id}
               onPress={() => onSelect?.(platform.id)}
+              accessibilityRole="button"
+              accessibilityLabel={platform.name}
               style={({ pressed }) => [
                 styles.circle,
-                { backgroundColor: platform.color },
-                isActive && styles.circleActive,
+                {
+                  backgroundColor: knownBrand ? theme.background.secondary : platform.color,
+                  borderColor: isActive ? theme.accent : theme.glassBorder,
+                  borderWidth: isActive ? 2 : 1,
+                },
                 pressed && { opacity: 0.85 },
               ]}>
-              {platform.iconUrl ? (
+              {knownBrand ? (
+                <PlatformMark
+                  source={platform.id}
+                  size={40}
+                  badge={platform.isConnected ? 'ok' : undefined}
+                />
+              ) : platform.iconUrl ? (
                 <Image source={{ uri: platform.iconUrl }} style={styles.icon} contentFit="cover" />
               ) : (
-                <Text style={styles.initial}>{platform.initial}</Text>
+                <ThemedText
+                  variant="titleMedium"
+                  weight="700"
+                  style={{ color: readableTextOn(platform.color) }}>
+                  {platform.initial}
+                </ThemedText>
               )}
-              {platform.isConnected ? <View style={styles.connectedDot} /> : null}
+              {!knownBrand && platform.isConnected ? (
+                <View
+                  style={[
+                    styles.connectedDot,
+                    {
+                      backgroundColor: theme.status.success,
+                      borderColor: theme.background.primary,
+                    },
+                  ]}
+                />
+              ) : null}
             </Pressable>
           );
         })}
@@ -83,7 +110,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...Typography.titleSmall,
-    color: Colors.text.tertiary,
     textTransform: 'uppercase',
     letterSpacing: 1.4,
     marginBottom: Spacing.sm,
@@ -100,24 +126,12 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: Colors.glass.borderHeavy,
     ...Shadow.subtle,
-  },
-  circleActive: {
-    borderColor: Colors.text.primary,
-    borderWidth: 2,
   },
   icon: {
     width: '100%',
     height: '100%',
     borderRadius: Radius.xl,
-  },
-  initial: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '700',
-    fontFamily: FontFamily.display,
   },
   connectedDot: {
     position: 'absolute',
@@ -126,8 +140,6 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: Colors.success,
     borderWidth: 2,
-    borderColor: Colors.background.primary,
   },
 });

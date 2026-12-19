@@ -3046,6 +3046,18 @@
     "purchaseIncomplete": "A compra não foi concluída. Tente de novo.",
     "noActiveSubscription": "Nenhuma assinatura ativa encontrada nesta conta.",
     "renewalDisclosure": "As assinaturas são renovadas automaticamente pelo preço exibido até serem canceladas pelo menos 24 horas antes do fim do período atual. O pagamento é cobrado no seu ID Apple na confirmação da compra. Gerencie ou cancele a qualquer momento nos ajustes da sua conta do ID Apple. O Vitalício é uma compra única e não é renovado.",
+    "trialDisclosure": "O teste grátis vira uma assinatura paga, a menos que você cancele pelo menos 24 horas antes do fim.",
+    "trialDays": {
+      "one": "{count} dia de teste grátis",
+      "other": "{count} dias de teste grátis"
+    },
+    "trialMonths": {
+      "one": "{count} mês de teste grátis",
+      "other": "{count} meses de teste grátis"
+    },
+    "trialThenPerYear": "{trial}, depois {price}/ano",
+    "trialThenPerMonth": "{trial}, depois {price}/mês",
+    "trialThen": "{trial}, depois {price}",
     "offeringsUnavailable": "Os planos de assinatura não estão disponíveis no momento.",
     "retry": "Tentar de novo",
     "proBadge": "Pro",
