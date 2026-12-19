@@ -28,7 +28,11 @@ install_if_missing() {
   is_enabled "$INSTALL_TOOLING" || die "$1 not found. Install it, or set ANISEEKR_INSTALL_TOOLING=1 in CI."
   command -v brew >/dev/null 2>&1 || die "Homebrew is required to install $2"
   step "brew install $2"
-  brew install "$2"
+  # Xcode Cloud's Homebrew download cache sometimes fails to rename a finished
+  # bottle (rb_file_s_rename) and brew exits 1 even though the formula poured
+  # (builds 72 and 76). Retry once, then trust the command being on PATH.
+  brew install "$2" || brew install "$2" || true
+  command -v "$1" >/dev/null 2>&1 || die "brew install $2 failed"
 }
 
 # Xcode Cloud has no .env files. Write .env.local (gitignored) so the "Bundle
