@@ -32,7 +32,8 @@
     "notNow": "稍後再說",
     "enabled": "已啟用",
     "disabled": "已停用",
-    "comingSoon": "即將推出"
+    "comingSoon": "即將推出",
+    "clear": "清除"
   },
   "language": {
     "screenTitle": "語言",

@@ -32,7 +32,8 @@
     "notNow": "Not now",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "clear": "Clear"
   },
   "language": {
     "screenTitle": "Language",

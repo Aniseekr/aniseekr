@@ -170,12 +170,14 @@ class TrackingService {
       INSERT INTO user_anime (
         anime_id, progress, total_episodes, updated_at
         ${status ? ', status' : ''}
+        ${status === 'completed' ? ', completed_at' : ''}
         ${title ? ', title' : ''}
         ${imageUrl ? ', image_url' : ''}
       )
       VALUES (
         ?, ?, ?, ?
         ${status ? ', ?' : ''}
+        ${status === 'completed' ? ', ?' : ''}
         ${title ? ', ?' : ''}
         ${imageUrl ? ', ?' : ''}
       )
@@ -184,12 +186,14 @@ class TrackingService {
         total_episodes = excluded.total_episodes,
         updated_at = excluded.updated_at
         ${status ? ', status = excluded.status' : ''}
+        ${status === 'completed' ? ', completed_at = COALESCE(user_anime.completed_at, excluded.completed_at)' : ''}
         ${title ? ', title = excluded.title' : ''}
         ${imageUrl ? ', image_url = excluded.image_url' : ''}
     `;
 
     const args = [animeId, progress, totalEpisodes || null, now];
     if (status) args.push(status);
+    if (status === 'completed') args.push(now);
     if (title) args.push(title);
     if (imageUrl) args.push(imageUrl);
 
@@ -229,22 +233,30 @@ class TrackingService {
     const query = `
       INSERT INTO user_anime (
         anime_id, status, updated_at
+        ${status === 'watching' ? ', started_at' : ''}
+        ${status === 'completed' ? ', completed_at' : ''}
         ${title ? ', title' : ''}
         ${imageUrl ? ', image_url' : ''}
       )
       VALUES (
         ?, ?, ?
+        ${status === 'watching' ? ', ?' : ''}
+        ${status === 'completed' ? ', ?' : ''}
         ${title ? ', ?' : ''}
         ${imageUrl ? ', ?' : ''}
       )
       ON CONFLICT(anime_id) DO UPDATE SET
         status = excluded.status,
         updated_at = excluded.updated_at
+        ${status === 'watching' ? ', started_at = COALESCE(user_anime.started_at, excluded.started_at)' : ''}
+        ${status === 'completed' ? ', completed_at = COALESCE(user_anime.completed_at, excluded.completed_at)' : ''}
         ${title ? ', title = excluded.title' : ''}
         ${imageUrl ? ', image_url = excluded.image_url' : ''}
     `;
 
     const args = [animeId, status, now];
+    if (status === 'watching') args.push(now);
+    if (status === 'completed') args.push(now);
     if (title) args.push(title);
     if (imageUrl) args.push(imageUrl);
 
@@ -308,11 +320,13 @@ class TrackingService {
         progress: number | null;
       }>('SELECT status, score, progress FROM user_anime WHERE anime_id = ?', input.animeId);
 
+      const startedAtValue = input.status === 'watching' ? now : null;
+      const completedAtValue = input.status === 'completed' ? now : null;
       await tx.runAsync(
         `INSERT INTO user_anime (
           anime_id, title, image_url, status, score, progress, total_episodes,
-          notes, rewatch_count, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          started_at, completed_at, notes, rewatch_count, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(anime_id) DO UPDATE SET
           status = excluded.status,
           score = CASE WHEN ? THEN excluded.score ELSE user_anime.score END,
@@ -320,6 +334,8 @@ class TrackingService {
           total_episodes = COALESCE(excluded.total_episodes, user_anime.total_episodes),
           title = COALESCE(excluded.title, user_anime.title),
           image_url = COALESCE(excluded.image_url, user_anime.image_url),
+          started_at = COALESCE(user_anime.started_at, excluded.started_at),
+          completed_at = COALESCE(user_anime.completed_at, excluded.completed_at),
           notes = COALESCE(excluded.notes, user_anime.notes),
           rewatch_count = COALESCE(excluded.rewatch_count, user_anime.rewatch_count),
           updated_at = excluded.updated_at`,
@@ -330,6 +346,8 @@ class TrackingService {
         input.score === 0 ? null : (input.score ?? null),
         input.progress ?? previous?.progress ?? 0,
         input.totalEpisodes ?? null,
+        startedAtValue,
+        completedAtValue,
         input.notes ?? null,
         input.rewatchCount ?? null,
         now,
