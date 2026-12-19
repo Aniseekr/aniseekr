@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Image, Share, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, Share, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../../context/ThemeContext';
 import { Radius, Spacing, Typography } from '../../constants/DesignSystem';
 import { ThemedText, Skeleton } from '../../components/themed';
 import { EmptyStateView } from '../../components/common/EmptyStateView';
 import { StatsExhibitFrame } from '../../components/collection/stats/StatsExhibitFrame';
 import { getAppLanguageSync, useT } from '../../libs/i18n';
+import { LocalDB } from '../../libs/db';
+import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
+import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import {
   formatScore,
   loadUserAnimeRows,
@@ -13,28 +18,64 @@ import {
   UserAnimeRow,
 } from '../../libs/services/collection/stats-service';
 
+type RatedPickRow = UserAnimeRow & { isLiked?: boolean };
+
 export default function TopPicksExhibit() {
   const { theme } = useTheme();
   const t = useT();
-  const [picks, setPicks] = useState<UserAnimeRow[] | null>(null);
+  const router = useRouter();
+  const [picks, setPicks] = useState<RatedPickRow[] | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const rows = await loadUserAnimeRows();
-        if (cancelled) return;
-        const summary = summarize(rows);
-        setPicks(summary.topScored);
-      } finally {
-        if (!cancelled) setLoading(false);
+  const loadPicks = useCallback(async (silent = false) => {
+    try {
+      const [rows, favorites] = await Promise.all([loadUserAnimeRows(), LocalDB.getFavorites()]);
+      const summary = summarize(rows);
+      const favIds = new Set(favorites.map((f) => f.id));
+      const rowById = new Map(rows.map((r) => [r.anime_id, r]));
+
+      const merged: RatedPickRow[] = summary.topScored.map((r) => ({
+        ...r,
+        isLiked: favIds.has(r.anime_id),
+      }));
+      const seen = new Set(merged.map((r) => r.anime_id));
+
+      // Include liked/favorited anime that don't have a numeric score yet so
+      // users who rated via Swipe Deck never see an empty Rating History.
+      for (const fav of favorites) {
+        if (seen.has(fav.id)) continue;
+        seen.add(fav.id);
+        const existing = rowById.get(fav.id);
+        merged.push({
+          anime_id: fav.id,
+          title: existing?.title ?? fav.title,
+          image_url: existing?.image_url ?? (fav.image || null),
+          status: existing?.status ?? 'completed',
+          score: existing?.score ?? null,
+          progress: existing?.progress ?? null,
+          total_episodes: existing?.total_episodes ?? null,
+          started_at: existing?.started_at ?? null,
+          completed_at: existing?.completed_at ?? null,
+          updated_at: existing?.updated_at ?? fav.addedAt ?? null,
+          isLiked: true,
+        });
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+
+      setPicks(merged);
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadPicks(false);
+  }, [loadPicks]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadPicks(true);
+    }, [loadPicks])
+  );
 
   const handleShare = useMemo(
     () =>
@@ -84,8 +125,16 @@ export default function TopPicksExhibit() {
         {new Date().toLocaleDateString(getAppLanguageSync(), { month: 'short', year: 'numeric' })}
       </ThemedText>
       {picks.map((p, i) => (
-        <View
+        <Pressable
           key={p.anime_id}
+          onPress={() => {
+            hapticsBridge.tap();
+            pushAnimeDetail(router, {
+              id: p.anime_id,
+              title: p.title ?? undefined,
+              image: p.image_url ?? undefined,
+            });
+          }}
           style={[
             styles.row,
             i === 0
@@ -130,8 +179,12 @@ export default function TopPicksExhibit() {
                 {formatScore(p.score)}
               </ThemedText>
             </View>
+          ) : p.isLiked ? (
+            <View style={[styles.score, { backgroundColor: `${theme.status.error}20` }]}>
+              <Ionicons name="heart" size={16} color={theme.status.error} />
+            </View>
           ) : null}
-        </View>
+        </Pressable>
       ))}
     </StatsExhibitFrame>
   );

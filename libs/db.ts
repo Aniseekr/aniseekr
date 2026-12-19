@@ -593,10 +593,18 @@ export const LocalDB = {
   async getStats(): Promise<UserStats> {
     const db = await openDb();
     const totalResult = await db.getFirstAsync<{ count: number }>(
-      'SELECT COUNT(*) as count FROM ratings'
+      `SELECT COUNT(*) as count FROM (
+        SELECT id FROM ratings
+        UNION
+        SELECT anime_id AS id FROM user_anime WHERE score IS NOT NULL AND score > 0
+      )`
     );
     const likedResult = await db.getFirstAsync<{ count: number }>(
-      'SELECT COUNT(*) as count FROM ratings WHERE rating = "like"'
+      `SELECT COUNT(*) as count FROM (
+        SELECT id FROM ratings WHERE rating = 'like'
+        UNION
+        SELECT id FROM favorites
+      )`
     );
 
     return {

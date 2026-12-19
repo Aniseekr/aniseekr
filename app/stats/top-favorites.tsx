@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Share, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../../context/ThemeContext';
@@ -8,6 +9,7 @@ import { ThemedText, readableTextOn, Skeleton } from '../../components/themed';
 import { EmptyStateView } from '../../components/common/EmptyStateView';
 import { StatsExhibitFrame } from '../../components/collection/stats/StatsExhibitFrame';
 import { useT } from '../../libs/i18n';
+import { LocalDB } from '../../libs/db';
 import {
   formatScore,
   scoreOutOfTen,
@@ -39,22 +41,49 @@ export default function TopFavoritesExhibit() {
   const [favs, setFavs] = useState<UserAnimeRow[] | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const rows = await loadUserAnimeRows();
-        if (cancelled) return;
+  const loadFavs = useCallback(async (silent = false) => {
+    try {
+      const [rows, favorites] = await Promise.all([loadUserAnimeRows(), LocalDB.getFavorites()]);
+      const rowById = new Map(rows.map((r) => [r.anime_id, r]));
+
+      if (favorites.length > 0) {
+        // Show explicitly liked/favorited anime first, enriched with any
+        // tracking/score metadata from user_anime, ordered by score desc then recency.
+        const merged: UserAnimeRow[] = favorites.map((fav) => {
+          const existing = rowById.get(fav.id);
+          return {
+            anime_id: fav.id,
+            title: existing?.title ?? fav.title,
+            image_url: existing?.image_url ?? (fav.image || null),
+            status: existing?.status ?? 'completed',
+            score: existing?.score ?? null,
+            progress: existing?.progress ?? null,
+            total_episodes: existing?.total_episodes ?? null,
+            started_at: existing?.started_at ?? null,
+            completed_at: existing?.completed_at ?? null,
+            updated_at: existing?.updated_at ?? fav.addedAt ?? null,
+          };
+        });
+        merged.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+        setFavs(merged.slice(0, 10));
+      } else {
         const summary = summarize(rows);
         setFavs(summary.topScored.slice(0, 5));
-      } finally {
-        if (!cancelled) setLoading(false);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadFavs(false);
+  }, [loadFavs]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadFavs(true);
+    }, [loadFavs])
+  );
 
   const top = favs?.[0] ?? null;
   const rest = favs?.slice(1) ?? [];

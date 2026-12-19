@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { PlatformSwitcher, PlatformInfo } from '../../components/profile/PlatformSwitcher';
 import { EditDisplayNameSheet } from '../../components/profile/EditDisplayNameSheet';
 import { ProfileShortcutsGrid } from '../../components/profile/ProfileShortcutsGrid';
@@ -133,6 +133,16 @@ export default function ProfileScreen() {
     // `selectedPlatform` and `shortcuts` are both seeded synchronously from
     // MMKV above; nothing to await here.
   }, [loadData, loadConnectedPlatforms]);
+
+  // Silently revalidate stats and connected accounts whenever the user returns
+  // to Profile (e.g. after rating/liking in Discover or Collection) without
+  // clearing existing state or showing a skeleton.
+  useFocusEffect(
+    useCallback(() => {
+      void loadData();
+      void loadConnectedPlatforms();
+    }, [loadData, loadConnectedPlatforms])
+  );
 
   const handleShortcutsChange = useCallback((next: ShortcutId[]) => {
     setShortcuts(next);
