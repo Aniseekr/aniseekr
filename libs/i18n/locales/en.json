@@ -1981,7 +1981,11 @@
       "walkEstimate": "{distance} straight line · ~{minutes} min walk",
       "transitEstimate": "{distance} straight line · ~{minutes} min local transit",
       "routeSegment": "Route segment {number}",
-      "directionsUnavailable": "Couldn’t open directions."
+      "directionsUnavailable": "Couldn’t open directions.",
+      "daySummaryStops": "{count} stops",
+      "daySummaryTravel": "~{minutes} min on the move",
+      "jumpToDay": "Jump to day",
+      "dragHint": "Long press to drag"
     },
     "trip": {
       "nextStop": "Next stop",

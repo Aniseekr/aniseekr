@@ -6,6 +6,7 @@ import {
   estimatePlanLeg,
   movePlanStop,
   optimizePlanDay,
+  placePlanStop,
   reconcilePlan,
   removePlanDay,
   reorderPlanStop,
@@ -98,4 +99,21 @@ test('PPLAN-004 optimizes the located stops and estimates a walking leg', () => 
     mode: 'walk',
   });
   expect(estimatePlanLeg([35, 135], [36, 135]).mode).toBe('local-transit');
+});
+
+test('PPLAN-005 drops a dragged stop at a position in the same or another day', () => {
+  const plan = addPlanDay(
+    reconcilePlan(createEmptyPlan(), { a: { planned: true }, b: { planned: true }, c: { planned: true } }),
+    'two'
+  );
+  const stops = (p: typeof plan) => p.days.map((day) => day.stops);
+  expect(stops(placePlanStop(plan, 'c', 'day-1', 0))).toEqual([['c', 'a', 'b'], []]);
+  expect(stops(placePlanStop(plan, 'a', 'day-1', 2))).toEqual([['b', 'c', 'a'], []]);
+  const moved = placePlanStop(plan, 'b', 'two', 0);
+  expect(stops(moved)).toEqual([['a', 'c'], ['b']]);
+  expect(stops(placePlanStop(moved, 'a', 'two', 9))).toEqual([['c'], ['b', 'a']]);
+  expect(stops(placePlanStop(moved, 'c', 'two', 0))).toEqual([['a'], ['c', 'b']]);
+  expect(placePlanStop(plan, 'missing', 'two', 0)).toBe(plan);
+  expect(placePlanStop(plan, 'a', 'missing', 0)).toBe(plan);
+  expect(placePlanStop(plan, 'a', 'day-1', 0)).toBe(plan);
 });

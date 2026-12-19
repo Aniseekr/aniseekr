@@ -1,13 +1,32 @@
+// Itinerary planner, Wanderlog-style: the active day's map stays pinned on top,
+// every day is a section of one list below it, stops are long-press dragged
+// (within or across days) and swiped left to remove. Tapping a stop flies the
+// map to it; tapping a marker scrolls the list to its stop.
+
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PlanDayMap } from '../../../components/pilgrimage/plan/PlanDayMap';
-import { PlanStopRow } from '../../../components/pilgrimage/plan/PlanStopRow';
-import { hasValidGeo } from '../../../components/pilgrimage/detail/_helpers';
+import { type ComponentProps, useCallback, useMemo, useRef, useState } from 'react';
 import {
-  ThemedBottomSheet,
+  Alert,
+  type FlatList,
+  Linking,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { Gesture } from 'react-native-gesture-handler';
+import ReorderableList, {
+  type ReorderableListReorderEvent,
+  reorderItems,
+} from 'react-native-reorderable-list';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { hasValidGeo } from '../../../components/pilgrimage/detail/_helpers';
+import { PlanDayHeader } from '../../../components/pilgrimage/plan/PlanDayHeader';
+import { PlanDayMap } from '../../../components/pilgrimage/plan/PlanDayMap';
+import { PLAN_DRAG_DELAY_MS, PlanStopRow } from '../../../components/pilgrimage/plan/PlanStopRow';
+import {
+  DropdownButton,
+  type ActionMenuItem,
   ThemedButton,
   ThemedIconButton,
   ThemedText,
@@ -15,10 +34,8 @@ import {
 import {
   bottomPad,
   Radius,
-  Size,
   Spacing,
   TabBar,
-  Typography,
 } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
@@ -28,10 +45,10 @@ import {
   activatePlanDay,
   addPlanDay,
   estimatePlanLeg,
-  MAX_PLAN_DAY_NAME_LENGTH,
   MAX_PLAN_DAYS,
   movePlanStop,
   optimizePlanDay,
+  placePlanStop,
   removePlanDay,
   renamePlanDay,
   reorderPlanStop,
@@ -44,23 +61,44 @@ import {
   removePlannedStop,
   updatePlan,
 } from '../../../libs/services/pilgrimage/plan-storage';
+import type { SpotIntentMap } from '../../../libs/services/pilgrimage/spot-intents';
 
-type PlanMenu =
-  { kind: 'day' | 'deleteDay' | 'directions' } | { kind: 'stop' | 'move'; spotId: string };
+type PlanRow =
+  | { kind: 'day'; key: string; dayId: string }
+  | { kind: 'stop'; key: string; dayId: string; spotId: string; index: number }
+  | { kind: 'empty'; key: string; dayId: string };
+
+type Leg = ReturnType<typeof estimatePlanLeg>;
+
+function stopGeo(intents: SpotIntentMap, spotId: string): PlanGeo | undefined {
+  const intent = intents[spotId];
+  const geo = intent?.meta?.geo;
+  if (!geo || intent.legacy || !hasValidGeo(geo)) return undefined;
+  if (Math.abs(geo[0]) > 90 || Math.abs(geo[1]) > 180) return undefined;
+  return geo;
+}
 
 export default function PilgrimagePlanner() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const t = useT();
   const { theme } = useTheme();
   const [{ plan, intents }, setSnapshot] = useState(loadPlanSync);
-  const [menu, setMenu] = useState<PlanMenu | null>(null);
-  const [dayName, setDayName] = useState<string | null>(null);
+  const [editingDayId, setEditingDayId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const listRef = useRef<FlatList<PlanRow>>(null);
   const activeDay = plan.days.find((day) => day.id === plan.activeDayId) ?? plan.days[0];
-  const labelDay = (day: PlanDay, index: number) =>
-    day.name || t('pilgrimage.planner.day', { number: index + 1 });
-  const edit = (change: (current: PilgrimagePlan) => PilgrimagePlan) =>
-    setSnapshot(updatePlan(change));
+  const focusedId = selectedId && activeDay.stops.includes(selectedId) ? selectedId : null;
+  const labelDay = useCallback(
+    (day: PlanDay) =>
+      day.name || t('pilgrimage.planner.day', { number: plan.days.indexOf(day) + 1 }),
+    [plan.days, t]
+  );
+  const edit = useCallback(
+    (change: (current: PilgrimagePlan) => PilgrimagePlan) => setSnapshot(updatePlan(change)),
+    []
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -68,27 +106,51 @@ export default function PilgrimagePlanner() {
     }, [])
   );
 
-  const { coordinates, legs } = useMemo(() => {
+  // Coordinates and legs for every day: legs connect consecutive located stops.
+  const { coordinates, legs, travelByDay } = useMemo(() => {
     const coordinates = new Map<string, PlanGeo>();
-    const legs = new Map<string, ReturnType<typeof estimatePlanLeg>>();
-    let previous: PlanGeo | undefined;
-    for (const spotId of activeDay.stops) {
-      const intent = intents[spotId];
-      const geo = intent?.meta?.geo;
-      if (
-        !geo ||
-        intent.legacy ||
-        !hasValidGeo(geo) ||
-        Math.abs(geo[0]) > 90 ||
-        Math.abs(geo[1]) > 180
-      )
-        continue;
-      coordinates.set(spotId, geo);
-      if (previous) legs.set(spotId, estimatePlanLeg(previous, geo));
-      previous = geo;
+    const legs = new Map<string, Leg>();
+    const travelByDay = new Map<string, number>();
+    for (const day of plan.days) {
+      let previous: PlanGeo | undefined;
+      let minutes = 0;
+      for (const spotId of day.stops) {
+        const geo = stopGeo(intents, spotId);
+        if (!geo) continue;
+        coordinates.set(spotId, geo);
+        if (previous) {
+          const leg = estimatePlanLeg(previous, geo);
+          legs.set(spotId, leg);
+          minutes += leg.estimatedMin;
+        }
+        previous = geo;
+      }
+      travelByDay.set(day.id, minutes);
     }
-    return { coordinates, legs };
-  }, [activeDay.stops, intents]);
+    return { coordinates, legs, travelByDay };
+  }, [plan.days, intents]);
+
+  const rows = useMemo<PlanRow[]>(
+    () =>
+      plan.days.flatMap((day): PlanRow[] => [
+        { kind: 'day', key: `day:${day.id}`, dayId: day.id },
+        ...(day.stops.length
+          ? day.stops.map((spotId, index): PlanRow => ({
+              kind: 'stop',
+              key: `stop:${spotId}`,
+              dayId: day.id,
+              spotId,
+              index,
+            }))
+          : [{ kind: 'empty', key: `empty:${day.id}`, dayId: day.id } as const]),
+      ]),
+    [plan.days]
+  );
+
+  const activeGeo = useMemo(
+    () => activeDay.stops.flatMap((id) => (coordinates.has(id) ? [coordinates.get(id)!] : [])),
+    [activeDay.stops, coordinates]
+  );
   const markers = useMemo<MapMarker[]>(
     () =>
       activeDay.stops.flatMap((id, index) => {
@@ -109,7 +171,6 @@ export default function PilgrimagePlanner() {
       }),
     [activeDay.stops, coordinates, intents, t, theme.accent]
   );
-  const directions = buildMultiStopDirectionsUrl([...coordinates.values()], 'google');
 
   const explore = () => router.push('/pilgrimage/map');
   const openDirections = (url: string) => {
@@ -119,74 +180,194 @@ export default function PilgrimagePlanner() {
       ]);
     });
   };
-  const changeDay = (dayId: string) => {
-    setDayName(null);
-    edit((current) => activatePlanDay(current, dayId));
+  const directionItems = (day: PlanDay): ActionMenuItem[] =>
+    buildMultiStopDirectionsUrl(
+      day.stops.flatMap((id) => (coordinates.has(id) ? [coordinates.get(id)!] : [])),
+      'google'
+    ).map((url, index) => ({
+      key: url,
+      label: t('pilgrimage.planner.routeSegment', { number: index + 1 }),
+      icon: 'navigate-outline',
+      onPress: () => openDirections(url),
+    }));
+  const dayMenu = (day: PlanDay): ActionMenuItem[] => [
+    {
+      key: 'rename',
+      label: t('pilgrimage.planner.renameDay'),
+      icon: 'pencil-outline',
+      onPress: () => setEditingDayId(day.id),
+    },
+    {
+      key: 'delete',
+      label: t('pilgrimage.planner.deleteDay'),
+      icon: 'trash-outline',
+      destructive: true,
+      // Its stops move to the neighbouring day, so nothing is lost.
+      disabled: plan.days.length === 1,
+      onPress: () => edit((current) => removePlanDay(current, day.id)),
+    },
+  ];
+  const stopMenu = (spotId: string): ActionMenuItem[] => {
+    const workKey = intents[spotId]?.meta?.workKey;
+    const others = plan.days.filter((day) => !day.stops.includes(spotId));
+    return [
+      {
+        key: 'move',
+        label: t('pilgrimage.planner.moveToDay'),
+        icon: 'calendar-outline',
+        disabled: others.length === 0,
+        items: others.map((day) => ({
+          key: day.id,
+          label: labelDay(day),
+          icon: 'calendar-clear-outline',
+          onPress: () =>
+            edit((current) => activatePlanDay(movePlanStop(current, spotId, day.id), day.id)),
+        })),
+      },
+      ...(workKey && coordinates.has(spotId)
+        ? [
+            {
+              key: 'work',
+              label: t('pilgrimage.planner.workTrip'),
+              icon: 'map-outline' as const,
+              onPress: () =>
+                router.push({
+                  pathname: '/pilgrimage/trip/[animeId]',
+                  params: { animeId: workKey },
+                }),
+            },
+          ]
+        : []),
+      {
+        key: 'remove',
+        label: t('pilgrimage.planner.removeStop'),
+        icon: 'trash-outline',
+        destructive: true,
+        onPress: () => removeStop(spotId),
+      },
+    ];
   };
 
-  const header = (
-    <View style={styles.header}>
-      <PlanDayMap key={activeDay.id} dayId={activeDay.id} markers={markers} />
-      <View style={styles.row}>
-        <ThemedText variant="titleLarge" weight="700" style={styles.fill}>
-          {labelDay(activeDay, plan.days.indexOf(activeDay))}
-        </ThemedText>
-        <ThemedIconButton
-          accessibilityLabel={t('pilgrimage.planner.dayOptions')}
-          icon={(color) => <Ionicons name="ellipsis-horizontal" size={22} color={color} />}
-          onPress={() => setMenu({ kind: 'day' })}
-        />
-      </View>
-      {dayName !== null ? (
-        <View style={styles.rename}>
-          <TextInput
-            accessibilityLabel={t('pilgrimage.planner.renameDay')}
-            value={dayName}
-            maxLength={MAX_PLAN_DAY_NAME_LENGTH}
-            onChangeText={setDayName}
-            placeholder={labelDay(activeDay, plan.days.indexOf(activeDay))}
-            placeholderTextColor={theme.text.tertiary}
-            style={[styles.input, { color: theme.text.primary, borderColor: theme.glassBorder }]}
-          />
-          <View style={styles.row}>
-            <ThemedButton
-              variant="ghost"
-              label={t('common.cancel')}
-              onPress={() => setDayName(null)}
-            />
-            <ThemedButton
-              label={t('common.save')}
-              onPress={() => {
-                edit((current) => renamePlanDay(current, activeDay.id, dayName));
-                setDayName(null);
-              }}
-            />
-          </View>
-        </View>
-      ) : null}
-      {coordinates.size > 0 ? (
-        <View style={styles.toolbar}>
-          {coordinates.size > 2 ? (
-            <ThemedButton
-              variant="secondary"
-              label={t('pilgrimage.planner.optimize')}
-              onPress={() => {
-                edit((current) => optimizePlanDay(current, activeDay.id, coordinates));
-              }}
-            />
-          ) : null}
-          <ThemedButton
-            variant="secondary"
-            label={t('pilgrimage.trip.openInMaps')}
-            onPress={() => {
-              if (directions.length === 1) openDirections(directions[0]);
-              else setMenu({ kind: 'directions' });
-            }}
-          />
-        </View>
-      ) : null}
-    </View>
+  const scrollToRow = (key: string) => {
+    const index = rows.findIndex((row) => row.key === key);
+    if (index >= 0) listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.1 });
+  };
+  const activateDay = useCallback(
+    (dayId: string) => {
+      setSelectedId(null);
+      edit((current) => activatePlanDay(current, dayId));
+    },
+    [edit]
   );
+  const selectStop = useCallback(
+    (spotId: string) => {
+      const day = plan.days.find((current) => current.stops.includes(spotId));
+      if (day && day.id !== plan.activeDayId) edit((current) => activatePlanDay(current, day.id));
+      setSelectedId((current) => (current === spotId ? null : spotId));
+    },
+    [edit, plan.activeDayId, plan.days]
+  );
+  const removeStop = useCallback((spotId: string) => {
+    setSelectedId((current) => (current === spotId ? null : current));
+    setSnapshot(removePlannedStop(spotId));
+  }, []);
+  const nudgeStop = useCallback(
+    (spotId: string, direction: -1 | 1) => {
+      const day = plan.days.find((current) => current.stops.includes(spotId));
+      if (day) edit((current) => reorderPlanStop(current, day.id, spotId, direction));
+    },
+    [edit, plan.days]
+  );
+
+  // A dropped stop belongs to the nearest day header above it, at the
+  // position counted in stops (the empty-day placeholder doesn't count).
+  const onReorder = ({ from, to }: ReorderableListReorderEvent) => {
+    const next = reorderItems(rows, from, to);
+    const moved = next[to];
+    if (moved?.kind !== 'stop') return;
+    let dayId = plan.days[0].id;
+    let index = 0;
+    for (let k = to - 1; k >= 0; k -= 1) {
+      const row = next[k];
+      if (row.kind === 'day') {
+        dayId = row.dayId;
+        break;
+      }
+      if (row.kind === 'stop') index += 1;
+    }
+    edit((current) => activatePlanDay(placePlanStop(current, moved.spotId, dayId, index), dayId));
+  };
+
+  // The list's pan only takes over after the row's long-press starts a drag,
+  // so vertical scrolling and the row's horizontal swipe stay free.
+  // The library types this prop with Gesture Handler 3's hook type but drives
+  // it as the legacy builder (as it does its own default) at runtime.
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan().activateAfterLongPress(PLAN_DRAG_DELAY_MS + 20) as unknown as ComponentProps<
+        typeof ReorderableList
+      >['panGesture'],
+    []
+  );
+
+  const renderItem = ({ item }: { item: PlanRow }) => {
+    if (item.kind === 'day') {
+      const day = plan.days.find((current) => current.id === item.dayId);
+      if (!day) return null;
+      const located = day.stops.filter((id) => coordinates.has(id)).length;
+      return (
+        <PlanDayHeader
+          dayId={day.id}
+          label={labelDay(day)}
+          name={day.name}
+          stopCount={day.stops.length}
+          travelMinutes={travelByDay.get(day.id) ?? 0}
+          active={day.id === activeDay.id}
+          editing={editingDayId === day.id}
+          directions={located > 0 ? directionItems(day) : []}
+          menuItems={dayMenu(day)}
+          canOptimize={located > 2}
+          onActivate={activateDay}
+          onOptimize={() => edit((current) => optimizePlanDay(current, day.id, coordinates))}
+          onRename={(name) => {
+            setEditingDayId(null);
+            edit((current) => renamePlanDay(current, day.id, name));
+          }}
+        />
+      );
+    }
+    if (item.kind === 'empty') {
+      return (
+        <View style={[styles.empty, { borderColor: theme.glassBorder }]}>
+          <ThemedText variant="bodySmall" tone="secondary" style={styles.fill}>
+            {t('pilgrimage.planner.emptyDay')}
+          </ThemedText>
+          <ThemedButton
+            size="sm"
+            variant="secondary"
+            label={t('pilgrimage.planner.explore')}
+            onPress={explore}
+          />
+        </View>
+      );
+    }
+    const count = plan.days.find((day) => day.id === item.dayId)?.stops.length ?? 0;
+    return (
+      <PlanStopRow
+        spotId={item.spotId}
+        index={item.index}
+        count={count}
+        meta={intents[item.spotId]?.meta}
+        located={coordinates.has(item.spotId)}
+        selected={focusedId === item.spotId}
+        leg={legs.get(item.spotId)}
+        onSelect={selectStop}
+        onReorder={nudgeStop}
+        onRemove={removeStop}
+        menuItems={stopMenu(item.spotId)}
+      />
+    );
+  };
 
   return (
     <SafeAreaView
@@ -198,172 +379,67 @@ export default function PilgrimagePlanner() {
           icon={(color) => <Ionicons name="arrow-back" size={22} color={color} />}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/pilgrimage'))}
         />
-        <ThemedText variant="titleLarge" weight="700" style={styles.fill}>
+        <ThemedText variant="titleLarge" weight="700" style={styles.fill} numberOfLines={1}>
           {t('pilgrimage.planner.title')}
         </ThemedText>
+        {plan.days.length > 1 ? (
+          <DropdownButton
+            accessibilityLabel={t('pilgrimage.planner.jumpToDay')}
+            value={activeDay.id}
+            options={plan.days.map((day) => ({
+              value: day.id,
+              label: labelDay(day),
+              detail: String(day.stops.length),
+            }))}
+            onChange={(dayId) => {
+              activateDay(dayId);
+              scrollToRow(`day:${dayId}`);
+            }}
+          />
+        ) : null}
         <ThemedIconButton
           accessibilityLabel={t('pilgrimage.planner.explore')}
           icon={(color) => <Ionicons name="map-outline" size={22} color={color} />}
           onPress={explore}
         />
       </View>
-      <View style={styles.days}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.dayChips}>
-          {plan.days.map((day, index) => (
-            <ThemedButton
-              key={day.id}
-              label={labelDay(day, index)}
-              variant={day.id === activeDay.id ? 'primary' : 'secondary'}
-              haptic="selection"
-              onPress={() => changeDay(day.id)}
-            />
-          ))}
-        </ScrollView>
-        <ThemedIconButton
-          accessibilityLabel={t('pilgrimage.planner.addDay')}
-          icon={(color) => <Ionicons name="add" size={22} color={color} />}
-          disabled={plan.days.length >= MAX_PLAN_DAYS}
-          onPress={() => {
-            setDayName(null);
-            edit((current) => addPlanDay(current, `day-${Date.now()}`));
+      <View style={styles.mapWrap}>
+        <PlanDayMap
+          dayId={activeDay.id}
+          markers={markers}
+          height={Math.round(windowHeight * 0.3)}
+          selectedId={focusedId}
+          onMarkerPress={(id) => {
+            setSelectedId(id);
+            scrollToRow(`stop:${id}`);
           }}
         />
       </View>
-      <FlatList
-        data={activeDay.stops}
-        keyExtractor={(id) => id}
+      <ReorderableList
+        ref={listRef}
+        data={rows}
+        keyExtractor={(row) => row.key}
+        renderItem={renderItem}
+        extraData={[focusedId, editingDayId, activeDay.id, intents, legs, activeGeo.length]}
+        onReorder={onReorder}
+        panGesture={panGesture}
         keyboardShouldPersistTaps="handled"
+        onScrollToIndexFailed={({ averageItemLength, index }) =>
+          listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: true })
+        }
         contentContainerStyle={[styles.list, { paddingBottom: bottomPad(insets) + TabBar.height }]}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <ThemedText tone="secondary">{t('pilgrimage.planner.emptyDay')}</ThemedText>
+        ListFooterComponent={
+          <View style={styles.footer}>
             <ThemedButton
-              label={t('pilgrimage.planner.explore')}
-              variant="secondary"
-              onPress={explore}
+              variant="ghost"
+              label={t('pilgrimage.planner.addDay')}
+              icon={<Ionicons name="add" size={18} color={theme.accent} />}
+              disabled={plan.days.length >= MAX_PLAN_DAYS}
+              onPress={() => edit((current) => addPlanDay(current, `day-${Date.now()}`))}
             />
           </View>
         }
-        renderItem={({ item, index }) => (
-          <PlanStopRow
-            index={index}
-            count={activeDay.stops.length}
-            meta={intents[item]?.meta}
-            located={coordinates.has(item)}
-            leg={legs.get(item)}
-            onReorder={(direction) =>
-              edit((current) => reorderPlanStop(current, activeDay.id, item, direction))
-            }
-            onOptions={() => setMenu({ kind: 'stop', spotId: item })}
-          />
-        )}
       />
-      <ThemedBottomSheet visible={menu !== null} onClose={() => setMenu(null)} disableDrag>
-        {menu?.kind === 'day' ? (
-          <View style={styles.menu}>
-            <ThemedButton
-              variant="secondary"
-              label={t('pilgrimage.planner.renameDay')}
-              onPress={() => {
-                setDayName(activeDay.name);
-                setMenu(null);
-              }}
-            />
-            <ThemedButton
-              variant="destructive"
-              label={t('pilgrimage.planner.deleteDay')}
-              disabled={plan.days.length === 1}
-              onPress={() => setMenu({ kind: 'deleteDay' })}
-            />
-          </View>
-        ) : null}
-        {menu?.kind === 'deleteDay' ? (
-          <View style={styles.menu}>
-            <ThemedText variant="titleMedium" weight="700">
-              {t('pilgrimage.planner.deleteDay')}
-            </ThemedText>
-            <ThemedText variant="bodyMedium" tone="secondary">
-              {t('pilgrimage.planner.deleteDayBody')}
-            </ThemedText>
-            <ThemedButton
-              variant="destructive"
-              label={t('common.delete')}
-              onPress={() => {
-                edit((current) => removePlanDay(current, activeDay.id));
-                setMenu(null);
-              }}
-            />
-            <ThemedButton
-              variant="ghost"
-              label={t('common.cancel')}
-              onPress={() => setMenu(null)}
-            />
-          </View>
-        ) : null}
-        {menu?.kind === 'stop' ? (
-          <View style={styles.menu}>
-            <ThemedButton
-              variant="secondary"
-              label={t('pilgrimage.planner.moveToDay')}
-              disabled={plan.days.length === 1}
-              onPress={() => setMenu({ kind: 'move', spotId: menu.spotId })}
-            />
-            {intents[menu.spotId]?.meta?.workKey && coordinates.has(menu.spotId) ? (
-              <ThemedButton
-                variant="secondary"
-                label={t('pilgrimage.planner.workTrip')}
-                onPress={() => {
-                  const animeId = intents[menu.spotId].meta?.workKey;
-                  if (!animeId) return;
-                  setMenu(null);
-                  router.push({ pathname: '/pilgrimage/trip/[animeId]', params: { animeId } });
-                }}
-              />
-            ) : null}
-            <ThemedButton
-              variant="destructive"
-              label={t('pilgrimage.planner.removeStop')}
-              onPress={() => {
-                setSnapshot(removePlannedStop(menu.spotId));
-                setMenu(null);
-              }}
-            />
-          </View>
-        ) : null}
-        {menu?.kind === 'move' ? (
-          <ScrollView style={styles.menuScroll} contentContainerStyle={styles.menu}>
-            {plan.days.map((day, index) =>
-              day.id === activeDay.id ? null : (
-                <ThemedButton
-                  key={day.id}
-                  variant="secondary"
-                  label={labelDay(day, index)}
-                  onPress={() => {
-                    edit((current) => movePlanStop(current, menu.spotId, day.id));
-                    setMenu(null);
-                  }}
-                />
-              )
-            )}
-          </ScrollView>
-        ) : null}
-        {menu?.kind === 'directions' ? (
-          <ScrollView style={styles.menuScroll} contentContainerStyle={styles.menu}>
-            {directions.map((url, index) => (
-              <ThemedButton
-                key={url}
-                variant="secondary"
-                label={t('pilgrimage.planner.routeSegment', { number: index + 1 })}
-                onPress={() => openDirections(url)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-      </ThemedBottomSheet>
     </SafeAreaView>
   );
 }
@@ -377,27 +453,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.screenPadding,
     paddingVertical: Spacing.sm,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   fill: { flex: 1 },
-  days: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.screenPadding,
-    paddingBottom: Spacing.md,
-  },
-  dayChips: { alignItems: 'center', gap: Spacing.xs },
+  mapWrap: { paddingHorizontal: Spacing.screenPadding, paddingBottom: Spacing.xs },
   list: { paddingHorizontal: Spacing.screenPadding },
-  header: { gap: Spacing.sm },
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  empty: { alignItems: 'flex-start', gap: Spacing.sm, paddingTop: Spacing.sm },
-  rename: { gap: Spacing.sm },
-  input: {
-    ...Typography.bodyMedium,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.sm,
-    minHeight: Size.minTouchTarget,
-    paddingHorizontal: Spacing.sm,
+  empty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
+    padding: Spacing.sm,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    borderStyle: 'dashed',
   },
-  menu: { gap: Spacing.sm, paddingTop: Spacing.sm },
-  menuScroll: { maxHeight: 320 },
+  footer: { alignItems: 'flex-start', paddingTop: Spacing.md },
 });

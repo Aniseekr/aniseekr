@@ -1944,7 +1944,11 @@
       "walkEstimate": "直線 {distance}・步行約 {minutes} 分鐘",
       "transitEstimate": "直線 {distance}・當地交通約 {minutes} 分鐘",
       "routeSegment": "路線第 {number} 段",
-      "directionsUnavailable": "無法開啟導航。"
+      "directionsUnavailable": "無法開啟導航。",
+      "daySummaryStops": "{count} 站",
+      "daySummaryTravel": "移動約 {minutes} 分鐘",
+      "jumpToDay": "跳到某一天",
+      "dragHint": "長按拖曳"
     },
     "trip": {
       "nextStop": "下一站",
