@@ -3,17 +3,32 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Size, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
-import { PLATFORM_CONFIGS } from '../../libs/services/auth/types';
+import { PLATFORM_CONFIGS, type PlatformType } from '../../libs/services/auth/types';
 import { BROWSE_SUPPORTED_PLATFORMS } from '../../libs/services/data-source-config';
-import { ThemedButton, ThemedText, readableTextOn, withAlpha } from '../themed';
+import { ThemedButton, ThemedText, withAlpha } from '../themed';
 import type { SourceHealthState } from '../../libs/services/data-sources/source-status-bus';
 import { SettingsSection } from '../setting/SettingsScreenLayout';
+import { PLATFORM_BRANDS, PlatformMark } from './platform-brand';
 import { useBrowseSource } from './useBrowseSource';
 
 type Props = {
   /** `list` = full rows (settings page, sheet); `chips` = one wrapped row inside another sheet. */
   variant?: 'list' | 'chips';
 };
+
+const SOURCE_REGION_HINT: Partial<Record<PlatformType, string>> = {
+  anilist: 'EN / Global',
+  myanimelist: 'EN / Global',
+  bangumi: '中文 / 日本語',
+  kitsu: 'EN / Global',
+  shikimori: 'RU / Global',
+  simkl: 'EN / Global',
+};
+
+function badgeForHealth(state?: SourceHealthState): 'warning' | 'error' | undefined {
+  if (!state || state === 'healthy') return undefined;
+  return state === 'unavailable' ? 'error' : 'warning';
+}
 
 /** Pick the platform that powers Discover, seasonal and search. Saves on tap. */
 export function BrowseSourcePicker({ variant = 'list' }: Props) {
@@ -24,8 +39,7 @@ export function BrowseSourcePicker({ variant = 'list' }: Props) {
 
   const renderHealthPill = (state?: SourceHealthState) => {
     if (!state || state === 'healthy') return null;
-    const color =
-      state === 'unavailable' ? theme.status.error : theme.status.warning;
+    const color = state === 'unavailable' ? theme.status.error : theme.status.warning;
     const label =
       state === 'rate_limited'
         ? t('sourceStatus.healthRateLimited')
@@ -74,6 +88,13 @@ export function BrowseSourcePicker({ variant = 'list' }: Props) {
                 haptic="none"
                 variant={active ? 'primary' : 'secondary'}
                 label={PLATFORM_CONFIGS[platform].displayName}
+                icon={
+                  <PlatformMark
+                    source={platform}
+                    size={18}
+                    badge={badgeForHealth(healthMap[platform]?.state)}
+                  />
+                }
                 loading={busy && switching.to === platform}
                 disabled={busy && !active}
                 accessibilityLabel={PLATFORM_CONFIGS[platform].displayName}
@@ -92,8 +113,16 @@ export function BrowseSourcePicker({ variant = 'list' }: Props) {
       <SettingsSection divided>
         {BROWSE_SUPPORTED_PLATFORMS.map((platform) => {
           const config = PLATFORM_CONFIGS[platform];
+          const brand = PLATFORM_BRANDS[platform];
           const active = platform === source;
           const switchingTo = busy && switching.to === platform;
+          const healthState = healthMap[platform]?.state;
+          const regionHint = SOURCE_REGION_HINT[platform];
+          const subtitle = brand
+            ? regionHint
+              ? `${brand.domain} · ${regionHint}`
+              : brand.domain
+            : regionHint;
           return (
             <Pressable
               key={platform}
@@ -104,20 +133,21 @@ export function BrowseSourcePicker({ variant = 'list' }: Props) {
               accessibilityState={{ selected: active }}
               style={({ pressed }) => [
                 styles.row,
+                active && { backgroundColor: withAlpha(theme.accent, 0.08) },
                 pressed && { backgroundColor: theme.background.tertiary },
               ]}>
-              <View style={[styles.tile, { backgroundColor: config.color }]}>
-                <ThemedText
-                  variant="titleSmall"
-                  weight="800"
-                  style={{ color: readableTextOn(config.color) }}>
-                  {config.displayName.substring(0, 1)}
+              <PlatformMark source={platform} size={36} badge={badgeForHealth(healthState)} />
+              <View style={styles.nameColumn}>
+                <ThemedText variant="titleMedium" weight={active ? '700' : '600'}>
+                  {config.displayName}
                 </ThemedText>
+                {subtitle ? (
+                  <ThemedText variant="caption" tone="tertiary" numberOfLines={1}>
+                    {subtitle}
+                  </ThemedText>
+                ) : null}
               </View>
-              <ThemedText variant="titleMedium" style={styles.name}>
-                {config.displayName}
-              </ThemedText>
-              {renderHealthPill(healthMap[platform]?.state)}
+              {renderHealthPill(healthState)}
               {switchingTo ? (
                 <ActivityIndicator color={theme.text.primary} size="small" />
               ) : active ? (
@@ -139,21 +169,17 @@ const styles = StyleSheet.create({
   chipsWrap: { gap: Spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   row: {
-    minHeight: Size.minTouchTarget,
+    minHeight: Size.minTouchTarget + 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.sm + 2,
-    paddingVertical: Spacing.sm,
+    gap: Spacing.sm + 2,
+    paddingHorizontal: Spacing.sm + 4,
+    paddingVertical: Spacing.sm + 2,
   },
-  tile: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
+  nameColumn: {
+    flex: 1,
+    gap: 2,
   },
-  name: { flex: 1 },
   healthPill: {
     flexDirection: 'row',
     alignItems: 'center',

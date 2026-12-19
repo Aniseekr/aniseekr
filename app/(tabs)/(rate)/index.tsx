@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { Skeleton, ThemedButton, ThemedText } from '../../../components/themed';
 import { HomeSearchField } from '../../../components/common/HomeSearchField';
@@ -22,6 +21,7 @@ import { useExperienceMode } from '../../../hooks/useExperienceMode';
 import { PLATFORM_CONFIGS } from '../../../libs/services/auth/types';
 import { QuickPrefSheet } from '../../../components/settings/QuickPrefSheet';
 import { useBrowseSource } from '../../../components/settings/useBrowseSource';
+import { PlatformMark } from '../../../components/settings/platform-brand';
 
 const SEASON_KEYS = {
   WINTER: 'rate.winter',
@@ -127,7 +127,7 @@ export default function DiscoverHome() {
             accessibilityLabel={t('tabs.discoverHome.changeSourceA11y', {
               source: PLATFORM_CONFIGS[browseSource].displayName,
             })}
-            icon={<MaterialIcons name="swap-horiz" size={16} color={theme.text.secondary} />}
+            icon={<PlatformMark source={browseSource} size={18} />}
             onPress={() => setSourceSheet(true)}
           />
         </View>
@@ -300,7 +300,12 @@ const styles = StyleSheet.create({
   },
   headerTitle: { flex: 1 },
   rail: { gap: Spacing.sm, paddingRight: Spacing.screenPadding },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.md },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: Spacing.md,
+  },
   gridCell: { width: '48.5%' },
   retry: { alignSelf: 'flex-start' },
 });
