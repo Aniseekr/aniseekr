@@ -90,6 +90,20 @@ jobs:
           } >> "$GITHUB_ENV"
           df -h / "$work"
 
+      # The runner has 16 GB RAM; the release build (Gradle 4 GB heap, Kotlin
+      # daemon, clang jobs for skia/reanimated/vision-camera) went past it and
+      # android-v1.3.5 was killed mid-CMake (exit 143). Extra swap on the big
+      # root disk keeps it alive; a memory log goes to $CI_WORK/mem.log.
+      - name: Add swap
+        run: |
+          free -h
+          sudo fallocate -l 16G /swapfile-ci
+          sudo chmod 600 /swapfile-ci
+          sudo mkswap /swapfile-ci >/dev/null
+          sudo swapon /swapfile-ci
+          sudo systemctl stop systemd-oomd 2>/dev/null || true
+          free -h
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -130,11 +144,19 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -o pipefail
+          ( while true; do echo "$(date -u +%H:%M:%S) $(free -m | awk '/^Mem/{print "mem_used="$3" avail="$7} /^Swap/{print "swap_used="$3}' | tr '\n' ' ')" >> "$CI_WORK/mem.log"; sleep 30; done ) &
           eas build --platform android --profile production --local --non-interactive \
             --output "$CI_WORK/out/app.aab" 2>&1 \
             | grep --line-buffered -v 'eas-cli-local-build-plugin@' \
             | grep --line-buffered -Ev '[A-Za-z0-9+/=]{400,}'
           ls -lh "$CI_WORK/out/app.aab"
+
+      - name: Memory log
+        if: always()
+        run: |
+          echo "Lowest available memory samples:"; sort -t= -k3 -n "$CI_WORK/mem.log" 2>/dev/null | head -3 || true
+          echo "Last samples:"; tail -5 "$CI_WORK/mem.log" 2>/dev/null || true
+          sudo dmesg 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process' | tail -5 || true
 
       - name: Permission check against last shipped version
         run: |

@@ -73,6 +73,7 @@ gh secret set EXPO_TOKEN -R Aniseekr/aniseekr
 | preflight 失敗 | 照錯誤訊息修（版本不一致、少了版本資訊、字數超過），然後刪 tag 重打：`git push origin :android-v1.3.5`，再打一次 |
 | 權限檢查失敗（有新的敏感權限） | 到 Actions 那次執行的 artifact 下載 `android-aab`，手動拖進 Play Console 的 internal → 填權限聲明（例如前景服務要附影片）。通過後把 artifact 裡的 `permissions.txt` 內容更新到 `scripts/android-ci/permissions-baseline.txt` 並 commit，下一版就會用新的基準 |
 | upload 失敗（Play API 錯誤、權限聲明還沒過） | 修好 Console 端之後，在那次執行按 **Re-run failed jobs**，只會重跑上傳，不會重建、也不會多用 versionCode |
+| build 中途 `exit code 143`、Gradle 沒有報錯 | 被 runner 記憶體不足砍掉（android-v1.3.5 第一次就是這樣，在 skia 的 CMake 時）。工作流程已加 16 GB swap，「Memory log」那步會印出最低可用記憶體和 OOM 訊息；還是不夠就再降 `eas.json` 的 `CMAKE_BUILD_PARALLEL_LEVEL` 或 Gradle heap |
 | build 失敗 | 修好後打新 tag `android-v1.3.5-r2`。每次建置，失敗的也算，都會用掉一個 versionCode（本機建置也是這樣） |
 
 ### 手動試跑（不上傳）
