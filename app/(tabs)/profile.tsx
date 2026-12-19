@@ -1,7 +1,7 @@
 import { View, ScrollView, RefreshControl, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -24,6 +24,8 @@ import {
   Halftone,
 } from '../../components/themed';
 import { UserRepository, UserProfile } from '../../libs/repositories/user-repository';
+import { CacheService } from '../../libs/services/cache-service';
+import { trackingService } from '../../libs/services/tracking/tracking-service';
 import { gachaService } from '../../libs/services/gacha-service';
 import { authService } from '../../libs/services/auth/auth-service';
 import { PLATFORM_CONFIGS, PlatformType } from '../../libs/services/auth/types';
@@ -56,6 +58,15 @@ const PLATFORM_INITIAL: Record<PlatformType, string> = {
 };
 
 const DEFAULT_PLATFORM_ID = '__default__';
+const PROFILE_CACHE_KEY = 'profile_snapshot_v1';
+const PROFILE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+let cachedProfile: UserProfile | null = null;
+let cachedCardsCount = 0;
+
+function readCachedProfileSync(): UserProfile | null {
+  return cachedProfile ?? CacheService.getSync<UserProfile>(PROFILE_CACHE_KEY);
+}
 
 const handleOpenSettings = () => {
   hapticsBridge.tap();
@@ -69,11 +80,13 @@ export default function ProfileScreen() {
   const t = useT();
   const { mode, seekerTabs, setMode, tabLimit, toggleTab, visibleTabs } = useExperienceMode();
   const [refreshing, setRefreshing] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(readCachedProfileSync);
   const [profileError, setProfileError] = useState(false);
   const [mascot, setMascot] = useState<ProfileMascot>(() => loadUserPrefsSync().profileMascot);
   const [showMascotPicker, setShowMascotPicker] = useState(false);
-  const [cardsCount, setCardsCount] = useState(0);
+  const [cardsCount, setCardsCount] = useState(cachedCardsCount);
+  const dataVersionRef = useRef(0);
+  const lastLoadedKey = useRef<string | null>(null);
   // Seed sync from MMKV so the platform switcher renders on the user's
   // chosen primary on frame 1 instead of momentarily showing `DEFAULT`.
   const [selectedPlatform, setSelectedPlatform] = useState<string>(
@@ -113,10 +126,13 @@ export default function ProfileScreen() {
   const loadData = useCallback(async () => {
     try {
       const data = await UserRepository.getProfile();
+      cachedProfile = data;
+      void CacheService.set(PROFILE_CACHE_KEY, data, PROFILE_CACHE_TTL_MS);
       setUser(data);
       setProfileError(false);
       try {
         const cards = await gachaService.getUserCards();
+        cachedCardsCount = cards.length;
         setCardsCount(cards.length);
       } catch (e) {
         console.error('Error loading gacha data:', e);
@@ -127,21 +143,25 @@ export default function ProfileScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadData();
-    loadConnectedPlatforms();
-    // `selectedPlatform` and `shortcuts` are both seeded synchronously from
-    // MMKV above; nothing to await here.
-  }, [loadData, loadConnectedPlatforms]);
+  useEffect(
+    () =>
+      trackingService.onTrackedIdsChange(() => {
+        dataVersionRef.current += 1;
+      }),
+    []
+  );
 
-  // Silently revalidate stats and connected accounts whenever the user returns
-  // to Profile (e.g. after rating/liking in Discover or Collection) without
-  // clearing existing state or showing a skeleton.
+  // Guard focus revalidation with `lastLoadedKey` so tab switches don't
+  // unconditionally refetch; tracked-list mutations bump `dataVersionRef` so
+  // returning after rating/liking silently refreshes without flashing skeletons.
   useFocusEffect(
     useCallback(() => {
+      const currentKey = `${selectedPlatform}:${dataVersionRef.current}`;
+      if (lastLoadedKey.current === currentKey && cachedProfile !== null) return;
+      lastLoadedKey.current = currentKey;
       void loadData();
       void loadConnectedPlatforms();
-    }, [loadData, loadConnectedPlatforms])
+    }, [selectedPlatform, loadData, loadConnectedPlatforms])
   );
 
   const handleShortcutsChange = useCallback((next: ShortcutId[]) => {

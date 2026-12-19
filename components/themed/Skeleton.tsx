@@ -31,27 +31,41 @@ function Col({ children, style }: { children: React.ReactNode; style?: ViewStyle
 interface SkeletonAnimeCardListProps extends CountProps {
   horizontal?: boolean;
   paddingHorizontal?: number;
+  /** Poster width for horizontal rail skeletons. Defaults to 96 (PosterRailCard). */
+  cardWidth?: number;
+  /** Poster height for horizontal rail skeletons. Defaults to 134 (PosterRailCard). */
+  cardHeight?: number;
 }
 
 function AnimeCardListBase({
   count = 6,
   horizontal = false,
   paddingHorizontal,
+  cardWidth = 96,
+  cardHeight = 134,
   style,
 }: SkeletonAnimeCardListProps) {
   // Cap mounted nodes — anything past what fits on a phone screen is wasted
   // shimmer cost on a placeholder the user can't reach (skeletons are
   // non-scrollable; see file header).
-  const visibleCount = Math.min(count, horizontal ? 3 : 6);
+  const visibleCount = Math.min(count, horizontal ? 5 : 6);
   const items = Array.from({ length: visibleCount });
   if (horizontal) {
     return (
       <View style={[styles.hRow, paddingHorizontal != null ? { paddingHorizontal } : null, style]}>
         {items.map((_, i) => (
-          <Col key={i} style={styles.hCard}>
-            <ShimmerEffect width={140} height={186} borderRadius={Radius.md} />
-            <ShimmerEffect width={120} height={14} style={{ marginTop: Spacing.xs }} />
-            <ShimmerEffect width={80} height={11} style={{ marginTop: 6 }} />
+          <Col key={i} style={{ width: cardWidth }}>
+            <ShimmerEffect width={cardWidth} height={cardHeight} borderRadius={Radius.sm} />
+            <ShimmerEffect
+              width={Math.round(cardWidth * 0.85)}
+              height={12}
+              style={{ marginTop: Spacing.xxs }}
+            />
+            <ShimmerEffect
+              width={Math.round(cardWidth * 0.58)}
+              height={10}
+              style={{ marginTop: Spacing.xxs }}
+            />
           </Col>
         ))}
       </View>
@@ -78,18 +92,29 @@ const SkeletonAnimeCardList = memo(AnimeCardListBase);
 
 interface SkeletonPosterGridProps extends CountProps {
   columns?: number;
-  aspectRatio?: number; // height / width; default 1.4 ~ 2:3 poster
+  /**
+   * Poster width / height ratio (standard React Native `aspectRatio`, e.g. `2 / 2.8`).
+   * Prefer this over the legacy inverted `aspectRatio` prop.
+   */
+  posterAspectRatio?: number;
+  /**
+   * Legacy height / width ratio (default 1.4 ~ 2:2.8 portrait poster).
+   * Ignored when `posterAspectRatio` is provided.
+   */
+  aspectRatio?: number;
   gap?: number;
 }
 
 function PosterGridBase({
   count = 9,
   columns = 3,
+  posterAspectRatio,
   aspectRatio = 1.4,
   gap = Spacing.sm,
   style,
 }: SkeletonPosterGridProps) {
   const items = Array.from({ length: count });
+  const resolvedAspectRatio = posterAspectRatio ?? 1 / aspectRatio;
   return (
     <View style={[styles.grid, { gap }, style]}>
       {items.map((_, i) => (
@@ -97,9 +122,10 @@ function PosterGridBase({
           key={i}
           style={{
             width: `${100 / columns - 2}%`,
-            aspectRatio: 1 / aspectRatio,
           }}>
-          <ShimmerEffect width="100%" height="100%" borderRadius={Radius.md} />
+          <View style={{ width: '100%', aspectRatio: resolvedAspectRatio }}>
+            <ShimmerEffect width="100%" height="100%" borderRadius={Radius.md} />
+          </View>
           <ShimmerEffect width="70%" height={11} style={{ marginTop: 8 }} />
         </View>
       ))}
@@ -240,25 +266,28 @@ const SkeletonRatingCard = memo(SkeletonRatingCardBase);
 
 interface SkeletonListRowProps extends CountProps {
   avatarSize?: number;
-  avatarShape?: 'circle' | 'square';
+  avatarWidth?: number;
+  avatarHeight?: number;
+  avatarShape?: 'circle' | 'square' | 'poster';
 }
 
 function ListRowBase({
   count = 6,
   avatarSize = 44,
+  avatarWidth,
+  avatarHeight,
   avatarShape = 'circle',
   style,
 }: SkeletonListRowProps) {
   const items = Array.from({ length: count });
+  const width = avatarWidth ?? avatarSize;
+  const height = avatarHeight ?? (avatarShape === 'poster' ? Math.round(width * 1.4) : avatarSize);
+  const borderRadius = avatarShape === 'circle' ? width / 2 : Radius.sm;
   return (
     <View style={[styles.list, style]}>
       {items.map((_, i) => (
         <Row key={i} style={styles.rowItem}>
-          <ShimmerEffect
-            width={avatarSize}
-            height={avatarSize}
-            borderRadius={avatarShape === 'circle' ? avatarSize / 2 : Radius.sm}
-          />
+          <ShimmerEffect width={width} height={height} borderRadius={borderRadius} />
           <Col style={styles.rowItemBody}>
             <ShimmerEffect width="60%" height={14} />
             <ShimmerEffect width="40%" height={11} style={{ marginTop: 6 }} />
@@ -335,7 +364,7 @@ function TimelineBase({ count = 5, showHeader = true, style }: SkeletonTimelineP
 }
 const SkeletonTimeline = memo(TimelineBase);
 
-// ---------- Profile card (single card: avatar ring + name + currency pill) ----------
+// ---------- Profile card (single card: avatar ring + display name) ----------
 // Mirrors the profileCard block in app/(tabs)/profile.tsx so the swap to data
 // has no layout shift. Stats row, premium CTA, shortcuts and settings row are
 // rendered alongside their own data and do not need a skeleton here.
@@ -353,14 +382,8 @@ function ProfileBase({ style }: SkeletonProfileProps) {
         { backgroundColor: theme.background.secondary, borderColor: theme.glassBorder },
         style,
       ]}>
-      <ShimmerEffect width={72} height={72} borderRadius={Radius.xl} />
+      <ShimmerEffect width={72} height={72} borderRadius={36} />
       <ShimmerEffect width={140} height={22} style={{ marginTop: Spacing.sm + 2 }} />
-      <ShimmerEffect
-        width={180}
-        height={36}
-        borderRadius={Radius.sm}
-        style={{ marginTop: Spacing.sm + 2 }}
-      />
     </View>
   );
 }
@@ -387,8 +410,7 @@ const styles = StyleSheet.create({
   list: { gap: Spacing.md },
   cardRow: { gap: Spacing.md, paddingVertical: Spacing.xs },
   cardBody: { flex: 1, justifyContent: 'center' },
-  hRow: { flexDirection: 'row', gap: Spacing.md, paddingVertical: Spacing.xs, overflow: 'hidden' },
-  hCard: { width: 140 },
+  hRow: { flexDirection: 'row', gap: Spacing.sm, paddingVertical: Spacing.xs, overflow: 'hidden' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   hero: {},
   heroBody: { padding: Spacing.lg },

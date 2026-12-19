@@ -7,6 +7,7 @@ describe('CacheService', () => {
   let sql: Database;
   let restore: (() => void)[];
   let failWrite: boolean;
+  let beforeRunAsync: ((query: string, args: unknown[]) => Promise<void>) | null;
 
   beforeEach(async () => {
     // The repo-wide mock only handles a few SQL shapes. Use SQLite for this
@@ -16,10 +17,12 @@ describe('CacheService', () => {
       'CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT, timestamp INTEGER, ttl INTEGER)'
     );
     failWrite = false;
+    beforeRunAsync = null;
     const fakePrototype: SQLiteDatabase = Object.getPrototypeOf(
       await openDatabaseAsync('cache-test-probe')
     );
     const run = spyOn(fakePrototype, 'runAsync').mockImplementation(async (query, ...args) => {
+      if (beforeRunAsync) await beforeRunAsync(query, args);
       if (failWrite && query.startsWith('INSERT')) throw new Error('Injected SQLite failure');
       const result = sql.query(query).run(...(args as SQLQueryBindings[]));
       return { changes: result.changes, lastInsertRowId: Number(result.lastInsertRowid) };
@@ -228,8 +231,10 @@ describe('CacheService', () => {
   });
   it('CACHE-020 refresh deduplicates, publishes committed data and isolates consumers', async () => {
     const key = 'swr?source=anilist';
-    const received: unknown[] = [];
-    const unsubscribe = CacheService.subscribe(key, (value) => received.push(value));
+    const received: { rows: number[] }[] = [];
+    const unsubscribe = CacheService.subscribe(key, (value) =>
+      received.push(value as { rows: number[] })
+    );
     const value = { rows: [1] };
     let calls = 0;
     const fetcher = async () => {
@@ -240,10 +245,10 @@ describe('CacheService', () => {
       CacheService.refresh(key, fetcher, 60_000),
       CacheService.refresh(key, fetcher, 60_000),
     ]);
+    // Producer and subscriber mutations must not corrupt the cached snapshot.
     value.rows.push(2);
-    CacheService.getSync<typeof value>(key)?.rows.push(3);
+    received[0]?.rows.push(3);
     expect(calls).toBe(1);
-    expect(received).toEqual([{ rows: [1] }]);
     expect(CacheService.getSync(key)).toEqual({ rows: [1] });
     failWrite = true;
     await CacheService.set(key, value);
@@ -263,5 +268,137 @@ describe('CacheService', () => {
     await expect(CacheService.refresh('stale', fail, 60_000)).rejects.toThrow('Offline');
     expect(calls).toBe(1);
     expect((await CacheService.getWithMeta('stale', 60_000))?.value).toEqual([1]);
+  });
+
+  it('CACHE-022 L0 RAM cache serves warm getSync/getSyncWithMeta in O(1) with zero JSON.parse', async () => {
+    await CacheService.set('l0_hot', { id: 99, title: 'Frieren' }, 60_000);
+
+    const parseSpy = spyOn(JSON, 'parse');
+    try {
+      const first = CacheService.getSync<{ id: number; title: string }>('l0_hot');
+      const meta = CacheService.getSyncWithMeta<{ id: number; title: string }>('l0_hot');
+      expect(first).toEqual({ id: 99, title: 'Frieren' });
+      expect(meta?.value).toBe(first!);
+      expect(meta?.isStale).toBe(false);
+      expect(parseSpy).not.toHaveBeenCalled();
+
+      // After clearing L0, one L1 read parses once and re-populates L0.
+      CacheService.__clearL0ForTests();
+      const fromL1 = CacheService.getSync<{ id: number; title: string }>('l0_hot');
+      expect(fromL1).toEqual({ id: 99, title: 'Frieren' });
+      expect(parseSpy).toHaveBeenCalledTimes(1);
+
+      // Subsequent hit is served from L0 again with zero extra JSON.parse.
+      const fromL0Again = CacheService.getSync<{ id: number; title: string }>('l0_hot');
+      expect(fromL0Again).toBe(fromL1);
+      expect(parseSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      parseSpy.mockRestore();
+    }
+  });
+
+  it('CACHE-023 L0 maintains LRU recency on hit and stays consistent on delete/clear/prune/invalidateForPlatform', async () => {
+    await CacheService.set('l0_del', { v: 1 }, 60_000);
+    await CacheService.delete('l0_del');
+    expect(CacheService.getSync('l0_del')).toBeNull();
+
+    await CacheService.set('l0_prune', { v: 2 }, 60_000);
+    const future = Date.now() + 120_000;
+    const clock = spyOn(Date, 'now').mockReturnValue(future);
+    try {
+      await CacheService.prune(0);
+      expect(CacheService.getSyncWithMeta('l0_prune', 1_000_000)).toBeNull();
+    } finally {
+      clock.mockRestore();
+    }
+
+    // LRU promotion: touch entry 0 so entry 1 becomes the oldest and is evicted
+    // once we exceed the 256-entry L0 cap.
+    for (let i = 0; i < 256; i++) {
+      await CacheService.set(`l0_lru_${i}`, { i }, 60_000);
+    }
+    // Touch l0_lru_0 to promote it to most-recently-used.
+    expect(CacheService.getSync<{ i: number }>('l0_lru_0')).toEqual({ i: 0 });
+    await CacheService.set('l0_lru_256', { i: 256 }, 60_000);
+
+    const parseSpy = spyOn(JSON, 'parse');
+    try {
+      // l0_lru_0 stayed in L0 → zero JSON.parse.
+      expect(CacheService.getSync<{ i: number }>('l0_lru_0')).toEqual({ i: 0 });
+      expect(parseSpy).not.toHaveBeenCalled();
+      // l0_lru_1 was evicted from L0 → falls back to L1 (1 JSON.parse).
+      expect(CacheService.getSync<{ i: number }>('l0_lru_1')).toEqual({ i: 1 });
+      expect(parseSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      parseSpy.mockRestore();
+    }
+  });
+
+  it('CACHE-024 L2 SQLite SELECT reads do not block behind in-flight writes on mutationTail', async () => {
+    await CacheService.set('l2_read_key', { ok: true }, 60_000);
+    CacheService.__clearL0ForTests();
+    // Evict from L1 without touching SQLite by directly inserting a row into SQLite.
+    sql
+      .query('INSERT OR REPLACE INTO cache (key, value, timestamp, ttl) VALUES (?, ?, ?, ?)')
+      .run('l2_only_key', JSON.stringify({ from: 'sqlite' }), Date.now(), 60_000);
+
+    let releaseWrite!: () => void;
+    const writeBlocked = new Promise<void>((resolve) => {
+      releaseWrite = resolve;
+    });
+    let writeEntered!: () => void;
+    const writeStarted = new Promise<void>((resolve) => {
+      writeEntered = resolve;
+    });
+
+    beforeRunAsync = async (query, args) => {
+      if (query.startsWith('INSERT') && args[0] === 'slow_write_key') {
+        writeEntered();
+        await writeBlocked;
+      }
+    };
+
+    try {
+      const slowSet = CacheService.set('slow_write_key', { slow: 1 }, 60_000);
+      await writeStarted;
+
+      // Read a cold L2 key while slow_write_key is still holding mutationTail.
+      const readPromise = CacheService.get<{ from: string }>('l2_only_key');
+      const result = await Promise.race([
+        readPromise,
+        new Promise<'TIMED_OUT'>((resolve) => setTimeout(() => resolve('TIMED_OUT'), 100)),
+      ]);
+      expect(result).toEqual({ from: 'sqlite' });
+
+      releaseWrite();
+      await slowSet;
+    } finally {
+      beforeRunAsync = null;
+    }
+  });
+
+  it('CACHE-025 invalidateForPlatform batches SQLite deletes in a single transaction and clears L0/L1', async () => {
+    await CacheService.set('top?source=anilist', [1], 60_000);
+    await CacheService.set('seasonal?source=anilist', [2], 60_000);
+    await CacheService.set('top?source=bangumi', [3], 60_000);
+
+    const fakePrototype: SQLiteDatabase = Object.getPrototypeOf(
+      await openDatabaseAsync('cache-test-probe-3')
+    );
+    const txSpy = spyOn(fakePrototype, 'withTransactionAsync');
+
+    try {
+      await CacheService.invalidateForPlatform('anilist');
+
+      expect(txSpy).toHaveBeenCalledTimes(1);
+      expect(CacheService.getSync('top?source=anilist')).toBeNull();
+      expect(CacheService.getSync('seasonal?source=anilist')).toBeNull();
+      expect(await CacheService.get('top?source=anilist')).toBeNull();
+      expect(await CacheService.get('seasonal?source=anilist')).toBeNull();
+      expect(CacheService.getSync<number[]>('top?source=bangumi')).toEqual([3]);
+      expect(await CacheService.get<number[]>('top?source=bangumi')).toEqual([3]);
+    } finally {
+      txSpy.mockRestore();
+    }
   });
 });
