@@ -144,7 +144,7 @@ class OfflinePackStore {
           JSON.parse(file.textSync()) as StyleLike,
           root.uri.replace(/\/$/, '')
         );
-        if (moved) file.write(JSON.stringify(moved));
+        if (moved) file.writeSync(JSON.stringify(moved));
         uri = file.uri;
       }
     } catch (error) {

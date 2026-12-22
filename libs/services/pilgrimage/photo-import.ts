@@ -74,7 +74,7 @@ async function pickWithImagePicker(max: number): Promise<PickedPhoto[]> {
   return result.assets.map((asset) => {
     const source = new File(asset.uri);
     const dest = new File(dir, `${Crypto.randomUUID()}${source.extension || '.jpg'}`);
-    source.copy(dest);
+    source.copySync(dest);
     const place = readPhotoPlaceTime(asset.exif);
     return { uri: dest.uri, ...place, modifiedAt: null };
   });
