@@ -224,40 +224,65 @@ function RootLayout() {
   // openWatch=1 so the detail page can jump them straight to their primary
   // streaming platform. The unit test for routeForNotificationResponse
   // pins the routing contract; this effect only owns the side effect.
+  //
+  // While the launch splash (`app/index.tsx`) is up, hold the
+  // target: the splash ends with `router.replace(landing)`, which would replace
+  // a screen pushed on top of it — a cold-launch tap used to land on home.
+  // The same tap can arrive through both the listener and
+  // getLastNotificationResponseAsync on cold launch, so dedupe by identifier.
+  // The Discover tab is also pathname '/', so tell them apart by its (tabs) segment.
+  const onLaunchSplash = pathname === '/' && segments[0] !== '(tabs)';
+  const onLaunchSplashRef = useRef(onLaunchSplash);
+  onLaunchSplashRef.current = onLaunchSplash;
+  const pendingNotificationHrefRef = useRef<string | null>(null);
+  const handledNotificationIdRef = useRef<string | null>(null);
+  const routeNotificationRef = useRef((_response: Notifications.NotificationResponse) => {});
+  routeNotificationRef.current = (response) => {
+    const notificationId = response.notification.request.identifier;
+    if (notificationId && handledNotificationIdRef.current === notificationId) return;
+    const target = routeForNotificationResponse(response);
+    if (!target) return;
+    handledNotificationIdRef.current = notificationId;
+    if (onLaunchSplashRef.current) {
+      pendingNotificationHrefRef.current = target;
+      return;
+    }
+    try {
+      // expo-router supports string hrefs with query params.
+      router.push(target as Parameters<typeof router.push>[0]);
+    } catch (e) {
+      console.warn('[Notifications] failed to route', target, e);
+    }
+  };
+
   useEffect(() => {
     if (!rootNavigationReady) return;
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const target = routeForNotificationResponse(response);
-      if (!target) return;
-      try {
-        // expo-router supports string hrefs with query params.
-        router.push(target as Parameters<typeof router.push>[0]);
-      } catch (e) {
-        console.warn('[Notifications] failed to route', target, e);
-      }
-    });
+    const sub = Notifications.addNotificationResponseReceivedListener((response) =>
+      routeNotificationRef.current(response)
+    );
     return () => sub.remove();
-  }, [rootNavigationReady, router]);
+  }, [rootNavigationReady]);
 
-  // Cold-launch case (separate effect with `[]` so it never re-fires when
-  // `router` rebuilds — otherwise tapping a notification on cold launch
-  // could double-route as the layout re-renders during bootstrap).
+  // Cold-launch case: runs once after root navigation is ready.
   useEffect(() => {
     if (!rootNavigationReady || coldLaunchNotificationHandledRef.current) return;
     coldLaunchNotificationHandledRef.current = true;
     void Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (!response) return;
-      const target = routeForNotificationResponse(response);
-      if (!target) return;
-      try {
-        router.push(target as Parameters<typeof router.push>[0]);
-      } catch (e) {
-        console.warn('[Notifications] failed to route from cold launch', target, e);
-      }
+      if (response) routeNotificationRef.current(response);
     });
-    // router is intentionally omitted — this runs once after root navigation is ready.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootNavigationReady]);
+
+  // Splash replaced itself with the landing tab: now push the held target.
+  useEffect(() => {
+    if (onLaunchSplash || !pendingNotificationHrefRef.current) return;
+    const target = pendingNotificationHrefRef.current;
+    pendingNotificationHrefRef.current = null;
+    try {
+      router.push(target as Parameters<typeof router.push>[0]);
+    } catch (e) {
+      console.warn('[Notifications] failed to route after splash', target, e);
+    }
+  }, [onLaunchSplash, router]);
 
   useEffect(() => {
     if (onboardingGateRanRef.current) return;
