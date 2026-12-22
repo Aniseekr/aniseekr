@@ -69,8 +69,9 @@ const MISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
 const STALE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 9_000;
-const LINKS_PREFIX = 'wiki_links_v1_';
-const SUMMARY_PREFIX = 'wiki_summary_v1_';
+// v2: v1 entries may hold a program block's article as the "series" (see NOT_A_WORK_SERIES).
+const LINKS_PREFIX = 'wiki_links_v2_';
+const SUMMARY_PREFIX = 'wiki_summary_v2_';
 const USER_AGENT = 'Aniseekr/1.0 (https://aniseekr.moe)';
 const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
 
@@ -252,7 +253,29 @@ async function sitelinksOf(qids: string[]): Promise<Partial<Record<WikiSite, str
   return qids.map((q) => parseSitelinks(res?.entities?.[q]));
 }
 
-async function relatedItems(qid: string, property: 'P179' | 'P144'): Promise<string[]> {
+/**
+ * Wikidata classes that P179 ("part of the series") points at but that are not
+ * a work series: an article about one would be passed off as the synopsis.
+ * Seen on anime items: the broadcast slot (noitaminA), list articles
+ * ("list of Detective Conan films"), film genres and themes.
+ */
+export const NOT_A_WORK_SERIES: ReadonlySet<string> = new Set([
+  'Q2155186', // program block
+  'Q13406463', // Wikimedia list article
+  'Q201658', // film genre
+  'Q59825918', // film theme
+]);
+
+/** Whether a P179 target with these P31 classes is a work series we may summarise. */
+export function isWorkSeries(classes: readonly string[]): boolean {
+  return !classes.some((q) => NOT_A_WORK_SERIES.has(q));
+}
+
+async function relatedItems(
+  qid: string,
+  property: 'P179' | 'P144' | 'P31',
+  limit = 3
+): Promise<string[]> {
   const params = new URLSearchParams({
     action: 'wbgetclaims',
     entity: qid,
@@ -265,7 +288,14 @@ async function relatedItems(qid: string, property: 'P179' | 'P144'): Promise<str
   return (res?.claims?.[property] ?? [])
     .map((c) => c.mainsnak?.datavalue?.value?.id)
     .filter((q): q is string => typeof q === 'string')
-    .slice(0, 3);
+    .slice(0, limit);
+}
+
+async function workSeries(candidates: string[]): Promise<string[]> {
+  const kept = await Promise.all(
+    candidates.map(async (q) => (isWorkSeries(await relatedItems(q, 'P31', 20)) ? q : null))
+  );
+  return kept.filter((q): q is string => q !== null);
 }
 
 export interface WikiAnimeRef {
@@ -285,10 +315,11 @@ export async function fetchWikiLinks(ref: WikiAnimeRef): Promise<WikiLinks | nul
     // A season's item usually points at the series item, and only the series
     // item points at the manga it is based on — so source works are looked up
     // on both.
-    const [series, directSources] = await Promise.all([
+    const [seriesCandidates, directSources] = await Promise.all([
       relatedItems(qid, 'P179'),
       relatedItems(qid, 'P144'),
     ]);
+    const series = await workSeries(seriesCandidates);
     const sources = [
       ...directSources,
       ...(await Promise.all(series.map((q) => relatedItems(q, 'P144')))).flat(),
