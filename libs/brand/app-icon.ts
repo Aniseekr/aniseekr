@@ -21,6 +21,7 @@ export type AppIconName =
   | 'OneEye'
   | 'MangaOrange'
   | 'MangaNight'
+  | 'Christmas'
   // Premium theme skins (Pro): see ThemeSkin.appIcon.
   | 'Washi'
   | 'Screentone'

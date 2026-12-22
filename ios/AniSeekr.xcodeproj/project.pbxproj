@@ -867,7 +867,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 471723066FEC37F6AECAD590 /* Pods-AniSeekr.debug.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Washi Screentone Twilight Yozakura Cel Natsuzora";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Christmas Washi Screentone Twilight Yozakura Cel Natsuzora";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = AniSeekr/AniSeekr.entitlements;
@@ -906,7 +906,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 516C164DA5AFE0D9634AF7B4 /* Pods-AniSeekr.release.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Washi Screentone Twilight Yozakura Cel Natsuzora";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Christmas Washi Screentone Twilight Yozakura Cel Natsuzora";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = AniSeekr/AniSeekr.entitlements;
@@ -940,7 +940,7 @@
 			baseConfigurationReference = C3978462172D3FFCFF9E89C7 /* Pods-ExpoWidgetsTarget.release.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Washi Screentone Twilight Yozakura Cel Natsuzora";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Christmas Washi Screentone Twilight Yozakura Cel Natsuzora";
 				CODE_SIGN_ENTITLEMENTS = ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 538MCM44UX;
@@ -964,7 +964,7 @@
 			baseConfigurationReference = DA4D09C5A3F363680A46B978 /* Pods-ExpoWidgetsTarget.debug.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Washi Screentone Twilight Yozakura Cel Natsuzora";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Christmas Washi Screentone Twilight Yozakura Cel Natsuzora";
 				CODE_SIGN_ENTITLEMENTS = ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 538MCM44UX;
@@ -987,7 +987,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Washi Screentone Twilight Yozakura Cel Natsuzora";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Christmas Washi Screentone Twilight Yozakura Cel Natsuzora";
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -1059,7 +1059,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Washi Screentone Twilight Yozakura Cel Natsuzora";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "NightLines OneEye MangaOrange MangaNight Christmas Washi Screentone Twilight Yozakura Cel Natsuzora";
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CLANG_CXX_LIBRARY = "libc++";

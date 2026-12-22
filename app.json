@@ -266,6 +266,14 @@
             }
           },
           {
+            "name": "Christmas",
+            "ios": "./assets/app-icons/christmas.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/christmas-android.png",
+              "backgroundColor": "#FE9702"
+            }
+          },
+          {
             "name": "Washi",
             "ios": "./assets/app-icons/washi.png",
             "android": {
