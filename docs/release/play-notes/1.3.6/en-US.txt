@@ -1,0 +1,8 @@
+A holiday icon, a faster app and important fixes.
+• Christmas app icon: Settings → App icon
+• Quicker launch and smoother lists
+• Sync: fixed the snapshot error that stopped sync on some phones
+• Tapping an episode reminder now opens that show, even when the app was closed
+• Titles tagged Yuri, Yaoi or Harem are no longer hidden as adult content
+• Detail pages load again right after AniList's rate limit ends
+• Likes and folders update as soon as you return to them
