@@ -72,7 +72,7 @@ export async function saveLocalSnapshot(reason: SnapshotReason): Promise<LocalSn
   };
   const folder = dir();
   if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
-  fileFor(meta.id).write(serializeBackupEnvelope(env));
+  await fileFor(meta.id).write(serializeBackupEnvelope(env));
   // Read it back: a snapshot only counts once it parses as a restorable backup.
   const back = parseBackupEnvelope(await fileFor(meta.id).text());
   if (back.db.userAnime.length !== env.db.userAnime.length) {

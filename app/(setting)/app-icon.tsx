@@ -47,6 +47,11 @@ const ICONS: { name: AppIconName | null; label: TranslationKey; thumb: number }[
     label: 'brand.appIcon.names.mangaNight',
     thumb: require('../../assets/app-icons/manga-night-thumb.png'),
   },
+  {
+    name: 'Christmas',
+    label: 'brand.appIcon.names.christmas',
+    thumb: require('../../assets/app-icons/christmas-thumb.png'),
+  },
 ];
 
 // One per premium theme skin (ThemeSkin.appIcon). Pro, like the themes.

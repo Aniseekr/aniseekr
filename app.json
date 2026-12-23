@@ -2,7 +2,7 @@
   "expo": {
     "name": "AniSeekr",
     "slug": "aniseekr",
-    "version": "1.3.5",
+    "version": "1.3.6",
     "scheme": "aniseeker",
     "web": {
       "favicon": "./assets/favicon.png"
@@ -263,6 +263,14 @@
             "android": {
               "foregroundImage": "./assets/app-icons/manga-night-android.png",
               "backgroundColor": "#0B0B0B"
+            }
+          },
+          {
+            "name": "Christmas",
+            "ios": "./assets/app-icons/christmas.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/christmas-android.png",
+              "backgroundColor": "#FE9702"
             }
           },
           {

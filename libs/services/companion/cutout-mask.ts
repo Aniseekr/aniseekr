@@ -202,7 +202,7 @@ export function copyIntoCompanionDir(uri: string, name: string): string {
   const src = new File(uri);
   const dest = new File(companionDir(), name);
   if (dest.exists) dest.delete();
-  src.copy(dest);
+  src.copySync(dest);
   return dest.uri;
 }
 

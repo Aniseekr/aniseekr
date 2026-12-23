@@ -48,9 +48,25 @@ let rawDbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let activeRawDb: SQLite.SQLiteDatabase | null = null;
 let reopenRawDbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+const BATCH_ID_MAPPING_COLUMNS = {
+  myanimelist: 'mal_id',
+  bangumi: 'bangumi_id',
+  kitsu: 'kitsu_id',
+  shikimori: 'shikimori_id',
+  simkl: 'simkl_id',
+} as const;
+
+export type BatchMappingPlatform = keyof typeof BATCH_ID_MAPPING_COLUMNS;
+
+const BATCH_LOOKUP_CHUNK_SIZE = 500;
+
 async function initializeOpenedDb(opened: SQLite.SQLiteDatabase): Promise<void> {
   try {
-    await opened.execAsync('PRAGMA journal_mode = WAL');
+    await opened.execAsync(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+      PRAGMA busy_timeout = 3000;
+    `);
   } catch (err) {
     if (isStaleHandleError(err)) throw err;
     // WAL is a performance optimization, not a correctness requirement.
@@ -489,6 +505,63 @@ export const LocalDB = {
       'SELECT * FROM favorites ORDER BY addedAt DESC'
     );
     return result || [];
+  },
+
+  async getFavoriteCount(): Promise<number> {
+    const db = await openDb();
+    const row = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) AS count FROM favorites'
+    );
+    return Number(row?.count) || 0;
+  },
+
+  /**
+   * Resolve many external platform IDs to AniList numeric IDs in chunked
+   * `IN (...)` queries instead of an N+1 SELECT loop. Mirrors IDMappingService's
+   * Shikimori → MAL alias fallback.
+   */
+  async batchLookupAniListIds(
+    platform: BatchMappingPlatform,
+    ids: readonly string[]
+  ): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    const uniqueIds = [...new Set(ids.filter(Boolean))];
+    if (uniqueIds.length === 0) return out;
+
+    const column = BATCH_ID_MAPPING_COLUMNS[platform];
+    const db = await openDb();
+
+    const queryColumn = async (col: string, targetIds: string[]) => {
+      for (let i = 0; i < targetIds.length; i += BATCH_LOOKUP_CHUNK_SIZE) {
+        const chunk = targetIds.slice(i, i + BATCH_LOOKUP_CHUNK_SIZE);
+        const rows = await db.getAllAsync<{
+          source_id: string | number;
+          anilist_id: string | number;
+        }>(
+          `SELECT ${col} AS source_id, anilist_id FROM id_mappings
+            WHERE anilist_id IS NOT NULL AND ${col} IN (${chunk.map(() => '?').join(',')})`,
+          ...chunk
+        );
+        for (const row of rows ?? []) {
+          const key = String(row.source_id);
+          const anilistId = Number(row.anilist_id);
+          if (!out.has(key) && Number.isInteger(anilistId) && anilistId > 0) {
+            out.set(key, anilistId);
+          }
+        }
+      }
+    };
+
+    await queryColumn(column, uniqueIds);
+
+    if (platform === 'shikimori') {
+      const remaining = uniqueIds.filter((id) => !out.has(id));
+      if (remaining.length > 0) {
+        await queryColumn('mal_id', remaining);
+      }
+    }
+
+    return out;
   },
 
   async isFavorite(animeId: string): Promise<boolean> {

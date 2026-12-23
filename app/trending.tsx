@@ -4,8 +4,9 @@
 // the section the user tapped lands focused.
 /* eslint-disable no-restricted-syntax -- Existing screen styles predate token lint; Phase 3 only adds first-mount card motion. */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
@@ -39,6 +40,10 @@ const PER_PAGE = 50;
 const AD_AFTER_RANK = 5;
 const AD_ROW_STYLE = { marginTop: 10 };
 
+function RowSeparator() {
+  return <View style={{ height: 10 }} />;
+}
+
 function parseRange(value: string | undefined): TrendRange {
   return value === 'all' ? 'all' : 'week';
 }
@@ -62,16 +67,27 @@ export default function TrendingScreen() {
   const [weeklyAnime, setWeeklyAnime] = useState<Anime[]>(
     () => AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []
   );
-  const [allTimeAnime, setAllTimeAnime] = useState<Anime[]>([]);
+  const [allTimeAnime, setAllTimeAnime] = useState<Anime[]>(
+    () => AnimeRepository.getTopAnimeSync(1, PER_PAGE) ?? []
+  );
   const [loadingWeek, setLoadingWeek] = useState(
     () => (AnimeRepository.getTrendingAnimeSync(1, PER_PAGE) ?? []).length === 0
   );
-  const [loadingAll, setLoadingAll] = useState(false);
+  const [loadingAll, setLoadingAll] = useState(
+    () => (AnimeRepository.getTopAnimeSync(1, PER_PAGE) ?? []).length === 0
+  );
   const [error, setError] = useState<string | null>(null);
+  const hasEnteredRef = useRef(false);
 
   const list = range === 'week' ? weeklyAnime : allTimeAnime;
   const loading = range === 'week' ? loadingWeek : loadingAll;
   const isInitialLoading = loading && list.length === 0;
+
+  useEffect(() => {
+    if (list.length > 0 && !hasEnteredRef.current) {
+      hasEnteredRef.current = true;
+    }
+  }, [list.length]);
 
   const loadRange = useCallback(
     async (target: TrendRange, force = false) => {
@@ -149,17 +165,22 @@ export default function TrendingScreen() {
   }, [loadRange, range]);
 
   const renderItem = useCallback(
-    ({ item, index }: { item: Anime; index: number }) => {
+    ({ item, index }: ListRenderItemInfo<Anime>) => {
       const row = (
         <TrendingListRow
           anime={item}
           rank={index + 1}
-          onPress={() => handleAnimePress(item)}
-          onPressIn={() => handleAnimePressIn(item)}
+          styles={styles}
+          onPress={handleAnimePress}
+          onPressIn={handleAnimePressIn}
         />
       );
       const entry =
-        index < 8 ? <Animated.View entering={listItemEnter(index)}>{row}</Animated.View> : row;
+        !hasEnteredRef.current && index < 8 ? (
+          <Animated.View entering={listItemEnter(index)}>{row}</Animated.View>
+        ) : (
+          row
+        );
       if (index !== AD_AFTER_RANK - 1) return entry;
       return (
         <>
@@ -168,7 +189,7 @@ export default function TrendingScreen() {
         </>
       );
     },
-    [handleAnimePress, handleAnimePressIn]
+    [handleAnimePress, handleAnimePressIn, styles]
   );
 
   const keyExtractor = useCallback((item: Anime) => item.id, []);
@@ -200,7 +221,7 @@ export default function TrendingScreen() {
 
         {isInitialLoading ? (
           <View style={styles.skeletonWrap}>
-            <Skeleton.ListRow count={8} avatarShape="square" avatarSize={52} />
+            <Skeleton.ListRow count={8} avatarShape="poster" avatarWidth={52} avatarHeight={70} />
           </View>
         ) : error && list.length === 0 ? (
           <ErrorStateView
@@ -210,12 +231,12 @@ export default function TrendingScreen() {
             retryLabel={t('common.retry')}
           />
         ) : (
-          <FlatList
+          <FlashList<Anime>
             data={list}
             keyExtractor={keyExtractor}
             renderItem={renderItem}
             contentContainerStyle={styles.listContent}
-            ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+            ItemSeparatorComponent={RowSeparator}
             refreshControl={
               <RefreshControl
                 tintColor={theme.accent}
@@ -231,17 +252,25 @@ export default function TrendingScreen() {
   );
 }
 
+type TrendingStyles = ReturnType<typeof makeStyles>;
+
 interface TrendingListRowProps {
   anime: Anime;
   rank: number;
-  onPress: () => void;
-  onPressIn?: () => void;
+  styles: TrendingStyles;
+  onPress: (anime: Anime) => void;
+  onPressIn?: (anime: Anime) => void;
 }
 
-function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowProps) {
+const TrendingListRow = memo(function TrendingListRow({
+  anime,
+  rank,
+  styles,
+  onPress,
+  onPressIn,
+}: TrendingListRowProps) {
   const { theme } = useTheme();
   const t = useT();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
   const displayTitle = useAnimeDisplayTitle(anime);
   // curated genre dictionary ('Action' → '動作'); unknown tags fall through unchanged
   const genre = useTranslatedGenre(anime.tags?.[0] ?? '').value;
@@ -249,8 +278,8 @@ function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowPro
   const isTop3 = rank <= 3;
   return (
     <Pressable
-      onPress={onPress}
-      onPressIn={onPressIn}
+      onPress={() => onPress(anime)}
+      onPressIn={onPressIn ? () => onPressIn(anime) : undefined}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={t('trending.rankA11y', { rank, title: displayTitle })}>
@@ -287,7 +316,7 @@ function TrendingListRow({ anime, rank, onPress, onPressIn }: TrendingListRowPro
       <Ionicons name="chevron-forward" size={16} color={theme.text.tertiary} />
     </Pressable>
   );
-}
+});
 
 const makeStyles = (theme: ThemePalette) =>
   StyleSheet.create({

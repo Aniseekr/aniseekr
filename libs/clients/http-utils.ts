@@ -76,8 +76,10 @@ class PlatformCircuits {
       this.circuits.set(platform, circuit);
     }
     const current = circuit;
-    current.probing =
-      current.unavailableUntil > 0 || sourceStatusBus.getHealth(platform).state === 'rate_limited';
+    // Only an outage recovers through a single probe. After a 429 the server has
+    // said when to come back and the rate limiter already spaces requests, so
+    // gating here would fail every other request of a screen's burst.
+    current.probing = current.unavailableUntil > 0;
     const generation = current.generation;
     return {
       complete: (error) => {

@@ -1,5 +1,15 @@
-import { memo, useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { memo, useCallback, useMemo, type ReactElement } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type RefreshControlProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Animated from 'react-native-reanimated';
@@ -61,6 +71,10 @@ export function SeasonGrid({
   pickedIds,
   onTogglePick,
   onLongPress,
+  ListHeaderComponent,
+  ListFooterComponent,
+  refreshControl,
+  contentContainerStyle,
 }: {
   anime: Anime[];
   sort: SeasonSort;
@@ -68,6 +82,10 @@ export function SeasonGrid({
   pickedIds: ReadonlySet<string>;
   onTogglePick: (anime: Anime, picked: boolean) => void;
   onLongPress: (anime: Anime) => void;
+  ListHeaderComponent?: ReactElement | null;
+  ListFooterComponent?: ReactElement | null;
+  refreshControl?: ReactElement<RefreshControlProps>;
+  contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
   const t = useT();
   const { width } = useWindowDimensions();
@@ -75,24 +93,22 @@ export function SeasonGrid({
     (width - Spacing.screenPadding * 2 - Spacing.xs * (COLUMNS - 1)) / COLUMNS
   );
   const sorted = useMemo(() => sortSeason(anime, sort), [anime, sort]);
-  return (
-    <View style={styles.root}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {SEASON_SORTS.map((value) => (
-          <ThemedButton
-            key={value}
-            size="sm"
-            haptic="selection"
-            label={t(SORT_LABELS[value])}
-            variant={sort === value ? 'primary' : 'secondary'}
-            onPress={() => onSortChange(value)}
-          />
-        ))}
-      </ScrollView>
-      <View style={styles.grid}>
-        {sorted.map((item) => (
+  const extraData = useMemo(() => ({ sort, pickedIds }), [sort, pickedIds]);
+
+  const keyExtractor = useCallback((item: Anime) => item.id, []);
+
+  const renderItem = useCallback(
+    ({ item, index }: ListRenderItemInfo<Anime>) => {
+      const col = index % COLUMNS;
+      return (
+        <View
+          style={[
+            styles.cell,
+            {
+              alignItems: col === 0 ? 'flex-start' : col === COLUMNS - 1 ? 'flex-end' : 'center',
+            },
+          ]}>
           <SeasonTile
-            key={item.id}
             anime={item}
             width={tileWidth}
             sort={sort}
@@ -100,9 +116,49 @@ export function SeasonGrid({
             onTogglePick={onTogglePick}
             onLongPress={onLongPress}
           />
-        ))}
+        </View>
+      );
+    },
+    [tileWidth, sort, pickedIds, onTogglePick, onLongPress]
+  );
+
+  const header = useMemo(
+    () => (
+      <View style={styles.headerWrap}>
+        {ListHeaderComponent}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}>
+          {SEASON_SORTS.map((value) => (
+            <ThemedButton
+              key={value}
+              size="sm"
+              haptic="selection"
+              label={t(SORT_LABELS[value])}
+              variant={sort === value ? 'primary' : 'secondary'}
+              onPress={() => onSortChange(value)}
+            />
+          ))}
+        </ScrollView>
       </View>
-    </View>
+    ),
+    [ListHeaderComponent, onSortChange, sort, t]
+  );
+
+  return (
+    <FlashList<Anime>
+      data={sorted}
+      numColumns={COLUMNS}
+      keyExtractor={keyExtractor}
+      renderItem={renderItem}
+      extraData={extraData}
+      ListHeaderComponent={header}
+      ListFooterComponent={ListFooterComponent}
+      refreshControl={refreshControl}
+      contentContainerStyle={contentContainerStyle}
+      showsVerticalScrollIndicator={false}
+    />
   );
 }
 
@@ -199,9 +255,9 @@ const SeasonTile = memo(function SeasonTile({
 });
 
 const styles = StyleSheet.create({
-  root: { gap: Spacing.sm },
+  headerWrap: { gap: Spacing.sm, paddingBottom: Spacing.sm },
   chips: { gap: Spacing.xxs, alignItems: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.xs, rowGap: Spacing.md },
+  cell: { flex: 1, paddingBottom: Spacing.md },
   tile: { gap: Spacing.xxs },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   pick: { position: 'absolute', top: 0, right: 0 },

@@ -79,7 +79,7 @@ export async function importReferenceImage(): Promise<ImportReferenceResult> {
     }
     const saved = await image.saveAsync({ compress: 0.9, format: SaveFormat.JPEG });
     const dest = new File(appDirectory(REFERENCE_DIR), `${Crypto.randomUUID()}.jpg`);
-    new File(saved.uri).move(dest);
+    await new File(saved.uri).move(dest);
     return { status: 'ok', uri: dest.uri, width: image.width, height: image.height };
   } finally {
     image?.release();
@@ -103,7 +103,7 @@ export async function importLibraryPhoto(): Promise<ImportLibraryPhotoResult> {
   const source = new File(asset.uri);
   const extension = source.extension || '.jpg';
   const dest = new File(appDirectory(LIBRARY_IMPORT_DIR), `${Crypto.randomUUID()}${extension}`);
-  source.copy(dest);
+  await source.copy(dest);
   return { status: 'ok', uri: dest.uri };
 }
 

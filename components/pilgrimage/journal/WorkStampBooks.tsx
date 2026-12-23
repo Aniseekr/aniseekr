@@ -83,7 +83,7 @@ export function WorkStampBooks({ books }: { books: readonly WorkBook[] }) {
           .filter(Boolean)
           .join(' · ');
         return (
-          <Animated.View key={book.workKey} entering={listItemEnter(index)}>
+          <Animated.View key={book.workKey} entering={listItemEnter(Math.min(index, 8))}>
             <Pressable
               onPress={() => {
                 hapticsBridge.tap();

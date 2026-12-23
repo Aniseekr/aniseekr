@@ -20,6 +20,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { AnimeRepository } from '../../libs/repositories/anime-repository';
+import { isAdultContentHiddenError } from '../../libs/services/sfw-content-filter';
 import { formatScore } from '../../libs/utils/format-score';
 import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
 import { LocalDB } from '../../libs/db';
@@ -219,7 +220,8 @@ export default function AnimeDetailScreen() {
     (initialAnime.description !== undefined || initialAnime.episodes !== undefined)
   );
   const [loading, setLoading] = useState(!hasFullRecord);
-  const [detailError, setDetailError] = useState(false);
+  // 'adultHidden' = the R18 setting withholds this title; retrying cannot help.
+  const [detailError, setDetailError] = useState<'failed' | 'adultHidden' | null>(null);
   const [detailRetryTick, setDetailRetryTick] = useState(0);
   const [pilgrimage, setPilgrimage] = useState<PilgrimageWork | null>(null);
   const detailId = anime?.id ?? null;
@@ -377,7 +379,7 @@ export default function AnimeDetailScreen() {
   const watchSectionRef = useRef<React.ComponentRef<typeof View>>(null);
 
   const handleRetryDetail = useCallback(() => {
-    setDetailError(false);
+    setDetailError(null);
     setLoading(true);
     setDetailRetryTick((v) => v + 1);
   }, []);
@@ -389,17 +391,21 @@ export default function AnimeDetailScreen() {
     // the sync cache; revalidate silently. Only spinner-block when frame 1 was
     // genuinely empty.
     if (!initialAnime) setLoading(true);
-    setDetailError(false);
+    setDetailError(null);
     AnimeRepository.getAnimeDetails(id)
       .then((data) => {
         if (!cancelled) {
           setAnime(data);
-          setDetailError(false);
+          setDetailError(null);
         }
       })
       .catch((e) => {
+        if (isAdultContentHiddenError(e)) {
+          if (!cancelled) setDetailError('adultHidden');
+          return;
+        }
         console.warn('[AnimeDetail] load failed', e);
-        if (!cancelled) setDetailError(true);
+        if (!cancelled) setDetailError('failed');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -672,6 +678,26 @@ export default function AnimeDetailScreen() {
 
   // Rule 10: only show the blocking skeleton when frame 1 has nothing — cache
   // hit or route-seeded chrome both render the real layout below.
+  // Route params may have seeded a hero, but a title the R18 setting hides
+  // must not render as a half-loaded detail page.
+  if (detailError === 'adultHidden') {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.background.primary }}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ErrorStateView
+          variant="fullscreen"
+          title={t('sourceStatus.detailAdultHidden')}
+          message={t('sourceStatus.detailAdultHiddenBody')}
+          onRetry={() => router.push('/(setting)/settings')}
+          retryLabel={t('sourceStatus.openSettings')}
+        />
+        <ScreenBackButton
+          style={{ position: 'absolute', top: insets.top + 10, left: 20, zIndex: 50 }}
+        />
+      </View>
+    );
+  }
+
   if (!anime) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.background.primary }}>

@@ -3,9 +3,11 @@
 //   - a disambiguation page or an empty extract is not a synopsis
 //   - one link lookup serves every language; a miss is cached as absent
 //   - a network failure is not cached as absent
+//   - a P179 "series" that is a broadcast slot or list is not the work's series
 
 import { describe, expect, it } from 'bun:test';
 import {
+  isWorkSeries,
   mergeWikiLinks,
   parseSitelinks,
   parseRetryAfter,
@@ -43,6 +45,14 @@ describe('wiki link parsing', () => {
     expect(links.ja).toEqual({ title: '進撃の巨人 (アニメ)', scope: 'work' });
     expect(links.ko).toEqual({ title: '진격의 거인', scope: 'series' });
     expect(links.fr).toEqual({ title: "L'Attaque des Titans", scope: 'source' });
+  });
+
+  it('LOC-012 a program block is not a series (Firefly Wedding → noitaminA)', () => {
+    // Wikidata: Q137759805 (Firefly Wedding, anime) P179 → Q285491 noitaminA, P31 program block.
+    expect(isWorkSeries(['Q2155186'])).toBe(false);
+    expect(isWorkSeries(['Q13406463'])).toBe(false);
+    expect(isWorkSeries(['Q63952888'])).toBe(true); // anime television series
+    expect(isWorkSeries(['Q196600'])).toBe(true); // media franchise
   });
 
   it('LOC-012 rejects disambiguation pages and empty extracts', () => {

@@ -81,6 +81,8 @@ export function TrendingRow({ anime, rank }: { anime: Anime; rank: number }) {
         source={{ uri: anime.image }}
         style={[styles.rowPoster, { backgroundColor: theme.background.secondary }]}
         contentFit="cover"
+        cachePolicy="memory-disk"
+        recyclingKey={String(anime.id)}
       />
       <View style={styles.body}>
         <AnimeTitleText

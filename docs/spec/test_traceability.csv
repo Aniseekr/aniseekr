@@ -155,6 +155,7 @@ LOC-011,__tests__/unit/synopsis-localization-service.test.ts,LOC-011 russian res
 LOC-011,__tests__/unit/synopsis-localization-service.test.ts,LOC-011 a failing source reports hasFailed so the chain moves on and a mapping refresh retries it,covered
 LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 own article beats series and source articles,covered
 LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 rejects disambiguation pages and empty extracts,covered
+LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 a program block is not a series (Firefly Wedding → noitaminA),covered
 LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 one link lookup serves every language,covered
 LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 a network failure stays unknown not absent,covered
 LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 Retry-After is read as seconds or a date with a default,covered

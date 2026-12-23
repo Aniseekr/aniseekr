@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import worksSnapshot from '../libs/services/pilgrimage/atlas/works.snapshot.json';
@@ -67,6 +67,8 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     error: boolean;
   } | null>(null);
 
+  const firstFocus = useRef(true);
+
   const refreshCollection = useCallback(async () => {
     const db = await LocalDB.getDatabase();
     const entries = await db.getAllAsync<{ anime_id: string }>(
@@ -119,16 +121,15 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
 
   useEffect(() => {
     let cancelled = false;
-    for (const id of featuredIds) {
-      pilgrimageRepository
-        .getSpotsByBangumiId(id)
-        .then((work) => {
-          if (!cancelled && work) {
-            setFeaturedAnimes((current) => mergeWorks(current, [work]));
-          }
-        })
-        .catch(() => undefined);
-    }
+    void Promise.all(
+      featuredIds.map((id) => pilgrimageRepository.getSpotsByBangumiId(id).catch(() => null))
+    ).then((works) => {
+      if (cancelled) return;
+      const loaded = works.filter((work): work is PilgrimageWork => work !== null);
+      if (loaded.length > 0) {
+        setFeaturedAnimes((current) => mergeWorks(current, loaded));
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -198,12 +199,27 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
 
   useFocusEffect(
     useCallback(() => {
-      setVisited(loadVisitedSpotsSync());
-      void refreshCollection().catch(() => undefined);
+      setVisited((prev) => {
+        const next = loadVisitedSpotsSync();
+        return visitedMapsEqual(prev, next) ? prev : next;
+      });
+      // Likes write `favorites` without an event, so every return re-reads
+      // (silently). The mount effect above covers the first focus.
+      if (firstFocus.current) firstFocus.current = false;
+      else void refreshCollection().catch(() => undefined);
     }, [refreshCollection])
   );
 
   const officialMapWorks = useMemo(() => selectOfficialMapWorks(allWorks), [allWorks]);
+  const collectionWithSpots = useMemo(
+    () => collectionAnimes.filter((work) => work.n > 0),
+    [collectionAnimes]
+  );
+  const popularList = useMemo(
+    () => allWorks.filter((work) => work.n > 0).sort((a, b) => b.n - a.n),
+    [allWorks]
+  );
+  const tourism88Entries = useMemo(() => getUnique88AnimeByPopularity(), []);
   const currentNearby = locationKey && nearby?.key === locationKey ? nearby : null;
   const resolvedNearby = useMemo(
     () =>
@@ -242,12 +258,22 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     locationStatus,
     locationCanAskAgain,
     requestLocation,
-    collectionWithSpots: collectionAnimes.filter((work) => work.n > 0),
-    popularList: allWorks.filter((work) => work.n > 0).sort((a, b) => b.n - a.n),
+    collectionWithSpots,
+    popularList,
     allWorks,
     officialMapWorks,
-    tourism88Entries: getUnique88AnimeByPopularity(),
+    tourism88Entries,
   };
+}
+
+function visitedMapsEqual(a: VisitedMap, b: VisitedMap): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (a[key] !== b[key]) return false;
+  }
+  return true;
 }
 
 function mergeWorks(

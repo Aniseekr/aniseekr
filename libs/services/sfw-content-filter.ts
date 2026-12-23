@@ -1,3 +1,6 @@
+// Only labels that mean explicit or sexual content. Romance and relationship
+// tags (Yuri, Boys' Love, Harem…) are not adult: AniList marks them
+// isAdult=false and they sit on all-ages shows such as Bocchi the Rock!.
 export const NSFW_TAGS = [
   'Hentai',
   'Ecchi',
@@ -9,8 +12,6 @@ export const NSFW_TAGS = [
   'Tentacles',
   'Masturbation',
   'Futanari',
-  'Yuri',
-  'Yaoi',
   'BDSM',
   'Rape',
   'Sex',
@@ -22,7 +23,21 @@ export const NSFW_TAGS = [
   'Adult',
 ] as const;
 
-export const NSFW_GENRES = ['Hentai', 'Erotica', 'Ecchi', 'Harem', 'R18', 'R-18', 'Adult'] as const;
+export const NSFW_GENRES = ['Hentai', 'Erotica', 'Ecchi', 'R18', 'R-18', 'Adult'] as const;
+
+/** Thrown when a title is withheld because R18 content is turned off. */
+export class AdultContentHiddenError extends Error {
+  constructor() {
+    super('Adult content is hidden by current settings');
+    this.name = 'AdultContentHiddenError';
+  }
+}
+
+// Name check, not instanceof: transpiled subclasses of Error can lose their
+// prototype chain.
+export function isAdultContentHiddenError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AdultContentHiddenError';
+}
 
 export interface SFWContentLike {
   genres?: readonly string[] | null;

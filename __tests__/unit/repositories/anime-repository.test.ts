@@ -26,6 +26,7 @@ import {
 } from '../../../libs/services/data-sources/anime-data-source';
 import { CacheService, STALE_RETENTION_MS } from '../../../libs/services/cache-service';
 import { DataSourceError } from '../../../libs/services/data-sources/data-source-error';
+import { isAdultContentHiddenError } from '../../../libs/services/sfw-content-filter';
 import { dataSourceConfig } from '../../../libs/services/data-source-config';
 import { UnifiedAnimeItem } from '../../../libs/models/unified-anime-item';
 import { queryClient } from '../../../libs/services/query-client';
@@ -33,6 +34,8 @@ import { IDMappingService, idMappingService } from '../../../libs/services/sync/
 import { BangumiClient } from '../../../libs/clients/bangumi-client';
 import { getBroadcastSeason } from '../../../libs/utils/season-utils';
 import { titleLocalizationService } from '../../../libs/services/title-localization-service';
+import { LocalDB } from '../../../libs/db';
+import { achievementService } from '../../../libs/services/achievements/achievement-service';
 import type { PlatformType } from '../../../libs/services/auth/types';
 
 interface FetchCall {
@@ -490,19 +493,23 @@ describe('AnimeRepository', () => {
       }),
       bangumi: buildMockSource({ type: 'bangumi', fetchStatistics: bangumi }),
     });
-    spyOn(idMappingService, 'translate').mockImplementation(async (_id, _from, to) =>
-      to === 'myanimelist' ? '123' : null
+    const translateSpy = spyOn(idMappingService, 'translate').mockImplementation(
+      async (_id, _from, to) => (to === 'myanimelist' ? '123' : null)
     );
     const progress: PlatformType[][] = [];
-    await new Promise<void>((resolve) => {
-      const ratings = repo.fetchMultiPlatformRatings(42, 'anilist', (entries) => {
-        progress.push(entries.map(({ platform }) => platform));
-        releaseMal();
+    try {
+      await new Promise<void>((resolve) => {
+        const ratings = repo.fetchMultiPlatformRatings(42, 'anilist', (entries) => {
+          progress.push(entries.map(({ platform }) => platform));
+          releaseMal();
+        });
+        void ratings.then(() => resolve());
       });
-      void ratings.then(() => resolve());
-    });
-    expect(progress).toEqual([['anilist'], ['myanimelist', 'anilist']]);
-    expect(bangumi).not.toHaveBeenCalled();
+      expect(progress).toEqual([['anilist'], ['myanimelist', 'anilist']]);
+      expect(bangumi).not.toHaveBeenCalled();
+    } finally {
+      translateSpy.mockRestore();
+    }
   });
 
   it('REPO-063 non-AniList seasonal rows are anchored to their AniList entry; unmatched and AniList-adult rows are dropped', async () => {
@@ -520,8 +527,9 @@ describe('AnimeRepository', () => {
           : []
       ),
     });
-    spyOn(idMappingService, 'translate').mockImplementation(async (id, from, to) =>
-      from === 'kitsu' && String(id) === '10' && to === 'anilist' ? 500 : null
+    const translateSpy = spyOn(idMappingService, 'translate').mockImplementation(
+      async (id, from, to) =>
+        from === 'kitsu' && String(id) === '10' && to === 'anilist' ? 500 : null
     );
     const airing = { airingAt: 1_800_000_000, episode: 6 };
     const media = (id: number, idMal: number | null) =>
@@ -544,17 +552,21 @@ describe('AnimeRepository', () => {
     };
     const repo = new AnimeRepository({ kitsu: source }, { aniListLookup });
 
-    const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
-      perPage: 50,
-      maxItems: 50,
-      preferredSource: 'kitsu',
-    });
+    try {
+      const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
+        perPage: 50,
+        maxItems: 50,
+        preferredSource: 'kitsu',
+      });
 
-    const legacy = result.map(unifiedToLegacyAnime);
-    expect(legacy.map((a) => a.id)).toEqual(['500', '600']);
-    expect(legacy.map((a) => a.title)).toEqual(['Kitsu 10', 'Kitsu 11']);
-    expect(legacy[0].nextAiringEpisode).toEqual(airing);
-    expect(aniListLookup.byMalIds).toHaveBeenCalledWith([77, 88]);
+      const legacy = result.map(unifiedToLegacyAnime);
+      expect(legacy.map((a) => a.id)).toEqual(['500', '600']);
+      expect(legacy.map((a) => a.title)).toEqual(['Kitsu 10', 'Kitsu 11']);
+      expect(legacy[0].nextAiringEpisode).toEqual(airing);
+      expect(aniListLookup.byMalIds).toHaveBeenCalledWith([77, 88]);
+    } finally {
+      translateSpy.mockRestore();
+    }
   });
 
   it('REPO-068 a full season page with no AniList matches does not end the fetch early', async () => {
@@ -569,7 +581,7 @@ describe('AnimeRepository', () => {
     const fetchSeasonalAnime = mock(async (page?: number) =>
       page === 1 ? unmatched : page === 2 ? [matched] : []
     );
-    spyOn(idMappingService, 'translate').mockImplementation(async () => null);
+    const translateSpy = spyOn(idMappingService, 'translate').mockImplementation(async () => null);
     const repo = new AnimeRepository(
       { kitsu: buildMockSource({ type: 'kitsu', fetchSeasonalAnime }) },
       {
@@ -581,14 +593,18 @@ describe('AnimeRepository', () => {
       }
     );
 
-    const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
-      perPage: 20,
-      maxItems: 100,
-      preferredSource: 'kitsu',
-    });
+    try {
+      const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
+        perPage: 20,
+        maxItems: 100,
+        preferredSource: 'kitsu',
+      });
 
-    expect(result.map((item) => item.title)).toEqual(['Matched']);
-    expect(fetchSeasonalAnime).toHaveBeenCalledTimes(2);
+      expect(result.map((item) => item.title)).toEqual(['Matched']);
+      expect(fetchSeasonalAnime).toHaveBeenCalledTimes(2);
+    } finally {
+      translateSpy.mockRestore();
+    }
   });
 
   it('REPO-067 the Explore season rail reads back the page the browse source wrote, not the AniList one', async () => {
@@ -606,7 +622,7 @@ describe('AnimeRepository', () => {
       title: 'Bangumi row',
       platformData: { bangumi: { id: '42' }, anilist: { id: '900' } },
     });
-    spyOn(idMappingService, 'translate').mockImplementation(async () => null);
+    const translateSpy = spyOn(idMappingService, 'translate').mockImplementation(async () => null);
     const aniListLookup = {
       byIds: mock(async (ids: number[]) =>
         ids.map((id) => ({ id, coverImage: {}, genres: [], tags: [] }) as unknown as AniListAnime)
@@ -624,20 +640,24 @@ describe('AnimeRepository', () => {
       { cacheService, aniListLookup }
     );
 
-    await dataSourceConfig.setBrowseSource('bangumi');
-    expect(repo.getBrowseSeasonalSync()).toBeNull();
-    const current = getBroadcastSeason();
-    await repo.fetchSeasonalAnimeBatched(current.season, current.year, {
-      perPage: 50,
-      maxItems: 50,
-    });
+    try {
+      await dataSourceConfig.setBrowseSource('bangumi');
+      expect(repo.getBrowseSeasonalSync()).toBeNull();
+      const current = getBroadcastSeason();
+      await repo.fetchSeasonalAnimeBatched(current.season, current.year, {
+        perPage: 50,
+        maxItems: 50,
+      });
 
-    expect(repo.browseSeasonalFirstPageKey()).toContain('_bangumi_');
-    const painted = repo.getBrowseSeasonalSync();
-    expect(painted?.map(unifiedToLegacyAnime).map((a) => a.id)).toEqual(['900']);
+      expect(repo.browseSeasonalFirstPageKey()).toContain('_bangumi_');
+      const painted = repo.getBrowseSeasonalSync();
+      expect(painted?.map(unifiedToLegacyAnime).map((a) => a.id)).toEqual(['900']);
 
-    await dataSourceConfig.setBrowseSource('anilist');
-    expect(repo.getBrowseSeasonalSync()).toBeNull();
+      await dataSourceConfig.setBrowseSource('anilist');
+      expect(repo.getBrowseSeasonalSync()).toBeNull();
+    } finally {
+      translateSpy.mockRestore();
+    }
   });
 
   it('REPO-065 detail media for an AniList id queries AniList even when browsing another source', async () => {
@@ -1032,6 +1052,34 @@ describe('AnimeRepository', () => {
     expect(genres.map((genre) => genre.displayName)).toEqual(['Action', 'Comedy']);
   });
 
+  it('REPO-043 getAnimeDetails opens a Yuri-tagged non-adult title with R18 off, hides isAdult', async () => {
+    // Regression: Bocchi the Rock! (AniList 130003, isAdult false) carries the
+    // romance tag Yuri, which the SFW list treated as explicit, so its detail
+    // screen refused to open.
+    const bocchi = makeAniListAnime({
+      id: 130003,
+      genres: ['Comedy', 'Music', 'Slice of Life'],
+      tags: [
+        { name: 'Yuri', rank: 55, description: null, category: 'Theme-Romance' },
+        { name: 'LGBTQ+ Themes', rank: 45, description: null, category: 'Theme-Other' },
+      ],
+    });
+    const adult = makeAniListAnime({ id: 9001, isAdult: true });
+    const fetchImpl = mock(async (_url: string | URL | Request, init?: RequestInit) => {
+      const { variables } = JSON.parse((init?.body as string) ?? '{}');
+      return fakeJson({ data: { Media: variables.id === 130003 ? bocchi : adult } });
+    });
+    AniListClient.__setDefaultForTests(
+      new AniListClient({ fetchImpl: fetchImpl as unknown as typeof fetch })
+    );
+
+    const detail = await AnimeRepository.getAnimeDetails('130003');
+    expect(detail.id).toBe('130003');
+
+    const hidden = await AnimeRepository.getAnimeDetails('9001').catch((e: unknown) => e);
+    expect(isAdultContentHiddenError(hidden)).toBe(true);
+  });
+
   // -------- Bangumi CJK recall merge (REPO-060..062) --------
   //
   // AniList's search misses many titles queried by Chinese/Japanese names.
@@ -1133,6 +1181,188 @@ describe('AnimeRepository', () => {
       expect(results.map((a) => a.title)).toEqual(['Popular']);
     } finally {
       searchSpy.mockRestore();
+    }
+  });
+
+  it('REPO-070 legacy static methods deduplicate concurrent fetches and support SWR revalidation', async () => {
+    let detailCalls = 0;
+    let topCalls = 0;
+    let trendingCalls = 0;
+    let searchCalls = 0;
+
+    const detailSpy = spyOn(AniListClient, 'getAnimeDetails').mockImplementation(async (id) => {
+      detailCalls++;
+      await new Promise((r) => setTimeout(r, 15));
+      return makeAniListAnime({
+        id,
+        title: { romaji: `Detail ${detailCalls}`, english: `Detail ${detailCalls}`, native: null },
+      });
+    });
+    const topSpy = spyOn(AniListClient, 'getTopAnime').mockImplementation(async () => {
+      topCalls++;
+      await new Promise((r) => setTimeout(r, 15));
+      return [
+        makeAniListAnime({ id: 101, title: { romaji: 'Top', english: 'Top', native: null } }),
+      ];
+    });
+    const trendingSpy = spyOn(AniListClient, 'getTrendingAnime').mockImplementation(async () => {
+      trendingCalls++;
+      await new Promise((r) => setTimeout(r, 15));
+      return [
+        makeAniListAnime({
+          id: 102,
+          title: { romaji: 'Trending', english: 'Trending', native: null },
+        }),
+      ];
+    });
+    const searchSpy = spyOn(AniListClient, 'searchAnime').mockImplementation(async () => {
+      searchCalls++;
+      await new Promise((r) => setTimeout(r, 15));
+      return [
+        makeAniListAnime({ id: 103, title: { romaji: 'Found', english: 'Found', native: null } }),
+      ];
+    });
+
+    try {
+      const [d1, d2] = await Promise.all([
+        AnimeRepository.getAnimeDetails('777'),
+        AnimeRepository.getAnimeDetails('777'),
+      ]);
+      expect(detailCalls).toBe(1);
+      expect(d1.title).toBe('Detail 1');
+      expect(d2.title).toBe('Detail 1');
+
+      const [t1, t2] = await Promise.all([
+        AnimeRepository.getTopAnime(1, 20),
+        AnimeRepository.getTopAnime(1, 20),
+      ]);
+      expect(topCalls).toBe(1);
+      expect(t1).toHaveLength(1);
+      expect(t2).toHaveLength(1);
+
+      const [tr1, tr2] = await Promise.all([
+        AnimeRepository.getTrendingAnime(1, 20),
+        AnimeRepository.getTrendingAnime(1, 20),
+      ]);
+      expect(trendingCalls).toBe(1);
+      expect(tr1).toHaveLength(1);
+      expect(tr2).toHaveLength(1);
+
+      const [s1, s2] = await Promise.all([
+        AnimeRepository.searchAnime('dedup-query', 1),
+        AnimeRepository.searchAnime('dedup-query', 1),
+      ]);
+      expect(searchCalls).toBe(1);
+      expect(s1).toHaveLength(1);
+      expect(s2).toHaveLength(1);
+
+      // SWR: past TTL (24h) but within grace (6d) returns stale immediately and refreshes in background.
+      const future = Date.now() + 25 * 60 * 60 * 1000;
+      const clock = spyOn(Date, 'now').mockReturnValue(future);
+      try {
+        const staleDetail = await AnimeRepository.getAnimeDetails('777');
+        expect(staleDetail.title).toBe('Detail 1');
+        // Wait for background refresh to complete.
+        await new Promise((r) => setTimeout(r, 40));
+        expect(detailCalls).toBe(2);
+        const refreshed = await AnimeRepository.getAnimeDetails('777');
+        expect(refreshed.title).toBe('Detail 2');
+      } finally {
+        clock.mockRestore();
+      }
+    } finally {
+      detailSpy.mockRestore();
+      topSpy.mockRestore();
+      trendingSpy.mockRestore();
+      searchSpy.mockRestore();
+    }
+  });
+
+  it('REPO-071 anchorToAniList batches SQLite ID lookups via LocalDB.batchLookupAniListIds instead of N+1 selects', async () => {
+    const kitsuItems = ['10', '11', '12', '13', '14'].map(
+      (kitsuId) =>
+        new UnifiedAnimeItem({
+          title: `Kitsu ${kitsuId}`,
+          platformData: { kitsu: { id: kitsuId } },
+        })
+    );
+    const batchSpy = spyOn(LocalDB, 'batchLookupAniListIds').mockImplementation(
+      async (platform, ids) => {
+        expect(platform).toBe('kitsu');
+        expect(ids).toEqual(['10', '11', '12', '13', '14']);
+        return new Map([
+          ['10', 501],
+          ['11', 502],
+          ['12', 503],
+        ]);
+      }
+    );
+    const aniListLookup = {
+      byIds: mock(async (ids: number[]) =>
+        ids.map(
+          (id) =>
+            ({
+              id,
+              idMal: null,
+              popularity: 500,
+              coverImage: {},
+              genres: [],
+              tags: [],
+            }) as unknown as AniListAnime
+        )
+      ),
+      byMalIds: mock(async () => []),
+    };
+    const repo = new AnimeRepository(
+      {
+        kitsu: buildMockSource({
+          type: 'kitsu',
+          fetchSeasonalAnime: mock(async (page?: number) => (page === 1 ? kitsuItems : [])),
+        }),
+      },
+      { aniListLookup }
+    );
+
+    try {
+      const result = await repo.fetchSeasonalAnimeBatched('FALL', 2026, {
+        perPage: 50,
+        maxItems: 50,
+        preferredSource: 'kitsu',
+      });
+      expect(batchSpy).toHaveBeenCalledTimes(1);
+      expect(result.map((item) => item.platformData.anilist?.id)).toEqual(['501', '502', '503']);
+    } finally {
+      batchSpy.mockRestore();
+    }
+  });
+
+  it('REPO-072 rateAnime uses lightweight getFavoriteCount() instead of loading all favorites', async () => {
+    const addRatingSpy = spyOn(LocalDB, 'addRating').mockResolvedValue(undefined);
+    const getStatsSpy = spyOn(LocalDB, 'getStats').mockResolvedValue({
+      totalRated: 10,
+      likedCount: 7,
+    });
+    const addFavSpy = spyOn(LocalDB, 'addFavorite').mockResolvedValue(undefined);
+    const getFavCountSpy = spyOn(LocalDB, 'getFavoriteCount').mockResolvedValue(42);
+    const getFavoritesSpy = spyOn(LocalDB, 'getFavorites').mockResolvedValue([]);
+    const trackSpy = spyOn(achievementService, 'track').mockResolvedValue([]);
+
+    try {
+      await AnimeRepository.rateAnime('999', 'like', {
+        title: 'Bocchi the Rock!',
+        image: 'https://img/bocchi.jpg',
+      });
+
+      expect(getFavCountSpy).toHaveBeenCalledTimes(1);
+      expect(getFavoritesSpy).not.toHaveBeenCalled();
+      expect(trackSpy).toHaveBeenCalledWith('collection.size', 0, 42);
+    } finally {
+      addRatingSpy.mockRestore();
+      getStatsSpy.mockRestore();
+      addFavSpy.mockRestore();
+      getFavCountSpy.mockRestore();
+      getFavoritesSpy.mockRestore();
+      trackSpy.mockRestore();
     }
   });
 });

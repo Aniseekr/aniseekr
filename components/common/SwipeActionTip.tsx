@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -57,6 +58,9 @@ function SwipeActionTipComponent({
       -1,
       true
     );
+    return () => {
+      cancelAnimation(arrowX);
+    };
   }, [visible, arrowX]);
 
   const arrowStyle = useAnimatedStyle(() => ({

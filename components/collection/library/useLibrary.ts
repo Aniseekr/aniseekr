@@ -83,6 +83,8 @@ export function useLibrary() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const requests = useRef({ folders: 0, items: new Map<string, number>(), refresh: 0 });
+  const isFocusedRef = useRef(false);
+  const firstFocus = useRef(true);
   const loadItems = useCallback(async (id: string) => {
     const request = (requests.current.items.get(id) ?? 0) + 1;
     requests.current.items.set(id, request);
@@ -116,20 +118,24 @@ export function useLibrary() {
   useEffect(() => {
     void reload();
   }, [reload]);
-  const firstFocus = useRef(true);
+  // Favorites, custom folders and their items change on other screens without
+  // an event, so every return re-reads (silently: the snapshot stays painted).
+  // The mount effect above covers the first focus.
   useFocusEffect(
     useCallback(() => {
-      if (firstFocus.current) {
-        firstFocus.current = false;
-        return;
-      }
-      void reload();
+      isFocusedRef.current = true;
+      if (firstFocus.current) firstFocus.current = false;
+      else void reload();
+      return () => {
+        isFocusedRef.current = false;
+      };
     }, [reload])
   );
+  // While blurred, the next focus re-reads anyway.
   useEffect(
     () =>
       trackingService.onTrackedIdsChange(() => {
-        void reload();
+        if (isFocusedRef.current) void reload();
       }),
     [reload]
   );

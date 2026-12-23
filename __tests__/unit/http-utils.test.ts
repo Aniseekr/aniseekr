@@ -91,3 +91,31 @@ it('HTTP-010 a silent background 429 honours the cooldown but leaves health and 
     rateLimiter.reset();
   }
 });
+
+it('HTTP-011 parallel requests all go through once a 429 cooldown has passed', async () => {
+  let now = Date.now();
+  const clock = spyOn(Date, 'now').mockImplementation(() => now);
+  rateLimiter.reset();
+  const platform = 'kitsu';
+  const url = 'https://example.com';
+  const limited = async () =>
+    new Response(null, { status: 429, headers: { 'Retry-After': '3' } });
+  const ok = async () => Response.json({ ok: true });
+  const send = (fetchImpl: () => Promise<Response>) =>
+    fetchWithTimeout(platform, url, {}, { fetchImpl, skipRateLimit: true });
+  try {
+    await expect(send(limited)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    // Still cooling down: fail fast.
+    await expect(send(ok)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    now += 3_000;
+    expect(await Promise.all([send(ok), send(ok), send(ok)])).toEqual([
+      { ok: true },
+      { ok: true },
+      { ok: true },
+    ]);
+    expect(sourceStatusBus.getHealth(platform).state).toBe('healthy');
+  } finally {
+    clock.mockRestore();
+    rateLimiter.reset();
+  }
+});

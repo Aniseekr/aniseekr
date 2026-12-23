@@ -282,12 +282,15 @@ describe('UnifiedAnimeItem — merge', () => {
 describe('UnifiedAnimeItem — adult content detection', () => {
   it('UAI-070 flags iOS SFW blacklist genres and tags case-insensitively', () => {
     expect(new UnifiedAnimeItem({ title: 'A', genres: ['Ecchi'] }).isAdult).toBe(true);
-    expect(new UnifiedAnimeItem({ title: 'B', genres: ['harem'] }).isAdult).toBe(true);
     expect(new UnifiedAnimeItem({ title: 'C', tags: ['Sexual Violence'] }).isAdult).toBe(true);
     expect(new UnifiedAnimeItem({ title: 'D', tags: ['nudity'] }).isAdult).toBe(true);
     expect(new UnifiedAnimeItem({ title: 'E', genres: ['Space'], tags: ['School'] }).isAdult).toBe(
       false
     );
+    // Romance / relationship labels are not adult content.
+    expect(
+      new UnifiedAnimeItem({ title: 'F', genres: ['Harem'], tags: ['Yuri', 'Yaoi'] }).isAdult
+    ).toBe(false);
   });
 
   it('UAI-071 preserves an explicit adult flag when merging platform items', () => {
