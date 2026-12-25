@@ -3,7 +3,7 @@
 // services stay a search away in the row's menu. See itunes-music.ts for the
 // terms that shape this (streamed only, store link beside it, credit below).
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { AudioPlayer } from 'expo-audio';
@@ -19,6 +19,8 @@ import { ThemedButton, ThemedIconButton, ThemedSurface, ThemedText } from '../th
 import { Radius, Size, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
+import type { LanguageId } from '../../libs/i18n/types';
+import { useUiLanguage } from '../../libs/i18n/ui-language';
 import type { AnimeTheme } from '../../libs/services/data-sources/anime-data-source';
 import {
   findStoreTrack,
@@ -150,6 +152,24 @@ function Progress({ playing }: { playing: Playing }) {
   );
 }
 
+// Apple's own artwork (toolbox.marketingtools.apple.com), never redrawn: its
+// guidelines ask for 30 px or more and a tenth of the height kept clear. Apple
+// serves the English badge for Traditional Chinese and Indonesian.
+const BADGE_H = 30;
+const BADGE_GAP = 6;
+const APPLE_MUSIC_BADGE: Partial<Record<LanguageId, number>> & { en: number } = {
+  en: require('../../assets/badges/apple-music/en.png'),
+  'zh-Hans': require('../../assets/badges/apple-music/zh-Hans.png'),
+  ja: require('../../assets/badges/apple-music/ja.png'),
+  ko: require('../../assets/badges/apple-music/ko.png'),
+  es: require('../../assets/badges/apple-music/es.png'),
+  'pt-BR': require('../../assets/badges/apple-music/pt-BR.png'),
+  fr: require('../../assets/badges/apple-music/fr.png'),
+  ru: require('../../assets/badges/apple-music/ru.png'),
+  de: require('../../assets/badges/apple-music/de.png'),
+  it: require('../../assets/badges/apple-music/it.png'),
+};
+
 const SongRow = memo(function SongRow({
   id,
   song,
@@ -170,6 +190,7 @@ const SongRow = memo(function SongRow({
 }) {
   const { theme } = useTheme();
   const t = useT();
+  const language = useUiLanguage();
   const track = useStoreTrack(song, country);
   const query = encodeURIComponent(song.artist ? `${song.title} ${song.artist}` : song.title);
   const search = (service: string, icon: ActionMenuItem['icon'], url: string): ActionMenuItem => ({
@@ -212,6 +233,21 @@ const SongRow = memo(function SongRow({
         <ThemedText variant="caption" tone="secondary" numberOfLines={1}>
           {song.artist ? `${kind} · ${song.artist}` : kind}
         </ThemedText>
+        {track ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={t('anime.detail.openOnServiceA11y', { service: 'Apple Music' })}
+            hitSlop={{ top: BADGE_GAP, bottom: Spacing.xs, right: Spacing.xs }}
+            onPress={() => open(track.url)}
+            style={styles.badge}>
+            <Image
+              source={APPLE_MUSIC_BADGE[language] ?? APPLE_MUSIC_BADGE.en}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              contentPosition="left"
+            />
+          </Pressable>
+        ) : null}
       </View>
       {preview ? (
         <ThemedIconButton
@@ -228,15 +264,6 @@ const SongRow = memo(function SongRow({
             />
           )}
           onPress={() => onToggle(id, preview)}
-        />
-      ) : null}
-      {track ? (
-        <ThemedIconButton
-          size={Size.minTouchTarget}
-          variant="ghost"
-          accessibilityLabel={t('anime.detail.openOnServiceA11y', { service: 'Apple Music' })}
-          icon={(color) => <Ionicons name="logo-apple" size={20} color={color} />}
-          onPress={() => open(track.url)}
         />
       ) : null}
       <ActionMenu
@@ -345,6 +372,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   copy: { flex: 1, paddingHorizontal: Spacing.sm, gap: 2 },
+  badge: { height: BADGE_H, width: 106, marginTop: BADGE_GAP, marginBottom: 2 },
   progress: {
     position: 'absolute',
     left: 0,
