@@ -1,5 +1,5 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing open-reset effect; Phase 3 only replaces the sheet shell. */
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AnimeTitleText, ThemedBottomSheet, readableTextOn } from '../themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -72,13 +72,18 @@ function AddTrackingSheetComponent({ visible, anime, onClose, onSaved }: AddTrac
     return `${anime.startDate.year}`;
   }, [anime]);
 
-  useEffect(() => {
-    if (!visible) return;
+  const visibleChanged = useChanged(visible);
+  const animeChanged = useChanged(anime?.id);
+  if (visible && (visibleChanged || animeChanged)) {
     setStatus('watching');
     setScore(null);
     setScoreTouched(false);
     setProgress(0);
     setSelectedFolderId(null);
+  }
+
+  useEffect(() => {
+    if (!visible) return;
     let cancelled = false;
     void (async () => {
       // Open on what's saved, so editing a tracked title never resets it.
@@ -222,9 +227,7 @@ function AddTrackingSheetComponent({ visible, anime, onClose, onSaved }: AddTrac
               </Text>
             ) : (
               <>
-                <Text style={[styles.scoreValue, { color: theme.accent }]}>
-                  {score.toFixed(1)}
-                </Text>
+                <Text style={[styles.scoreValue, { color: theme.accent }]}>{score.toFixed(1)}</Text>
                 <Text style={[styles.scoreMax, { color: theme.text.tertiary }]}>/ 10</Text>
                 <Pressable
                   accessibilityRole="button"

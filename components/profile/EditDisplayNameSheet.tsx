@@ -1,5 +1,5 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing open-reset effect; Phase 3 only replaces the sheet shell. */
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -29,9 +29,9 @@ export function EditDisplayNameSheet({
   const [name, setName] = useState(currentName);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (visible) setName(currentName);
-  }, [visible, currentName]);
+  const visibleChanged = useChanged(visible);
+  const nameChanged = useChanged(currentName);
+  if (visible && (visibleChanged || nameChanged)) setName(currentName);
 
   const handleSave = useCallback(async () => {
     const trimmed = name.trim();

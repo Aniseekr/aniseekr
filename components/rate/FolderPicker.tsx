@@ -1,5 +1,5 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing open-load/reset effect; Phase 3 only replaces the sheet shell. */
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import {
   ActivityIndicator,
   Pressable,
@@ -62,27 +62,30 @@ function FolderPickerComponent({
   const [newIcon, setNewIcon] = useState<string>('folder');
   const [newR18, setNewR18] = useState(false);
 
-  const loadFolders = useCallback(async () => {
-    setLoading(true);
-    try {
-      const list = await collectionService.getFolders();
-      setFolders(list);
-    } catch (e) {
-      console.warn('[FolderPicker] failed to load folders:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  if (useChanged(visible) && visible) {
+    setShowCreate(false);
+    setNewName('');
+    setNewIcon('folder');
+    setNewR18(false);
+  }
 
+  // Reopened, the last list stays up while it is read again.
   useEffect(() => {
-    if (visible) {
-      loadFolders();
-      setShowCreate(false);
-      setNewName('');
-      setNewIcon('folder');
-      setNewR18(false);
-    }
-  }, [visible, loadFolders]);
+    if (!visible) return;
+    let live = true;
+    collectionService
+      .getFolders()
+      .then((list) => {
+        if (live) setFolders(list);
+      })
+      .catch((e: unknown) => console.warn('[FolderPicker] failed to load folders:', e))
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [visible]);
 
   const handleAdd = async (folder: CollectionFolder) => {
     setAdding(folder.id);

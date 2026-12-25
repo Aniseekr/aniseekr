@@ -21,6 +21,7 @@
 // produce pixels, we return `false` honestly — never a fake recommendation.
 
 import { useCallback, useEffect, useState } from 'react';
+import { useChanged } from '../libs/utils/use-changed';
 import { useSharedValue } from 'react-native-reanimated';
 import { runOnJS } from 'react-native-worklets';
 import {
@@ -79,12 +80,13 @@ export function useSceneAnalyzer({ enabled }: UseSceneAnalyzerInput): UseSceneAn
     scaleMode: 'cover',
   });
 
+  if (useChanged(enabled) && !enabled) setHdrRecommended(false);
+
   // Re-seed the hysteresis whenever auto mode is toggled — switching away
   // should not leak a stale "agree count" into the next session.
   useEffect(() => {
     hysteresisShared.value = createHysteresisState(false);
     lastSampleTimestamp.value = 0;
-    if (!enabled) setHdrRecommended(false);
   }, [enabled, hysteresisShared, lastSampleTimestamp]);
 
   // Stable JS-side flip callback; runOnJS will marshal the new value back from

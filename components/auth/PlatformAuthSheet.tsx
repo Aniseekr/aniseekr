@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -54,21 +55,17 @@ export function PlatformAuthSheet({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  if (useChanged(visible)) {
     if (visible) {
       setError(null);
       setSubmitting(false);
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    if (!visible) {
+    } else {
       setUsername('');
       setPassword('');
       setApiKey('');
       setServerUrl('');
     }
-  }, [visible]);
+  }
 
   const canSubmit = useMemo(() => {
     if (submitting) return false;

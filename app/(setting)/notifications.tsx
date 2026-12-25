@@ -121,6 +121,31 @@ function extractScheduled(n: Notifications.NotificationRequest): Date | undefine
   return undefined;
 }
 
+async function readPending(): Promise<PendingNotification[]> {
+  try {
+    const items = await Notifications.getAllScheduledNotificationsAsync();
+    const mapped: PendingNotification[] = items
+      .map((n) => {
+        const scheduledFor = extractScheduled(n);
+        const data = n.content.data as { animeTitle?: string } | undefined;
+        return {
+          identifier: n.identifier,
+          title: n.content.title ?? 'Reminder',
+          body: n.content.body ?? '',
+          scheduledFor,
+          animeTitle: data?.animeTitle,
+        };
+      })
+      .sort(
+        (a, b) => (a.scheduledFor?.getTime() ?? Infinity) - (b.scheduledFor?.getTime() ?? Infinity)
+      );
+    return mapped;
+  } catch (e) {
+    console.warn('[Notifications] fetch scheduled failed:', e);
+    return [];
+  }
+}
+
 export default function NotificationsScreen() {
   const { theme } = useTheme();
   const t = useT();
@@ -129,45 +154,15 @@ export default function NotificationsScreen() {
   // Seed sync from MMKV so the toggles render in their persisted state on
   // frame 1 instead of momentarily showing the defaults and flipping.
   const [prefs, setPrefs] = useState<NotificationPreferences>(loadNotificationPrefsSync);
-  const [pending, setPending] = useState<PendingNotification[]>([]);
-  const [pendingLoading, setPendingLoading] = useState(false);
+  // Null until the first read; later reads swap the list in place.
+  const [pendingRead, setPending] = useState<PendingNotification[] | null>(null);
+  const pending = useMemo(() => pendingRead ?? [], [pendingRead]);
   const [refreshing, setRefreshing] = useState(false);
 
-  const fetchPending = useCallback(async () => {
-    try {
-      const items = await Notifications.getAllScheduledNotificationsAsync();
-      const mapped: PendingNotification[] = items
-        .map((n) => {
-          const scheduledFor = extractScheduled(n);
-          const data = n.content.data as { animeTitle?: string } | undefined;
-          return {
-            identifier: n.identifier,
-            title: n.content.title ?? 'Reminder',
-            body: n.content.body ?? '',
-            scheduledFor,
-            animeTitle: data?.animeTitle,
-          };
-        })
-        .sort(
-          (a, b) =>
-            (a.scheduledFor?.getTime() ?? Infinity) - (b.scheduledFor?.getTime() ?? Infinity)
-        );
-      setPending(mapped);
-    } catch (e) {
-      console.warn('[Notifications] fetch scheduled failed:', e);
-      setPending([]);
-    }
-  }, []);
+  const fetchPending = useCallback(() => readPending().then(setPending), []);
 
   useEffect(() => {
-    let mounted = true;
-    setPendingLoading(true);
-    fetchPending().finally(() => {
-      if (mounted) setPendingLoading(false);
-    });
-    return () => {
-      mounted = false;
-    };
+    void fetchPending();
   }, [fetchPending, scheduled.length]);
 
   const onRefresh = useCallback(async () => {
@@ -181,7 +176,7 @@ export default function NotificationsScreen() {
       hapticsBridge.warning();
       try {
         await animeNotificationService.cancelByIdentifier(id);
-        setPending((prev) => prev.filter((p) => p.identifier !== id));
+        setPending((prev) => (prev ?? []).filter((p) => p.identifier !== id));
         await refreshSchedule();
       } catch (e) {
         console.warn('[Notifications] cancel one failed:', e);
@@ -407,7 +402,7 @@ export default function NotificationsScreen() {
               })
             : t('settings.notificationsScreen.section.scheduled')
         }>
-        {pendingLoading && pending.length === 0 ? (
+        {pendingRead === null ? (
           <View style={styles.pendingLoader}>
             <ActivityIndicator color={theme.accent} />
           </View>

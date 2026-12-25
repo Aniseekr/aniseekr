@@ -1,6 +1,7 @@
 // 集章帳: one work's stamps. Stamped spots paint on frame 1 from the on-device
 // stamp records; the empty slots fill in once the work's spot list resolves.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useKeyedAsync } from '../../../../libs/utils/use-keyed-async';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -41,7 +42,11 @@ function episodeMark(spot: PilgrimageSpot, index: number): number | string {
 }
 
 /** On-site stamps first (newest first), then manual notes, then empty slots in list order. */
-function buildCells(work: PilgrimageWork | null, stamps: readonly Stamp[], workKey: string): Cell[] {
+function buildCells(
+  work: PilgrimageWork | null,
+  stamps: readonly Stamp[],
+  workKey: string
+): Cell[] {
   const byId = new Map(stamps.map((stamp) => [stamp.spotId, stamp]));
   const cells: Cell[] = work
     ? work.spots.map((spot, index) => ({
@@ -83,27 +88,13 @@ export default function WorkStampBookScreen() {
   const accent = themeColorParam || theme.accent;
 
   const [stamps, setStamps] = useState<Stamp[]>(loadStampsSync);
-  const [work, setWork] = useState<PilgrimageWork | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { value: work, loading } = useKeyedAsync<PilgrimageWork | null>(
+    `${workKey}#${attempt}`,
+    () => pilgrimageRepository.getSpotsByKey(workKey)
+  );
+  const failed = !loading && work === null;
 
-  const load = useCallback(() => {
-    let cancelled = false;
-    setFailed(false);
-    pilgrimageRepository
-      .getSpotsByKey(workKey)
-      .then((next) => {
-        if (cancelled) return;
-        if (next) setWork(next);
-        else setFailed(true);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [workKey]);
-  useEffect(() => load(), [load]);
   // Stamps made on the work page show up when the user comes back here.
   useFocusEffect(useCallback(() => setStamps(loadStampsSync()), []));
 
@@ -180,7 +171,9 @@ export default function WorkStampBookScreen() {
   const header = (
     <View style={styles.head}>
       <View style={[styles.poster, { backgroundColor: theme.background.secondary }]}>
-        {poster ? <Image source={{ uri: poster }} style={styles.posterImage} contentFit="cover" /> : null}
+        {poster ? (
+          <Image source={{ uri: poster }} style={styles.posterImage} contentFit="cover" />
+        ) : null}
       </View>
       <View style={styles.headText}>
         <ThemedText variant="titleMedium" weight="800" numberOfLines={2}>
@@ -190,7 +183,9 @@ export default function WorkStampBookScreen() {
           {[
             t('pilgrimage.stamps.onsiteCount', { count: onsite }),
             t('pilgrimage.stamps.manualCount', { count: manual }),
-            work ? t('pilgrimage.stamps.progress', { collected: onsite + manual, total: cells.length }) : null,
+            work
+              ? t('pilgrimage.stamps.progress', { collected: onsite + manual, total: cells.length })
+              : null,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -207,7 +202,9 @@ export default function WorkStampBookScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: theme.background.primary }]} edges={['top']}>
+    <SafeAreaView
+      style={[styles.root, { backgroundColor: theme.background.primary }]}
+      edges={['top']}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScreenHeader title={t('pilgrimage.stamps.book')} />
       <FlatList
@@ -222,7 +219,11 @@ export default function WorkStampBookScreen() {
               <ThemedText variant="bodyMedium" tone="secondary" align="center">
                 {t('pilgrimage.stamps.loadFailed')}
               </ThemedText>
-              <ThemedButton variant="secondary" label={t('common.retry')} onPress={load} />
+              <ThemedButton
+                variant="secondary"
+                label={t('common.retry')}
+                onPress={() => setAttempt((n) => n + 1)}
+              />
             </View>
           ) : undefined
         }
@@ -238,11 +239,20 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xxl, gap: Spacing.md },
   row: { gap: 0 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.md },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.md,
+  },
   poster: { width: 48, height: 64, borderRadius: Radius.card, overflow: 'hidden' },
   posterImage: { width: '100%', height: '100%' },
   headText: { flex: 1, minWidth: 0, gap: Spacing.xxs },
-  complete: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xxs, borderRadius: Radius.sm },
+  complete: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xxs,
+    borderRadius: Radius.sm,
+  },
   cell: { width: `${100 / COLUMNS}%`, alignItems: 'center', gap: Spacing.xxs, minHeight: 96 },
   pressed: { opacity: 0.7 },
   empty: { alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.xl },

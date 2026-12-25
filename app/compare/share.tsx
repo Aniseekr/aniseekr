@@ -1,10 +1,10 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing share auto-match state model is out of scope for the Phase 2 motion pass. */
 // Builds a branded share image with both the anime reference and the user's
 // shot. The user picks a template (visual style) and ratio (target platform);
 // react-native-view-shot captures the rendered card into a PNG that the
 // platform-specific share intent (or the OS share sheet) delivers.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useKeyedAsync } from '../../libs/utils/use-keyed-async';
 import {
   Alert,
   Pressable,
@@ -172,34 +172,16 @@ export default function ShareComparisonScreen() {
 
   // Track C #5 — auto color match.
   const [autoMatchEnabled, setAutoMatchEnabled] = useState(false);
-  const [autoMatchMatrix, setAutoMatchMatrix] = useState<number[] | null>(null);
-  const [autoMatchLoading, setAutoMatchLoading] = useState(false);
-
-  useEffect(() => {
-    if (!autoMatchEnabled || !imageUrl || !effectiveShotUri) {
-      return;
+  const { value: autoMatchMatrix, loading: autoMatchLoading } = useKeyedAsync<number[] | null>(
+    autoMatchEnabled && imageUrl && effectiveShotUri ? `${imageUrl}|${effectiveShotUri}` : null,
+    async () => {
+      const res = await loadAutoColorMatrix(imageUrl!, effectiveShotUri!);
+      // Compare by VALUE — applyAutoColorMatrix returns a fresh identity array
+      // on no-data, so a reference check would never null out and an identity
+      // matrix would silently override the user's chosen preset filter.
+      return res.matrix.every((v, i) => v === IDENTITY_COLOR_MATRIX[i]) ? null : res.matrix;
     }
-    let cancelled = false;
-    setAutoMatchLoading(true);
-    loadAutoColorMatrix(imageUrl, effectiveShotUri)
-      .then((res) => {
-        if (cancelled) return;
-        // Compare by VALUE — applyAutoColorMatrix returns a fresh identity array
-        // on no-data, so a reference check would never null out and an identity
-        // matrix would silently override the user's chosen preset filter.
-        const isIdentity = res.matrix.every((v, i) => v === IDENTITY_COLOR_MATRIX[i]);
-        setAutoMatchMatrix(isIdentity ? null : res.matrix);
-      })
-      .catch(() => {
-        if (!cancelled) setAutoMatchMatrix(null);
-      })
-      .finally(() => {
-        if (!cancelled) setAutoMatchLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [autoMatchEnabled, imageUrl, effectiveShotUri]);
+  );
 
   // Track C #8 — auto perspective from capture sensors + manual 4-corner warp.
   // `tilt`/`headingDeltaDeg` are forwarded by preview.tsx from the shot's sensor

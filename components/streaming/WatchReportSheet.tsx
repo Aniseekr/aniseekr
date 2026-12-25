@@ -6,7 +6,8 @@
  * Reports enter the D1 review inbox; nothing is edited directly on the client.
  */
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Size, Spacing, Typography } from '../../constants/DesignSystem';
@@ -64,13 +65,12 @@ export function WatchReportSheet({ target, onClose }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sent' | 'error'>('idle');
 
-  useEffect(() => {
-    if (!target) return;
+  if (useChanged(target) && target) {
     setReason(target.defaultReason ?? (target.option ? 'wrong_page' : 'missing_platform'));
     setNote('');
     setSubmitting(false);
     setStatus('idle');
-  }, [target]);
+  }
 
   const handleSubmit = async () => {
     if (!target || submitting) return;

@@ -112,12 +112,14 @@ const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_DRIVE_IOS_CLIENT_ID 
 export default function BackupScreen() {
   const { theme } = useTheme();
   const t = useT();
-  const [available, setAvailable] = useState<boolean | null>(null);
+  // Made with the saved provider already restored, so frame 1 names the right one.
+  const [cloud] = useState(makeCloudBackup);
+  const [available, setAvailable] = useState<boolean | null>(cloud ? null : false);
   const [provider, setProvider] = useState<string>(
-    Platform.OS === 'ios' ? 'icloud' : 'googledrive'
+    () => cloud?.getProvider() ?? (Platform.OS === 'ios' ? 'icloud' : 'googledrive')
   );
-  const [scope, setScope] = useState<CloudScope | null>(null);
-  const [phase, setPhase] = useState<Phase>('idle');
+  const [scope, setScope] = useState<CloudScope | null>(() => cloud?.getActiveScope() ?? null);
+  const [phase, setPhase] = useState<Phase>(cloud ? 'checking' : 'idle');
   // Seed sync from MMKV so the "Last backup …" line renders on frame 1
   // instead of momentarily showing "Never" before the async read resolves.
   const [lastBackupAt, setLastBackupAt] = useState<Date | null>(readLastBackupAtSync);
@@ -130,7 +132,6 @@ export default function BackupScreen() {
   const [legacyText, setLegacyText] = useState('');
   const [legacySnapshot, setLegacySnapshot] = useState<LegacySwiftDataSnapshot | null>(null);
 
-  const cloud = useMemo(() => safeMakeCloudBackup(), []);
   const backupService = useMemo(() => createDefaultBackupService(), []);
   const keyStore = useMemo(() => new BackupKeyStore({ storage: SecureStore }), []);
   // One CloudKitLiveSync instance shared by all CloudKit + legacy migration
@@ -186,21 +187,7 @@ export default function BackupScreen() {
     // not photos or image assets.
     void liveSync.fetchLegacySnapshot().then(setLegacySnapshot);
 
-    if (!cloud) {
-      setAvailable(false);
-      return;
-    }
-    setPhase('checking');
-    const saved = kvGet(PROVIDER_KEY);
-    if ((saved === 'icloud' || saved === 'googledrive') && saved !== cloud.getProvider()) {
-      try {
-        cloud.setProvider(saved);
-      } catch (err) {
-        Logger.warn('[Backup] could not restore saved provider', err);
-      }
-    }
-    setProvider(cloud.getProvider());
-    setScope(cloud.getActiveScope());
+    if (!cloud) return;
     void (async () => {
       try {
         setAvailable(await cloud.isAvailable());
@@ -340,7 +327,10 @@ export default function BackupScreen() {
                     await saveLocalSnapshot('before-restore');
                     const restoreSummary = await backupService.restoreSnapshot(env);
                     hapticsBridge.success();
-                    Alert.alert(t('settingsUi.restoreComplete'), describeRestore(restoreSummary, t));
+                    Alert.alert(
+                      t('settingsUi.restoreComplete'),
+                      describeRestore(restoreSummary, t)
+                    );
                   } catch (err) {
                     Logger.error('[Backup] restore failed', err);
                     Alert.alert(t('commonUi.restoreFailed'), errorMessage(err));
@@ -947,13 +937,23 @@ function ToggleRow({
   );
 }
 
-function safeMakeCloudBackup(): CloudBackup | null {
+function makeCloudBackup(): CloudBackup | null {
+  let cloud: CloudBackup;
   try {
-    return CloudBackup.fromNativeModule();
+    cloud = CloudBackup.fromNativeModule();
   } catch (err) {
     Logger.warn('[Backup] react-native-cloud-storage not available in this build', err);
     return null;
   }
+  const saved = kvGet(PROVIDER_KEY);
+  if ((saved === 'icloud' || saved === 'googledrive') && saved !== cloud.getProvider()) {
+    try {
+      cloud.setProvider(saved);
+    } catch (err) {
+      Logger.warn('[Backup] could not restore saved provider', err);
+    }
+  }
+  return cloud;
 }
 
 function providerLabel(provider: string): string {
@@ -990,14 +990,17 @@ function describeSnapshot(env: BackupEnvelopeV1): string {
   ].join(' · ');
 }
 
-function describeLegacyCounts(counts: {
-  ratingMigrationItems: number;
-  userRatings: number;
-  trackingItems: number;
-  watchedItems: number;
-  wishlistItems: number;
-  folders: number;
-}, t: Translate): string {
+function describeLegacyCounts(
+  counts: {
+    ratingMigrationItems: number;
+    userRatings: number;
+    trackingItems: number;
+    watchedItems: number;
+    wishlistItems: number;
+    folders: number;
+  },
+  t: Translate
+): string {
   if (counts.ratingMigrationItems > 0) {
     return t('settingsUi.backup.count.migrationRatings', { count: counts.ratingMigrationItems });
   }

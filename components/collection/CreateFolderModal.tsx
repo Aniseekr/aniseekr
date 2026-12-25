@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { View, TextInput, Modal, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { collectionService } from '../../libs/services/collection/collection-service';
@@ -65,8 +66,9 @@ export function CreateFolderModal({
 
   const isEditMode = !!editing;
 
-  useEffect(() => {
-    if (!visible) return;
+  const visibleChanged = useChanged(visible);
+  const editingChanged = useChanged(editing);
+  if (visible && (visibleChanged || editingChanged)) {
     if (editing) {
       setName(editing.name);
       setIcon(editing.icon || 'folder');
@@ -76,7 +78,7 @@ export function CreateFolderModal({
       setIcon('folder');
       setIsR18(false);
     }
-  }, [visible, editing]);
+  }
 
   const handleSubmit = async () => {
     if (!name.trim()) return;
@@ -184,7 +186,9 @@ export function CreateFolderModal({
                   size="lg"
                   fullWidth
                   haptic="success"
-                  label={isEditMode ? t('collectionUi.saveChanges') : t('collectionUi.createFolder')}
+                  label={
+                    isEditMode ? t('collectionUi.saveChanges') : t('collectionUi.createFolder')
+                  }
                   onPress={handleSubmit}
                   disabled={!name.trim()}
                   loading={loading}

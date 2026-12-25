@@ -7,6 +7,7 @@
 // HUD) is a Phase 1B follow-up.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useKeyedAsync } from '../../libs/utils/use-keyed-async';
 import { Pressable, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
@@ -53,31 +54,23 @@ export default function CompanionScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const [tintEnabled, setTintEnabled] = useState(true);
   const [shadowEnabled, setShadowEnabled] = useState(true);
-  const [tintMatrix, setTintMatrix] = useState<number[] | null>(null);
   const stageRef = useRef<ViewInstance>(null);
 
   // Phase 2 — derive character tint from the bg whenever either changes.
   // Only for real cut-outs: a non-去背 entry is a full rectangular image, so
   // colour-matching it to the background is meaningless (and its mean isn't a
   // subject mean). Cut-outs only.
-  useEffect(() => {
-    if (!bgUri || !character || !tintEnabled || character.hasAlpha !== true) {
-      setTintMatrix(null);
-      return;
-    }
-    let cancelled = false;
-    Promise.all([analyzeImage(bgUri), analyzeImage(character.cutoutUri)]).then(([bg, ch]) => {
-      if (cancelled) return;
+  const cutoutUri = tintEnabled && character?.hasAlpha === true ? character.cutoutUri : null;
+  const { value: tintMatrix } = useKeyedAsync<number[] | null>(
+    bgUri && cutoutUri ? `${bgUri}|${cutoutUri}` : null,
+    async () => {
+      const [bg, ch] = await Promise.all([analyzeImage(bgUri!), analyzeImage(cutoutUri!)]);
       const m = deriveCharacterTint(bg, ch);
       // Value compare — deriveCharacterTint returns a fresh array, so a
       // reference check against IDENTITY_CHARACTER_TINT never matches.
-      const isIdentity = m.every((v, i) => v === IDENTITY_CHARACTER_TINT[i]);
-      setTintMatrix(isIdentity ? null : m);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [bgUri, character, tintEnabled]);
+      return m.every((v, i) => v === IDENTITY_CHARACTER_TINT[i]) ? null : m;
+    }
+  );
 
   const stageW = winW - Spacing.md * 2;
   const stageH = Math.min(winH * 0.6, stageW * 1.4);

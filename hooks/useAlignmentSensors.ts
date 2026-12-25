@@ -235,6 +235,7 @@ export function useAlignmentSensors({
   useEffect(() => {
     const total = score.total;
     if (total == null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the live signal was lost
       if (lockedAt !== null) setLockedAt(null);
       return;
     }

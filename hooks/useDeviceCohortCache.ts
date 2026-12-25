@@ -10,7 +10,8 @@
 // a skeleton. This hook resolves to a `fromCache` flag the dial can use
 // to decide whether to fade in detents or jump-in.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useKeyedAsync } from '../libs/utils/use-keyed-async';
 import * as Application from 'expo-application';
 import {
   cohortCacheKey,
@@ -42,43 +43,29 @@ export function useDeviceCohortCache(args: {
   modelID: string;
   facing: CohortFacing;
 }): UseDeviceCohortCacheResult {
-  const [snapshot, setSnapshot] = useState<CohortSnapshot | null>(null);
-  const [hydrating, setHydrating] = useState(true);
+  const [saved, setSaved] = useState<{ key: string; snapshot: CohortSnapshot } | null>(null);
   const identityKey = cohortCacheKey(args);
   const lastSavedKey = useRef<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setHydrating(true);
-    readCohortSnapshot(args, {
-      buildNumber: Application.nativeBuildVersion ?? '0',
-    })
-      .then((read) => {
-        if (cancelled) return;
-        setSnapshot(read);
-        setHydrating(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setHydrating(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // identityKey is the canonical serialization of `args`; depending on
-    // `args` directly would re-fire this effect on every render because
-    // callers typically construct a fresh object literal per render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [identityKey]);
+  const { value: stored, loading } = useKeyedAsync(identityKey, () =>
+    readCohortSnapshot(args, { buildNumber: Application.nativeBuildVersion ?? '0' })
+  );
 
-  const save = useCallback((next: CohortSnapshot) => {
-    if (lastSavedKey.current === serializeSnapshot(next)) return;
-    lastSavedKey.current = serializeSnapshot(next);
-    void writeCohortSnapshot(next);
-    setSnapshot(next);
-  }, []);
+  const save = useCallback(
+    (next: CohortSnapshot) => {
+      if (lastSavedKey.current === serializeSnapshot(next)) return;
+      lastSavedKey.current = serializeSnapshot(next);
+      void writeCohortSnapshot(next);
+      setSaved({ key: identityKey, snapshot: next });
+    },
+    [identityKey]
+  );
 
-  return { snapshot, hydrating, save };
+  return {
+    snapshot: saved?.key === identityKey ? saved.snapshot : stored,
+    hydrating: loading,
+    save,
+  };
 }
 
 function serializeSnapshot(snapshot: CohortSnapshot): string {
