@@ -53,6 +53,7 @@
     "@tailwindcss/postcss": "4.3.4",
     "expo": "~58.0.23",
     "expo-alternate-app-icons": "11.0.0",
+    "expo-audio": "~58.0.11",
     "expo-auth-session": "~58.0.17",
     "expo-blur": "~58.0.5",
     "expo-build-properties": "~58.0.12",
@@ -82,6 +83,7 @@
     "expo-status-bar": "~58.0.4",
     "expo-system-ui": "~58.0.7",
     "expo-task-manager": "~58.0.14",
+    "expo-translate-text": "0.5.1",
     "expo-widgets": "~58.0.28",
     "nativewind": "preview",
     "opencc-js": "1.4.2",
@@ -141,6 +143,8 @@
   ],
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
   "patchedDependencies": {
-    "piexif-ts@2.1.0": "patches/piexif-ts@2.1.0.patch"
+    "piexif-ts@2.1.0": "patches/piexif-ts@2.1.0.patch",
+    "expo-constants@58.0.15": "patches/expo-constants@58.0.15.patch",
+    "expo-status-bar@58.0.4": "patches/expo-status-bar@58.0.4.patch"
   }
 }

@@ -1,0 +1,15 @@
+diff --git a/ios/EXConstantsObjC/EXConstantsService.m b/ios/EXConstantsObjC/EXConstantsService.m
+index f79eaae77b93b49bed5ded8498b64db71f3dd7dc..37daa5b7eee298414a88c980e26831879db26f8f 100644
+--- a/ios/EXConstantsObjC/EXConstantsService.m
++++ b/ios/EXConstantsObjC/EXConstantsService.m
+@@ -42,7 +42,9 @@ EX_REGISTER_MODULE();
+            @"executionEnvironment": EXConstantsExecutionEnvironmentBare,
+            @"statusBarHeight": @([self statusBarHeight]),
+            @"deviceName": [[self class] deviceName],
+-           @"systemFonts": [self systemFontNames],
++           // Aniseekr patch: listing every installed font took about 50 ms of the JS
++           // thread on each launch, and nothing in the app reads it.
++           @"systemFonts": @[],
+            @"debugMode": @(isDebugXCodeScheme),
+            @"isHeadless": @(NO),
+            @"manifest": EXNullIfNil([[self class] appConfig]), // Deprecated, but still used internally.

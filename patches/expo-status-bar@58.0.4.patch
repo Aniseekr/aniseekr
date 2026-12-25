@@ -1,0 +1,31 @@
+diff --git a/build/NativeStatusBarWrapper.js b/build/NativeStatusBarWrapper.js
+index 58f4bfac188aa834418833a31a3d5365563253f8..fc5f6293b3b6c3765ce7bd089959a7363b5815ec 100644
+--- a/build/NativeStatusBarWrapper.js
++++ b/build/NativeStatusBarWrapper.js
+@@ -132,22 +132,20 @@ function subscribeToVerticalBarEdge(listener) {
+             cachedVerticalBarEdge = event.edge;
+             verticalBarEdgeListeners.forEach((notify)=>notify());
+         });
+-        cachedVerticalBarEdge = undefined;
+     }
+     return ()=>{
+         verticalBarEdgeListeners.delete(listener);
+         if (verticalBarEdgeListeners.size === 0) {
+             verticalBarEdgeSubscription?.remove();
+             verticalBarEdgeSubscription = null;
+-            cachedVerticalBarEdge = undefined;
+         }
+     };
+ }
+ function getVerticalBarEdgeSnapshot() {
+-    if (cachedVerticalBarEdge === undefined) {
+-        cachedVerticalBarEdge = StatusBar.getVerticalBarEdgeIOS();
+-    }
+-    return cachedVerticalBarEdge;
++    // Aniseekr patch: asking the native side waits for the main thread, which is
++    // busy at launch and held the first screen back by about 0.4 s. The native
++    // observer sends the current edge right after subscribing, so use that.
++    return cachedVerticalBarEdge ?? null;
+ }
+ function styleToBarStyle(style = 'auto', colorScheme = Appearance?.getColorScheme() ?? 'light') {
+     if (!colorScheme) {
