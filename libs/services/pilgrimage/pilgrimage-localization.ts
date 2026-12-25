@@ -68,6 +68,10 @@ export function getPilgrimageAnimeTitles(
     spanish: null,
     french: null,
     german: null,
+    korean: null,
+    portuguese: null,
+    italian: null,
+    indonesian: null,
   };
   const ranked = getEffectiveTitleOrderSync(appLanguage).map((lang) => byLanguage[lang]);
   const primary = firstNonEmpty(...ranked, english, original, chinese, romaji) ?? '';

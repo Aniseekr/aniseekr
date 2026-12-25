@@ -7,7 +7,7 @@
 // `wiki` is set for Wikipedia text (CC BY-SA attribution), `machineTranslated`
 // for MT (the screen labels it and keeps the original one tap away).
 
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { PlatformType } from '../services/auth/types';
 import {
   localizedBundleService,
@@ -165,16 +165,20 @@ export function useLocalizedSynopsis(
       wikiSummaryService.ensure(edition, { anilistId: id, malId: mal });
   }, [wantWiki, edition, id, mal]);
 
-  if (server) return fromBundle(server, language, edition);
-  if (nativeText) {
-    // Bangumi summaries are Simplified; Taiwan readers get Traditional.
-    return {
-      text: language === 'zh-Hant' ? toTraditional(nativeText) : nativeText,
-      wiki: null,
-      machineTranslated: false,
-    };
-  }
-  // A cached wiki summary shows while the bundle loads, so nothing flickers back to English.
-  if (wikiAllowed && wiki) return { text: wiki.text, wiki, machineTranslated: false };
-  return null;
+  // Memoised: converting a synopsis to Traditional on every render is not free,
+  // and a new object each time would re-render whatever takes it.
+  return useMemo(() => {
+    if (server) return fromBundle(server, language, edition);
+    if (nativeText) {
+      // Bangumi summaries are Simplified; Taiwan readers get Traditional.
+      return {
+        text: language === 'zh-Hant' ? toTraditional(nativeText) : nativeText,
+        wiki: null,
+        machineTranslated: false,
+      };
+    }
+    // A cached wiki summary shows while the bundle loads, so nothing flickers back to English.
+    if (wikiAllowed && wiki) return { text: wiki.text, wiki, machineTranslated: false };
+    return null;
+  }, [server, nativeText, wikiAllowed, wiki, language, edition]);
 }

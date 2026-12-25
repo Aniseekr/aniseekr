@@ -297,18 +297,25 @@
       "section": {
         "animeData": "애니 데이터",
         "libraries": "오픈 소스 라이브러리",
-        "maps": "지도 및 지리 데이터"
+        "maps": "지도 및 지리 데이터",
+        "openData": "공개 데이터셋"
       },
       "source": {
+        "anidb": "여러 언어의 제목",
         "anilist": "주요 애니 메타데이터, 점수, 분기 목록",
-        "atlas": "성지순례 데이터: Aniseekr Atlas",
+        "anilistChinese": "중국어 번체 제목 · MIT",
+        "animeLists": "ID 연결",
+        "animeOfflineDatabase": "ID 연결, 분기, 장르 · ODbL 1.0",
         "annict": "일본 분기 시청 기록",
-        "bangumi": "중국어권 커뮤니티 애니 데이터베이스 및 점수",
+        "atlas": "성지순례 데이터와 앱을 위해 정리한 공개 데이터셋. 전체 출처와 라이선스",
+        "bangumi": "제목, 줄거리, 제작진, 회차 · CC BY-SA",
+        "bangumiData": "시청 링크 · CC BY 4.0",
         "carto": "성지순례 지도용 Voyager / Positron / Dark Matter 래스터 타일",
-        "jikan": "크로스 플랫폼 대체용 공개 MAL REST 미러",
         "kitsu": "애니 카탈로그 및 스트리밍 정보 모음",
         "myanimelist": "크로스 플랫폼 평점 및 커뮤니티 목록",
-        "osm": "지도 데이터 © OpenStreetMap 기여자, ODbL로 제공"
+        "osm": "지도 데이터 © OpenStreetMap 기여자, ODbL로 제공",
+        "wikidata": "제목과 사이트 간 연결 · CC0",
+        "wikipedia": "줄거리와 제목 · CC BY-SA 4.0"
       },
       "subtitle": "우리를 받쳐 주는 데이터와 도구"
     },
@@ -840,7 +847,11 @@
     "resetA11y": "앱 언어 따르기",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "기계 번역",
@@ -1190,6 +1201,7 @@
       "removeFavorite": "즐겨찾기에서 삭제",
       "scoreDistribution": "점수 분포",
       "searchOnServiceA11y": "{service}에서 검색",
+      "showMoreEntries": "나머지 {count}개 보기",
       "searchPlatformA11y": "{platform} 검색",
       "setReminder": "에피소드 알림 설정",
       "shareAnime": "애니 공유",
@@ -1215,6 +1227,25 @@
       "wikiSource": "위키백과 「{title}」 요약 · CC BY-SA",
       "machineTranslated": "기계 번역 · 원문 보기",
       "showTranslation": "번역 보기",
+      "machineTranslatedGoogle": "Google 번역 · 원문 보기",
+      "translateSynopsis": "줄거리 번역",
+      "translating": "번역 중…",
+      "characters": "캐릭터 및 성우",
+      "episodes": "에피소드",
+      "links": "링크",
+      "officialSite": "공식 사이트",
+      "bangumiSource": "데이터 출처: Bangumi · CC BY-SA",
+      "episodeNumber": "{number}화",
+      "specialEpisode": "특별편",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "Bangumi에서 모두 보기",
+      "themeSongs": "주제가",
+      "playPreview": "{title} 미리 듣기",
+      "stopPreview": "{title} 미리 듣기 중지",
+      "openOnServiceA11y": "{service}에서 열기",
+      "moreMusicServices": "다른 음악 서비스",
+      "previewCredit": "미리 듣기 제공: iTunes",
+      "showMoreRows": "나머지 {count}개 보기",
       "tags": "태그",
       "usersCount": {
         "other": "{count}명"
@@ -2087,15 +2118,12 @@
   },
   "bangumiTab": {
     "addToPlan": "볼 예정에 추가",
-    "bangumiOptions": "방영 일정 옵션",
     "clearAll": "모두 지우기",
     "defaultFolder": "기본 폴더",
     "displaySeriesWithUnknownAir": "방영 요일 미정 작품 표시",
-    "episodeReminders": "에피소드 알림",
     "filterByYear": "연도로 필터...",
     "folder": "폴더",
     "generatedWithAniseekr": "Aniseekr로 만들었어요",
-    "getNotifiedBeforeEachEpisode": "매 에피소드 방영 전에 알림 받기",
     "manageReminders": "알림 관리",
     "movie": "극장판",
     "nextYear": "다음 해",
@@ -2123,7 +2151,6 @@
     "notInterestedA11y": "관심 없음 — 이번 분기에서 숨기기",
     "restoreSkipped": "건너뛴 {count}개 되돌리기",
     "scheduling": "예약 중…",
-    "notificationSettings": "알림 시간 및 알림 설정",
     "reminderPush": {
       "title": "{title} {minutes}분 후 방영",
       "body": "Aniseekr를 열고 준비하세요."

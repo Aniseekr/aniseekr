@@ -301,18 +301,25 @@
       "section": {
         "animeData": "Dati anime",
         "libraries": "Librerie open source",
-        "maps": "Mappe e dati geografici"
+        "maps": "Mappe e dati geografici",
+        "openData": "Dati aperti"
       },
       "source": {
+        "anidb": "Titoli in molte lingue",
         "anilist": "Metadati anime principali, punteggi ed elenchi stagionali",
-        "atlas": "Dati sui pellegrinaggi: Aniseekr Atlas",
+        "anilistChinese": "Titoli in cinese tradizionale · MIT",
+        "animeLists": "Corrispondenza ID",
+        "animeOfflineDatabase": "Corrispondenza ID, stagioni e generi · ODbL 1.0",
         "annict": "Monitoraggio delle stagioni giapponesi",
-        "bangumi": "Database e punteggi anime della community cinese",
+        "atlas": "Dati sui pellegrinaggi e dati aperti raccolti per l'app. Elenco completo con licenze",
+        "bangumi": "Titoli, trame, staff ed episodi · CC BY-SA",
+        "bangumiData": "Link per guardare · CC BY 4.0",
         "carto": "Tile raster Voyager / Positron / Dark Matter per la mappa dei pellegrinaggi",
-        "jikan": "Mirror REST aperto di MAL come riserva tra piattaforme",
         "kitsu": "Catalogo anime e aggregazione dello streaming",
         "myanimelist": "Voti tra piattaforme ed elenchi della community",
-        "osm": "Dati mappa © contributori di OpenStreetMap, disponibili con licenza ODbL"
+        "osm": "Dati mappa © contributori di OpenStreetMap, disponibili con licenza ODbL",
+        "wikidata": "Titoli e collegamenti tra siti · CC0",
+        "wikipedia": "Trame e titoli · CC BY-SA 4.0"
       },
       "subtitle": "I dati e gli strumenti su cui ci basiamo"
     },
@@ -852,7 +859,11 @@
     "resetA11y": "Segui la lingua dell'app",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "traduzione automatica",
@@ -1212,6 +1223,7 @@
       "removeFavorite": "Rimuovi dai preferiti",
       "scoreDistribution": "Distribuzione dei punteggi",
       "searchOnServiceA11y": "Cerca su {service}",
+      "showMoreEntries": "Mostra altri {count}",
       "searchPlatformA11y": "Cerca su {platform}",
       "setReminder": "Imposta promemoria episodio",
       "shareAnime": "Condividi anime",
@@ -1237,6 +1249,25 @@
       "wikiSource": "Riassunto da Wikipedia: {title} · CC BY-SA",
       "machineTranslated": "Traduzione automatica · Mostra originale",
       "showTranslation": "Mostra traduzione",
+      "machineTranslatedGoogle": "Tradotto da Google · Mostra originale",
+      "translateSynopsis": "Traduci la trama",
+      "translating": "Traduzione…",
+      "characters": "Personaggi e doppiatori",
+      "episodes": "Episodi",
+      "links": "Link",
+      "officialSite": "Sito ufficiale",
+      "bangumiSource": "Dati da Bangumi · CC BY-SA",
+      "episodeNumber": "Episodio {number}",
+      "specialEpisode": "Speciale",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "Vedi tutto su Bangumi",
+      "themeSongs": "Sigle",
+      "playPreview": "Ascolta un’anteprima di {title}",
+      "stopPreview": "Interrompi l’anteprima di {title}",
+      "openOnServiceA11y": "Apri in {service}",
+      "moreMusicServices": "Altri servizi musicali",
+      "previewCredit": "Anteprime fornite da iTunes",
+      "showMoreRows": "Mostra altri {count}",
       "tags": "Tag",
       "usersCount": {
         "one": "{count} utente",
@@ -2116,15 +2147,12 @@
   },
   "bangumiTab": {
     "addToPlan": "Aggiungi a Da vedere",
-    "bangumiOptions": "Opzioni palinsesto",
     "clearAll": "Cancella tutto",
     "defaultFolder": "Cartella predefinita",
     "displaySeriesWithUnknownAir": "Mostra serie con giorno di messa in onda sconosciuto",
-    "episodeReminders": "Promemoria episodi",
     "filterByYear": "Filtra per anno...",
     "folder": "Cartella",
     "generatedWithAniseekr": "Generato con Aniseekr",
-    "getNotifiedBeforeEachEpisode": "Ricevi un avviso prima di ogni episodio",
     "manageReminders": "Gestisci promemoria",
     "movie": "Film",
     "nextYear": "Anno successivo",
@@ -2152,7 +2180,6 @@
     "notInterestedA11y": "Non mi interessa: nascondi per questa stagione",
     "restoreSkipped": "Ripristina {count} saltati",
     "scheduling": "Programmazione…",
-    "notificationSettings": "Orario promemoria e notifiche",
     "reminderPush": {
       "title": "{title} va in onda tra {minutes} min",
       "body": "Apri Aniseekr per prepararti."

@@ -309,18 +309,25 @@
       "section": {
         "animeData": "Данные об аниме",
         "libraries": "Библиотеки с открытым кодом",
-        "maps": "Карты и геоданные"
+        "maps": "Карты и геоданные",
+        "openData": "Открытые данные"
       },
       "source": {
+        "anidb": "Названия на разных языках",
         "anilist": "Основные метаданные аниме, оценки и сезонные списки",
-        "atlas": "Данные паломничества: Aniseekr Atlas",
+        "anilistChinese": "Названия на традиционном китайском · MIT",
+        "animeLists": "Сопоставление ID",
+        "animeOfflineDatabase": "Сопоставление ID, сезоны и жанры · ODbL 1.0",
         "annict": "Японские сезонные списки",
-        "bangumi": "База аниме и оценки китайского сообщества",
+        "atlas": "Данные паломничества и открытые данные, собранные для приложения. Полный список с лицензиями",
+        "bangumi": "Названия, описания, создатели и эпизоды · CC BY-SA",
+        "bangumiData": "Ссылки на просмотр · CC BY 4.0",
         "carto": "Растровые тайлы Voyager / Positron / Dark Matter для карты паломничества",
-        "jikan": "Открытое REST-зеркало MAL как запасной источник",
         "kitsu": "Каталог аниме и сводка стриминга",
         "myanimelist": "Оценки и списки сообщества",
-        "osm": "Картографические данные © участники OpenStreetMap, доступны по лицензии ODbL"
+        "osm": "Картографические данные © участники OpenStreetMap, доступны по лицензии ODbL",
+        "wikidata": "Названия и связи между сайтами · CC0",
+        "wikipedia": "Описания и названия · CC BY-SA 4.0"
       },
       "subtitle": "Данные и инструменты, на которых мы стоим"
     },
@@ -878,7 +885,11 @@
     "resetA11y": "Как язык приложения",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "машинный перевод",
@@ -1262,6 +1273,7 @@
       "removeFavorite": "Убрать из избранного",
       "scoreDistribution": "Распределение оценок",
       "searchOnServiceA11y": "Искать на {service}",
+      "showMoreEntries": "Показать ещё {count}",
       "searchPlatformA11y": "Искать на {platform}",
       "setReminder": "Напомнить о серии",
       "shareAnime": "Поделиться аниме",
@@ -1287,6 +1299,25 @@
       "wikiSource": "Краткое описание из Википедии: {title} · CC BY-SA",
       "machineTranslated": "Машинный перевод · Показать оригинал",
       "showTranslation": "Показать перевод",
+      "machineTranslatedGoogle": "Переведено Google · Показать оригинал",
+      "translateSynopsis": "Перевести описание",
+      "translating": "Перевод…",
+      "characters": "Персонажи и сэйю",
+      "episodes": "Эпизоды",
+      "links": "Ссылки",
+      "officialSite": "Официальный сайт",
+      "bangumiSource": "Данные Bangumi · CC BY-SA",
+      "episodeNumber": "Эпизод {number}",
+      "specialEpisode": "Спешл",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "Смотреть всё на Bangumi",
+      "themeSongs": "Музыкальные темы",
+      "playPreview": "Прослушать отрывок «{title}»",
+      "stopPreview": "Остановить отрывок «{title}»",
+      "openOnServiceA11y": "Открыть в {service}",
+      "moreMusicServices": "Другие музыкальные сервисы",
+      "previewCredit": "Отрывки предоставлены iTunes",
+      "showMoreRows": "Показать ещё {count}",
       "tags": "Теги",
       "usersCount": {
         "one": "{count} пользователь",
@@ -2196,15 +2227,12 @@
   },
   "bangumiTab": {
     "addToPlan": "В планы",
-    "bangumiOptions": "Параметры Bangumi",
     "clearAll": "Очистить всё",
     "defaultFolder": "Папка по умолчанию",
     "displaySeriesWithUnknownAir": "Показывать сериалы без дня выхода",
-    "episodeReminders": "Напоминания о сериях",
     "filterByYear": "Фильтр по году…",
     "folder": "Папка",
     "generatedWithAniseekr": "Создано в Aniseekr",
-    "getNotifiedBeforeEachEpisode": "Уведомлять перед каждой серией",
     "manageReminders": "Управлять напоминаниями",
     "movie": "Фильм",
     "nextYear": "Следующий год",
@@ -2232,7 +2260,6 @@
     "notInterestedA11y": "Неинтересно — скрыть в этом сезоне",
     "restoreSkipped": "Вернуть пропущенные: {count}",
     "scheduling": "Планируем…",
-    "notificationSettings": "Время напоминаний и уведомления",
     "reminderPush": {
       "title": "{title} выходит через {minutes} мин",
       "body": "Откройте Aniseekr, чтобы подготовиться."
