@@ -5,6 +5,10 @@ import {
   getBangumiDataVersion,
   subscribeBangumiData,
 } from '../libs/services/streaming/bangumi-data';
+import {
+  getWatchDataVersion,
+  subscribeWatchData,
+} from '../libs/services/streaming/watch-availability';
 
 /**
  * Re-render when the bangumi-data index (official watch pages + platform
@@ -15,6 +19,11 @@ export function useBangumiDataVersion(): number {
     void ensureBangumiData();
   }, []);
   return useSyncExternalStore(subscribeBangumiData, getBangumiDataVersion, getBangumiDataVersion);
+}
+
+/** Same for the Atlas watch data (season bundle, per-title pages). */
+export function useWatchDataVersion(): number {
+  return useSyncExternalStore(subscribeWatchData, getWatchDataVersion, getWatchDataVersion);
 }
 
 /**
