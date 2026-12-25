@@ -23,7 +23,7 @@ import { prefetchAnimeDetail, pushAnimeDetail } from '../../libs/utils/navigate-
 import { EmptyStateView } from '../common/EmptyStateView';
 import { TrendingSuggestions } from './TrendingSuggestions';
 import { ErrorStateView } from '../common/ErrorStateView';
-import { IconSize, Radius, Shadow, Spacing, Typography } from '../../constants/DesignSystem';
+import { IconSize, Radius, Shadow, Size, Spacing, Typography } from '../../constants/DesignSystem';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
 import { trackingService } from '../../libs/services/tracking/tracking-service';
@@ -1005,7 +1005,7 @@ function makeStyles(theme: ThemePalette) {
       fontWeight: '600',
     },
     filterChipsWrap: {
-      height: 46,
+      height: Size.minTouchTarget + Spacing.sm,
       paddingBottom: Spacing.sm,
       justifyContent: 'center',
     },
