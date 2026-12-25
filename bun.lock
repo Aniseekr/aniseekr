@@ -108,7 +108,6 @@
     "unrs-resolver",
   ],
   "patchedDependencies": {
-    "expo-constants@58.0.15": "patches/expo-constants@58.0.15.patch",
     "expo-status-bar@58.0.4": "patches/expo-status-bar@58.0.4.patch",
     "piexif-ts@2.1.0": "patches/piexif-ts@2.1.0.patch",
   },
