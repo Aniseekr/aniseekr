@@ -2,7 +2,14 @@ import '../libs/services/setup/crypto-polyfill';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import '../global.css';
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Stack, useNavigationContainerRef, usePathname, useRouter, useSegments } from 'expo-router';
 import { Platform } from 'react-native';
 import { runAfterInteractions } from '../libs/utils/after-interactions';
@@ -10,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as Notifications from 'expo-notifications';
+import { LaunchOverlay } from '../components/brand/LaunchOverlay';
 import { StatusToastHost } from '../components/themed/StatusToastHost';
 import { ThemeProvider } from '../context/ThemeContext';
 import { SubscriptionProvider } from '../context/SubscriptionContext';
@@ -36,6 +44,9 @@ import { titleLocalizationService } from '../libs/services/title-localization-se
 import { atlasClient } from '../libs/services/pilgrimage/atlas/atlas-client';
 import { migrateLegacyPilgrimageRecords } from '../libs/services/pilgrimage/atlas/legacy-migration';
 import { hydratePilgrimageHubSnapshotFromCache } from '../libs/services/pilgrimage/pilgrimage-hub-cache';
+import { fetchSeasonSnapshot, getSeasonSnapshotSync } from '../libs/services/atlas-browse';
+import { getAppLanguageSync } from '../libs/i18n/app-language';
+import { warmChineseConverter } from '../libs/utils/chinese-converter';
 import { CacheManager } from '../libs/services/cache/cache-manager';
 import { CacheService, STALE_RETENTION_MS } from '../libs/services/cache-service';
 import { AnimeRepository } from '../libs/repositories/anime-repository';
@@ -70,10 +81,23 @@ markRootModuleEvaluated();
 const warmedFirstPaintRows = CacheService.warmSync(AnimeRepository.firstPaintCacheKeys());
 if (__DEV__) console.log(`[CacheService] warmSync mirrored ${warmedFirstPaintRows} rows`);
 
-// Boot phases, measured from root mount. Splash hands off at 1800ms, so phase 1
-// lands just after the home screen mounts and phase 2 once it has settled.
+// Boot phases, measured from root mount: phase 1 lands after the home screen has
+// rendered and phase 2 once it has settled.
 const BOOT_PHASE_1_DELAY_MS = 2000;
 const BOOT_PHASE_2_DELAY_MS = 3500;
+
+// With no season row on the device, the overlay gives Atlas's static list this
+// long to land; past it the tab shows its skeleton.
+const FIRST_ROWS_WAIT_MS = 100;
+
+/** The landing tab has rows to show, or the network has had its chance. */
+async function firstRowsReady(): Promise<void> {
+  if (AnimeRepository.getBrowseSeasonalSync() ?? getSeasonSnapshotSync()) return;
+  await Promise.race([
+    fetchSeasonSnapshot(),
+    new Promise((resolve) => setTimeout(resolve, FIRST_ROWS_WAIT_MS)),
+  ]);
+}
 
 function runAfterInteractionsDelayed(delayMs: number, task: () => void): { cancel: () => void } {
   let idle: { cancel: () => void } | null = null;
@@ -107,7 +131,7 @@ function RootLayout() {
   );
   // MMKV makes this preference available synchronously, but navigation side
   // effects still need to wait until Expo Router's NavigationContainer is ready.
-  const onboardingDoneRef = useRef(isOnboardingCompleteSync());
+  const [onboardingDone] = useState(isOnboardingCompleteSync);
   const onboardingGateRanRef = useRef(false);
   const coldLaunchNotificationHandledRef = useRef(false);
 
@@ -148,8 +172,8 @@ function RootLayout() {
     // into the first route. Each service short-circuits when its local copy
     // is still fresh, so deferral is cheap on warm launches.
     //
-    // Phased so the tasks don't all land on the JS thread at once: the splash
-    // (1.8s) and the AniList home prefetch own the first 1.5s; phase 1 is cheap
+    // Phased so the tasks don't all land on the JS thread at once: the landing
+    // tab and the home prefetch own the first second; phase 1 is cheap
     // service init once the home screen is in; phase 2 is the heavy network /
     // SQLite refreshes after the first screen has settled.
     const handles = [
@@ -232,18 +256,15 @@ function RootLayout() {
   // getLastNotificationResponseAsync on cold launch, so dedupe by identifier.
   // The Discover tab is also pathname '/', so tell them apart by its (tabs) segment.
   const onLaunchSplash = pathname === '/' && segments[0] !== '(tabs)';
-  const onLaunchSplashRef = useRef(onLaunchSplash);
-  onLaunchSplashRef.current = onLaunchSplash;
   const pendingNotificationHrefRef = useRef<string | null>(null);
   const handledNotificationIdRef = useRef<string | null>(null);
-  const routeNotificationRef = useRef((_response: Notifications.NotificationResponse) => {});
-  routeNotificationRef.current = (response) => {
+  const routeNotification = useEffectEvent((response: Notifications.NotificationResponse) => {
     const notificationId = response.notification.request.identifier;
     if (notificationId && handledNotificationIdRef.current === notificationId) return;
     const target = routeForNotificationResponse(response);
     if (!target) return;
     handledNotificationIdRef.current = notificationId;
-    if (onLaunchSplashRef.current) {
+    if (onLaunchSplash) {
       pendingNotificationHrefRef.current = target;
       return;
     }
@@ -253,12 +274,12 @@ function RootLayout() {
     } catch (e) {
       console.warn('[Notifications] failed to route', target, e);
     }
-  };
+  });
 
   useEffect(() => {
     if (!rootNavigationReady) return;
     const sub = Notifications.addNotificationResponseReceivedListener((response) =>
-      routeNotificationRef.current(response)
+      routeNotification(response)
     );
     return () => sub.remove();
   }, [rootNavigationReady]);
@@ -268,9 +289,14 @@ function RootLayout() {
     if (!rootNavigationReady || coldLaunchNotificationHandledRef.current) return;
     coldLaunchNotificationHandledRef.current = true;
     void Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response) routeNotificationRef.current(response);
+      if (response) routeNotification(response);
     });
   }, [rootNavigationReady]);
+
+  // The first conversion would build its dictionary in one go; do it in slices.
+  useEffect(() => {
+    if (!onLaunchSplash) void warmChineseConverter(getAppLanguageSync());
+  }, [onLaunchSplash]);
 
   // Splash replaced itself with the landing tab: now push the held target.
   useEffect(() => {
@@ -288,7 +314,7 @@ function RootLayout() {
     if (onboardingGateRanRef.current) return;
     const gate = resolveOnboardingGate({
       rootNavigationReady,
-      onboardingComplete: onboardingDoneRef.current,
+      onboardingComplete: onboardingDone,
       pathname,
     });
     if (!gate.evaluated) return;
@@ -296,11 +322,12 @@ function RootLayout() {
     if (gate.redirectToOnboarding) {
       router.replace('/onboarding');
     }
-  }, [pathname, rootNavigationReady, router]);
+  }, [onboardingDone, pathname, rootNavigationReady, router]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardProvider>
+      {/* Preloading opens and closes a real keyboard at launch: ~0.45 s of the main thread. */}
+      <KeyboardProvider preload={false}>
         <SafeAreaProvider>
           <ThemeProvider>
             <I18nProvider>
@@ -320,6 +347,9 @@ function RootLayout() {
                   <Stack.Screen name="index" />
                 </Stack>
                 <StatusToastHost />
+                {onboardingDone ? (
+                  <LaunchOverlay landed={!onLaunchSplash} ready={firstRowsReady} />
+                ) : null}
               </SubscriptionProvider>
             </I18nProvider>
           </ThemeProvider>

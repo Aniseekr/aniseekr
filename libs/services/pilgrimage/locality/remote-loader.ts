@@ -1,3 +1,4 @@
+import { atlasFetch } from '@/libs/services/atlas-static';
 import type { LocalIntelFile } from '@/libs/services/pilgrimage/local-intel/types';
 import {
   bundledLocalityDataLoader,
@@ -56,7 +57,7 @@ export class RemoteLocalityDataLoader implements LocalityDataLoader {
 
   constructor(
     private readonly bundled: BundledLocalityDataLoader = bundledLocalityDataLoader,
-    private readonly fetchImpl: Fetch = (url, init) => fetch(url, init),
+    private readonly fetchImpl: Fetch = atlasFetch,
     private readonly now: () => number = Date.now
   ) {}
 
@@ -89,10 +90,13 @@ export class RemoteLocalityDataLoader implements LocalityDataLoader {
     return this.inFlight;
   }
 
+  isDue(): boolean {
+    return this.now() - Number(kvGet(KEY_CHECKED_AT) ?? 0) >= FRESHNESS_MS;
+  }
+
   private async revalidate(): Promise<LocalityDataEnvelope> {
     const current = this.loadInitial();
-    const checkedAt = Number(kvGet(KEY_CHECKED_AT) ?? 0);
-    if (this.now() - checkedAt < FRESHNESS_MS) return current;
+    if (!this.isDue()) return current;
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -124,9 +128,7 @@ export class RemoteLocalityDataLoader implements LocalityDataLoader {
 }
 
 /** Remote payload → validated envelope, or null for anything this build cannot trust. */
-function parsePayload(
-  raw: string | null
-): {
+function parsePayload(raw: string | null): {
   envelope: LocalityDataEnvelope;
   animeTourism88: AnimeTourism88SourceFile;
   revision: number;

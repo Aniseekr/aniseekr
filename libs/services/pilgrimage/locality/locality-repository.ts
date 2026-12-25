@@ -22,7 +22,6 @@ import type {
   PlaceRole,
 } from '@/libs/services/pilgrimage/locality/types';
 import { remoteLocalityDataLoader } from '@/libs/services/pilgrimage/locality/remote-loader';
-import { validateLocalityDataEnvelope } from '@/libs/services/pilgrimage/locality/validator';
 
 /** Validated synchronous queries over the current locality snapshot. */
 export class LocalityRepositoryImpl implements LocalityRepository {
@@ -32,7 +31,9 @@ export class LocalityRepositoryImpl implements LocalityRepository {
   constructor(private readonly loader: LocalityDataLoader) {}
 
   getSnapshot(): LocalityDataEnvelope {
-    this.snapshot ??= validateLocalityDataEnvelope(this.loader.loadInitial());
+    // Loaders hand over an envelope they have validated; doing it again here
+    // cost about 75 ms on the JS thread the first time a screen read it.
+    this.snapshot ??= this.loader.loadInitial();
     return this.snapshot;
   }
 
@@ -171,9 +172,12 @@ export class LocalityRepositoryImpl implements LocalityRepository {
   }
 
   async refresh(): Promise<void> {
-    const current = this.getSnapshot();
-    const candidate = validateLocalityDataEnvelope(await this.loader.loadLatest());
-    if (candidate === current) return;
+    // Nothing new to fetch: leave the snapshot to load when a screen first reads
+    // it. Loading it here parsed and validated about 1.5 MB on the JS thread
+    // (some 200 ms) a few seconds into every launch.
+    if (this.loader.isDue && !this.loader.isDue()) return;
+    const candidate = await this.loader.loadLatest();
+    if (candidate === this.snapshot) return;
     this.snapshot = candidate;
     for (const listener of this.listeners) listener();
   }
