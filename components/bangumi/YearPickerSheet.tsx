@@ -6,6 +6,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Radius, Size, Spacing, Typography } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
+import { loadUserPrefsSync } from '../../libs/services/user-prefs';
 import type { Season } from '../../libs/utils/season-utils';
 import {
   ThemedBottomSheet,
@@ -33,6 +34,12 @@ const SEASONS = {
   SUMMER: 'rate.summer',
   FALL: 'rate.fall',
 } as const;
+const SEASON_RANGES = {
+  WINTER: 'rate.seasonRange.winter',
+  SPRING: 'rate.seasonRange.spring',
+  SUMMER: 'rate.seasonRange.summer',
+  FALL: 'rate.seasonRange.fall',
+} as const;
 export const YearPickerSheet = memo(function YearPickerSheet({
   visible,
   selectedYear,
@@ -48,6 +55,8 @@ export const YearPickerSheet = memo(function YearPickerSheet({
   const { theme } = useTheme();
   const t = useT();
   const [search, setSearch] = useState('');
+  // Read once per open: the sheet mounts each time it is shown.
+  const [showMonths] = useState(() => loadUserPrefsSync().showSeasonMonths);
   const years = useMemo(
     () =>
       Array.from({ length: maxYear - minYear + 1 }, (_, index) => maxYear - index).filter((year) =>
@@ -71,22 +80,37 @@ export const YearPickerSheet = memo(function YearPickerSheet({
             />
           </View>
           {selectedSeason && onSeasonSelect ? (
-            <ThemedSurface radius={Radius.lg} style={styles.seasons}>
-              {(Object.keys(SEASONS) as Season[]).map((season) => (
-                <View key={season} style={styles.grow}>
-                  <ThemedButton
-                    size="sm"
-                    fullWidth
-                    shape="rounded"
-                    label={t(SEASONS[season])}
-                    textStyle={styles.seasonLabel}
-                    haptic="selection"
-                    variant={selectedSeason === season ? 'primary' : 'ghost'}
-                    onPress={() => onSeasonSelect(season)}
-                  />
+            <View>
+              <ThemedSurface radius={Radius.lg} style={styles.seasons}>
+                {(Object.keys(SEASONS) as Season[]).map((season) => (
+                  <View key={season} style={styles.grow}>
+                    <ThemedButton
+                      size="sm"
+                      fullWidth
+                      shape="rounded"
+                      label={t(SEASONS[season])}
+                      textStyle={styles.seasonLabel}
+                      haptic="selection"
+                      variant={selectedSeason === season ? 'primary' : 'ghost'}
+                      onPress={() => onSeasonSelect(season)}
+                    />
+                  </View>
+                ))}
+              </ThemedSurface>
+              {showMonths ? (
+                <View style={styles.ranges}>
+                  {(Object.keys(SEASON_RANGES) as Season[]).map((season) => (
+                    <ThemedText
+                      key={season}
+                      variant="caption"
+                      tone={selectedSeason === season ? 'primary' : 'secondary'}
+                      style={styles.range}>
+                      {t(SEASON_RANGES[season])}
+                    </ThemedText>
+                  ))}
                 </View>
-              ))}
-            </ThemedSurface>
+              ) : null}
+            </View>
           ) : null}
           <TextInput
             value={search}
@@ -153,6 +177,8 @@ const styles = StyleSheet.create({
   seasons: { flexDirection: 'row', padding: 3 },
   // Compact button padding keeps all four labels visible; the line box keeps taps at 44pt.
   seasonLabel: { ...Typography.bodySmall, lineHeight: Size.minTouchTarget },
+  ranges: { flexDirection: 'row', paddingHorizontal: 3, paddingTop: Spacing.xs },
+  range: { flex: 1, textAlign: 'center' },
   grow: { flex: 1 },
   search: {
     ...Typography.bodyMedium,

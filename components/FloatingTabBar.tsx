@@ -17,9 +17,9 @@ import {
   CAPS_TRACKING,
   Radius,
   Shadow,
+  Spacing,
   TabBar as TabBarTokens,
   Typography,
-  bottomPad,
 } from '../constants/DesignSystem';
 import { isCjkLabel } from '../libs/i18n/script';
 import { useUiLanguage } from '../libs/i18n/ui-language';
@@ -35,6 +35,7 @@ import {
 import { Springs } from '../libs/animations/presets';
 import { CapsText } from './themed/CapsText';
 import { readableTextOn, withAlpha } from './themed/contrast';
+import { loadUserPrefsSync, subscribeUserPrefs } from '../libs/services/user-prefs';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 type FloatingTabBarProps = BottomTabBarProps & {
@@ -82,14 +83,15 @@ export default function FloatingTabBar({
     isFloatingTabBarHidden,
     isFloatingTabBarHidden
   );
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [glass, setGlass] = useState(() => loadUserPrefsSync().glassTabBar);
+  useEffect(() => subscribeUserPrefs((prefs) => setGlass(prefs.glassTabBar)), []);
+  const styles = useMemo(() => makeStyles(theme, glass), [theme, glass]);
   const blurTint =
     effectiveMode === 'light' ? 'systemThickMaterialLight' : 'systemThickMaterialDark';
 
-  const bottomMargin = Platform.select({
-    ios: bottomPad(insets),
-    android: bottomPad(insets),
-  });
+  // Sits just above the home indicator (which fills the lower part of the
+  // inset); devices with no inset keep a small gap.
+  const bottomMargin = Math.max(insets.bottom - Spacing.xs, Spacing.sm);
 
   const visibleRouteOrder = useMemo(
     () =>
@@ -203,6 +205,7 @@ export default function FloatingTabBar({
               <TabItem
                 key={route.key}
                 isFocused={isFocused}
+                glass={glass}
                 label={typeof label === 'string' ? label : ''}
                 onPress={onPress}
                 onLongPress={onLongPress}
@@ -227,14 +230,23 @@ interface TabItemProps {
   renderIcon?: (props: { focused: boolean; color: string; size: number }) => React.ReactNode;
   /** Room the focused tab may take; 0 until the row is measured. */
   maxWidth: number;
+  glass: boolean;
 }
 
-function TabItem({ isFocused, label, onPress, onLongPress, renderIcon, maxWidth }: TabItemProps) {
+function TabItem({
+  isFocused,
+  label,
+  onPress,
+  onLongPress,
+  renderIcon,
+  maxWidth,
+  glass,
+}: TabItemProps) {
   const [labelWidth, setLabelWidth] = useState(0);
   const pressScale = useSharedValue(1);
   const focusProgress = useSharedValue(isFocused ? 1 : 0);
   const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = useMemo(() => makeStyles(theme, glass), [theme, glass]);
   const labelTracking = isCjkLabel(label, useUiLanguage()) ? 0 : CAPS_TRACKING;
   // v6: the active tab is a solid accent tag (the web nav's current-page tag);
   // its label/icon pick whichever ink reads on the accent.
@@ -273,10 +285,10 @@ function TabItem({ isFocused, label, onPress, onLongPress, renderIcon, maxWidth 
   }));
 
   const handlePressIn = () => {
-    pressScale.value = withSpring(0.94, Springs.press);
+    pressScale.set(withSpring(0.94, Springs.press));
   };
   const handlePressOut = () => {
-    pressScale.value = withSpring(1, PRESS_OUT_SPRING);
+    pressScale.set(withSpring(1, PRESS_OUT_SPRING));
   };
 
   return (
@@ -328,8 +340,9 @@ function TabItem({ isFocused, label, onPress, onLongPress, renderIcon, maxWidth 
   );
 }
 
-const makeStyles = (theme: ThemePalette) =>
-  StyleSheet.create({
+const makeStyles = (theme: ThemePalette, glass: boolean) => {
+  const barRadius = glass ? Radius.full : Radius.tabBar;
+  return StyleSheet.create({
     container: {
       position: 'absolute',
       left: PILL_HORIZONTAL_MARGIN,
@@ -338,7 +351,7 @@ const makeStyles = (theme: ThemePalette) =>
     },
     pill: {
       width: '100%',
-      borderRadius: Radius.tabBar,
+      borderRadius: barRadius,
       overflow: 'hidden',
       paddingHorizontal: PILL_INNER_PADDING,
       height: TabBarTokens.height,
@@ -348,11 +361,12 @@ const makeStyles = (theme: ThemePalette) =>
       ...StyleSheet.absoluteFill,
       // 78% alpha overlay on the theme's secondary surface so the bar visibly
       // belongs to the active palette without losing the glass-blur effect.
-      backgroundColor: `${theme.background.secondary}C7`,
+      // The opt-in glass look drops to 45% so the blur shows through.
+      backgroundColor: withAlpha(theme.background.secondary, glass ? 0.45 : 0.78),
     },
     pillBorder: {
       ...StyleSheet.absoluteFill,
-      borderRadius: Radius.tabBar,
+      borderRadius: barRadius,
       borderWidth: Ink.hairline,
       borderColor: withAlpha(theme.text.primary, 0.22),
     },
@@ -364,7 +378,7 @@ const makeStyles = (theme: ThemePalette) =>
     },
     tabPill: {
       height: TAB_HEIGHT,
-      borderRadius: Radius.sm,
+      borderRadius: glass ? Radius.full : Radius.sm,
       flexDirection: 'row',
       alignItems: 'center',
       overflow: 'hidden',
@@ -390,3 +404,4 @@ const makeStyles = (theme: ThemePalette) =>
       opacity: 0,
     },
   });
+};
