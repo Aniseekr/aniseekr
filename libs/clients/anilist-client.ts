@@ -13,6 +13,7 @@
 import { DataSourceError, isRequestTimeout } from '../services/data-sources/data-source-error';
 import { acquirePlatformSlot, fetchWithTimeout, registerHttpBlock } from './http-utils';
 import { Logger } from '../utils/logger';
+import { QueryClient } from '../services/query-client';
 
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
 const ANILIST_USER_AGENT = 'Aniseekr/1.0 (https://github.com/Aniseekr)';
@@ -176,6 +177,85 @@ const MEDIA_FRAGMENT = `
 `;
 
 /**
+ * Everything the app reads about one work, in one request: the detail screen,
+ * its staff / relations / streaming / score sections and the legacy detail
+ * facade all share this document. AniList allows 30 requests a minute; a detail
+ * page that asked five times ran the budget out after a handful of pages.
+ *
+ * Each related work carries its own relation ids so a prequel chain can be
+ * walked two steps without another request.
+ */
+export const ANILIST_DETAIL_QUERY = `
+  query ($id: Int, $idMal: Int) {
+    Media(id: $id, idMal: $idMal, type: ANIME) {
+      id
+      idMal
+      title { romaji english native userPreferred }
+      synonyms
+      description
+      format
+      episodes
+      duration
+      status
+      season
+      seasonYear
+      averageScore
+      meanScore
+      popularity
+      coverImage { large extraLarge color }
+      bannerImage
+      genres
+      tags { name rank description category isMediaSpoiler }
+      studios(isMain: true) { nodes { name isAnimationStudio } }
+      startDate { year month day }
+      nextAiringEpisode { airingAt episode }
+      isAdult
+      stats { scoreDistribution { score amount } }
+      externalLinks { site url type }
+      staff(sort: RELEVANCE, perPage: 25) {
+        edges {
+          role
+          node {
+            id
+            name { full native }
+            image { large }
+          }
+        }
+      }
+      characters(sort: [ROLE, RELEVANCE], perPage: 12) {
+        edges {
+          node { id name { full native } image { large } }
+          voiceActors(language: JAPANESE, sort: [RELEVANCE]) { name { full native } }
+        }
+      }
+      relations {
+        edges {
+          relationType
+          node {
+            id
+            idMal
+            title { userPreferred romaji english native }
+            type
+            format
+            coverImage { medium }
+            startDate { year }
+            relations {
+              edges {
+                relationType
+                node { id idMal type title { userPreferred } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+/** One copy of each detail document for five minutes, shared by every caller. */
+const detailDocuments = new QueryClient();
+
+/**
  * Lightweight AniList GraphQL transport. Stateless aside from the optional
  * bearer token. Construct ad-hoc or share a single instance — there is no
  * connection pool or caching state to worry about.
@@ -297,6 +377,18 @@ export class AniListClient {
 
   static __setDefaultForTests(instance: AniListClient | null): void {
     AniListClient.defaultInstance = instance;
+    detailDocuments.invalidateAll();
+  }
+
+  /** The shared detail document for one work, asked for once however many callers want it. */
+  static detailDocument<T>(variables: { id?: number; idMal?: number }): Promise<T> {
+    return detailDocuments.fetch(
+      {
+        name: 'aniListDetailDocument',
+        params: { id: variables.id ?? '', idMal: variables.idMal ?? '' },
+      },
+      () => AniListClient.getDefaultInstance().query<T>(ANILIST_DETAIL_QUERY, variables)
+    );
   }
 
   static async getTopAnime(
@@ -513,20 +605,19 @@ export class AniListClient {
   }
 
   static async getAnimeDetails(id: number): Promise<AniListAnime> {
-    const query = `
-      query ($id: Int) {
-        Media(id: $id, type: ANIME) {
-          ...mediaFields
-          description
-          startDate { year month day }
-        }
-      }
-      ${MEDIA_FRAGMENT}
-    `;
-    const data = await AniListClient.getDefaultInstance().query<{ Media: AniListAnime }>(query, {
-      id,
-    });
-    return data.Media;
+    const data = await AniListClient.detailDocument<{
+      Media: (AniListAnime & Record<string, unknown>) | null;
+    }>({ id });
+    if (!data.Media) return data.Media as unknown as AniListAnime;
+    // The sections the detail screen loads on its own stay out of the kept copy.
+    const {
+      staff: _staff,
+      relations: _relations,
+      stats: _stats,
+      externalLinks: _links,
+      ...media
+    } = data.Media;
+    return media as AniListAnime;
   }
 
   static async getGenres(): Promise<string[]> {

@@ -12,21 +12,31 @@
 import { kvGet, kvRemove, kvSet } from './storage/app-storage';
 
 export type RateLimiterChannel =
-  'anilist' | 'jikan' | 'bangumi' | 'annict' | 'kitsu' | 'shikimori' | 'simkl' | 'rss' | 'traceMoe';
+  'anilist' | 'mal' | 'bangumi' | 'annict' | 'kitsu' | 'shikimori' | 'simkl' | 'rss' | 'traceMoe';
 
 export interface RateLimiterChannelConfig {
   minIntervalMs: number;
   /** Optional rolling cap: at most `maxPerWindow` requests per `windowMs`. */
   maxPerWindow?: number;
   windowMs?: number;
+  /** Window slots background requests may not use, kept for what the user taps. */
+  backgroundReserve?: number;
 }
+
+/**
+ * `user`: something on screen is waiting for it. `background`: enrichment
+ * nobody asked for yet (localized titles, synopsis). Background requests go
+ * after every waiting user request and leave `backgroundReserve` slots of the
+ * window untouched.
+ */
+export type RequestPriority = 'user' | 'background';
 
 const DEFAULT_CHANNELS: Record<RateLimiterChannel, RateLimiterChannelConfig> = {
   // AniList documents 90/min but runs degraded at 30/min per IP. The 666 ms
   // gap keeps a detail screen's 5-query burst quick; the window cap keeps a
   // sustained run under 30/min with headroom for another device on the IP.
-  anilist: { minIntervalMs: 666, maxPerWindow: 25, windowMs: 60_000 },
-  jikan: { minIntervalMs: 350 },
+  anilist: { minIntervalMs: 666, maxPerWindow: 25, windowMs: 60_000, backgroundReserve: 8 },
+  mal: { minIntervalMs: 350 },
   bangumi: { minIntervalMs: 333 },
   annict: { minIntervalMs: 500 },
   kitsu: { minIntervalMs: 333 },
@@ -70,6 +80,25 @@ function persistCooldown(channel: RateLimiterChannel, until: number): void {
   }
 }
 
+interface Waiter {
+  priority: RequestPriority;
+  deadline: number;
+  /** Set when the waiter first reaches the head of its lane. */
+  startedAt?: number;
+  /** Timed out or already answered: the pump skips it without spending a slot. */
+  done: boolean;
+  resolve: (waitedMs: number) => void;
+  reject: (error: unknown) => void;
+}
+
+interface Lanes {
+  user: Waiter[];
+  background: Waiter[];
+  pumping: boolean;
+  /** Wakes a pump that is asleep for a background waiter when a user one arrives. */
+  wake?: () => void;
+}
+
 export class RateLimitWaitError extends Error {
   constructor(readonly retryAfterMs: number) {
     super('Rate limiter wait exceeds request budget');
@@ -81,15 +110,15 @@ export class RateLimiter {
   private readonly configs: Record<RateLimiterChannel, RateLimiterChannelConfig>;
   private readonly state: Map<RateLimiterChannel, ChannelState> = new Map();
   /**
-   * Per-channel tail of an ordered promise chain. Each `waitForAvailability`
-   * call hooks itself onto the previous tail so a `Promise.all([...20 calls])`
-   * burst truly serialises: caller N can't read `nextAvailableAt` until N-1
-   * has finished its slot and updated state. Without this, all 20 callers
-   * read the same starting state in the same microtask, all skip the sleep,
-   * and fire concurrently at the upstream — which is exactly what caused the
-   * Discovery genre-image burst to 429 against AniList and cache empty images.
+   * Waiters per channel, served one at a time by `pump`. Serving one at a
+   * time is what makes a `Promise.all([...20 calls])` burst truly serialise:
+   * caller N+1 is only looked at after caller N has recorded its slot.
+   * Without that, all 20 callers read the same starting state, all skip the
+   * sleep, and fire concurrently at the upstream — which is exactly what
+   * caused the Discovery genre-image burst to 429 against AniList and cache
+   * empty images.
    */
-  private readonly queues: Map<RateLimiterChannel, Promise<void>> = new Map();
+  private readonly lanes: Map<RateLimiterChannel, Lanes> = new Map();
   /** Optional override for `Date.now()` so tests can drive virtual time. */
   private nowFn: () => number = Date.now;
   /** Optional override for `setTimeout` so tests can drive virtual time. */
@@ -137,87 +166,155 @@ export class RateLimiter {
    * Returns the number of milliseconds the caller waited (useful for tests
    * and telemetry; production callers can ignore).
    *
-   * Concurrent calls (e.g. `Promise.all`) are serialised by hooking each
-   * new caller onto a per-channel promise chain. Caller N+1's slot only
-   * starts once caller N has updated `nextAvailableAt`, so the second
-   * caller sees the first caller's footprint and waits.
+   * Concurrent calls (e.g. `Promise.all`) are serialised: one waiter is
+   * served at a time, `user` waiters before `background` ones.
    */
-  async waitForAvailability(channel: RateLimiterChannel, maxWaitMs = Infinity): Promise<number> {
+  waitForAvailability(
+    channel: RateLimiterChannel,
+    maxWaitMs = Infinity,
+    priority: RequestPriority = 'user'
+  ): Promise<number> {
     const config = this.configs[channel];
     if (!config) {
-      throw new Error(`Unknown rate-limiter channel: ${channel}`);
+      return Promise.reject(new Error(`Unknown rate-limiter channel: ${channel}`));
     }
-    const deadline = this.nowFn() + maxWaitMs;
     const remaining = this.getCooldownRemaining(channel);
-    if (remaining > maxWaitMs) throw new RateLimitWaitError(remaining);
-    const previous = this.queues.get(channel) ?? Promise.resolve();
-    const current = previous.then(() => this.takeSlot(channel, config, deadline));
-    // Swallow any rejection so the chain doesn't latch onto an error and
-    // poison every subsequent caller. The caller of `current` still receives
-    // the rejection.
-    this.queues.set(
-      channel,
-      current.then(
-        () => undefined,
-        () => undefined
-      )
-    );
-    if (!Number.isFinite(maxWaitMs)) return current;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const expired = new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new RateLimitWaitError(this.getCooldownRemaining(channel))),
-        maxWaitMs
-      );
+    if (remaining > maxWaitMs) return Promise.reject(new RateLimitWaitError(remaining));
+
+    let lanes = this.lanes.get(channel);
+    if (!lanes) {
+      lanes = { user: [], background: [], pumping: false };
+      this.lanes.set(channel, lanes);
+    }
+    const queue = lanes;
+    return new Promise<number>((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const waiter: Waiter = {
+        priority,
+        deadline: this.nowFn() + maxWaitMs,
+        done: false,
+        resolve: (waitedMs) => {
+          clearTimeout(timer);
+          waiter.done = true;
+          resolve(waitedMs);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          waiter.done = true;
+          reject(error);
+        },
+      };
+      if (Number.isFinite(maxWaitMs)) {
+        timer = setTimeout(
+          () => waiter.reject(new RateLimitWaitError(this.getCooldownRemaining(channel))),
+          maxWaitMs
+        );
+      }
+      queue[priority].push(waiter);
+      if (priority === 'user') queue.wake?.();
+      void this.pump(channel, config, queue);
     });
+  }
+
+  /** Earliest time `priority` may send on this channel, given what is recorded. */
+  private slotTarget(
+    channel: RateLimiterChannel,
+    config: RateLimiterChannelConfig,
+    priority: RequestPriority,
+    now: number
+  ): number {
+    const state = this.state.get(channel);
+    const target = state?.nextAvailableAt ?? 0;
+    const { maxPerWindow, windowMs } = config;
+    if (maxPerWindow === undefined || windowMs === undefined) return target;
+    const cap =
+      priority === 'background'
+        ? Math.max(1, maxPerWindow - (config.backgroundReserve ?? 0))
+        : maxPerWindow;
+    const recent = (state?.recent ?? []).filter((t) => t > now - windowMs);
+    if (recent.length < cap) return target;
+    return Math.max(target, recent[recent.length - cap] + windowMs);
+  }
+
+  private async pump(
+    channel: RateLimiterChannel,
+    config: RateLimiterChannelConfig,
+    lanes: Lanes
+  ): Promise<void> {
+    if (lanes.pumping) return;
+    lanes.pumping = true;
     try {
-      return await Promise.race([current, expired]);
+      for (;;) {
+        while (lanes.user[0]?.done) lanes.user.shift();
+        while (lanes.background[0]?.done) lanes.background.shift();
+        const waiter = lanes.user[0] ?? lanes.background[0];
+        if (!waiter) return;
+        const now = this.nowFn();
+        waiter.startedAt ??= now;
+        const target = this.slotTarget(channel, config, waiter.priority, now);
+        if (now > waiter.deadline || target > waiter.deadline) {
+          waiter.reject(new RateLimitWaitError(Math.max(0, target - now)));
+          continue;
+        }
+        if (target > now) {
+          // A background waiter's sleep ends early when a user request arrives.
+          const woken =
+            waiter.priority === 'background'
+              ? new Promise<void>((resolve) => {
+                  lanes.wake = resolve;
+                })
+              : null;
+          await (woken
+            ? Promise.race([this.sleep(target - now), woken])
+            : this.sleep(target - now));
+          lanes.wake = undefined;
+          continue;
+        }
+
+        // Record this request — the next one must wait `minIntervalMs` from now.
+        const latest = this.state.get(channel);
+        const { maxPerWindow, windowMs } = config;
+        this.state.set(channel, {
+          nextAvailableAt: Math.max(latest?.nextAvailableAt ?? 0, now + config.minIntervalMs),
+          cooldownUntil: latest?.cooldownUntil ?? 0,
+          recent:
+            maxPerWindow !== undefined
+              ? [
+                  ...(latest?.recent ?? []).filter(
+                    (t) => windowMs === undefined || t > now - windowMs
+                  ),
+                  now,
+                ].slice(-maxPerWindow)
+              : undefined,
+        });
+        waiter.resolve(now - waiter.startedAt);
+      }
     } finally {
-      clearTimeout(timer);
+      lanes.pumping = false;
     }
   }
 
-  private async takeSlot(
-    channel: RateLimiterChannel,
-    config: RateLimiterChannelConfig,
-    deadline: number
-  ): Promise<number> {
-    const startedAt = this.nowFn();
+  /**
+   * The upstream's own count of requests left in its window (from response
+   * headers). When it is lower than ours — another device on the same IP, or
+   * a tighter limit than documented — the window is filled up to match, so
+   * the next requests slow down before the upstream answers 429.
+   */
+  noteQuota(channel: RateLimiterChannel, remaining: number): void {
+    const config = this.configs[channel];
+    const { maxPerWindow, windowMs } = config ?? {};
+    if (maxPerWindow === undefined || windowMs === undefined) return;
+    if (!Number.isFinite(remaining) || remaining < 0) return;
+    const now = this.nowFn();
     const state = this.state.get(channel);
-    let target = state?.nextAvailableAt ?? 0;
-    const { maxPerWindow, windowMs } = config;
-    const recent = (state?.recent ?? []).filter(
-      (t) => windowMs === undefined || t > startedAt - windowMs
-    );
-    if (maxPerWindow !== undefined && windowMs !== undefined && recent.length >= maxPerWindow) {
-      target = Math.max(target, recent[recent.length - maxPerWindow] + windowMs);
-    }
-
-    if (startedAt > deadline || target > deadline) {
-      throw new RateLimitWaitError(Math.max(0, target - startedAt));
-    }
-    let completedAt = startedAt;
-    while (target > completedAt) {
-      await this.sleep(target - completedAt);
-      completedAt = this.nowFn();
-      target = this.state.get(channel)?.nextAvailableAt ?? 0;
-      if (target > deadline) throw new RateLimitWaitError(target - completedAt);
-    }
-
-    // Record this request — next call must wait `minIntervalMs` from now.
-    const latest = this.state.get(channel);
+    const recent = (state?.recent ?? []).filter((t) => t > now - windowMs);
+    const used = maxPerWindow - Math.min(Math.floor(remaining), maxPerWindow);
+    if (recent.length >= used) return;
     this.state.set(channel, {
-      nextAvailableAt: Math.max(latest?.nextAvailableAt ?? 0, completedAt + config.minIntervalMs),
-      cooldownUntil: latest?.cooldownUntil ?? 0,
-      recent:
-        maxPerWindow !== undefined
-          ? [
-              ...recent.filter((t) => windowMs === undefined || t > completedAt - windowMs),
-              completedAt,
-            ].slice(-maxPerWindow)
-          : undefined,
+      nextAvailableAt: state?.nextAvailableAt ?? 0,
+      cooldownUntil: state?.cooldownUntil ?? 0,
+      recent: [...recent, ...Array<number>(used - recent.length).fill(now)],
     });
-    return completedAt - startedAt;
   }
 
   /**
@@ -267,7 +364,7 @@ export class RateLimiter {
   /** Clear all state. */
   reset(): void {
     this.state.clear();
-    this.queues.clear();
+    this.lanes.clear();
     this.nowFn = Date.now;
     this.sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     for (const channel of CHANNELS) kvRemove(COOLDOWN_KEY_PREFIX + channel);

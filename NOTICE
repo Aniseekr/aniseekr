@@ -38,14 +38,19 @@ belongs to its respective providers and is governed by their own terms.
       Pilgrimage data: Aniseekr Atlas, maintained for Aniseekr and served
       from https://atlas.aniseekr.moe. The app ships no third-party scene
       screenshots; reference frames are imported by the user.
+      Atlas also compiles open datasets for the app (titles, synopses, staff,
+      episodes, ID mappings, season lists) from Bangumi (CC BY-SA), Wikipedia
+      (CC BY-SA 4.0), Wikidata (CC0), anime-offline-database (ODbL 1.0),
+      bangumi-data (CC BY 4.0), AniDB, soruly/anilist-chinese (MIT) and
+      Fribb/anime-lists. Full list: https://atlas.aniseekr.moe/
 
   - Bangumi (bgm.tv)            https://bangumi.github.io/api/
   - AniList                     https://docs.anilist.co/
-  - MyAnimeList (via Jikan)     https://jikan.moe/
+  - MyAnimeList (list sync only) https://myanimelist.net/apiconfig/references/api/v2
   - Kitsu                       https://kitsu.docs.apiary.io/
   - Annict                      https://developers.annict.com/
   - Simkl                       https://simkl.docs.apiary.io/
-  - Shikimori                   https://shikimori.one/api/doc
+  - Shikimori                   https://shikimori.io/api/doc
   - Anime Tourism 88            https://animetourism88.com/
 
 These are queried at runtime; their data is not redistributed inside this

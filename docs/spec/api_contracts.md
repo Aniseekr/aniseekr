@@ -118,57 +118,9 @@ query ($page: Int, $perPage: Int = 20) {
 
 ---
 
-## 2. MAL via Jikan (REST)
+## 2. MAL official API v2 (REST)
 
-| Property | Value |
-|---|---|
-| Base URL | `https://api.jikan.moe/v4` |
-| Auth | None |
-| Rate Limit | 3 req/sec, 60 req/min. Channel: `jikan`. Min interval 350ms. |
-| Quirks | 429 → exponential backoff (max 3 retries: 1s, 2s, 4s). SFW filter via `?sfw` query param. |
-
-### Endpoints
-
-| Purpose | Method | Path |
-|---|---|---|
-| Detail | GET | `/anime/{id}` |
-| Search | GET | `/anime?q={q}&page={p}&sfw` |
-| Top | GET | `/top/anime?page={p}` |
-| Seasonal current | GET | `/seasons/now?page={p}` |
-| Seasonal explicit | GET | `/seasons/{year}/{season}?page={p}` |
-| By genre | GET | `/anime?genres={id}&page={p}` |
-| Genres | GET | `/genres/anime` |
-| Staff | GET | `/anime/{id}/staff` |
-| Characters | GET | `/anime/{id}/characters` |
-| Relations | GET | `/anime/{id}/relations` |
-| Streaming | GET | `/anime/{id}/streaming` |
-| Themes | GET | `/anime/{id}/themes` |
-| Statistics | GET | `/anime/{id}/statistics` |
-
-### Field mapping
-
-| Jikan field | UnifiedAnimeItem field |
-|---|---|
-| `mal_id` | `idMal`, `platformData.myanimelist.id` |
-| `title` (default) | `title` if no higher-priority source |
-| `title_english` | `titleEnglish` |
-| `title_japanese` | `titleJapanese` |
-| `title_synonyms[]` | `synonyms` |
-| `synopsis` | `synopsis` |
-| `type` | `format` |
-| `images.jpg.large_image_url` | `coverImageURL`, `platformImages.myanimelist.large` |
-| `images.webp.large_image_url` | `platformImages.myanimelist.large` (preferred) |
-| `score` (0-10) | `malScore` |
-| `episodes` | `totalEpisodes` |
-| `year` | `year` |
-| `season` (lowercase) | `season` (UPPERCASE) |
-| `aired.from` | `startDate` |
-| `genres[].name` | `genres` |
-| `themes[].name` + `demographics[].name` | `tags` (deduplicated) |
-| `studios[].name` | `studios` |
-| `broadcast.day` | `broadcastDay` (e.g., "Mondays") |
-
----
+MyAnimeList is **not a data source**. The official API v2 (`https://api.myanimelist.net/v2`) is used only by the account provider (`libs/services/providers/mal-provider.ts`) to read and update the signed-in user's own list. Catalogue data (browse, search, detail, themes, statistics) is never read from it: Kidney's decision of 2026-12-24, because the app has ads and a subscription. The Jikan public API that used to serve this data closed on 2026-10-01.
 
 ## 3. Bangumi (REST v0)
 
@@ -301,7 +253,7 @@ Annict cover images are often missing or low-quality. When `image.recommended_ur
 
 | Property | Value |
 |---|---|
-| Base URL | `https://shikimori.one/api` |
+| Base URL | `https://shikimori.io/api` |
 | Auth | OAuth2 (optional for read) |
 | User-Agent | **Required**: `Aniseekr/1.0` |
 | Rate Limit | Channel `shikimori`: 200ms (5 req/s public limit) |
@@ -416,7 +368,7 @@ Any other path (e.g. `/bangumi/{id}/points`, `/bangumi`, `www.anitabi.cn/d/*.jso
 ```ts
 const CHANNELS = {
   anilist:    { minIntervalMs: 666, maxPerWindow: 25, windowMs: 60_000 }, // ≤25/min; AniList degraded to 30/min
-  jikan:      { minIntervalMs: 350 },  // 3 req/s
+  mal:        { minIntervalMs: 350 },
   bangumi:    { minIntervalMs: 333 },
   annict:     { minIntervalMs: 500 },
   kitsu:      { minIntervalMs: 333 },

@@ -103,16 +103,7 @@ ANIL-008,__tests__/unit/providers/anilist-data-source.test.ts,filters spoiler ta
 ANIL-009,__tests__/integration/anilist-live.test.ts,live search returns results,covered
 ANIL-010,__tests__/integration/anilist-live.test.ts,live detail Cowboy Bebop id 1,covered
 ANIL-011,__tests__/unit/providers/anilist-data-source.test.ts,search query sorts by SEARCH_MATCH so exact matches rank first,covered
-MAL-001,__tests__/unit/providers/jikan-data-source.test.ts,detail by mal id path,covered
-MAL-002,__tests__/unit/providers/jikan-data-source.test.ts,search uses q param,covered
-MAL-003,__tests__/unit/providers/jikan-data-source.test.ts,sfw param appended,covered
-MAL-004,__tests__/unit/providers/jikan-data-source.test.ts,top uses /top/anime,covered
-MAL-005,__tests__/unit/providers/jikan-data-source.test.ts,seasonal explicit year and season,covered
-MAL-006,__tests__/unit/providers/jikan-data-source.test.ts,seasonal current uses /seasons/now,covered
-MAL-007,__tests__/unit/providers/jikan-data-source.test.ts,score raw to malScore,covered
-MAL-008,__tests__/unit/providers/jikan-data-source.test.ts,webp preferred over jpg,covered
-MAL-009,__tests__/unit/providers/jikan-data-source.test.ts,429 backoff retries,covered
-MAL-010,__tests__/integration/jikan-live.test.ts,live top anime returns 5+,covered
+ANIL-012,__tests__/unit/providers/anilist-data-source.test.ts,one detail request serves the legacy facade every data source and the prequel walk,covered
 BGM-001,__tests__/unit/providers/bangumi-data-source.test.ts,user-agent header set,covered
 BGM-002,__tests__/unit/providers/bangumi-data-source.test.ts,detail uses /v0/subjects,covered
 BGM-003,__tests__/unit/providers/bangumi-data-source.test.ts,image http to https rewrite,covered
@@ -148,8 +139,7 @@ SIMKL-006,__tests__/unit/providers/simkl-data-source.test.ts,poster wrapped in w
 LOC-001,__tests__/unit/anime-localization-service.test.ts,display title never empty,covered
 LOC-002,__tests__/unit/anime-localization-service.test.ts,zh-Hans uses titleChinese,covered
 LOC-003,__tests__/unit/anime-localization-service.test.ts,fallback to title,covered
-LOC-010,__tests__/unit/title-localization-service.test.ts,TLS-011 spanish resolves through the MAL id and picks only the Spanish alt title,covered
-LOC-010,__tests__/unit/title-localization-service.test.ts,TLS-012 pickMalAltTitle matches the exact type and skips blanks,covered
+LOC-010,__tests__/unit/title-localization-service.test.ts,TLS-011 a language with no client source is a known miss, without an id lookup,covered
 LOC-011,__tests__/unit/synopsis-localization-service.test.ts,LOC-011 keeps Chinese rejects Japanese normalises line breaks,covered
 LOC-011,__tests__/unit/synopsis-localization-service.test.ts,LOC-011 russian resolves through the shikimori id,covered
 LOC-011,__tests__/unit/synopsis-localization-service.test.ts,LOC-011 a failing source reports hasFailed so the chain moves on and a mapping refresh retries it,covered
@@ -161,7 +151,7 @@ LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 a network failure st
 LOC-012,__tests__/unit/wiki-summary-service.test.ts,LOC-012 Retry-After is read as seconds or a date with a default,covered
 LOC-013,__tests__/unit/localized-bundle-service.test.ts,LOC-013 a hit returns the entry and a 404 shard is known-absent,covered
 LOC-013,__tests__/unit/localized-bundle-service.test.ts,LOC-013 a failure keeps the stale shard and is not stored as absent,covered
-LOC-013,__tests__/unit/title-localization-service.test.ts,LOC-013 the server title file wins; the MAL lookup runs only when it has nothing,covered
+LOC-013,__tests__/unit/title-localization-service.test.ts,LOC-013 the server title file wins; the client lookup runs only when it has nothing,covered
 LOC-004,__tests__/unit/anime-localization-service.test.ts,search keywords includes synonyms,covered
 PILG-020,__tests__/unit/pilgrimage/street-view-service.test.ts,resolves Look Around first on iOS and falls back to Mapillary,covered
 PILG-021,__tests__/unit/pilgrimage/street-view-mapillary-client.test.ts,missing token returns null without fetch,covered
@@ -222,7 +212,6 @@ SYNC-003,__tests__/unit/multi-platform-sync-service.test.ts,one failure does not
 E2E-001,__tests__/integration/e2e-flow.test.ts,search to detail,covered
 E2E-002,__tests__/integration/e2e-flow.test.ts,browse switch invalidates cache,covered
 E2E-003,__tests__/integration/e2e-flow.test.ts,detail to pilgrimage,covered
-E2E-004,__tests__/integration/e2e-flow.test.ts,cross-platform id resolution,covered
 PILG-061,__tests__/unit/pilgrimage/stamp-rally.test.ts,published route and distances,covered
 PILG-062,__tests__/unit/pilgrimage/stamp-rally.test.ts,route progress and preservation of stamps from retired stops,covered
 PILG-063,__tests__/unit/pilgrimage/stamp-rally.test.ts,discover selection and joinable count,covered
@@ -293,6 +282,7 @@ PILG-123,__tests__/unit/pilgrimage/track.test.ts,a day with only a walk or an on
 PILG-124,__tests__/unit/pilgrimage/track.test.ts,a trip route is the recorded walk else the stamps in visit order with no distance,covered
 PILG-125,__tests__/unit/pilgrimage/track.test.ts,a walk exports as GPX 1.1 with one segment per recorded stretch and escaped names,covered
 SHIK-006,__tests__/unit/providers/shikimori-data-source.test.ts,seasonal sends season as <season>_<year>,covered
+SHIK-007,__tests__/unit/providers/shikimori-data-source.test.ts,seasonal asks for the page size it was given 50 at most,covered
 SIMKL-007,__tests__/unit/providers/simkl-data-source.test.ts,premieres simkl_id stable id poster suffix one page season filter,covered
 REPO-063,__tests__/unit/repositories/anime-repository.test.ts,non-AniList seasonal rows anchored to AniList; unmatched dropped,covered
 REPO-064,__tests__/unit/repositories/anime-repository.test.ts,legacy mapping keys rows by AniList id,covered
@@ -326,3 +316,18 @@ SYNC-015,__tests__/unit/sync/local-edit-sync.test.ts,writes only the edited fiel
 PILG-136,__tests__/unit/pilgrimage/work-shortcuts.test.ts,recent list dedupes by key keeps latest chrome and caps at twelve,covered
 PILG-137,__tests__/unit/pilgrimage/work-shortcuts.test.ts,pin toggles and opening refreshes pinned chrome,covered
 PILG-138,__tests__/unit/pilgrimage/work-shortcuts.test.ts,rail orders pinned then recent then collection once each and tolerates bad storage,covered
+RL-010,__tests__/unit/rate-limiter.test.ts,a user request is served before a background one that asked first,covered
+RL-011,__tests__/unit/rate-limiter.test.ts,background requests leave the reserved window slots for the user,covered
+RL-012,__tests__/unit/rate-limiter.test.ts,a lower upstream quota fills the window so the next request waits,covered
+RL-013,__tests__/unit/rate-limiter.test.ts,a waiter that timed out does not spend a slot,covered
+REPO-073,__tests__/unit/repositories/anime-repository.test.ts,getAnimeDetails serves the kept copy when AniList is rate limited past the grace window,covered
+REPO-074,__tests__/unit/repositories/anime-repository.test.ts,getAnimeDetails reads another source when AniList is rate limited and nothing is cached,covered
+REPO-075,__tests__/unit/repositories/anime-repository.test.ts,batch detail read asks once for the works it holds no copy of,covered
+ANNICT-007,__tests__/unit/providers/annict-data-source.test.ts,seasonal and top lists use filter_season and sort_watchers_count,covered
+ANNICT-008,__tests__/unit/providers/annict-data-source.test.ts,reads with the connected account token and refuses without one,covered
+THM-001,__tests__/unit/atlas-themes-service.test.ts,reads the shard for the AniList id and formats each song,covered
+THM-002,__tests__/unit/atlas-themes-service.test.ts,malformed rows are dropped instead of shown,covered
+THM-003,__tests__/unit/atlas-themes-service.test.ts,a failure keeps the stale copy and is never cached as empty,covered
+ATS-001,__tests__/unit/atlas-title-search.test.ts,normalisation and shard names match the Atlas build,covered
+ATS-002,__tests__/unit/atlas-title-search.test.ts,ranks whole title then start then inside; one hit per work,covered
+REPO-069,__tests__/unit/atlas-title-search.test.ts,adds index-only works when AniList finds little; no extra request otherwise; failure is harmless,covered

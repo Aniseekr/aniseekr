@@ -2,7 +2,6 @@ libs/models/unified-anime-item.ts
 libs/services/data-sources/anime-data-source.ts
 libs/services/data-sources/data-source-error.ts
 libs/services/data-sources/anilist-data-source.ts
-libs/services/data-sources/jikan-data-source.ts
 libs/services/data-sources/bangumi-data-source.ts
 libs/services/data-sources/annict-data-source.ts
 libs/services/data-sources/kitsu-data-source.ts

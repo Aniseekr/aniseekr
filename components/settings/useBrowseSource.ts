@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PlatformType } from '../../libs/services/auth/types';
-import { dataSourceConfig } from '../../libs/services/data-source-config';
+import { authService } from '../../libs/services/auth/auth-service';
+import {
+  ACCOUNT_ONLY_BROWSE_PLATFORMS,
+  BROWSE_SUPPORTED_PLATFORMS,
+  dataSourceConfig,
+} from '../../libs/services/data-source-config';
 import {
   dataSourceSwitchingCoordinator,
   type SwitchingState,
@@ -24,6 +29,30 @@ export function useBrowseSource() {
   const [ready, setReady] = useState(dataSourceConfig.isInitialized);
   const [healthMap, setHealthMap] = useState<Partial<Record<PlatformType, SourceHealthSnapshot>>>(
     () => sourceStatusBus.getAllHealth()
+  );
+
+  // Account-only sources appear once their account is connected. The current
+  // source always stays listed so it can be seen and switched away from.
+  const [connected, setConnected] = useState<PlatformType[]>(() =>
+    authService.getConnectedPlatforms()
+  );
+  useEffect(() => {
+    let cancelled = false;
+    void authService
+      .initialize()
+      .then(() => {
+        if (!cancelled) setConnected(authService.getConnectedPlatforms());
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const platforms = BROWSE_SUPPORTED_PLATFORMS.filter(
+    (platform) =>
+      platform === source ||
+      !ACCOUNT_ONLY_BROWSE_PLATFORMS.includes(platform) ||
+      connected.includes(platform)
   );
 
   useEffect(
@@ -81,5 +110,5 @@ export function useBrowseSource() {
     [source, switching.kind]
   );
 
-  return { source, switching, ready, select, healthMap };
+  return { source, switching, ready, select, healthMap, platforms };
 }
