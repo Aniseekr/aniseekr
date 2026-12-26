@@ -331,3 +331,4 @@ THM-003,__tests__/unit/atlas-themes-service.test.ts,a failure keeps the stale co
 ATS-001,__tests__/unit/atlas-title-search.test.ts,normalisation and shard names match the Atlas build,covered
 ATS-002,__tests__/unit/atlas-title-search.test.ts,ranks whole title then start then inside; one hit per work,covered
 REPO-069,__tests__/unit/atlas-title-search.test.ts,adds index-only works when AniList finds little; no extra request otherwise; failure is harmless,covered
+REPO-076,__tests__/unit/repositories/anime-repository.test.ts,failed search throws and is not kept; partial list shown but not kept,covered

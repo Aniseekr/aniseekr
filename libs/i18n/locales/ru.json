@@ -1412,7 +1412,7 @@
     "discoverDescription": "Поиск по всем подключённым платформам — AniList, MAL, Bangumi, Kitsu и другим.",
     "discoverTitle": "Найдите аниме",
     "dismissA11y": "Закрыть",
-    "errorGeneric": "Ошибка поиска",
+    "errorGeneric": "Сейчас поиск недоступен. Попробуйте чуть позже.",
     "errorTitle": "Ошибка поиска",
     "filter": {
       "all": "Все",

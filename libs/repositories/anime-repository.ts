@@ -1346,8 +1346,10 @@ export class AnimeRepository {
     // variant pair so 「工作細胞」 and 「工作细胞」 share results.
     const variants = expandSearchVariants(query);
     const cacheQuery = variants.length > 1 ? [...variants].sort().join('|') : query;
-    // v2: search sort changed POPULARITY_DESC → SEARCH_MATCH; old entries hold stale order.
-    const cacheKey = `search_v2_${cacheQuery}_${page}_r${r18CacheFlag()}`;
+    // v3: older entries may be an empty list kept from a search that failed.
+    const cacheKey = `search_v3_${cacheQuery}_${page}_r${r18CacheFlag()}`;
+    // Set when a spelling could not be looked up: what we have is then not the whole answer.
+    let failure: unknown = null;
     const data = await fetchLegacyWithSWR<AniListAnime[]>(
       cacheKey,
       async () => {
@@ -1368,6 +1370,7 @@ export class AnimeRepository {
               AniListClient.searchAnime(v, page, 20, legacyAniListOptions())
                 .then(filterAniListAnime)
                 .catch((err) => {
+                  failure ??= err;
                   Logger.warn(`[AnimeRepository] legacy search variant '${v}' failed`, err);
                   return [] as AniListAnime[];
                 })
@@ -1387,10 +1390,15 @@ export class AnimeRepository {
           fetched = await mergeBangumiCnRecall(await bangumiSubjects, fetched);
         }
         if (atlasHits) fetched = await mergeAtlasRecall(await atlasHits, fetched);
+        // "Could not look it up" is not "no such title".
+        if (failure && fetched.length === 0) throw failure;
         return fetched;
       },
       LEGACY_SEARCH_CACHE_TTL_MS,
-      { graceMs: LEGACY_SEARCH_CACHE_TTL_MS }
+      {
+        graceMs: LEGACY_SEARCH_CACHE_TTL_MS,
+        shouldStore: (list) => !failure && list.length > 0,
+      }
     );
     return data.map(mapAniListToAnime);
   }

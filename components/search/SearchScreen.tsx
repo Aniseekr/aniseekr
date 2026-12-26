@@ -139,6 +139,8 @@ export default function SearchScreen() {
   const [results, setResults] = useState<SearchAnime[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The query the results belong to; until it catches up, "no matches" is not known.
+  const [settledQuery, setSettledQuery] = useState('');
   const [recent, setRecent] = useState<string[]>(readRecentSync);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [sort, setSort] = useState<SortKey>('relevance');
@@ -224,6 +226,7 @@ export default function SearchScreen() {
         setResults((prev) => (prev.length === 0 ? prev : []));
         setError((prev) => (prev === null ? prev : null));
         setLoading((prev) => (prev ? false : prev));
+        setSettledQuery('');
         return;
       }
       setLoading(true);
@@ -247,6 +250,7 @@ export default function SearchScreen() {
       } finally {
         if (requestId === searchRequestRef.current) {
           setLoading(false);
+          setSettledQuery(trimmed);
         }
       }
     },
@@ -665,7 +669,7 @@ export default function SearchScreen() {
               </View>
             )}
           </ScrollView>
-        ) : loading && results.length === 0 ? (
+        ) : (loading || settledQuery !== query.trim()) && results.length === 0 ? (
           <ScrollView
             contentContainerStyle={{
               padding: Spacing.md,

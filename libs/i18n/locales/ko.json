@@ -1337,7 +1337,7 @@
     "discoverDescription": "연결된 모든 플랫폼에서 검색해요 — AniList, MAL, Bangumi, Kitsu 등.",
     "discoverTitle": "애니 찾기",
     "dismissA11y": "닫기",
-    "errorGeneric": "검색 실패",
+    "errorGeneric": "지금은 검색할 수 없어요. 잠시 후 다시 시도해 주세요.",
     "errorTitle": "검색 실패",
     "filter": {
       "all": "전체",

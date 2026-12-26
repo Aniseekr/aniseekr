@@ -324,3 +324,4 @@ THM-003,Themes,deterministic,P0,Theme dataset failure,A failed request serves th
 ATS-001,Search,deterministic,P0,Title index addressing,Query normalisation and shard names equal the Atlas build's so a query opens the file its titles were filed in,contract,active
 ATS-002,Search,deterministic,P0,Title index ranking,Whole-title matches come before title starts and inner matches; one hit per work; a one-character query finds nothing,ranking,active
 REPO-069,Repository,deterministic,P0,Atlas title recall,Works found only in the Atlas title index are added when AniList finds little; a long AniList result costs no extra request; a failure returns the AniList results unchanged,fallback,active
+REPO-076,Repository,deterministic,P0,Failed search is not an empty answer,A search with a spelling that could not be looked up and no results throws; a partial or empty list is not cached,fallback,active

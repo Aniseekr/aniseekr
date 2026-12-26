@@ -1334,7 +1334,7 @@
     "discoverDescription": "Cari di semua platform yang terhubung — AniList, MAL, Bangumi, Kitsu, dan lainnya.",
     "discoverTitle": "Jelajahi anime",
     "dismissA11y": "Tutup",
-    "errorGeneric": "Pencarian gagal",
+    "errorGeneric": "Pencarian sedang tidak tersedia. Coba lagi sebentar.",
     "errorTitle": "Pencarian gagal",
     "filter": {
       "all": "Semua",

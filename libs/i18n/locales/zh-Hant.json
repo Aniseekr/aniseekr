@@ -1347,7 +1347,7 @@
     "discoverDescription": "跨平台搜尋你所連結的服務 — AniList、MAL、Bangumi、Kitsu 等等。",
     "discoverTitle": "探索動畫",
     "dismissA11y": "關閉",
-    "errorGeneric": "搜尋失敗",
+    "errorGeneric": "現在查不到資料，請稍後再試。",
     "errorTitle": "搜尋失敗",
     "filter": {
       "all": "全部",

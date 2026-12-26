@@ -1337,7 +1337,7 @@
     "discoverDescription": "連携中のすべてのサービス（AniList、MAL、Bangumi、Kitsu など）をまとめて検索します。",
     "discoverTitle": "アニメを探す",
     "dismissA11y": "閉じる",
-    "errorGeneric": "検索に失敗しました",
+    "errorGeneric": "今は検索できません。少し待ってからもう一度お試しください。",
     "errorTitle": "検索に失敗しました",
     "filter": {
       "all": "すべて",

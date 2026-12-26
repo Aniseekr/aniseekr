@@ -1144,6 +1144,34 @@ describe('AnimeRepository', () => {
     }
   });
 
+  it('REPO-076 a search that could not be looked up fails and is not kept as "no results"', async () => {
+    const bangumiSpy = spyOn(BangumiClient, 'searchSubjects').mockRejectedValue(new Error('down'));
+    const searchSpy = spyOn(AniListClient, 'searchAnime').mockRejectedValue(
+      new Error('rate limited')
+    );
+    const setSpy = spyOn(CacheService, 'set');
+    const kept = () => setSpy.mock.calls.filter(([key]) => String(key).startsWith('search_'));
+    try {
+      await expect(AnimeRepository.searchAnime('頭文字灣', 1)).rejects.toThrow('rate limited');
+      expect(kept()).toEqual([]);
+
+      // One spelling answered, the other failed: show it, but ask again next time.
+      searchSpy.mockImplementation(async (q) => {
+        if (q !== '測試灣作') throw new Error('rate limited');
+        return [
+          makeAniListAnime({ id: 7, title: { romaji: 'Half', english: 'Half', native: null } }),
+        ];
+      });
+      const half = await AnimeRepository.searchAnime('測試灣作', 1);
+      expect(half.map((a) => a.title)).toEqual(['Half']);
+      expect(kept()).toEqual([]);
+    } finally {
+      bangumiSpy.mockRestore();
+      searchSpy.mockRestore();
+      setSpy.mockRestore();
+    }
+  });
+
   it('REPO-070 legacy static methods deduplicate concurrent fetches and support SWR revalidation', async () => {
     let detailCalls = 0;
     let topCalls = 0;

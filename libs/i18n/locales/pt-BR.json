@@ -1360,7 +1360,7 @@
     "discoverDescription": "Busque em todas as plataformas conectadas — AniList, MAL, Bangumi, Kitsu e outras.",
     "discoverTitle": "Descobrir animes",
     "dismissA11y": "Dispensar",
-    "errorGeneric": "A busca falhou",
+    "errorGeneric": "Não foi possível buscar agora. Tente de novo em instantes.",
     "errorTitle": "A busca falhou",
     "filter": {
       "all": "Todos",

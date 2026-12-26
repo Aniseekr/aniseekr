@@ -1373,7 +1373,7 @@
     "discoverDescription": "Search across all your connected platforms — AniList, MAL, Bangumi, Kitsu and more.",
     "discoverTitle": "Discover anime",
     "dismissA11y": "Dismiss",
-    "errorGeneric": "Search failed",
+    "errorGeneric": "Can't look this up right now. Try again in a moment.",
     "errorTitle": "Search failed",
     "filter": {
       "all": "All",
