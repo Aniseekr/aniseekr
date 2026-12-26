@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import {
   FlatList,
   Keyboard,
@@ -102,14 +103,20 @@ export function CollectionSearchModal({ visible, onClose, folders }: CollectionS
   // `recent` is seeded synchronously from MMKV above; modal opens with the
   // user's history already rendered. No async re-read needed.
 
-  useEffect(() => {
-    if (!visible) {
+  const visibleChanged = useChanged(visible);
+  const foldersChanged = useChanged(folders);
+  if (visibleChanged || foldersChanged) {
+    if (visible) {
+      setIndexReady(false);
+    } else {
       setQuery('');
       setDebouncedQuery('');
-      return;
     }
+  }
+
+  useEffect(() => {
+    if (!visible) return;
     let cancelled = false;
-    setIndexReady(false);
     (async () => {
       try {
         const db = await LocalDB.getDatabase();

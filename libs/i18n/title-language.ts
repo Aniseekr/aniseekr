@@ -23,7 +23,11 @@ export type TitleLanguageId =
   | 'russian'
   | 'spanish'
   | 'french'
-  | 'german';
+  | 'german'
+  | 'korean'
+  | 'portuguese'
+  | 'italian'
+  | 'indonesian';
 
 export const TITLE_LANGUAGE_IDS: readonly TitleLanguageId[] = [
   'english',
@@ -34,6 +38,10 @@ export const TITLE_LANGUAGE_IDS: readonly TitleLanguageId[] = [
   'spanish',
   'french',
   'german',
+  'korean',
+  'portuguese',
+  'italian',
+  'indonesian',
 ];
 
 const FALLBACK_ORDER: readonly TitleLanguageId[] = TITLE_LANGUAGE_IDS;
@@ -72,13 +80,14 @@ export function defaultTitleOrderFor(appLanguage: string): TitleLanguageId[] {
   if (lang.startsWith('zh')) return normalizeOrder(['chinese', 'japanese', 'english', 'romaji']);
   if (lang.startsWith('ja')) return normalizeOrder(['japanese', 'romaji', 'english', 'chinese']);
   if (lang.startsWith('ru')) return normalizeOrder(['russian', 'english', 'romaji', 'japanese']);
-  // MyAnimeList carries Spanish / French / German alternative titles for
-  // popular works; everything else falls back to English.
+  // Local release titles from the Atlas title files; a work without one falls back to English.
   if (lang.startsWith('es')) return normalizeOrder(['spanish', 'english', 'romaji', 'japanese']);
   if (lang.startsWith('fr')) return normalizeOrder(['french', 'english', 'romaji', 'japanese']);
   if (lang.startsWith('de')) return normalizeOrder(['german', 'english', 'romaji', 'japanese']);
-  // Korean, Portuguese, Italian, Indonesian (no source has those titles) and
-  // everything else: English first.
+  if (lang.startsWith('ko')) return normalizeOrder(['korean', 'english', 'romaji', 'japanese']);
+  if (lang.startsWith('pt')) return normalizeOrder(['portuguese', 'english', 'romaji', 'japanese']);
+  if (lang.startsWith('it')) return normalizeOrder(['italian', 'english', 'romaji', 'japanese']);
+  if (lang.startsWith('id')) return normalizeOrder(['indonesian', 'english', 'romaji', 'japanese']);
   return [...FALLBACK_ORDER];
 }
 

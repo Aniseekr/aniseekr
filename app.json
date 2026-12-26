@@ -2,7 +2,7 @@
   "expo": {
     "name": "AniSeekr",
     "slug": "aniseekr",
-    "version": "1.3.6",
+    "version": "1.3.7",
     "scheme": "aniseeker",
     "web": {
       "favicon": "./assets/favicon.png"
@@ -151,6 +151,14 @@
             "enableShrinkResourcesInReleaseBuilds": true,
             "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }"
           }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
         }
       ],
       [

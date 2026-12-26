@@ -11,12 +11,38 @@ module.exports = defineConfig([
     rules: {
       'react/display-name': 'off',
       // These React Compiler diagnostics were enabled by the SDK 57 lint
-      // upgrade. Migrate the existing codebase deliberately before enforcing
-      // them; keep the established Hooks correctness rules active meanwhile.
+      // upgrade. The codebase is migrated file by file (list below). Setting
+      // state in an effect draws twice: derive it, or see libs/utils/use-changed
+      // and use-keyed-async; a real side effect says why in its disable comment.
       'react-hooks/immutability': 'off',
       'react-hooks/refs': 'off',
-      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/set-state-in-effect': 'error',
       'react-hooks/purity': 'off',
+    },
+  },
+  {
+    // Migrated: keep these clean, and add a file here once it passes.
+    files: [
+      'app/_layout.tsx',
+      'app/index.tsx',
+      'app/anime/*.tsx',
+      'app/(tabs)/bangumi.tsx',
+      'app/(tabs)/(rate)/index.tsx',
+      'components/FloatingTabBar.tsx',
+      'components/anime/**/*.tsx',
+      'components/brand/LaunchOverlay.tsx',
+      'components/collection/AddToCollectionSheet.tsx',
+      'components/rate/useRateData.ts',
+      'hooks/useAnimeDetail.ts',
+      'hooks/useBangumiData.ts',
+      'libs/services/anilist-cast.ts',
+      'libs/services/atlas-work-details.ts',
+    ],
+    rules: {
+      'react-hooks/immutability': 'error',
+      'react-hooks/refs': 'error',
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/purity': 'error',
     },
   },
   {

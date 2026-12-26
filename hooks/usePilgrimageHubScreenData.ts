@@ -46,6 +46,36 @@ export interface UsePilgrimageHubScreenData {
   officialMapWorks: PilgrimageWork[];
 }
 
+async function readCollectionWorks(): Promise<PilgrimageWork[]> {
+  const db = await LocalDB.getDatabase();
+  const entries = await db.getAllAsync<{ anime_id: string }>(
+    `SELECT anime_id FROM user_anime
+     UNION
+     SELECT id AS anime_id FROM favorites`
+  );
+  const ids = [...new Set(entries.map((entry) => entry.anime_id))];
+  const works = await Promise.all(
+    ids.map((id) =>
+      pilgrimageRepository
+        .getSpotsForAnime({
+          sourcePlatform: dataSourceConfig.browseSource,
+          id,
+        })
+        .catch(() => null)
+    )
+  );
+  return works.filter((work): work is PilgrimageWork => work !== null);
+}
+
+/** `onPermission` runs before the fix, which can take seconds. */
+async function readLocation(onPermission: (canAskAgain: boolean) => void) {
+  const permission = await locationService.getPermission();
+  onPermission(permission.canAskAgain);
+  if (permission.status !== 'granted') return { status: permission.status, location: null };
+  const location = await locationService.getCurrentLocation();
+  return { status: location ? ('granted' as const) : ('unavailable' as const), location };
+}
+
 export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
   const t = useT();
   const [collectionAnimes, setCollectionAnimes] = useState<PilgrimageWork[]>([]);
@@ -69,27 +99,7 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
 
   const firstFocus = useRef(true);
 
-  const refreshCollection = useCallback(async () => {
-    const db = await LocalDB.getDatabase();
-    const entries = await db.getAllAsync<{ anime_id: string }>(
-      `SELECT anime_id FROM user_anime
-       UNION
-       SELECT id AS anime_id FROM favorites`
-    );
-    const ids = [...new Set(entries.map((entry) => entry.anime_id))];
-    const works = await Promise.all(
-      ids.map((id) =>
-        pilgrimageRepository
-          .getSpotsForAnime({
-            sourcePlatform: dataSourceConfig.browseSource,
-            id,
-          })
-          .catch(() => null)
-      )
-    );
-    const resolved = works.filter((work): work is PilgrimageWork => work !== null);
-    setCollectionAnimes(resolved);
-  }, []);
+  const refreshCollection = useCallback(() => readCollectionWorks().then(setCollectionAnimes), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,30 +145,24 @@ export function usePilgrimageHubScreenData(): UsePilgrimageHubScreenData {
     };
   }, []);
 
-  const refreshLocation = useCallback(async () => {
-    const permission = await locationService.getPermission();
-    setLocationCanAskAgain(permission.canAskAgain);
-    if (permission.status !== 'granted') {
-      setLocationStatus(permission.status);
-      setUserLocation(null);
-      return;
-    }
-    const location = await locationService.getCurrentLocation();
-    if (!location) {
-      setLocationStatus('unavailable');
-      setUserLocation(null);
-      return;
-    }
-    setUserLocation(location);
-    setLocationStatus('granted');
-  }, []);
+  const refreshLocation = useCallback(
+    () =>
+      readLocation(setLocationCanAskAgain).then(
+        ({ status, location }) => {
+          setLocationStatus(status);
+          setUserLocation(location);
+        },
+        () => setLocationStatus('unavailable')
+      ),
+    []
+  );
 
   useEffect(() => {
-    void refreshLocation().catch(() => setLocationStatus('unavailable'));
+    void refreshLocation();
   }, [refreshLocation]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refreshLocation().catch(() => setLocationStatus('unavailable'));
+      if (state === 'active') void refreshLocation();
     });
     return () => subscription.remove();
   }, [refreshLocation]);

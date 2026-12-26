@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -29,6 +29,8 @@ const SEASON_KEYS = {
   SUMMER: 'rate.summer',
   FALL: 'rate.fall',
 } as const;
+/** Posters on screen before the rail is scrolled (the widest phone shows 4). */
+const RAIL_FIRST = 5;
 const GENRE_PREVIEW = 6;
 
 export default function DiscoverHome() {
@@ -49,6 +51,13 @@ export default function DiscoverHome() {
     void actions.loadSeasonal(false, true);
     void actions.loadWeeklyTrend(false, true);
   }, [actions, browseSource]);
+  // Frame 1 draws what is on screen; the rest follows as a transition, which
+  // React renders in slices instead of in one block.
+  const [below, setBelow] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => startTransition(() => setBelow(true)));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const [allGenres, setAllGenres] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const refreshInFlight = useRef(false);
@@ -165,7 +174,7 @@ export default function DiscoverHome() {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.rail}>
-                {state.seasonal.data.slice(0, 15).map((anime) => (
+                {state.seasonal.data.slice(0, below ? 15 : RAIL_FIRST).map((anime) => (
                   <SeasonalPoster key={anime.id} anime={anime} />
                 ))}
               </ScrollView>
@@ -227,7 +236,7 @@ export default function DiscoverHome() {
             </>
           )}
         </View>
-        {state.weeklyTrend.status !== 'ready' || state.weeklyTrend.data.length > 0 ? (
+        {below && (state.weeklyTrend.status !== 'ready' || state.weeklyTrend.data.length > 0) ? (
           <View style={styles.section}>
             <View style={styles.header}>
               <ThemedText variant="titleLarge" weight="700" style={styles.headerTitle}>
@@ -255,17 +264,21 @@ export default function DiscoverHome() {
           </View>
         ) : null}
       </ScrollView>
-      <QuickPrefSheet
-        pref={sourceSheet ? 'browseSource' : null}
-        onClose={() => setSourceSheet(false)}
-      />
-      <PersonalizedPickSheet
-        visible={showPick}
-        data={state.personalizedPick}
-        onClose={() => setShowPick(false)}
-        onSelect={selectPick}
-        onRefresh={actions.loadPersonalizedPick}
-      />
+      {below ? (
+        <>
+          <QuickPrefSheet
+            pref={sourceSheet ? 'browseSource' : null}
+            onClose={() => setSourceSheet(false)}
+          />
+          <PersonalizedPickSheet
+            visible={showPick}
+            data={state.personalizedPick}
+            onClose={() => setShowPick(false)}
+            onSelect={selectPick}
+            onRefresh={actions.loadPersonalizedPick}
+          />
+        </>
+      ) : null}
     </SafeAreaView>
   );
 }

@@ -17,6 +17,8 @@ import {
   unifiedToLegacyAnime,
 } from '../../../libs/repositories/anime-repository';
 import { AniListDataSource } from '../../../libs/services/data-sources/anilist-data-source';
+import { KitsuDataSource } from '../../../libs/services/data-sources/kitsu-data-source';
+import { ShikimoriDataSource } from '../../../libs/services/data-sources/shikimori-data-source';
 import { AniListClient, type AniListAnime } from '../../../libs/clients/anilist-client';
 import {
   type AnimeDataSource,
@@ -238,14 +240,13 @@ describe('AnimeRepository', () => {
     expect(result[0].sourcePlatform).toBe('anilist');
   });
 
-  it('REPO-004 constructor initializes 7 default data sources when none injected', () => {
+  it('REPO-004 constructor initializes 6 default data sources when none injected', () => {
     const repo = new AnimeRepository();
-    // 7 read-capable platforms per spec (anilist, myanimelist, bangumi,
-    // annict, kitsu, shikimori, simkl). Annict construction may legitimately
-    // fail in environments without env vars — guard for at least 6.
-    expect(repo.sourceCount).toBeGreaterThanOrEqual(6);
+    // anilist, bangumi, annict, kitsu, shikimori, simkl. MyAnimeList is not a
+    // data source: its official API is used for account sync only.
+    expect(repo.sourceCount).toBe(6);
     expect(repo.hasSource('anilist')).toBe(true);
-    expect(repo.hasSource('myanimelist')).toBe(true);
+    expect(repo.hasSource('myanimelist')).toBe(false);
     expect(repo.hasSource('bangumi')).toBe(true);
     expect(repo.hasSource('kitsu')).toBe(true);
     expect(repo.hasSource('shikimori')).toBe(true);
@@ -715,92 +716,51 @@ describe('AnimeRepository', () => {
     expect(result[0].name).toBe('Action');
   });
 
-  // -------- Media fallback to Jikan (REPO-021..023) --------
+  // -------- Media fallback to AniList (REPO-021..023) --------
+  // MyAnimeList is not a data source (its official API is for account sync
+  // only), so an empty side section falls back to AniList.
 
-  it('REPO-021 empty staff result triggers Jikan fallback when source is non-MAL', async () => {
-    // Bangumi returns [] for staff (default stub behavior). Jikan returns one.
+  it('REPO-021 empty staff result triggers the AniList fallback when the source is not AniList', async () => {
     const bangumiStaff = mock(async (): Promise<AnimeStaff[]> => []);
-    const bangumi = buildMockSource({
-      type: 'bangumi',
-      fetchAnimeStaff: bangumiStaff,
-    });
-
-    const jikanStaff = mock(async (id: string): Promise<AnimeStaff[]> => [
+    const anilistStaff = mock(async (id: string): Promise<AnimeStaff[]> => [
       { id: `${id}-staff`, name: 'Director Test', role: 'Director' },
     ]);
-    const jikan = buildMockSource({
-      type: 'myanimelist',
-      fetchAnimeStaff: jikanStaff,
-    });
-
-    // Pin browse to bangumi.
     await dataSourceConfig.setBrowseSource('bangumi');
-
     const repo = new AnimeRepository({
-      anilist: buildMockSource({ type: 'anilist' }),
-      bangumi,
-      myanimelist: jikan,
+      anilist: buildMockSource({ type: 'anilist', fetchAnimeStaff: anilistStaff }),
+      bangumi: buildMockSource({ type: 'bangumi', fetchAnimeStaff: bangumiStaff }),
     });
-
-    // Provide a manual mapping so translateID can resolve bangumi → mal.
-    idMappingService.setManualMapping('bangumi', 7157, 'myanimelist', 12189);
+    idMappingService.setManualMapping('bangumi', 7157, 'anilist', 999);
 
     const staff = await repo.fetchAnimeStaff(7157, 'bangumi');
     expect(bangumiStaff).toHaveBeenCalledTimes(1);
-    expect(jikanStaff).toHaveBeenCalledTimes(1);
-    expect(staff.length).toBe(1);
+    expect(anilistStaff).toHaveBeenCalledTimes(1);
     expect(staff[0].name).toBe('Director Test');
   });
 
-  it('REPO-022 Jikan fallback resolves the original id via IDMappingService before calling Jikan', async () => {
-    const bangumi = buildMockSource({
-      type: 'bangumi',
-      fetchAnimeStaff: mock(async () => []),
-    });
-    const jikanStaff = mock(async (id: string): Promise<AnimeStaff[]> => [
-      { id: 'mal-staff', name: 'MAL Director', role: 'Director' },
+  it('REPO-022 the AniList fallback is called with the id translated by IDMappingService', async () => {
+    const anilistStaff = mock(async (): Promise<AnimeStaff[]> => [
+      { id: 'al-staff', name: 'AniList Director', role: 'Director' },
     ]);
-    const jikan = buildMockSource({
-      type: 'myanimelist',
-      fetchAnimeStaff: jikanStaff,
-    });
-
     await dataSourceConfig.setBrowseSource('bangumi');
-
     const repo = new AnimeRepository({
-      anilist: buildMockSource({ type: 'anilist' }),
-      bangumi,
-      myanimelist: jikan,
+      anilist: buildMockSource({ type: 'anilist', fetchAnimeStaff: anilistStaff }),
+      bangumi: buildMockSource({ type: 'bangumi', fetchAnimeStaff: mock(async () => []) }),
     });
-
-    // Manual mapping: bangumi 7157 → MAL 12189.
-    idMappingService.setManualMapping('bangumi', 7157, 'myanimelist', 12189);
+    idMappingService.setManualMapping('bangumi', 7157, 'anilist', 999);
 
     await repo.fetchAnimeStaff(7157, 'bangumi');
-
-    // Jikan was called with the translated MAL id, not the original bangumi id.
-    expect(jikanStaff).toHaveBeenCalledTimes(1);
-    expect(jikanStaff).toHaveBeenCalledWith('12189');
+    // The translated AniList id, not the original Bangumi id.
+    expect(anilistStaff).toHaveBeenCalledWith('999');
   });
 
-  it('REPO-023 empty staff result from MAL itself does NOT trigger a second fetch', async () => {
-    const malStaff = mock(async (): Promise<AnimeStaff[]> => []);
-    const jikan = buildMockSource({
-      type: 'myanimelist',
-      fetchAnimeStaff: malStaff,
-    });
-    // browseSource defaults to anilist; pin to MAL so the active source IS MAL.
-    await dataSourceConfig.setBrowseSource('myanimelist');
-
+  it('REPO-023 empty staff result from AniList itself does NOT trigger a second fetch', async () => {
+    const anilistStaff = mock(async (): Promise<AnimeStaff[]> => []);
     const repo = new AnimeRepository({
-      anilist: buildMockSource({ type: 'anilist' }),
-      myanimelist: jikan,
+      anilist: buildMockSource({ type: 'anilist', fetchAnimeStaff: anilistStaff }),
     });
-
-    const staff = await repo.fetchAnimeStaff(12189, 'myanimelist');
-    expect(staff).toEqual([]);
-    // Only ONE call: the original. No fallback because source is already MAL.
-    expect(malStaff).toHaveBeenCalledTimes(1);
+    expect(await repo.fetchAnimeStaff(12189, 'anilist')).toEqual([]);
+    expect(anilistStaff).toHaveBeenCalledTimes(1);
   });
 
   it('REPO-023b a failed MAL detail media request falls back to AniList by idMal', async () => {
@@ -887,17 +847,17 @@ describe('AnimeRepository', () => {
       return [{ id: 'staff-1', name: 'd' }];
     });
     const jikan = buildMockSource({
-      type: 'myanimelist',
+      type: 'kitsu',
       fetchAnimeStaff: malStaff,
     });
-    await dataSourceConfig.setBrowseSource('myanimelist');
+    await dataSourceConfig.setBrowseSource('kitsu');
     const repo = new AnimeRepository({
       anilist: buildMockSource({ type: 'anilist' }),
-      myanimelist: jikan,
+      kitsu: jikan,
     });
 
     const translateSpy = spyOn(idMappingService, 'translate');
-    await repo.fetchAnimeStaff(12189, 'myanimelist');
+    await repo.fetchAnimeStaff(12189, 'kitsu');
     // translate must NOT be called for same-platform requests.
     expect(translateSpy).not.toHaveBeenCalled();
     translateSpy.mockRestore();
@@ -1184,6 +1144,34 @@ describe('AnimeRepository', () => {
     }
   });
 
+  it('REPO-076 a search that could not be looked up fails and is not kept as "no results"', async () => {
+    const bangumiSpy = spyOn(BangumiClient, 'searchSubjects').mockRejectedValue(new Error('down'));
+    const searchSpy = spyOn(AniListClient, 'searchAnime').mockRejectedValue(
+      new Error('rate limited')
+    );
+    const setSpy = spyOn(CacheService, 'set');
+    const kept = () => setSpy.mock.calls.filter(([key]) => String(key).startsWith('search_'));
+    try {
+      await expect(AnimeRepository.searchAnime('頭文字灣', 1)).rejects.toThrow('rate limited');
+      expect(kept()).toEqual([]);
+
+      // One spelling answered, the other failed: show it, but ask again next time.
+      searchSpy.mockImplementation(async (q) => {
+        if (q !== '測試灣作') throw new Error('rate limited');
+        return [
+          makeAniListAnime({ id: 7, title: { romaji: 'Half', english: 'Half', native: null } }),
+        ];
+      });
+      const half = await AnimeRepository.searchAnime('測試灣作', 1);
+      expect(half.map((a) => a.title)).toEqual(['Half']);
+      expect(kept()).toEqual([]);
+    } finally {
+      bangumiSpy.mockRestore();
+      searchSpy.mockRestore();
+      setSpy.mockRestore();
+    }
+  });
+
   it('REPO-070 legacy static methods deduplicate concurrent fetches and support SWR revalidation', async () => {
     let detailCalls = 0;
     let topCalls = 0;
@@ -1363,6 +1351,87 @@ describe('AnimeRepository', () => {
       getFavCountSpy.mockRestore();
       getFavoritesSpy.mockRestore();
       trackSpy.mockRestore();
+    }
+  });
+
+  it('REPO-073 getAnimeDetails serves the kept copy when AniList is rate limited past the grace window', async () => {
+    let limited = false;
+    const detailSpy = spyOn(AniListClient, 'getAnimeDetails').mockImplementation(async (id) => {
+      if (limited) throw DataSourceError.fromHttpStatus(429, { platform: 'anilist' });
+      return makeAniListAnime({ id, title: { romaji: 'Kept', english: 'Kept', native: null } });
+    });
+    try {
+      expect((await AnimeRepository.getAnimeDetails('555')).title).toBe('Kept');
+      limited = true;
+      // Ten days on: past the TTL and the grace window, still inside retention.
+      const clock = spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 24 * 60 * 60 * 1000);
+      try {
+        expect((await AnimeRepository.getAnimeDetails('555')).title).toBe('Kept');
+      } finally {
+        clock.mockRestore();
+      }
+    } finally {
+      detailSpy.mockRestore();
+    }
+  });
+
+  it('REPO-075 getAnimeDetailsBatch asks once for the works it holds no copy of', async () => {
+    const detailSpy = spyOn(AniListClient, 'getAnimeDetails').mockImplementation(async (id) =>
+      makeAniListAnime({ id, title: { romaji: 'Kept', english: 'Kept', native: null } })
+    );
+    const batchSpy = spyOn(AniListClient, 'getAnimeByIds').mockImplementation(async (ids) =>
+      ids.map((id) =>
+        makeAniListAnime({ id, title: { romaji: 'Fresh', english: 'Fresh', native: null } })
+      )
+    );
+    try {
+      await AnimeRepository.getAnimeDetails('901');
+      const first = await AnimeRepository.getAnimeDetailsBatch(['901', '902', '903']);
+      expect(batchSpy).toHaveBeenCalledTimes(1);
+      expect(batchSpy.mock.calls[0][0]).toEqual([902, 903]);
+      expect(first.get('901')?.title).toBe('Kept');
+      expect(first.get('903')?.title).toBe('Fresh');
+
+      await AnimeRepository.getAnimeDetailsBatch(['901', '902', '903']);
+      expect(batchSpy).toHaveBeenCalledTimes(1);
+      expect(detailSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      detailSpy.mockRestore();
+      batchSpy.mockRestore();
+    }
+  });
+
+  it('REPO-074 getAnimeDetails reads another source when AniList is rate limited and nothing is cached', async () => {
+    const detailSpy = spyOn(AniListClient, 'getAnimeDetails').mockImplementation(async () => {
+      throw DataSourceError.fromHttpStatus(429, { platform: 'anilist' });
+    });
+    const mapSpy = spyOn(idMappingService, 'translate').mockImplementation(async () => 20);
+    const kitsuSpy = spyOn(KitsuDataSource.prototype, 'fetchAnimeDetail').mockImplementation(
+      async (kitsuId) => makeItem({ id: kitsuId, source: 'kitsu', title: 'From Kitsu' })
+    );
+    // The other fallback source is down: one answer is enough.
+    const shikiSpy = spyOn(ShikimoriDataSource.prototype, 'fetchAnimeDetail').mockImplementation(
+      async () => {
+        throw DataSourceError.fromHttpStatus(503, { platform: 'shikimori' });
+      }
+    );
+    try {
+      const detail = await AnimeRepository.getAnimeDetails('556');
+      expect(detail.title).toBe('From Kitsu');
+      // The screen and the collection are AniList-keyed.
+      expect(detail.id).toBe('556');
+      expect(kitsuSpy).toHaveBeenCalledWith('20', 'kitsu');
+
+      // No mapped id: the original rate-limit error reaches the caller.
+      mapSpy.mockImplementation(async () => null);
+      await expect(AnimeRepository.getAnimeDetails('557')).rejects.toMatchObject({
+        code: 'RATE_LIMITED',
+      });
+    } finally {
+      detailSpy.mockRestore();
+      mapSpy.mockRestore();
+      kitsuSpy.mockRestore();
+      shikiSpy.mockRestore();
     }
   });
 });

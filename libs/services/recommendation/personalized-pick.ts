@@ -119,18 +119,11 @@ export async function pickPersonalized(): Promise<PersonalizedPickOutcome> {
     .slice(0, MAX_SAMPLES_PER_SIDE);
   const sample = [...positives, ...negatives];
 
-  const enriched = (
-    await Promise.all(
-      sample.map(async (s) => {
-        try {
-          const anime = await AnimeRepository.getAnimeDetails(s.id);
-          return { signal: s, anime };
-        } catch {
-          return null;
-        }
-      })
-    )
-  ).filter((x): x is { signal: Signal; anime: Anime } => x !== null);
+  const details = await AnimeRepository.getAnimeDetailsBatch(sample.map((s) => s.id));
+  const enriched = sample.flatMap((signal) => {
+    const anime = details.get(signal.id);
+    return anime ? [{ signal, anime }] : [];
+  });
 
   const now = Date.now();
   const tagScore = new Map<string, number>();

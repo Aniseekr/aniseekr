@@ -93,7 +93,7 @@ describe('ShikimoriDataSource', () => {
     activeSpy = spy;
 
     const item = await source.fetchAnimeDetail('1');
-    expect(calls[0].url).toBe('https://shikimori.one/api/animes/1');
+    expect(calls[0].url).toBe('https://shikimori.io/api/animes/1');
     expect(item.platformData.shikimori?.id).toBe('1');
     expect(item.idMal).toBe(1);
     // BBCode + HTML must both be stripped.
@@ -103,7 +103,7 @@ describe('ShikimoriDataSource', () => {
     expect(item.format).toBe('TV');
   });
 
-  it('SHIK-003 prefixes a relative image URL with https://shikimori.one', async () => {
+  it('SHIK-003 prefixes a relative image URL with https://shikimori.io', async () => {
     const { spy } = captureFetch([
       makeJsonResponse([
         buildShikimoriListItem({
@@ -131,7 +131,7 @@ describe('ShikimoriDataSource', () => {
 
     const items = await source.searchAnime('cb');
     expect(items.length).toBe(1);
-    expect(items[0].coverImageURL).toBe('https://shikimori.one/uploads/preview/animes/1.jpg');
+    expect(items[0].coverImageURL).toBe('https://shikimori.io/uploads/preview/animes/1.jpg');
 
     // /missing/ paths are treated as null (Shikimori's not-found placeholder).
     const items2 = await source.searchAnime('missing');
@@ -156,6 +156,19 @@ describe('ShikimoriDataSource', () => {
     await source.fetchTopAnime();
     expect(calls[0].url).toMatch(/order=ranked/);
     expect(calls[0].url).toMatch(/limit=20/);
+  });
+
+  it('SHIK-007 fetchSeasonalAnime asks for the page size it was given, 50 at most', async () => {
+    const { spy, calls } = captureFetch([
+      makeJsonResponse([buildShikimoriListItem()]),
+      makeJsonResponse([buildShikimoriListItem()]),
+    ]);
+    activeSpy = spy;
+
+    await source.fetchSeasonalAnime(1, 'fall', 2026, { perPage: 50 });
+    await source.fetchSeasonalAnime(1, 'fall', 2026, { perPage: 200 });
+    expect(calls[0].url).toMatch(/limit=50/);
+    expect(calls[1].url).toMatch(/limit=50/);
   });
 
   it('SHIK-006 fetchSeasonalAnime sends season as <season>_<year>', async () => {

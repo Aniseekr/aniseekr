@@ -10,7 +10,7 @@
  *   5. Visually recessed search fallbacks + structured non-UGC report footer.
  */
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Radius, Size, Spacing } from '../../constants/DesignSystem';
@@ -190,7 +190,7 @@ function regionFlag(code: string | null | undefined): string {
   );
 }
 
-export function WatchHubSection({
+export const WatchHubSection = memo(function WatchHubSection({
   hub,
   detectingRegion,
   onRefreshRegion,
@@ -470,7 +470,7 @@ export function WatchHubSection({
       </ThemedBottomSheet>
     </View>
   );
-}
+});
 
 function HeroWatchCard({
   option,

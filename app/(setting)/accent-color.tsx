@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
@@ -24,9 +25,7 @@ export default function AccentColorScreen() {
   const initial = customAccent ?? theme.accent.toUpperCase();
   const [pending, setPending] = useState<string>(initial);
 
-  useEffect(() => {
-    setPending(customAccent ?? theme.accent.toUpperCase());
-  }, [customAccent, theme.accent]);
+  if (useChanged(initial)) setPending(initial);
 
   const dirty = pending.toUpperCase() !== initial.toUpperCase();
 

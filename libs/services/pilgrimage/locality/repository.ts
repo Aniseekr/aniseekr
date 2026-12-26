@@ -68,6 +68,8 @@ export interface LocalityDataLoader {
   readonly id: string;
   loadInitial(): LocalityDataEnvelope;
   loadLatest(): Promise<LocalityDataEnvelope>;
+  /** False while the last remote check is still fresh: loadLatest() would return what loadInitial() does. */
+  isDue?(): boolean;
 }
 
 /** Joined read model used where callers need both identity and marker semantics. */

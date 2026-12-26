@@ -1,5 +1,6 @@
-/* eslint-disable react-hooks/set-state-in-effect, react-hooks/immutability -- Existing compare preview state/gesture model is out of scope for the Phase 2 motion pass. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useKeyedAsync } from '../../libs/utils/use-keyed-async';
+import { useChanged } from '../../libs/utils/use-changed';
 import {
   Pressable,
   ScrollView,
@@ -243,10 +244,11 @@ export default function ComparePreviewScreen() {
   // Reconcile focus/selection when the store changes underneath us (a "再拍"
   // round-trip adds a new shot; a delete removes one). Never crash, never
   // point at a stale id.
-  useEffect(() => {
+  const shotsChanged = useChanged(shots);
+  if (shotsChanged) {
     setFocusedShotId((prev) => resolveCapturePreviewFocus(prev, shots));
     setSelectedIds((prev) => reconcileCapturePreviewSelection(prev, shots));
-  }, [shots]);
+  }
 
   const focusedShot = useMemo(
     () => shots.find((s) => s.id === focusedShotId) ?? shots[0] ?? null,
@@ -350,40 +352,22 @@ export default function ComparePreviewScreen() {
   // Route-only previews (deep link / album) may arrive with width/height = 0.
   // Decode the true pixel dims once so full-mode sizing + the share ratio see
   // the real orientation instead of falling back to 16:9 / landscape.
-  const [decodedShotDims, setDecodedShotDims] = useState<{ width: number; height: number } | null>(
-    null
-  );
-  useEffect(() => {
-    if (!routeOnlyPreview || !routeShot || !routeShot.uri) {
-      setDecodedShotDims(null);
-      return;
+  const dimsShot = routeOnlyPreview && routeShot?.uri ? routeShot : null;
+  const { value: decodedShotDims } = useKeyedAsync<{ width: number; height: number } | null>(
+    dimsShot ? `${dimsShot.uri}|${dimsShot.width}x${dimsShot.height}` : null,
+    async () => {
+      const dims = await resolveRouteShotDimensions(
+        { width: dimsShot!.width, height: dimsShot!.height },
+        resolveCapturedPhotoDimensions,
+        dimsShot!.uri
+      );
+      return dims.width > 0 && dims.height > 0 ? dims : null;
     }
-    let cancelled = false;
-    void resolveRouteShotDimensions(
-      { width: routeShot.width, height: routeShot.height },
-      resolveCapturedPhotoDimensions,
-      routeShot.uri
-    )
-      .then((dims) => {
-        if (cancelled) return;
-        setDecodedShotDims(dims.width > 0 && dims.height > 0 ? dims : null);
-      })
-      .catch(() => {
-        if (!cancelled) setDecodedShotDims(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [routeOnlyPreview, routeShot]);
+  );
 
   // A new shot invalidates the "Saved" badge — the user took more photos.
-  useEffect(() => {
-    setSaved(false);
-  }, [shots]);
-
-  useEffect(() => {
-    setSaved(false);
-  }, [note]);
+  const noteChanged = useChanged(note);
+  if (shotsChanged || noteChanged) setSaved(false);
 
   const handleNoteChange = useCallback(
     (text: string) => {
@@ -411,48 +395,28 @@ export default function ComparePreviewScreen() {
 
   // Frame match — does the focused photo actually look like the anime
   // reference? Recomputed whenever the focused shot changes.
-  const [frameMatch, setFrameMatch] = useState<FrameMatch | null>(null);
-  // Only a shot with a reference has anything to analyse — no skeleton otherwise.
-  const [frameLoading, setFrameLoading] = useState(() => Boolean(imageUrl && shotUri));
-  // Last frame match per (reference, shot), so saving several shots keeps each
-  // one's own analysis instead of blanking the non-focused ones.
   const frameByPairRef = useRef<Record<string, FrameMatch>>({});
 
-  useEffect(() => {
-    let cancelled = false;
-    setFrameMatch(null);
-    if (!imageUrl || !shotUri) {
-      setFrameLoading(false);
-      return () => {
-        cancelled = true;
-      };
-    }
-    setFrameLoading(true);
-    void computeFrameMatch(imageUrl, shotUri)
-      .then((m) => {
-        frameByPairRef.current[`${imageUrl}|${shotUri}`] = m;
-        if (cancelled) return;
-        setFrameMatch(m);
-      })
-      .catch((err) => {
+  const { value: frameMatch, loading: frameLoading } = useKeyedAsync<FrameMatch>(
+    imageUrl && shotUri ? `${imageUrl}|${shotUri}` : null,
+    async () => {
+      try {
+        const match = await computeFrameMatch(imageUrl, shotUri);
+        frameByPairRef.current[`${imageUrl}|${shotUri}`] = match;
+        return match;
+      } catch (err) {
         console.warn('frame match failed', err);
-        if (cancelled) return;
-        setFrameMatch({
+        return {
           layout: null,
           edge: null,
           lighting: null,
           total: null,
           valid: false,
           reason: 'analysisFailed',
-        });
-      })
-      .finally(() => {
-        if (!cancelled) setFrameLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [imageUrl, shotUri]);
+        };
+      }
+    }
+  );
 
   const retakeTipKey = useMemo(() => getRetakeTip(sensorSnapshot), [sensorSnapshot]);
   const retakeTip = retakeTipKey ? t(retakeTipKey) : null;
@@ -797,7 +761,13 @@ export default function ComparePreviewScreen() {
               ]}
               accessibilityRole="button"
               accessibilityLabel={t('pilgrimageUi.retake')}>
-              <Pictogram name="camera" size={20} ink={readableTextOn(themeColor)} accent={themeColor} plain />
+              <Pictogram
+                name="camera"
+                size={20}
+                ink={readableTextOn(themeColor)}
+                accent={themeColor}
+                plain
+              />
               <ThemedText
                 variant="bodyMedium"
                 weight="700"
@@ -990,7 +960,9 @@ export default function ComparePreviewScreen() {
               }
               variant={imageUrl ? 'ghost' : 'secondary'}
               size="sm"
-              icon={<Pictogram name="album" size={18} ink={theme.text.primary} accent={themeColor} />}
+              icon={
+                <Pictogram name="album" size={18} ink={theme.text.primary} accent={themeColor} />
+              }
               onPress={() => setReferencePickerOpen(true)}
             />
           </View>
@@ -1164,7 +1136,13 @@ export default function ComparePreviewScreen() {
                 <ThemedText variant="titleMedium" weight="700">
                   {t('pilgrimageUi.positionLock')}
                 </ThemedText>
-                <Pictogram name="location" size={16} ink={theme.accent} accent={theme.accent} plain />
+                <Pictogram
+                  name="location"
+                  size={16}
+                  ink={theme.accent}
+                  accent={theme.accent}
+                  plain
+                />
               </View>
               {sensorSnapshot.distanceMeters != null && positionScore.position != null ? (
                 <AnalysisBar
@@ -1330,7 +1308,12 @@ export default function ComparePreviewScreen() {
                 saved ? (
                   <Ionicons name="checkmark" size={18} color={theme.text.primary} />
                 ) : (
-                  <Pictogram name="download" size={20} ink={theme.text.primary} accent={themeColor} />
+                  <Pictogram
+                    name="download"
+                    size={20}
+                    ink={theme.text.primary}
+                    accent={themeColor}
+                  />
                 )
               }
               label={
@@ -1349,7 +1332,13 @@ export default function ComparePreviewScreen() {
               haptic="none"
               onPress={handleShare}
               icon={
-                <Pictogram name="share" size={20} ink={readableTextOn(themeColor)} accent={themeColor} plain />
+                <Pictogram
+                  name="share"
+                  size={20}
+                  ink={readableTextOn(themeColor)}
+                  accent={themeColor}
+                  plain
+                />
               }
               label={t('commonUi.share')}
             />

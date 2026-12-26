@@ -225,7 +225,10 @@ export default function PilgrimageDetailScreen() {
 
   const themeColor = chromeSeed.themeColor || theme.accent;
   const themeColorFg = readableTextOn(themeColor);
-  const styles = useMemo(() => makePilgrimageDetailStyles(theme, insets.top, insets.bottom), [theme, insets.top, insets.bottom]);
+  const styles = useMemo(
+    () => makePilgrimageDetailStyles(theme, insets.top, insets.bottom),
+    [theme, insets.top, insets.bottom]
+  );
   const animeTitles = useMemo(() => (anime ? getPilgrimageAnimeTitles(anime) : null), [anime]);
   const fallbackTitle =
     chromeSeed.title ||
@@ -474,10 +477,7 @@ export default function PilgrimageDetailScreen() {
     () => (userLocation ? { lat: userLocation.latitude, lng: userLocation.longitude } : null),
     [userLocation]
   );
-  const walkRoute = useGuideWalkRoute(
-    guideGeo,
-    guideSpot ? guideHere : null
-  );
+  const walkRoute = useGuideWalkRoute(guideGeo, guideSpot ? guideHere : null);
   const guideRoutes = useMemo<MapRoute[] | undefined>(() => {
     if (!guideGeo || !userLocation) return undefined;
     if (walkRoute) {
@@ -748,15 +748,7 @@ export default function PilgrimageDetailScreen() {
         },
       }
     );
-  }, [
-    guideSpot,
-    guideGeo,
-    hasUserFix,
-    userLocation,
-    mapReady,
-    insets.top,
-    insets.bottom,
-  ]);
+  }, [guideSpot, guideGeo, hasUserFix, userLocation, mapReady, insets.top, insets.bottom]);
 
   // "出發" from the hub / nearby list opens this screen straight into guide mode.
   const routeStartsGuide = getStringParam(params, 'guide') === '1';
@@ -768,6 +760,7 @@ export default function PilgrimageDetailScreen() {
     if (!spot || !getSpotGeo(spot)) return;
     consumedGuideParamRef.current = focusSpotId;
     selectSpot(spot);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot route command: also moves the map
     setGuideSpot(spot);
   }, [routeStartsGuide, focusSpotId, groupedSpotByPointId, selectSpot]);
 
@@ -909,29 +902,29 @@ export default function PilgrimageDetailScreen() {
                 </View>
                 {/* Guiding: the map and one card, nothing else to read. */}
                 {guideSpot ? null : (
-                <View style={styles.headerRightGroup}>
-                  <TrackHeaderButton tint={themeColor} />
-                  {/* Share is a page-level action: top bar, where iOS puts it. */}
-                  {anime ? (
-                    <RoundHeaderButton
-                      pictogram="share"
-                      onPress={handleShare}
-                      accessibilityLabel={t('pilgrimage.detail.shareA11y')}
-                      tint={themeColor}
-                      theme={theme}
+                  <View style={styles.headerRightGroup}>
+                    <TrackHeaderButton tint={themeColor} />
+                    {/* Share is a page-level action: top bar, where iOS puts it. */}
+                    {anime ? (
+                      <RoundHeaderButton
+                        pictogram="share"
+                        onPress={handleShare}
+                        accessibilityLabel={t('pilgrimage.detail.shareA11y')}
+                        tint={themeColor}
+                        theme={theme}
+                      />
+                    ) : null}
+                    <PilgrimageDetailToolsMenu
+                      browseLabel={anime ? browseLabel : null}
+                      onOpenBrowse={handleOpenBrowse}
+                      hasMap={hasMap}
+                      mapMarkerMode={mapMarkerMode}
+                      mapOfflineOnly={mapOfflineOnly}
+                      themeColor={themeColor}
+                      onToggleMarkerMode={handleMarkerModeToggle}
+                      onToggleOfflineOnly={handleOfflineToggle}
                     />
-                  ) : null}
-                  <PilgrimageDetailToolsMenu
-                    browseLabel={anime ? browseLabel : null}
-                    onOpenBrowse={handleOpenBrowse}
-                    hasMap={hasMap}
-                    mapMarkerMode={mapMarkerMode}
-                    mapOfflineOnly={mapOfflineOnly}
-                    themeColor={themeColor}
-                    onToggleMarkerMode={handleMarkerModeToggle}
-                    onToggleOfflineOnly={handleOfflineToggle}
-                  />
-                </View>
+                  </View>
                 )}
               </View>
 

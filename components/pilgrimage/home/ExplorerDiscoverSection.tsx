@@ -73,14 +73,15 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
     </ScrollView>
   );
 
-  const tabs: { key: DiscoverTab; label: string; all: () => void; rail: ReactNode }[] = [];
+  // `rail` is a function: only the picked tab's cards are built, not all of them.
+  const tabs: { key: DiscoverTab; label: string; all: () => void; rail: () => ReactNode }[] = [];
   if (events.length) {
     tabs.push({
       key: 'events',
       label: t('tabs.pilgrimageHome.tabEvents'),
       all: () => router.push('/pilgrimage/news'),
       // Events read as a short list, not a swipe of big cards.
-      rail: (
+      rail: () => (
         <ThemedSurface variant="card" style={styles.eventList}>
           {events.slice(0, EVENT_LIMIT).map((pick, index) => (
             <OfficialEventRow
@@ -99,9 +100,10 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
       key: 'popular',
       label: t('tabs.pilgrimageHome.popular'),
       all: () => router.push('/pilgrimage/list/popular'),
-      rail: posterRail(data.popularList, (work) =>
-        t('tabs.pilgrimageHome.spotCount', { count: work.n })
-      ),
+      rail: () =>
+        posterRail(data.popularList, (work) =>
+          t('tabs.pilgrimageHome.spotCount', { count: work.n })
+        ),
     });
   }
   if (data.officialMapWorks.length) {
@@ -109,9 +111,10 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
       key: 'officialMaps',
       label: t('tabs.pilgrimageHome.tabOfficialMaps'),
       all: () => router.push('/pilgrimage/list/officialMaps'),
-      rail: posterRail(data.officialMapWorks, (work) =>
-        t('tabs.pilgrimageHome.mapCount', { count: work.maps ?? 0 })
-      ),
+      rail: () =>
+        posterRail(data.officialMapWorks, (work) =>
+          t('tabs.pilgrimageHome.mapCount', { count: work.maps ?? 0 })
+        ),
     });
   }
   if (data.tourism88Entries.length) {
@@ -119,7 +122,7 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
       key: 'tourism88',
       label: t('tabs.pilgrimageHome.tourism88'),
       all: () => router.push('/pilgrimage/list/tourism88'),
-      rail: (
+      rail: () => (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -225,7 +228,7 @@ export function ExplorerDiscoverSection({ data }: { data: UsePilgrimageHubScreen
         />
       </View>
       <Animated.View key={active.key} entering={FadeIn.duration(180)}>
-        {active.rail}
+        {active.rail()}
       </Animated.View>
     </View>
   );

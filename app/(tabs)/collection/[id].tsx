@@ -132,39 +132,46 @@ export default function FolderDetailScreen() {
   const [titleCacheVersion, setTitleCacheVersion] = useState(0);
   const isCustomFolder = !id?.startsWith('system_');
 
-  const loadItems = useCallback(async () => {
+  const revalidate = useCallback(
+    () =>
+      (id ? collectionService.getFolderAnimeWithProgress(id) : Promise.resolve(null))
+        .then((folderAnime) => {
+          if (!id || !folderAnime) return;
+          const loadedItems: FolderItem[] = folderAnime.map((item) => ({
+            id: item.id,
+            title: item.title || t('tabs.collectionScreen.untitled'),
+            image_url: item.imageUrl ?? '',
+            progress: item.progress,
+            total_episodes: item.totalEpisodes ?? 0,
+            status: item.status,
+            score: item.score,
+            notes: item.notes,
+            rewatch_count: item.rewatchCount,
+            updated_at: item.updatedAt,
+          }));
+          folderSnapshotCache.set(id, loadedItems);
+          setItems(loadedItems);
+          setLoadError(false);
+        })
+        .catch((error: unknown) => {
+          console.error('Failed to load folder items:', error);
+          setLoadError(true);
+        })
+        .finally(() => setLoading(false)),
+    [id, t]
+  );
+  const loadItems = useCallback(() => {
     // Only flip the blocking skeleton when we have nothing to render. Warm
     // re-entries revalidate silently.
     if (!folderSnapshotCache.has(id ?? '')) setLoading(true);
     setLoadError(false);
-    try {
-      if (!id) return;
-      const folderAnime = await collectionService.getFolderAnimeWithProgress(id);
-      const loadedItems: FolderItem[] = folderAnime.map((item) => ({
-        id: item.id,
-        title: item.title || t('tabs.collectionScreen.untitled'),
-        image_url: item.imageUrl ?? '',
-        progress: item.progress,
-        total_episodes: item.totalEpisodes ?? 0,
-        status: item.status,
-        score: item.score,
-        notes: item.notes,
-        rewatch_count: item.rewatchCount,
-        updated_at: item.updatedAt,
-      }));
-      folderSnapshotCache.set(id, loadedItems);
-      setItems(loadedItems);
-    } catch (error) {
-      console.error('Failed to load folder items:', error);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [id, t]);
+    return revalidate();
+  }, [id, revalidate]);
 
+  // The first state already says whether there is anything to show.
   useEffect(() => {
-    loadItems();
-  }, [loadItems]);
+    void revalidate();
+  }, [revalidate]);
 
   // Refresh when returning from a child screen (e.g. anime detail) so changes
   // made there — favorite toggle, status update, score edit — propagate back

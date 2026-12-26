@@ -1,6 +1,6 @@
 import { expect, it, spyOn } from 'bun:test';
 import { AniListClient } from '../../libs/clients/anilist-client';
-import { fetchWithTimeout } from '../../libs/clients/http-utils';
+import { fetchWithTimeout, parseRateLimitRemaining } from '../../libs/clients/http-utils';
 import { sourceStatusBus } from '../../libs/services/data-sources/source-status-bus';
 import { rateLimiter } from '../../libs/services/rate-limiter';
 
@@ -116,6 +116,34 @@ it('HTTP-011 parallel requests all go through once a 429 cooldown has passed', a
     expect(sourceStatusBus.getHealth(platform).state).toBe('healthy');
   } finally {
     clock.mockRestore();
+    rateLimiter.reset();
+  }
+});
+
+it('HTTP-012 reads the upstream remaining quota and slows down before a 429', async () => {
+  const header = (value?: string, name = 'X-RateLimit-Remaining') =>
+    parseRateLimitRemaining(new Headers(value === undefined ? {} : { [name]: value }));
+  expect(header('29')).toBe(29);
+  expect(header(' 0 ')).toBe(0);
+  expect(header('7', 'RateLimit-Remaining')).toBe(7);
+  for (const bad of [undefined, '', '-1', '1.5', 'abc', '1e3', '12345678901']) {
+    expect(header(bad)).toBeNull();
+  }
+
+  rateLimiter.reset();
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    return new Response('{}', { headers: { 'X-RateLimit-Remaining': '0' } });
+  };
+  try {
+    await fetchWithTimeout('anilist', 'https://example.test', {}, { fetchImpl });
+    // The upstream has nothing left: the next request fails fast instead of drawing a 429.
+    await expect(
+      fetchWithTimeout('anilist', 'https://example.test', {}, { fetchImpl })
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    expect(calls).toBe(1);
+  } finally {
     rateLimiter.reset();
   }
 });

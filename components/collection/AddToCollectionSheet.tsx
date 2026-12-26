@@ -38,10 +38,12 @@ interface FolderRowProps {
   folder: CollectionFolder;
   selected: boolean;
   busy: boolean;
+  /** Status rows are one choice out of several; folders toggle independently. */
+  single?: boolean;
   onPress: () => void;
 }
 
-function FolderRow({ folder, selected, busy, onPress }: FolderRowProps) {
+function FolderRow({ folder, selected, busy, single = false, onPress }: FolderRowProps) {
   const { theme } = useTheme();
   const t = useT();
   const labelKey = SYSTEM_FOLDER_LABEL[folder.id];
@@ -60,8 +62,8 @@ function FolderRow({ folder, selected, busy, onPress }: FolderRowProps) {
           opacity: busy ? 0.6 : 1,
         },
       ]}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
+      accessibilityRole={single ? 'radio' : 'checkbox'}
+      accessibilityState={single ? { selected } : { checked: selected }}
       accessibilityLabel={name}>
       <View
         style={[
@@ -87,7 +89,7 @@ function FolderRow({ folder, selected, busy, onPress }: FolderRowProps) {
         <ActivityIndicator color={theme.text.secondary} />
       ) : selected ? (
         <Ionicons name="checkmark" size={20} color={theme.accent} />
-      ) : (
+      ) : single ? null : (
         <Ionicons name="add" size={20} color={theme.text.tertiary} />
       )}
     </Pressable>
@@ -111,17 +113,18 @@ interface AddToCollectionSheetProps {
 
 // System status folders map to a single `user_anime.status` column, so they
 // behave like a radio group. Favorites + custom folders are independent toggles.
+// Key order is the order shown: the path a title takes, with on-hold last.
 const STATUS_FOLDER_TO_DB: Record<string, AnimeStatus> = {
+  system_plan_to_watch: 'planned',
   system_watching: 'watching',
   system_completed: 'completed',
   system_dropped: 'dropped',
   system_on_hold: 'on_hold',
-  system_plan_to_watch: 'planned',
 };
+const STATUS_FOLDER_ORDER = Object.keys(STATUS_FOLDER_TO_DB);
 
 /** System folders carry English names in the DB; show the localized status label. */
 const SYSTEM_FOLDER_LABEL: Record<string, TranslationKey> = {
-  system_favorites: 'tabs.collectionScreen.status.favorites',
   system_watching: 'tabs.collectionScreen.status.watching',
   system_on_hold: 'tabs.collectionScreen.status.on_hold',
   system_completed: 'tabs.collectionScreen.status.completed',
@@ -130,7 +133,6 @@ const SYSTEM_FOLDER_LABEL: Record<string, TranslationKey> = {
 };
 
 const FOLDER_ICONS: Record<string, IoniconName> = {
-  system_favorites: 'heart',
   system_watching: 'play-circle',
   system_completed: 'checkmark-circle',
   system_dropped: 'close-circle',
@@ -147,9 +149,11 @@ function AddToCollectionSheetComponent({
   const { theme } = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const [loading, setLoading] = useState(true);
+  // Reopened for the same title, the last answer stays up while it is read again.
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const animeId = anime?.id;
+  const loading = loadedId !== animeId;
   const [folders, setFolders] = useState<CollectionFolder[]>([]);
-  const [isFav, setIsFav] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<AnimeStatus | null>(null);
   const [customMembership, setCustomMembership] = useState<Set<string>>(new Set());
   const [busyFolder, setBusyFolder] = useState<string | null>(null);
@@ -163,15 +167,13 @@ function AddToCollectionSheetComponent({
   }, [visible, isFocused, onClose]);
 
   useEffect(() => {
-    if (!visible || !anime) return;
+    if (!visible || !animeId) return;
     let cancelled = false;
-    setLoading(true);
     void (async () => {
       try {
-        const [allFolders, fav, status, db] = await Promise.all([
+        const [allFolders, status, db] = await Promise.all([
           collectionService.getFolders(),
-          LocalDB.isFavorite(anime.id),
-          trackingService.getStatus(anime.id),
+          trackingService.getStatus(animeId),
           LocalDB.getDatabase(),
         ]);
         const customFolders = allFolders.filter((f) => !f.isSystemFolder);
@@ -182,24 +184,23 @@ function AddToCollectionSheetComponent({
           const rows = await db.getAllAsync<{ folder_id: string }>(
             `SELECT folder_id FROM collection_folder_items
               WHERE anime_id = ? AND folder_id IN (${placeholders})`,
-            anime.id,
+            animeId,
             ...customIds
           );
           for (const r of rows) membership.add(r.folder_id);
         }
         if (cancelled) return;
         setFolders(allFolders);
-        setIsFav(fav);
         setCurrentStatus(status?.status ?? null);
         setCustomMembership(membership);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedId(animeId);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [visible, anime]);
+  }, [visible, animeId]);
 
   const remember = useCallback((folderId: string) => {
     void patchUserPrefs({ lastAddedFolderId: folderId });
@@ -239,25 +240,6 @@ function AddToCollectionSheetComponent({
     [anime, currentStatus, onChanged, remember]
   );
 
-  const toggleFavorites = useCallback(async () => {
-    if (!anime) return;
-    setBusyFolder('system_favorites');
-    try {
-      if (isFav) {
-        await LocalDB.removeFavorite(anime.id);
-        setIsFav(false);
-      } else {
-        await LocalDB.addFavorite({ id: anime.id, title: anime.title, image: anime.image });
-        setIsFav(true);
-        remember('system_favorites');
-      }
-      hapticsBridge.selection();
-      onChanged?.();
-    } finally {
-      setBusyFolder(null);
-    }
-  }, [anime, isFav, onChanged, remember]);
-
   const toggleCustom = useCallback(
     async (folderId: string) => {
       if (!anime) return;
@@ -295,13 +277,13 @@ function AddToCollectionSheetComponent({
     [anime, customMembership, currentStatus, onChanged, remember]
   );
 
-  const { statusFolders, favoritesFolder, customFolders } = useMemo(() => {
-    const status = folders.filter(
-      (f) => f.isSystemFolder && f.id !== 'system_all' && f.id !== 'system_favorites'
-    );
-    const favorites = folders.find((f) => f.id === 'system_favorites') ?? null;
+  // Favorites is the heart on the detail screen, so it has no row here.
+  const { statusFolders, customFolders } = useMemo(() => {
+    const status = folders
+      .filter((f) => STATUS_FOLDER_ORDER.includes(f.id))
+      .sort((a, b) => STATUS_FOLDER_ORDER.indexOf(a.id) - STATUS_FOLDER_ORDER.indexOf(b.id));
     const custom = folders.filter((f) => !f.isSystemFolder);
-    return { statusFolders: status, favoritesFolder: favorites, customFolders: custom };
+    return { statusFolders: status, customFolders: custom };
   }, [folders]);
 
   return (
@@ -346,23 +328,12 @@ function AddToCollectionSheetComponent({
                     key={f.id}
                     folder={f}
                     selected={selected}
+                    single
                     busy={busyFolder === f.id}
                     onPress={() => toggleStatusFolder(f.id)}
                   />
                 );
               })}
-
-              {favoritesFolder ? (
-                <>
-                  <SectionLabel>{t('collectionUi.favorites')}</SectionLabel>
-                  <FolderRow
-                    folder={favoritesFolder}
-                    selected={isFav}
-                    busy={busyFolder === 'system_favorites'}
-                    onPress={toggleFavorites}
-                  />
-                </>
-              ) : null}
 
               {customFolders.length > 0 ? (
                 <>

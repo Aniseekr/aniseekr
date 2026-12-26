@@ -25,17 +25,22 @@ import {
   type LocalizedBundleService,
 } from './localized-bundle-service';
 import { BangumiClient } from '../clients/bangumi-client';
-import { JikanClient } from '../clients/jikan-client';
 import { ShikimoriClient } from '../clients/shikimori-client';
 import { Logger } from '../utils/logger';
 import { CacheService } from './cache-service';
 import { idMappingService } from './sync/id-mapping-service';
 import type { PlatformType } from './auth/types';
 
-export type LocalizedTitleLanguage = 'chinese' | 'russian' | 'spanish' | 'french' | 'german';
-
-/** MyAnimeList alternative-title type for each MAL-sourced language. */
-const MAL_TITLE_TYPE = { spanish: 'Spanish', french: 'French', german: 'German' } as const;
+export type LocalizedTitleLanguage =
+  | 'chinese'
+  | 'russian'
+  | 'spanish'
+  | 'french'
+  | 'german'
+  | 'korean'
+  | 'portuguese'
+  | 'italian'
+  | 'indonesian';
 
 const HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -49,12 +54,10 @@ interface CachedTitle {
   v: string | null;
 }
 
-const SOURCE_PLATFORM: Record<LocalizedTitleLanguage, PlatformType> = {
+/** Platforms the client can ask itself; every other language comes from the server file only. */
+const SOURCE_PLATFORM: Partial<Record<LocalizedTitleLanguage, PlatformType>> = {
   chinese: 'bangumi',
   russian: 'shikimori',
-  spanish: 'myanimelist',
-  french: 'myanimelist',
-  german: 'myanimelist',
 };
 
 /**
@@ -88,26 +91,14 @@ async function fetchRussianTitle(shikimoriId: string): Promise<string | null> {
  * Pick one alternative title from a Jikan `/anime/{id}` `titles` array
  * (`[{ type: 'Spanish', title: '…' }, …]`). Null when MAL has none.
  */
-export function pickMalAltTitle(
-  titles: readonly { type?: string | null; title?: string | null }[] | null | undefined,
-  type: (typeof MAL_TITLE_TYPE)[keyof typeof MAL_TITLE_TYPE]
-): string | null {
-  for (const entry of titles ?? []) {
-    if (entry.type !== type) continue;
-    const title = entry.title?.trim();
-    if (title) return title;
-  }
-  return null;
-}
-
-function malAltTitleFetcher(lang: keyof typeof MAL_TITLE_TYPE) {
-  return async (malId: string): Promise<string | null> => {
-    const res = await JikanClient.get<{
-      data?: { titles?: { type?: string | null; title?: string | null }[] | null };
-    }>(`/anime/${encodeURIComponent(malId)}`, {}, { silent: true });
-    return pickMalAltTitle(res.data?.titles, MAL_TITLE_TYPE[lang]);
-  };
-}
+/**
+ * Spanish, French and German titles came from MyAnimeList's typed alternative
+ * titles, which only the Jikan scraper exposed (its public API closed on
+ * 2026-10-01); the official MAL API carries English and Japanese only. These
+ * languages now resolve from the server bundle alone, so the client lookup is
+ * a known miss.
+ */
+const noClientSource = async (): Promise<string | null> => null;
 
 /** The localized-title language that matches a UI language, if any. */
 export function localizedTitleLanguageForUi(ui: string): LocalizedTitleLanguage | null {
@@ -116,6 +107,10 @@ export function localizedTitleLanguageForUi(ui: string): LocalizedTitleLanguage 
   if (ui === 'es') return 'spanish';
   if (ui === 'fr') return 'french';
   if (ui === 'de') return 'german';
+  if (ui === 'ko') return 'korean';
+  if (ui === 'pt-BR') return 'portuguese';
+  if (ui === 'it') return 'italian';
+  if (ui === 'id') return 'indonesian';
   return null;
 }
 
@@ -161,11 +156,17 @@ export interface TitleLocalizationDeps {
   > | null;
 }
 
-/** Title languages the server bundle carries (registry chains with mal.alt / wikidata.label). */
-const BUNDLE_LANG: Partial<Record<LocalizedTitleLanguage, LocalizedBundleLanguage>> = {
+/** The server title file of each language (atlas-api localized/{lang}/titles). */
+const BUNDLE_LANG: Record<LocalizedTitleLanguage, LocalizedBundleLanguage> = {
+  chinese: 'zh',
+  russian: 'ru',
   spanish: 'es',
   french: 'fr',
   german: 'de',
+  korean: 'ko',
+  portuguese: 'pt-BR',
+  italian: 'it',
+  indonesian: 'id',
 };
 
 export class TitleLocalizationService {
@@ -203,9 +204,13 @@ export class TitleLocalizationService {
     this.fetchers = {
       chinese: deps.fetchers?.chinese ?? fetchChineseTitle,
       russian: deps.fetchers?.russian ?? fetchRussianTitle,
-      spanish: deps.fetchers?.spanish ?? malAltTitleFetcher('spanish'),
-      french: deps.fetchers?.french ?? malAltTitleFetcher('french'),
-      german: deps.fetchers?.german ?? malAltTitleFetcher('german'),
+      spanish: deps.fetchers?.spanish ?? noClientSource,
+      french: deps.fetchers?.french ?? noClientSource,
+      german: deps.fetchers?.german ?? noClientSource,
+      korean: deps.fetchers?.korean ?? noClientSource,
+      portuguese: deps.fetchers?.portuguese ?? noClientSource,
+      italian: deps.fetchers?.italian ?? noClientSource,
+      indonesian: deps.fetchers?.indonesian ?? noClientSource,
     };
   }
 
@@ -243,6 +248,16 @@ export class TitleLocalizationService {
     if (!this.bundle || !bundleLang || platform !== 'anilist' || !/^\d+$/.test(id)) return null;
     const hit = this.bundle.getTitleSync(bundleLang, Number(id));
     return hit === undefined ? undefined : (hit?.text ?? null);
+  }
+
+  /**
+   * The Traditional Chinese release name from the server file ("葬送的芙莉蓮"),
+   * which a script conversion of the Simplified title cannot always produce.
+   * Null when the file has none for this anime or is not loaded.
+   */
+  getChineseTraditionalSync(platform: PlatformType, id: string): string | null {
+    if (!this.bundle || platform !== 'anilist' || !/^\d+$/.test(id)) return null;
+    return this.bundle.getTitleSync('zh', Number(id))?.hant?.text ?? null;
   }
 
   ensure(lang: LocalizedTitleLanguage, platform: PlatformType, id: string): void {
@@ -358,7 +373,9 @@ export class TitleLocalizationService {
       return { kind: 'done', title: null };
     }
 
-    const mappedId = await this.idMapping.mapID(platform, id, SOURCE_PLATFORM[lang]);
+    const sourcePlatform = SOURCE_PLATFORM[lang];
+    if (!sourcePlatform) return { kind: 'done', title: null };
+    const mappedId = await this.idMapping.mapID(platform, id, sourcePlatform);
     if (mappedId == null) {
       if (!(await this.isMappingReady())) return { kind: 'transient' };
       return { kind: 'done', title: null };

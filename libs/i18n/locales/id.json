@@ -297,18 +297,25 @@
       "section": {
         "animeData": "Data anime",
         "libraries": "Pustaka open-source",
-        "maps": "Peta & data geografis"
+        "maps": "Peta & data geografis",
+        "openData": "Data terbuka"
       },
       "source": {
+        "anidb": "Judul dalam banyak bahasa",
         "anilist": "Metadata anime utama, skor, dan daftar musiman",
-        "atlas": "Data ziarah: Aniseekr Atlas",
+        "anilistChinese": "Judul Tionghoa Tradisional · MIT",
+        "animeLists": "Pencocokan ID",
+        "animeOfflineDatabase": "Pencocokan ID, musim, dan genre · ODbL 1.0",
         "annict": "Pelacakan musiman Jepang",
-        "bangumi": "Database & skor anime komunitas Tiongkok",
+        "atlas": "Data ziarah dan data terbuka yang dihimpun untuk aplikasi. Daftar lengkap beserta lisensi",
+        "bangumi": "Judul, sinopsis, staf, dan episode · CC BY-SA",
+        "bangumiData": "Tautan menonton · CC BY 4.0",
         "carto": "Tile raster Voyager / Positron / Dark Matter untuk peta ziarah",
-        "jikan": "Mirror REST MAL terbuka untuk cadangan lintas platform",
         "kitsu": "Katalog anime dan agregasi streaming",
         "myanimelist": "Penilaian lintas platform dan daftar komunitas",
-        "osm": "Data peta © kontributor OpenStreetMap, tersedia di bawah ODbL"
+        "osm": "Data peta © kontributor OpenStreetMap, tersedia di bawah ODbL",
+        "wikidata": "Judul dan tautan antarsitus · CC0",
+        "wikipedia": "Sinopsis dan judul · CC BY-SA 4.0"
       },
       "subtitle": "Data dan alat yang jadi pijakan kami"
     },
@@ -839,7 +846,11 @@
     "resetA11y": "Ikuti bahasa aplikasi",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "terjemahan mesin",
@@ -1187,6 +1198,7 @@
       "removeFavorite": "Hapus dari favorit",
       "scoreDistribution": "Sebaran Skor",
       "searchOnServiceA11y": "Cari di {service}",
+      "showMoreEntries": "Tampilkan {count} lainnya",
       "searchPlatformA11y": "Cari di {platform}",
       "setReminder": "Pasang pengingat episode",
       "shareAnime": "Bagikan anime",
@@ -1212,6 +1224,25 @@
       "wikiSource": "Ringkasan dari Wikipedia: {title} · CC BY-SA",
       "machineTranslated": "Terjemahan mesin · Lihat asli",
       "showTranslation": "Lihat terjemahan",
+      "machineTranslatedGoogle": "Diterjemahkan oleh Google · Lihat asli",
+      "translateSynopsis": "Terjemahkan sinopsis",
+      "translating": "Menerjemahkan…",
+      "characters": "Karakter & pengisi suara",
+      "episodes": "Episode",
+      "links": "Tautan",
+      "officialSite": "Situs resmi",
+      "bangumiSource": "Data dari Bangumi · CC BY-SA",
+      "episodeNumber": "Episode {number}",
+      "specialEpisode": "Spesial",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "Lihat semua di Bangumi",
+      "themeSongs": "Lagu tema",
+      "playPreview": "Putar cuplikan {title}",
+      "stopPreview": "Hentikan cuplikan {title}",
+      "openOnServiceA11y": "Buka di {service}",
+      "moreMusicServices": "Layanan musik lainnya",
+      "previewCredit": "Cuplikan disediakan oleh iTunes",
+      "showMoreRows": "Tampilkan {count} lagi",
       "tags": "Tag",
       "usersCount": {
         "other": "{count} pengguna"
@@ -1303,7 +1334,7 @@
     "discoverDescription": "Cari di semua platform yang terhubung — AniList, MAL, Bangumi, Kitsu, dan lainnya.",
     "discoverTitle": "Jelajahi anime",
     "dismissA11y": "Tutup",
-    "errorGeneric": "Pencarian gagal",
+    "errorGeneric": "Pencarian sedang tidak tersedia. Coba lagi sebentar.",
     "errorTitle": "Pencarian gagal",
     "filter": {
       "all": "Semua",
@@ -2076,15 +2107,12 @@
   },
   "bangumiTab": {
     "addToPlan": "Tambah ke rencana",
-    "bangumiOptions": "Opsi Bangumi",
     "clearAll": "Hapus semua",
     "defaultFolder": "Folder default",
     "displaySeriesWithUnknownAir": "Tampilkan seri dengan hari tayang tidak diketahui",
-    "episodeReminders": "Pengingat episode",
     "filterByYear": "Filter berdasarkan tahun...",
     "folder": "Folder",
     "generatedWithAniseekr": "Dibuat dengan Aniseekr",
-    "getNotifiedBeforeEachEpisode": "Dapat notifikasi sebelum tiap episode",
     "manageReminders": "Kelola pengingat",
     "movie": "Film",
     "nextYear": "Tahun depan",
@@ -2112,7 +2140,6 @@
     "notInterestedA11y": "Tidak tertarik — sembunyikan musim ini",
     "restoreSkipped": "Pulihkan {count} yang dilewati",
     "scheduling": "Menjadwalkan…",
-    "notificationSettings": "Waktu pengingat & notifikasi",
     "reminderPush": {
       "title": "{title} tayang {minutes} menit lagi",
       "body": "Buka Aniseekr untuk bersiap."

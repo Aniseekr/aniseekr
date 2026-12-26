@@ -5,6 +5,7 @@
 // screen resolution on top of the page image. Pin positions come from
 // official-map-anchors; maps without anchors show the same canvas, no rings.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import {
   ActivityIndicator,
   PixelRatio,
@@ -39,13 +40,7 @@ import {
   type PageRegion,
 } from '../../libs/services/pilgrimage/official-map-pages';
 import { hapticsBridge } from '../../modules/haptics/hapticsBridge';
-import {
-  ThemedIconButton,
-  ThemedSurface,
-  ThemedText,
-  readableTextOn,
-  withAlpha,
-} from '../themed';
+import { ThemedIconButton, ThemedSurface, ThemedText, readableTextOn, withAlpha } from '../themed';
 
 export interface CanvasSpot {
   id: string;
@@ -207,48 +202,52 @@ export function OfficialMapCanvas({
     []
   );
   // Crops never outlive the page or the size they were drawn for.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- it deletes the crop files too
   useEffect(() => clearRegions(), [pdfUri, page, fit, clearRegions]);
 
   // Called from the UI thread with the transform it settled on: reading the
   // shared values here could return a frame from mid-animation.
-  const drawSharp = useCallback((s: number, x: number, y: number) => {
-    if (sharpTimer.current) clearTimeout(sharpTimer.current);
-    sharpTimer.current = setTimeout(() => {
-      const seq = ++sharpSeq.current;
-      if (!canRenderSharpRegions() || !cw || s < SHARP_FROM) {
-        if (regionsRef.current.length) clearRegions();
-        return;
-      }
-      // Visible part of the page in content points, plus a margin so a small
-      // pan stays sharp.
-      const mx = (vw / s) * SHARP_MARGIN;
-      const my = (vh / s) * SHARP_MARGIN;
-      const left = Math.max(0, (-vw / 2 - x) / s + cw / 2 - mx);
-      const right = Math.min(cw, (vw / 2 - x) / s + cw / 2 + mx);
-      const top = Math.max(0, (-vh / 2 - y) / s + ch / 2 - my);
-      const bottom = Math.min(ch, (vh / 2 - y) / s + ch / 2 + my);
-      if (right - left < 1 || bottom - top < 1) return;
-      const ratio = PixelRatio.get();
-      const k = Math.min(1, SHARP_MAX_SIDE / (Math.max(right - left, bottom - top) * s * ratio));
-      const pxW = (right - left) * s * ratio * k;
-      const pxH = (bottom - top) * s * ratio * k;
-      const rect = { x: left / cw, y: top / ch, w: (right - left) / cw, h: (bottom - top) / ch };
-      const shownPage = page;
-      renderSharpRegion(pdfUri, shownPage, rect, pxW, pxH)
-        .then((uri) => {
-          if (!alive.current || seq !== sharpSeq.current) {
-            dropSharpRegion(uri);
-            return;
-          }
-          // The new crop goes on top; older ones leave once it has loaded.
-          setRegions((prev) => [
-            ...prev,
-            { uri, page: shownPage, left, top, width: right - left, height: bottom - top },
-          ]);
-        })
-        .catch(() => undefined);
-    }, SHARP_DELAY);
-  }, [cw, ch, vw, vh, pdfUri, page, clearRegions]);
+  const drawSharp = useCallback(
+    (s: number, x: number, y: number) => {
+      if (sharpTimer.current) clearTimeout(sharpTimer.current);
+      sharpTimer.current = setTimeout(() => {
+        const seq = ++sharpSeq.current;
+        if (!canRenderSharpRegions() || !cw || s < SHARP_FROM) {
+          if (regionsRef.current.length) clearRegions();
+          return;
+        }
+        // Visible part of the page in content points, plus a margin so a small
+        // pan stays sharp.
+        const mx = (vw / s) * SHARP_MARGIN;
+        const my = (vh / s) * SHARP_MARGIN;
+        const left = Math.max(0, (-vw / 2 - x) / s + cw / 2 - mx);
+        const right = Math.min(cw, (vw / 2 - x) / s + cw / 2 + mx);
+        const top = Math.max(0, (-vh / 2 - y) / s + ch / 2 - my);
+        const bottom = Math.min(ch, (vh / 2 - y) / s + ch / 2 + my);
+        if (right - left < 1 || bottom - top < 1) return;
+        const ratio = PixelRatio.get();
+        const k = Math.min(1, SHARP_MAX_SIDE / (Math.max(right - left, bottom - top) * s * ratio));
+        const pxW = (right - left) * s * ratio * k;
+        const pxH = (bottom - top) * s * ratio * k;
+        const rect = { x: left / cw, y: top / ch, w: (right - left) / cw, h: (bottom - top) / ch };
+        const shownPage = page;
+        renderSharpRegion(pdfUri, shownPage, rect, pxW, pxH)
+          .then((uri) => {
+            if (!alive.current || seq !== sharpSeq.current) {
+              dropSharpRegion(uri);
+              return;
+            }
+            // The new crop goes on top; older ones leave once it has loaded.
+            setRegions((prev) => [
+              ...prev,
+              { uri, page: shownPage, left, top, width: right - left, height: bottom - top },
+            ]);
+          })
+          .catch(() => undefined);
+      }, SHARP_DELAY);
+    },
+    [cw, ch, vw, vh, pdfUri, page, clearRegions]
+  );
 
   const onRegionLoad = (uri: string) =>
     setRegions((prev) => {
@@ -259,11 +258,11 @@ export function OfficialMapCanvas({
     });
 
   // ── Paging and focus ───────────────────────────────────────────────────
+  if (useChanged(page)) setSelected(null);
   useEffect(() => {
     scale.value = 1;
     tx.value = 0;
     ty.value = 0;
-    setSelected(null);
   }, [page, scale, tx, ty]);
 
   // A spot picked from the list: zoomed in and centred on its pin.
@@ -271,6 +270,7 @@ export function OfficialMapCanvas({
     if (!focus || !fit) return;
     const pin = pins.find((p) => p.spots.some((spot) => spot.id === focus.spotId));
     if (!pin || pin.page !== page + 1) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one command: select the pin and move the camera to it
     setSelected(pin.key);
     const target = Math.min(MAX_SCALE, Math.max(3, vh / ch));
     scale.value = withTiming(target, MOVE);

@@ -8,6 +8,7 @@
 // only needed to download a missing cell; a cached copy is used at once and
 // refreshed in the background.
 import { Directory, File, Paths } from 'expo-file-system';
+import { atlasFetch } from '@/libs/services/atlas-static';
 import { kvGet, kvSet } from '@/libs/services/storage/app-storage';
 import { Logger } from '@/libs/utils/logger';
 import { WALK_SCHEME } from './walk-cells';
@@ -34,7 +35,8 @@ function parseIndex(text: string | null): WalkIndex | null {
   try {
     const value = JSON.parse(text) as Partial<WalkIndex>;
     if (value.scheme !== WALK_SCHEME || typeof value.version !== 'string') return null;
-    if (!VERSION_RE.test(value.version) || typeof value.cells !== 'object' || !value.cells) return null;
+    if (!VERSION_RE.test(value.version) || typeof value.cells !== 'object' || !value.cells)
+      return null;
     return value as WalkIndex;
   } catch {
     return null;
@@ -48,7 +50,7 @@ function refreshIndex(fallback: WalkIndex | null): Promise<WalkIndex | null> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const response = await fetch(INDEX_URL, { signal: controller.signal });
+      const response = await atlasFetch(INDEX_URL, { signal: controller.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const text = await response.text();
       const fresh = parseIndex(text);

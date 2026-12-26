@@ -3,7 +3,7 @@
 // hash-seeded fallback — if decoding fails the caller gets
 // { analysis: null, error: 'reason' } and the UI must show a real error state.
 
-import { useEffect, useState } from 'react';
+import { useKeyedAsync } from '../../libs/utils/use-keyed-async';
 import { type SceneAnalysis } from '../../libs/services/pilgrimage/scene-analysis';
 import { analyzeImage } from '../../libs/services/pilgrimage/scene-analysis-skia';
 
@@ -15,38 +15,7 @@ export interface UseSceneAnalysisResult {
 }
 
 export function useSceneAnalysis(imageUrl: string | undefined): UseSceneAnalysisResult {
-  const [analysis, setAnalysis] = useState<SceneAnalysis | null>(null);
-  const [status, setStatus] = useState<SceneAnalysisStatus>('idle');
-
-  useEffect(() => {
-    if (!imageUrl) {
-      setAnalysis(null);
-      setStatus('idle');
-      return;
-    }
-    let cancelled = false;
-    setStatus('loading');
-    setAnalysis(null);
-    analyzeImage(imageUrl)
-      .then((result) => {
-        if (cancelled) return;
-        if (result) {
-          setAnalysis(result);
-          setStatus('ready');
-        } else {
-          setAnalysis(null);
-          setStatus('error');
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setAnalysis(null);
-        setStatus('error');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [imageUrl]);
-
-  return { status, analysis };
+  const { value, loading } = useKeyedAsync(imageUrl || null, () => analyzeImage(imageUrl!));
+  const status = !imageUrl ? 'idle' : loading ? 'loading' : value ? 'ready' : 'error';
+  return { status, analysis: value };
 }

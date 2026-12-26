@@ -8,6 +8,8 @@
  * - Structured non-UGC reporting via `POST /api/v1/watch-reports`.
  */
 
+import { AppState } from 'react-native';
+import { atlasFetch } from '../atlas-static';
 import { kvGet, kvSet } from '../storage/app-storage';
 import { getPlatformSites, type PlatformSite } from './bangumi-data';
 import { getStreamingPlatform, type StreamingPlatformId } from './streaming-platforms';
@@ -79,7 +81,12 @@ const STORAGE_KEY_REGION = '@aniseekr/watch/network-region-v1';
 
 const SEASON_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const WORK_TTL_MS = 6 * 60 * 60 * 1000;
-const REGION_TTL_MS = 10 * 60 * 1000; // 10 minutes
+// The answer is the country of the request's IP, and each ask is one Worker
+// request (free plan: 100,000 a day). Keep it for six hours; a VPN switch or a
+// trip is picked up when the app comes back to the foreground, at most once
+// every ten minutes.
+const REGION_TTL_MS = 6 * 60 * 60 * 1000;
+const REGION_RECHECK_MIN_AGE_MS = 10 * 60 * 1000;
 
 export const PUBLISHER_LABELS: Record<string, { zh: string; default: string }> = {
   'muse-tw': { zh: '木棉花', default: 'Muse TW' },
@@ -401,7 +408,7 @@ export function ensureWatchSeasonBundle(force = false): Promise<void> {
 
   seasonInflight = (async () => {
     try {
-      const res = await fetch(SEASON_URL, { headers: { Accept: 'application/json' } });
+      const res = await atlasFetch(SEASON_URL, { headers: { Accept: 'application/json' } });
       if (!res.ok) return;
       const bundle = (await res.json()) as WatchSeasonBundle;
       if (bundle?.version !== 1 || !bundle.items || typeof bundle.items !== 'object') return;
@@ -451,7 +458,7 @@ export function fetchWatchWorkBundle(
 
   const task = (async (): Promise<WatchWorkBundle | null> => {
     try {
-      const res = await fetch(WORK_URL(numId), { headers: { Accept: 'application/json' } });
+      const res = await atlasFetch(WORK_URL(numId), { headers: { Accept: 'application/json' } });
       if (res.status === 404) {
         workCache.set(numId, { fetchedAt: Date.now(), bundle: null });
         return null;
@@ -483,12 +490,29 @@ export function getCachedNetworkRegionSync(nowMs: number = Date.now()): string |
   return cached.country;
 }
 
+let regionRecheckDue = false;
+let foregroundWatched = false;
+
+function watchForeground(): void {
+  if (foregroundWatched) return;
+  foregroundWatched = true;
+  let last = AppState.currentState;
+  AppState.addEventListener('change', (next) => {
+    if (next === 'active' && last !== 'active') regionRecheckDue = true;
+    last = next;
+  });
+}
+
 /**
  * Query Cloudflare Worker `request.cf.country` to detect current network region.
  * Never throws; returns ISO 3166-1 alpha-2 code (e.g. 'TW', 'JP') or null.
  */
 export function detectNetworkRegion(force = false): Promise<string | null> {
-  if (!force) {
+  watchForeground();
+  const recheck =
+    regionRecheckDue &&
+    Date.now() - (hydrateRegionSync()?.fetchedAt ?? 0) > REGION_RECHECK_MIN_AGE_MS;
+  if (!force && !recheck) {
     const cached = getCachedNetworkRegionSync();
     if (cached) return Promise.resolve(cached);
   }
@@ -504,6 +528,7 @@ export function detectNetworkRegion(force = false): Promise<string | null> {
       const data = (await res.json()) as { country?: unknown };
       const raw = typeof data?.country === 'string' ? data.country.trim().toUpperCase() : null;
       const country = raw && /^[A-Z]{2}$/.test(raw) ? raw : null;
+      regionRecheckDue = false;
       const entry: CachedRegion = { fetchedAt: Date.now(), country };
       regionCache = entry;
       kvSet(STORAGE_KEY_REGION, JSON.stringify(entry));

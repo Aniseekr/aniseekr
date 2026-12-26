@@ -107,6 +107,8 @@ export interface UnifiedAnimeItemInit {
   displayStatus?: string | null;
   sortDate?: Date | null;
   isAdult?: boolean | null;
+  /** Tags to judge adult content by, when the source ranks its tags. Defaults to `tags`. */
+  adultTags?: readonly string[];
 }
 
 /**
@@ -165,6 +167,8 @@ export class UnifiedAnimeItem {
   sortDate: Date | null;
 
   readonly isAdult: boolean;
+  /** The tags the adult verdict was judged by; carried along when an item is rebuilt. */
+  readonly adultTags: readonly string[];
 
   constructor(init: UnifiedAnimeItemInit) {
     const platformData = init.platformData ?? {};
@@ -239,9 +243,10 @@ export class UnifiedAnimeItem {
     this.displayStatus = init.displayStatus ?? null;
     this.sortDate = init.sortDate ?? null;
 
+    this.adultTags = init.adultTags ? [...init.adultTags] : this.tags;
     this.isAdult = hasAdultContentSignal({
       genres: this.genres,
-      tags: this.tags,
+      tags: this.adultTags,
       isAdult: init.isAdult,
     });
   }
@@ -471,6 +476,7 @@ export class UnifiedAnimeItem {
       studios,
       platformData,
       syncStatus,
+      adultTags: uniqueSorted(items.flatMap((it) => it.adultTags ?? it.tags)),
       isAdult: items.some((it) => it.isAdult),
     });
   }

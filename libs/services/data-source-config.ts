@@ -10,17 +10,24 @@ export const DEFAULT_BROWSE_SOURCE: PlatformType = 'anilist';
 /**
  * Platforms that expose a usable browse/read surface (search, top, seasonal).
  * Kavita is excluded — it's a self-hosted personal library, not a discovery
- * source. Annict is excluded because it lacks top/seasonal endpoints
- * (per `provider_matrix.csv`).
+ * source. MyAnimeList is excluded — its official API is used for account sync
+ * only, never for catalogue data.
  */
 export const BROWSE_SUPPORTED_PLATFORMS: readonly PlatformType[] = [
   'anilist',
-  'myanimelist',
   'bangumi',
   'kitsu',
   'shikimori',
   'simkl',
+  'annict',
 ] as const;
+
+/**
+ * Sources that can only be read with the user's own account token. The
+ * picker offers them once that account is connected; while it is not, the
+ * repository serves browse requests from another source.
+ */
+export const ACCOUNT_ONLY_BROWSE_PLATFORMS: readonly PlatformType[] = ['annict'] as const;
 
 export function isSupportedBrowseSource(platform: PlatformType): boolean {
   return (BROWSE_SUPPORTED_PLATFORMS as readonly PlatformType[]).includes(platform);

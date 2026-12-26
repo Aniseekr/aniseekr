@@ -23,6 +23,23 @@ export const NSFW_TAGS = [
   'Adult',
 ] as const;
 
+/**
+ * AniList tags are community votes with a rank (0-100). A low-rank vote is a
+ * few users' opinion, not what the work is: "Incest" at 40 hid Jujutsu Kaisen
+ * Season 2. Only a tag most voters agree on counts; a tag with no rank (other
+ * sources) counts as before.
+ */
+export const ADULT_TAG_MIN_RANK = 60;
+
+/** Names of the tags that may mark a work as adult. */
+export function adultSignalTags(
+  tags: readonly { name?: string | null; rank?: number | null }[] | null | undefined
+): string[] {
+  return (tags ?? []).flatMap((tag) =>
+    tag.name && (tag.rank == null || tag.rank >= ADULT_TAG_MIN_RANK) ? [tag.name] : []
+  );
+}
+
 export const NSFW_GENRES = ['Hentai', 'Erotica', 'Ecchi', 'R18', 'R-18', 'Adult'] as const;
 
 /** Thrown when a title is withheld because R18 content is turned off. */
