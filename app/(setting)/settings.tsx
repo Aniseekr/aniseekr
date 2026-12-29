@@ -34,6 +34,8 @@ import { PLATFORM_CONFIGS } from '../../libs/services/auth/types';
 import { getStreamingPlatform } from '../../libs/services/streaming/streaming-platforms';
 import { QuickPrefSheet, type QuickPref } from '../../components/settings/QuickPrefSheet';
 import { useBrowseSource } from '../../components/settings/useBrowseSource';
+import { waitingCount } from '../../libs/services/agent/agent-store';
+import { useAgentConnections } from '../../libs/services/agent/use-agent-connections';
 
 const THEME_MODE_LABEL_KEY = {
   light: 'settingsUi.light',
@@ -142,6 +144,7 @@ export default function SettingsScreen() {
             watchEnabled.length > 1 ? ` +${watchEnabled.length - 1}` : ''
           }`
         : `${watchEnabled.length}`;
+  const assistantWaiting = waitingCount(useAgentConnections());
   const open = (route: Parameters<typeof router.push>[0]) => () => router.push(route);
 
   return (
@@ -202,6 +205,12 @@ export default function SettingsScreen() {
             label={t('settings.accountsAndSync')}
             value={connectedCount > 0 ? `${connectedCount}` : t('settings.connectedNone')}
             onPress={open('/(setting)/account')}
+          />
+          <SettingsRow
+            icon="smart-toy"
+            label={t('settings.assistant')}
+            value={assistantWaiting > 0 ? `${assistantWaiting}` : undefined}
+            onPress={open('/(setting)/assistant')}
           />
           <SettingsRow
             icon="cloud-upload"

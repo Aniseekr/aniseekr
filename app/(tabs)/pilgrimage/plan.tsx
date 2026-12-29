@@ -358,6 +358,7 @@ export default function PilgrimagePlanner() {
         index={item.index}
         count={count}
         meta={intents[item.spotId]?.meta}
+        scene={plan.scenes?.[item.spotId]}
         located={coordinates.has(item.spotId)}
         selected={focusedId === item.spotId}
         leg={legs.get(item.spotId)}

@@ -35,9 +35,6 @@
     "comingSoon": "Coming soon",
     "undo": "Undo",
     "share": "Share",
-    "clear": "Clear",
-    "undo": "Undo",
-    "clear": "Clear",
     "clear": "Clear"
   },
   "language": {
@@ -857,7 +854,8 @@
         "open": "Check",
         "done": "Done."
       }
-    }
+    },
+    "assistant": "AI assistant"
   },
   "titleLanguage": {
     "intro": "Titles use the highest language available. Reorder with the arrows.",
@@ -3379,5 +3377,60 @@
       "THEME_SONG_PERFORMANCE": "Theme song performance",
       "ASSISTANT_DIRECTOR": "Assistant director"
     }
+  },
+  "assistant": {
+    "title": "AI assistant",
+    "connect": "Connect an AI",
+    "intro": "Let your own Claude, ChatGPT or Gemini plan pilgrimages and tidy your list. Nothing changes until you confirm it here.",
+    "pairing": {
+      "address": "Connector address",
+      "share": "Share address",
+      "code": "Pairing code",
+      "codeHint": "Add the address to your AI, then enter this code on the page it opens. Don't send it to anyone.",
+      "expired": "This code has expired.",
+      "failed": "Couldn't reach the server.",
+      "asking": "{name} wants to connect",
+      "sendsTo": "Access goes to {host}",
+      "unverified": "This name isn't verified.",
+      "allow": "Allow",
+      "deny": "Don't allow",
+      "connected": "Connected"
+    },
+    "rights": {
+      "library": "See my anime list",
+      "pilgrimage": "See my pilgrimage plan",
+      "changes": "Propose changes"
+    },
+    "connections": "Connected",
+    "disconnect": "Disconnect",
+    "disconnectConfirm": "Disconnect {name}?",
+    "proposals": "Waiting for you",
+    "apply": "Apply",
+    "decline": "Decline",
+    "from": "From {name}",
+    "plan": {
+      "replace": "Replace your plan",
+      "append": "Add to your plan",
+      "day": "Day {n}",
+      "summary": "{days} days · {stops} stops"
+    },
+    "library": {
+      "title": "Update your list",
+      "summary": "{n} works",
+      "progress": "Ep {n}",
+      "score": "Score {n}",
+      "started": "Started {date}",
+      "completed": "Finished {date}",
+      "folder": "Folder: {name}",
+      "more": "+{n} more"
+    },
+    "error": {
+      "too-many-days": "Your plan would have more than 14 days.",
+      "places-missing": "These places are no longer in Atlas.",
+      "offline": "Couldn't load the places. Check your connection.",
+      "generic": "Couldn't apply this."
+    },
+    "applied": "Applied",
+    "declined": "Declined"
   }
 }

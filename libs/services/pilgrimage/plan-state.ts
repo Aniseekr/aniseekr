@@ -11,10 +11,18 @@ export interface PlanDay {
   stops: string[];
 }
 
+/** The scene to match at a stop, as Atlas names it: the episode as written and the time into it. */
+export interface PlanScene {
+  episode: string;
+  time?: string;
+}
+
 export interface PilgrimagePlan {
   version: typeof PLAN_VERSION;
   activeDayId: string;
   days: PlanDay[];
+  /** Chosen scene per stop, by spot id. A stop without one has no entry. */
+  scenes?: Record<string, PlanScene>;
 }
 
 export type PlanGeo = readonly [number, number];
@@ -66,7 +74,22 @@ export function deserializePlan(raw: string): PilgrimagePlan | null {
     typeof value.activeDayId === 'string' && dayIds.has(value.activeDayId)
       ? value.activeDayId
       : days[0].id;
-  return { version: PLAN_VERSION, activeDayId, days };
+  const scenes: Record<string, PlanScene> = {};
+  if (record(value.scenes)) {
+    for (const [id, scene] of Object.entries(value.scenes)) {
+      if (!spotIds.has(id) || !record(scene) || typeof scene.episode !== 'string') continue;
+      scenes[id] = {
+        episode: scene.episode,
+        ...(typeof scene.time === 'string' && { time: scene.time }),
+      };
+    }
+  }
+  return {
+    version: PLAN_VERSION,
+    activeDayId,
+    days,
+    ...(Object.keys(scenes).length > 0 && { scenes }),
+  };
 }
 
 export function reconcilePlan(plan: PilgrimagePlan, intents: SpotIntentMap): PilgrimagePlan {

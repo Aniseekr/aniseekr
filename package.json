@@ -116,7 +116,8 @@
     "react-native-vision-camera-worklets": "5.2.4",
     "react-native-walk-router": "file:./modules/walk-router",
     "react-native-worklets": "0.13.0",
-    "supercluster": "^8.0.1"
+    "supercluster": "^8.0.1",
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@babel/core": "7.29.13",

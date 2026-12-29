@@ -35,9 +35,6 @@
     "comingSoon": "即將推出",
     "undo": "復原",
     "share": "分享",
-    "clear": "清除",
-    "undo": "復原",
-    "clear": "清除",
     "clear": "清除"
   },
   "language": {
@@ -844,7 +841,8 @@
         "open": "確認",
         "done": "完成。"
       }
-    }
+    },
+    "assistant": "AI 助理"
   },
   "titleLanguage": {
     "intro": "標題以最優先且有提供的語言顯示，用箭頭調整順序。",
@@ -3331,5 +3329,60 @@
       "THEME_SONG_PERFORMANCE": "主題曲演唱",
       "ASSISTANT_DIRECTOR": "副導演"
     }
+  },
+  "assistant": {
+    "title": "AI 助理",
+    "connect": "連接 AI",
+    "intro": "讓你自己的 Claude、ChatGPT 或 Gemini 幫你排聖地巡禮、整理清單。所有改動都要你在這裡確認才會生效。",
+    "pairing": {
+      "address": "連接器網址",
+      "share": "分享網址",
+      "code": "配對碼",
+      "codeHint": "把網址加進你的 AI，在它開啟的頁面輸入這組配對碼。不要傳給任何人。",
+      "expired": "配對碼已過期。",
+      "failed": "無法連上伺服器。",
+      "asking": "{name} 想要連接",
+      "sendsTo": "授權會送到 {host}",
+      "unverified": "這個名稱尚未驗證。",
+      "allow": "允許",
+      "deny": "不允許",
+      "connected": "已連接"
+    },
+    "rights": {
+      "library": "看我的動畫清單",
+      "pilgrimage": "看我的巡禮行程",
+      "changes": "提出修改"
+    },
+    "connections": "已連接",
+    "disconnect": "中斷連接",
+    "disconnectConfirm": "要中斷 {name} 嗎？",
+    "proposals": "等你確認",
+    "apply": "套用",
+    "decline": "不要",
+    "from": "來自 {name}",
+    "plan": {
+      "replace": "取代目前行程",
+      "append": "加到目前行程",
+      "day": "第 {n} 天",
+      "summary": "{days} 天 · {stops} 站"
+    },
+    "library": {
+      "title": "更新清單",
+      "summary": "{n} 部作品",
+      "progress": "第 {n} 集",
+      "score": "{n} 分",
+      "started": "{date} 開始",
+      "completed": "{date} 看完",
+      "folder": "資料夾：{name}",
+      "more": "還有 {n} 項"
+    },
+    "error": {
+      "too-many-days": "行程會超過 14 天。",
+      "places-missing": "這些景點已不在 Atlas 資料裡。",
+      "offline": "無法載入景點，請檢查網路。",
+      "generic": "無法套用。"
+    },
+    "applied": "已套用",
+    "declined": "已拒絕"
   }
 }
