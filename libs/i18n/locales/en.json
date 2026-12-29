@@ -3428,7 +3428,7 @@
       "started": "Started {date}",
       "completed": "Finished {date}",
       "folder": "Folder: {name}",
-      "more": "+{n} more"
+      "newFolder": "New folder: {name}"
     },
     "error": {
       "too-many-days": "Your plan would have more than 14 days.",

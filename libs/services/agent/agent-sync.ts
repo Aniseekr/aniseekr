@@ -27,7 +27,7 @@ import {
   AGENT_LIMITS,
   agentStateKey,
   newAgentChannel,
-  openAgentInbox,
+  readAgentInbox,
   sealAgentState,
   type AgentChannel,
   type AgentProposal,
@@ -40,8 +40,16 @@ const KEEP_ALIVE_MS = 20 * 60 * 60 * 1000;
 
 const connection = (id: string) => loadConnectionsSync().find((c) => c.id === id);
 
+// One upload at a time: an older state must never land after a newer one.
+let uploads: Promise<unknown> = Promise.resolve();
+function upload(channel: AgentChannel, force = false): Promise<void> {
+  const next = uploads.then(() => uploadNow(channel, force));
+  uploads = next.catch(() => undefined);
+  return next;
+}
+
 /** Uploads when the content changed, the keep-alive is due, or the inbox was dealt with. */
-async function upload(channel: AgentChannel, force = false): Promise<void> {
+async function uploadNow(channel: AgentChannel, force: boolean): Promise<void> {
   const current = connection(channel.id);
   if (!current) return;
   const state = await buildAgentState(current.rights, current.answers);
@@ -64,15 +72,21 @@ async function upload(channel: AgentChannel, force = false): Promise<void> {
 }
 
 async function syncOne(id: string): Promise<void> {
-  const channel = await channelOf(id);
-  if (!channel) return void (await removeConnection(id));
   try {
+    const channel = await channelOf(id);
+    if (!channel) return void (await removeConnection(id));
+    if (connection(id)?.ending) {
+      await deleteChannel(channel);
+      return void (await removeConnection(id));
+    }
     const row = await readChannel(channel);
     const answered = new Set((connection(id)?.answers ?? []).map((a) => a.id));
-    const inbox = row.inbox ? (openAgentInbox(channel, row.inbox) ?? []) : [];
+    const inbox = row.inbox ? readAgentInbox(channel, row.inbox) : { items: [], skipped: 0 };
     patchConnection(id, {
-      waiting: inbox.filter((p) => !answered.has(p.id)),
-      inboxRev: row.inbox ? row.rev : undefined,
+      waiting: (inbox?.items ?? []).filter((p) => !answered.has(p.id)),
+      // An inbox this version could not read in full is never reported as dealt with:
+      // it stays on the server for a version that can.
+      inboxRev: row.inbox && inbox && inbox.skipped === 0 ? row.rev : undefined,
     });
     await upload(channel);
   } catch (error) {
@@ -111,21 +125,45 @@ export async function answerProposal(
       -AGENT_LIMITS.answers
     ),
   });
-  const channel = await channelOf(id);
-  if (channel) await upload(channel, true).catch((e) => Logger.warn('[agent] answer upload', e));
+  try {
+    const channel = await channelOf(id);
+    if (channel) await upload(channel, true);
+  } catch (error) {
+    Logger.warn('[agent] answer upload', error);
+  }
 }
 
+/** The switch shows what the server has: when the upload fails, the old rights come back. */
 export async function setRights(id: string, rights: AgentRights): Promise<void> {
+  const before = connection(id)?.rights;
   patchConnection(id, { rights });
-  const channel = await channelOf(id);
-  if (channel) await upload(channel, true);
+  try {
+    const channel = await channelOf(id);
+    if (!channel) throw new Error('no channel');
+    await upload(channel, true);
+  } catch (error) {
+    if (before) patchConnection(id, { rights: before });
+    throw error;
+  }
 }
 
-/** Ends the connection here whatever the server says; its copy goes with the call or expires. */
+/**
+ * Ends the connection. It disappears from the app at once; when the server cannot be reached its secret is kept
+ * and the next sync ends it there, so the assistant is not left signed in.
+ */
 export async function disconnect(id: string): Promise<void> {
-  const channel = await channelOf(id);
-  await removeConnection(id);
-  if (channel) await deleteChannel(channel).catch((e) => Logger.warn('[agent] disconnect', e));
+  patchConnection(id, { ending: true, waiting: [] });
+  try {
+    const channel = await channelOf(id);
+    if (channel) await deleteChannel(channel);
+    await removeConnection(id);
+  } catch (error) {
+    if (error instanceof AgentHttpError && (error.status === 404 || error.status === 401)) {
+      await removeConnection(id);
+    } else {
+      Logger.warn('[agent] disconnect waits for the next sync', error);
+    }
+  }
 }
 
 export async function disconnectAll(): Promise<void> {

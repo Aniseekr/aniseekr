@@ -110,8 +110,8 @@ export const AGENT_LIMITS = {
   folders: 60,
   visited: 300,
   planDays: 14,
-  /** Stops in a whole plan. */
-  planStops: 120,
+  /** Stops in one proposed plan: each is a file the Worker reads, and a request may read 50. */
+  planStops: 30,
   /** Works one library proposal may change or add. */
   changes: 40,
   /** Proposals that wait at once. */
@@ -279,12 +279,18 @@ export function openAgentState(channel: Keyed, sealed: string): AgentState | nul
 
 export const sealAgentInbox = (channel: Keyed, items: readonly AgentProposal[], random: RandomBytes): string => seal(channel, 'inbox', { v: 1, items }, random);
 
-/** A proposal this version does not know is skipped. Null when the document was not sealed for this channel. */
-export function openAgentInbox(channel: Keyed, sealed: string): AgentProposal[] | null {
+/**
+ * A proposal this version does not know is skipped, and `skipped` counts them: the phone must not report an inbox as
+ * dealt with while it holds something it could not read. Null when the document was not sealed for this channel.
+ */
+export function readAgentInbox(channel: Keyed, sealed: string): { items: AgentProposal[]; skipped: number } | null {
   const parsed = v.safeParse(inboxSchema, open(channel, 'inbox', sealed));
   if (!parsed.success) return null;
-  return parsed.output.items.flatMap((item) => {
+  const items = parsed.output.items.flatMap((item) => {
     const one = v.safeParse(proposalSchema, item);
     return one.success ? [one.output] : [];
   });
+  return { items, skipped: parsed.output.items.length - items.length };
 }
+
+export const openAgentInbox = (channel: Keyed, sealed: string): AgentProposal[] | null => readAgentInbox(channel, sealed)?.items ?? null;

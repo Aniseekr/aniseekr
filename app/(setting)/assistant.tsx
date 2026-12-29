@@ -11,6 +11,7 @@ import { PaywallSheet } from '../../components/subscription/PaywallSheet';
 import { ThemedButton, ThemedSwitch, ThemedText } from '../../components/themed';
 import { Spacing } from '../../constants/DesignSystem';
 import { useSubscription } from '../../context/SubscriptionContext';
+import { collectionService } from '../../libs/services/collection/collection-service';
 import { useT } from '../../libs/i18n';
 import {
   answerProposal,
@@ -30,6 +31,20 @@ export default function AssistantScreen() {
   const [pairing, setPairing] = useState(false);
   const [paywall, setPaywall] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+
+  // Which folder names already exist, so a card can say when a change makes a new one.
+  const [folders, setFolders] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    void collectionService.getFolders().then(
+      (list) =>
+        setFolders(
+          new Set(
+            list.filter((f) => !f.isSystemFolder && !f.isR18).map((f) => f.name.trim().toLowerCase())
+          )
+        ),
+      () => undefined
+    );
+  }, []);
 
   // What is stored paints first; this only brings in what an assistant left since.
   useEffect(() => {
@@ -58,6 +73,7 @@ export default function AssistantScreen() {
                 key={proposal.id}
                 from={c.domain ?? c.name}
                 proposal={proposal}
+                knownFolders={folders}
                 onAnswer={(result) => answerProposal(c.id, proposal, result)}
               />
             ))}

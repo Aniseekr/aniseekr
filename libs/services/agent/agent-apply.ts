@@ -92,7 +92,8 @@ export async function applyPlan(proposal: PlanProposal): Promise<{ stops: number
   } catch {
     throw new AgentApplyError('offline');
   }
-  if (metas.size === 0) throw new AgentApplyError('places-missing');
+  // The card listed every stop: a plan with some of them missing is not the plan the user confirmed.
+  if (stops.some((s) => !metas.has(s.spot))) throw new AgentApplyError('places-missing');
 
   const snapshot = loadPlanSync();
   const plan = mergePlan(snapshot.plan, proposal, new Set(metas.keys()));
@@ -137,9 +138,10 @@ export async function applyLibrary(proposal: LibraryProposal): Promise<{ works: 
   // Covers for works new to the list; a work without one is still added.
   const covers = await AnimeRepository.getAnimeDetailsBatch(ids).catch(() => new Map());
 
+  // An assistant never sees R18 folders, so a name it sends never lands in one.
   const folders = new Map(
     (await collectionService.getFolders())
-      .filter((f) => !f.isSystemFolder)
+      .filter((f) => !f.isSystemFolder && !f.isR18)
       .map((f) => [f.name.trim().toLowerCase(), f.id] as const)
   );
   const folderId = async (name: string): Promise<string> => {

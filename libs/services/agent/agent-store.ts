@@ -19,6 +19,8 @@ export interface AgentConnection {
   syncedAt?: number;
   /** Proposals read from the inbox that the user has not answered. */
   waiting: AgentProposal[];
+  /** The user ended it but the server has not confirmed yet: hidden, and ended again on the next sync. */
+  ending?: boolean;
   /** The inbox revision `waiting` was read at. */
   inboxRev?: number;
   answers: AgentAnswer[];
@@ -73,20 +75,23 @@ export async function removeConnection(id: string): Promise<void> {
   await SecureStore.deleteItemAsync(secretName(id)).catch(() => undefined);
 }
 
+/** Null only when the secret is truly not there. A keychain that cannot be read right now throws. */
 export async function channelOf(id: string): Promise<AgentChannel | null> {
+  const raw = await SecureStore.getItemAsync(secretName(id));
+  if (!raw) return null;
+  let secrets: Partial<Secrets> | null = null;
   try {
-    const raw = await SecureStore.getItemAsync(secretName(id));
-    const secrets = raw ? (JSON.parse(raw) as Partial<Secrets>) : null;
-    return typeof secrets?.key === 'string' && typeof secrets.token === 'string'
-      ? { id, key: secrets.key, token: secrets.token }
-      : null;
+    secrets = JSON.parse(raw) as Partial<Secrets>;
   } catch {
     return null;
   }
+  return typeof secrets?.key === 'string' && typeof secrets.token === 'string'
+    ? { id, key: secrets.key, token: secrets.token }
+    : null;
 }
 
 export function waitingCount(list: AgentConnection[] = loadConnectionsSync()): number {
-  return list.reduce((sum, c) => sum + c.waiting.length, 0);
+  return list.reduce((sum, c) => sum + (c.ending ? 0 : c.waiting.length), 0);
 }
 
 export function __resetAgentStoreForTests(): void {

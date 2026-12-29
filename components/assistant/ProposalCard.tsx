@@ -7,7 +7,6 @@ import { AgentApplyError } from '../../libs/services/agent/agent-apply';
 import type { AgentProposal, WaitingChange } from '../../libs/services/agent/channel-format';
 import { ThemedButton, ThemedSurface, ThemedText } from '../themed';
 
-const SHOWN = 8;
 const STATUS_KEY = {
   watching: 'watching',
   completed: 'completed',
@@ -19,11 +18,13 @@ const STATUS_KEY = {
 export interface ProposalCardProps {
   from: string;
   proposal: AgentProposal;
+  /** Names (trimmed, lower case) of the folders a change can land in; any other name makes a new folder. */
+  knownFolders: ReadonlySet<string>;
   /** Rejects with an AgentApplyError when it cannot be applied as shown. */
   onAnswer: (result: 'applied' | 'declined') => Promise<void>;
 }
 
-export function ProposalCard({ from, proposal, onAnswer }: ProposalCardProps) {
+export function ProposalCard({ from, proposal, knownFolders, onAnswer }: ProposalCardProps) {
   const t = useT();
   const [busy, setBusy] = useState<'applied' | 'declined' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +47,14 @@ export function ProposalCard({ from, proposal, onAnswer }: ProposalCardProps) {
       c.score !== undefined && t('assistant.library.score', { n: c.score }),
       c.started && t('assistant.library.started', { date: c.started }),
       c.completed && t('assistant.library.completed', { date: c.completed }),
-      ...(c.folders ?? []).map((name) => t('assistant.library.folder', { name })),
+      ...(c.folders ?? []).map((name) =>
+        t(
+          knownFolders.has(name.trim().toLowerCase())
+            ? 'assistant.library.folder'
+            : 'assistant.library.newFolder',
+          { name }
+        )
+      ),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -84,7 +92,8 @@ export function ProposalCard({ from, proposal, onAnswer }: ProposalCardProps) {
               ))}
             </View>
           ))
-        : proposal.changes.slice(0, SHOWN).map((c) => (
+        : // Every change is listed: Apply writes exactly what is on the card.
+          proposal.changes.map((c) => (
             <View key={c.anilist_id} style={styles.block}>
               <ThemedText variant="bodyMedium" numberOfLines={1}>
                 {c.title}
@@ -94,12 +103,6 @@ export function ProposalCard({ from, proposal, onAnswer }: ProposalCardProps) {
               </ThemedText>
             </View>
           ))}
-      {proposal.kind === 'library' && proposal.changes.length > SHOWN ? (
-        <ThemedText variant="caption" tone="secondary">
-          {t('assistant.library.more', { n: proposal.changes.length - SHOWN })}
-        </ThemedText>
-      ) : null}
-
       {error ? (
         <ThemedText variant="caption" tone="error">
           {error}
