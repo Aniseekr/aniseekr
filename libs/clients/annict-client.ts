@@ -72,6 +72,12 @@ interface AnnictClientOptions {
   now?: () => number;
   /** Provide an OAuth bearer token directly (skip client-credentials flow). */
   staticToken?: string;
+  /**
+   * The connected user's token, or null when no Annict account is connected.
+   * Annict documents only the authorization-code flow and personal tokens, so
+   * the app can read Annict only on behalf of a connected account.
+   */
+  tokenProvider?: () => Promise<string | null>;
   /** Skip rate-limit waits (used by tests). */
   skipRateLimit?: boolean;
 }
@@ -96,6 +102,7 @@ export class AnnictClient {
   private readonly timeoutMs: number;
   private readonly now: () => number;
   private readonly staticToken: string | null;
+  private readonly tokenProvider: (() => Promise<string | null>) | null;
   private readonly skipRateLimit: boolean;
   private cachedToken: CachedToken | null = null;
 
@@ -112,6 +119,7 @@ export class AnnictClient {
     this.timeoutMs = opts.timeoutMs ?? 30_000;
     this.now = opts.now ?? Date.now;
     this.staticToken = opts.staticToken ?? null;
+    this.tokenProvider = opts.tokenProvider ?? null;
     this.skipRateLimit = opts.skipRateLimit ?? false;
   }
 
@@ -127,6 +135,8 @@ export class AnnictClient {
   async getWorks(params: {
     filterTitle?: string;
     filterIds?: (number | string)[];
+    /** `2026-autumn`; Annict names the seasons winter / spring / summer / autumn. */
+    filterSeason?: string;
     page?: number;
     perPage?: number;
     sort?: string;
@@ -140,6 +150,7 @@ export class AnnictClient {
     if (params.filterIds && params.filterIds.length > 0) {
       query.set('filter_ids', params.filterIds.map(String).join(','));
     }
+    if (params.filterSeason) query.set('filter_season', params.filterSeason);
     if (params.page !== undefined) query.set('page', String(params.page));
     if (params.perPage !== undefined) {
       query.set('per_page', String(params.perPage));
@@ -241,6 +252,15 @@ export class AnnictClient {
    */
   async getAccessToken(): Promise<string> {
     if (this.staticToken) return this.staticToken;
+    if (this.tokenProvider) {
+      const token = await this.tokenProvider();
+      if (token) return token;
+      throw new DataSourceError({
+        code: 'UNAUTHORIZED',
+        message: 'Connect an Annict account to read Annict',
+        platform: 'annict',
+      });
+    }
     const cached = this.cachedToken;
     if (cached && cached.expiresAt - TOKEN_SAFETY_MS > this.now()) {
       return cached.value;

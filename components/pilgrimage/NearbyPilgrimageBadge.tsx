@@ -4,7 +4,8 @@
 //
 // Spec: spec/pilgrimage_spec.md §7 (NearbyPilgrimageBadge).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useKeyedAsync } from '../../libs/utils/use-keyed-async';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
@@ -42,37 +43,23 @@ export function NearbyPilgrimageBadge(props: NearbyPilgrimageBadgeProps) {
   const bangumiId = 'bangumiId' in props ? props.bangumiId : undefined;
   const sourcePlatform = 'sourcePlatform' in props ? props.sourcePlatform : undefined;
   const sourceId = 'id' in props ? props.id : undefined;
-  const [data, setData] = useState<PilgrimageWork | null>(null);
+  const { value: data } = useKeyedAsync<PilgrimageWork | null>(
+    `${bangumiId ?? ''}|${sourcePlatform ?? ''}|${sourceId ?? ''}`,
+    () =>
+      (bangumiId
+        ? pilgrimageRepository.getSpotsByBangumiId(bangumiId)
+        : pilgrimageRepository.getSpotsForAnime({ sourcePlatform, id: sourceId })
+      ).catch((err: unknown) => {
+        console.warn('[NearbyPilgrimageBadge] fetch failed:', err);
+        return null;
+      })
+  );
   const t = useT();
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   // The badge is filled with the accent — its label/icons must use the
   // contrast-safe foreground so they stay readable on light accents.
   const fg = readableTextOn(theme.accent);
-
-  useEffect(() => {
-    let cancelled = false;
-    setData(null);
-
-    const fetcher = bangumiId
-      ? pilgrimageRepository.getSpotsByBangumiId(bangumiId)
-      : pilgrimageRepository.getSpotsForAnime({
-          sourcePlatform,
-          id: sourceId,
-        });
-
-    fetcher
-      .then((result) => {
-        if (!cancelled) setData(result);
-      })
-      .catch((err) => {
-        console.warn('[NearbyPilgrimageBadge] fetch failed:', err);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [bangumiId, sourcePlatform, sourceId]);
 
   if (!data) return null;
 

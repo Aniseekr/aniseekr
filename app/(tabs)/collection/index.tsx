@@ -3,6 +3,7 @@ import { Alert, RefreshControl, StyleSheet, View, useWindowDimensions } from 're
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { AgentProposalBanner } from '../../../components/assistant/AgentProposalBanner';
 import { LibraryHeader } from '../../../components/collection/library/LibraryHeader';
 import { LibraryAnimeCard } from '../../../components/collection/library/LibraryAnimeCard';
 import { LibraryShareMode } from '../../../components/collection/library/LibraryShareMode';
@@ -229,7 +230,10 @@ export default function CollectionScreen() {
       style={[styles.screen, { backgroundColor: theme.background.primary }]}
       edges={['top']}>
       {/* Keep the horizontal rail outside the grid's vertical scroll responder. */}
-      <View style={styles.header}>{header}</View>
+      <View style={styles.header}>
+        {header}
+        <AgentProposalBanner kind="library" onApplied={() => void reload()} />
+      </View>
       <FlashList<LibraryItem>
         data={library.ready ? data : []}
         numColumns={3}
@@ -335,7 +339,7 @@ export default function CollectionScreen() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingHorizontal: Spacing.lg },
+  header: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   content: { paddingHorizontal: Spacing.lg, paddingBottom: 160 },
   cell: { flex: 1, paddingBottom: Spacing.md },
   empty: { alignItems: 'center', paddingVertical: Spacing.xl, gap: Spacing.md },

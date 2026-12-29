@@ -52,6 +52,10 @@ const ENRICHABLE: ReadonlySet<TitleLanguageId> = new Set<TitleLanguageId>([
   'spanish',
   'french',
   'german',
+  'korean',
+  'portuguese',
+  'italian',
+  'indonesian',
 ]);
 
 const BUNDLE_FIELD = {
@@ -59,7 +63,12 @@ const BUNDLE_FIELD = {
   spanish: 'titleSpanish',
   french: 'titleFrench',
   german: 'titleGerman',
+  korean: 'titleKorean',
+  portuguese: 'titlePortuguese',
+  italian: 'titleItalian',
+  indonesian: 'titleIndonesian',
 } as const;
+const BUNDLE_FIELD_LANGS = Object.keys(BUNDLE_FIELD) as (keyof typeof BUNDLE_FIELD)[];
 
 /** Overlay enrichment-cache titles onto the item's own bundle. */
 function withEnrichment(anime: DisplayTitleSource, platform: PlatformType): AnimeTitleBundle {
@@ -70,7 +79,12 @@ function withEnrichment(anime: DisplayTitleSource, platform: PlatformType): Anim
     const zh = titleLocalizationService.getSync('chinese', platform, id);
     if (zh) out = { ...out, titleChinese: zh };
   }
-  for (const lang of ['russian', 'spanish', 'french', 'german'] as const) {
+  if (!anime.titleChineseTraditional) {
+    // The real Traditional release name, where a script conversion would differ.
+    const hant = titleLocalizationService.getChineseTraditionalSync(platform, id);
+    if (hant) out = { ...out, titleChineseTraditional: hant };
+  }
+  for (const lang of BUNDLE_FIELD_LANGS) {
     const field = BUNDLE_FIELD[lang];
     if (anime[field]) continue;
     const value = titleLocalizationService.getSync(lang, platform, id);

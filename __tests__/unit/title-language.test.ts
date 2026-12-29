@@ -6,6 +6,7 @@ import {
   getStoredTitleOrderSync,
   setTitleOrder,
   subscribeTitleOrder,
+  TITLE_LANGUAGE_IDS,
 } from '../../libs/i18n/title-language';
 import { kvRemove, kvSet } from '../../libs/services/storage/app-storage';
 import { LANGUAGE_PRIORITY_KEY } from '../../libs/services/storage/keys';
@@ -23,20 +24,20 @@ describe('title-language', () => {
     expect(defaultTitleOrderFor('ja')[0]).toBe('japanese');
     expect(defaultTitleOrderFor('ru')[0]).toBe('russian');
     expect(defaultTitleOrderFor('en')[0]).toBe('english');
-    expect(defaultTitleOrderFor('ko')[0]).toBe('english');
+    expect(defaultTitleOrderFor('ko')[0]).toBe('korean');
     expect(defaultTitleOrderFor('es')[0]).toBe('spanish');
     expect(defaultTitleOrderFor('fr')[0]).toBe('french');
     expect(defaultTitleOrderFor('de')[0]).toBe('german');
-    expect(defaultTitleOrderFor('pt-BR')[0]).toBe('english');
+    expect(defaultTitleOrderFor('pt-BR')[0]).toBe('portuguese');
+    expect(defaultTitleOrderFor('it')[0]).toBe('italian');
+    expect(defaultTitleOrderFor('id')[0]).toBe('indonesian');
     expect(defaultTitleOrderFor('')[0]).toBe('english');
   });
 
   it('TL-002 every default order contains every title language exactly once', () => {
     for (const lang of ['zh-Hant', 'ja', 'ru', 'en', 'es', 'fr', 'de', 'ko']) {
       const order = defaultTitleOrderFor(lang);
-      expect([...order].sort().join(',')).toBe(
-        'chinese,english,french,german,japanese,romaji,russian,spanish'
-      );
+      expect([...order].sort()).toEqual([...TITLE_LANGUAGE_IDS].sort());
     }
   });
 
@@ -63,6 +64,10 @@ describe('title-language', () => {
       'spanish',
       'french',
       'german',
+      'korean',
+      'portuguese',
+      'italian',
+      'indonesian',
     ]);
   });
 

@@ -22,11 +22,14 @@ import type { Anime, Genre, Photo } from '../../components/rate/types';
 import { platformCircuits } from '../clients/http-utils';
 import { AniListClient, type AniListAnime } from '../clients/anilist-client';
 import { BangumiClient, type BangumiV0Subject } from '../clients/bangumi-client';
+import { searchAtlasTitles, type AtlasTitleHit } from '../services/atlas-title-search';
 import { titleLocalizationService } from '../services/title-localization-service';
 import { LocalDB, type BatchMappingPlatform } from '../db';
 import { IMAGE_PRIORITY, type ImageType, UnifiedAnimeItem } from '../models/unified-anime-item';
 import type { PlatformImageData } from '../models/platform-image-data';
 import type { PlatformType } from '../services/auth/types';
+import { authService } from '../services/auth/auth-service';
+import { fetchAtlasThemes } from '../services/atlas-themes-service';
 import { CacheService, STALE_RETENTION_MS } from '../services/cache-service';
 import {
   type AnimeDataSource,
@@ -40,7 +43,6 @@ import {
 import { AniListDataSource } from '../services/data-sources/anilist-data-source';
 import { AnnictDataSource } from '../services/data-sources/annict-data-source';
 import { BangumiDataSource } from '../services/data-sources/bangumi-data-source';
-import { JikanDataSource } from '../services/data-sources/jikan-data-source';
 import { KitsuDataSource } from '../services/data-sources/kitsu-data-source';
 import { ShikimoriDataSource } from '../services/data-sources/shikimori-data-source';
 import { SimklDataSource } from '../services/data-sources/simkl-data-source';
@@ -52,6 +54,7 @@ import {
 import { dataSourceConfig } from '../services/data-source-config';
 import {
   AdultContentHiddenError,
+  adultSignalTags,
   filterSFWContent,
   hasAdultContentSignal,
 } from '../services/sfw-content-filter';
@@ -74,6 +77,10 @@ const LEGACY_SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 const SEASONAL_PAGE_GRACE_MS = 23 * 60 * 60 * 1000;
 const LEGACY_LIST_GRACE_MS = 23 * 60 * 60 * 1000;
 const LEGACY_DETAIL_GRACE_MS = 6 * 24 * 60 * 60 * 1000;
+/** Sources asked, together, for a detail AniList cannot serve; the first answer wins. */
+const DETAIL_FALLBACK_SOURCES: readonly PlatformType[] = ['kitsu', 'shikimori'];
+/** A dead fallback must not hold the screen for its whole request timeout. */
+const DETAIL_FALLBACK_BUDGET_MS = 4_000;
 const COMMON_SOURCE_PAGE_SIZES = new Set([20, 25]);
 
 interface SeasonalPageCacheEntry {
@@ -290,26 +297,24 @@ export class AnimeRepository {
   }
 
   /**
-   * Build the default 7-source map. Bangumi and Annict get the AniList
+   * Build the default 6-source map. Bangumi and Annict get the AniList
    * instance injected so their list/search delegation works with a shared
    * AniList instance (one HTTP layer, one rate-limit channel).
    */
   private static buildDefaultSources(): Map<PlatformType, AnimeDataSource> {
     const map = new Map<PlatformType, AnimeDataSource>();
     const aniList = new AniListDataSource();
-    const jikan = new JikanDataSource();
     const bangumi = new BangumiDataSource({ aniListSource: aniList });
     let annict: AnimeDataSource | null = null;
     try {
       annict = new AnnictDataSource({
-        client: new AnnictClient(),
+        client: new AnnictClient({ tokenProvider: () => authService.getToken('annict') }),
         aniListSource: aniList,
       });
     } catch (err) {
       Logger.warn('[AnimeRepository] Annict construction failed', err);
     }
     map.set('anilist', aniList);
-    map.set('myanimelist', jikan);
     map.set('bangumi', bangumi);
     if (annict) map.set('annict', annict);
     map.set('kitsu', new KitsuDataSource());
@@ -318,7 +323,7 @@ export class AnimeRepository {
     return map;
   }
 
-  /** Number of registered sources. Tests assert 7. */
+  /** Number of registered sources. Tests assert 6. */
   get sourceCount(): number {
     return this.sources.size;
   }
@@ -455,14 +460,7 @@ export class AnimeRepository {
         background();
         return kept.value;
       }
-      const order: PlatformType[] = [
-        'anilist',
-        'bangumi',
-        'shikimori',
-        'kitsu',
-        'myanimelist',
-        'simkl',
-      ];
+      const order: PlatformType[] = ['anilist', 'bangumi', 'shikimori', 'kitsu', 'simkl'];
       for (const platform of order) {
         const candidate = this.sources.get(platform);
         if (!candidate || candidate === source || platformCircuits.isOpen(platform)) continue;
@@ -835,7 +833,7 @@ export class AnimeRepository {
   /**
    * Drop items flagged `isAdult` when SFW mode is on. The per-source mappers
    * already populate `isAdult` from native fields (AniList isAdult, Kitsu
-   * nsfw, Jikan/Shikimori rating); this is the central safety net so a
+   * nsfw, MAL/Shikimori rating); this is the central safety net so a
    * source that misses one row still gets filtered before reaching the UI.
    */
   private applyAdultFilter(items: UnifiedAnimeItem[]): UnifiedAnimeItem[] {
@@ -931,6 +929,15 @@ export class AnimeRepository {
     sourcePlatform?: PlatformType,
     knownMalId?: number
   ): Promise<AnimeTheme | null> {
+    // Our own dataset first (Bangumi Archive, via Atlas); it is keyed by
+    // AniList id. The platform sources are the fallback.
+    const anilistId = await this.translateIdStrict(
+      id,
+      sourcePlatform ?? this.resolveSource(sourcePlatform).type,
+      'anilist'
+    );
+    const own = anilistId === null ? null : await fetchAtlasThemes(Number(anilistId));
+    if (own) return own;
     return this.fetchDetailMedia(
       id,
       sourcePlatform,
@@ -954,7 +961,9 @@ export class AnimeRepository {
   ): Promise<T | null> {
     const primary = this.resolveSource(origin);
     const originPlatform = origin ?? primary.type;
-    const fallback = this.sources.get(primary.type === 'myanimelist' ? 'anilist' : 'myanimelist');
+    // MyAnimeList is not a data source: its official API is used for account
+    // sync only, so side sections fall back to AniList.
+    const fallback = primary.type === 'anilist' ? undefined : this.sources.get('anilist');
     for (const source of [primary, fallback]) {
       if (!source) continue;
       // Only the source the user is on may raise a notice. The fallback is a
@@ -1337,8 +1346,10 @@ export class AnimeRepository {
     // variant pair so 「工作細胞」 and 「工作细胞」 share results.
     const variants = expandSearchVariants(query);
     const cacheQuery = variants.length > 1 ? [...variants].sort().join('|') : query;
-    // v2: search sort changed POPULARITY_DESC → SEARCH_MATCH; old entries hold stale order.
-    const cacheKey = `search_v2_${cacheQuery}_${page}_r${r18CacheFlag()}`;
+    // v3: older entries may be an empty list kept from a search that failed.
+    const cacheKey = `search_v3_${cacheQuery}_${page}_r${r18CacheFlag()}`;
+    // Set when a spelling could not be looked up: what we have is then not the whole answer.
+    let failure: unknown = null;
     const data = await fetchLegacyWithSWR<AniListAnime[]>(
       cacheKey,
       async () => {
@@ -1346,6 +1357,7 @@ export class AnimeRepository {
         // concurrently — the merge then costs only the slower of the two.
         const bangumiSubjects =
           page === 1 && CJK_QUERY_RE.test(query) ? searchBangumiSubjects(variants) : null;
+        const atlasHits = page === 1 ? searchAtlasTitles(variants) : null;
 
         let fetched: AniListAnime[];
         if (variants.length === 1) {
@@ -1358,6 +1370,7 @@ export class AnimeRepository {
               AniListClient.searchAnime(v, page, 20, legacyAniListOptions())
                 .then(filterAniListAnime)
                 .catch((err) => {
+                  failure ??= err;
                   Logger.warn(`[AnimeRepository] legacy search variant '${v}' failed`, err);
                   return [] as AniListAnime[];
                 })
@@ -1376,10 +1389,16 @@ export class AnimeRepository {
         if (bangumiSubjects) {
           fetched = await mergeBangumiCnRecall(await bangumiSubjects, fetched);
         }
+        if (atlasHits) fetched = await mergeAtlasRecall(await atlasHits, fetched);
+        // "Could not look it up" is not "no such title".
+        if (failure && fetched.length === 0) throw failure;
         return fetched;
       },
       LEGACY_SEARCH_CACHE_TTL_MS,
-      { graceMs: LEGACY_SEARCH_CACHE_TTL_MS }
+      {
+        graceMs: LEGACY_SEARCH_CACHE_TTL_MS,
+        shouldStore: (list) => !failure && list.length > 0,
+      }
     );
     return data.map(mapAniListToAnime);
   }
@@ -1461,21 +1480,113 @@ export class AnimeRepository {
     return cached ? mapAniListDetailToAnime(cached.value) : null;
   }
 
+  /**
+   * Details for many works in at most one request per 50. A kept copy answers
+   * whatever its age (callers read slow-moving fields such as tags); only the
+   * works with no copy are asked for, together. One detail request per work
+   * used up AniList's 30 a minute from the home screen alone.
+   */
+  static async getAnimeDetailsBatch(ids: readonly string[]): Promise<Map<string, Anime>> {
+    const found = new Map<string, Anime>();
+    const missing: number[] = [];
+    const keyFor = (id: string | number) => `anime_detail_${id}_r${r18CacheFlag()}`;
+    await Promise.all(
+      [...new Set(ids)].map(async (id) => {
+        const kept = await CacheService.getWithMeta<AniListAnime>(keyFor(id), STALE_RETENTION_MS);
+        if (kept) found.set(id, mapAniListDetailToAnime(kept.value));
+        else if (/^\d+$/.test(id)) missing.push(Number(id));
+      })
+    );
+    for (let i = 0; i < missing.length; i += ANILIST_LOOKUP_CHUNK) {
+      try {
+        const rows = filterAniListAnime(
+          await AniListClient.getAnimeByIds(
+            missing.slice(i, i + ANILIST_LOOKUP_CHUNK),
+            legacyAniListOptions()
+          )
+        );
+        for (const row of rows) {
+          found.set(String(row.id), mapAniListDetailToAnime(row));
+          await CacheService.set(keyFor(row.id), row, LEGACY_DETAIL_CACHE_TTL_MS);
+        }
+      } catch {
+        // Rate limited or offline: the caller works with what was kept.
+      }
+    }
+    return found;
+  }
+
   static async getAnimeDetails(id: string): Promise<Anime> {
     const cacheKey = `anime_detail_${id}_r${r18CacheFlag()}`;
-    const data = await fetchLegacyWithSWR<AniListAnime>(
-      cacheKey,
-      async () => {
-        const fetched = await AniListClient.getAnimeDetails(Number(id));
-        if (!dataSourceConfig.allowR18Content && !isAniListAnimeSFW(fetched)) {
-          throw new AdultContentHiddenError();
+    try {
+      const data = await fetchLegacyWithSWR<AniListAnime>(
+        cacheKey,
+        async () => {
+          const fetched = await AniListClient.getAnimeDetails(Number(id));
+          if (!dataSourceConfig.allowR18Content && !isAniListAnimeSFW(fetched)) {
+            throw new AdultContentHiddenError();
+          }
+          return fetched;
+        },
+        LEGACY_DETAIL_CACHE_TTL_MS,
+        { graceMs: LEGACY_DETAIL_GRACE_MS }
+      );
+      return mapAniListDetailToAnime(data);
+    } catch (error) {
+      if (!isBrowseUnavailable(error)) throw error;
+      const fallback = await AnimeRepository.defaultInstance().detailFromOtherSource(id);
+      if (!fallback) throw error;
+      return fallback;
+    }
+  }
+
+  /**
+   * Second fallback layer for the detail screen: AniList is unavailable and
+   * nothing is cached, so the same title is read from whichever other source
+   * answers first. Not cached — the next open tries AniList again. Null when
+   * no other source has the title or none answers inside the budget; the
+   * caller then reports the original error.
+   */
+  private async detailFromOtherSource(id: string): Promise<Anime | null> {
+    const attempts = DETAIL_FALLBACK_SOURCES.map(async (platform) => {
+      const source = this.sources.get(platform);
+      if (!source || platformCircuits.isOpen(platform)) throw new Error('unavailable');
+      const mapped = await this.translateIdStrict(id, 'anilist', platform);
+      if (mapped === null) throw new Error('unmapped');
+      const [item] = this.applyAdultFilter([await source.fetchAnimeDetail(mapped, platform)]);
+      if (!item) throw new Error('hidden');
+      return { platform, item };
+    });
+    const first = await new Promise<{ platform: PlatformType; item: UnifiedAnimeItem } | null>(
+      (resolve) => {
+        let pending = attempts.length;
+        const timer = setTimeout(() => resolve(null), DETAIL_FALLBACK_BUDGET_MS);
+        for (const attempt of attempts) {
+          attempt.then(
+            (hit) => {
+              clearTimeout(timer);
+              resolve(hit);
+            },
+            (error) => {
+              Logger.debug('[AnimeRepository] detail fallback failed', error);
+              if (--pending === 0) {
+                clearTimeout(timer);
+                resolve(null);
+              }
+            }
+          );
         }
-        return fetched;
-      },
-      LEGACY_DETAIL_CACHE_TTL_MS,
-      { graceMs: LEGACY_DETAIL_GRACE_MS }
+      }
     );
-    return mapAniListDetailToAnime(data);
+    if (!first) return null;
+    sourceStatusBus.emit({
+      kind: 'source_fallback',
+      primarySource: 'anilist',
+      fallbackSource: first.platform,
+      scope: 'detail',
+    });
+    // The rest of the app is AniList-keyed: keep the id the screen asked for.
+    return { ...unifiedToLegacyAnime(first.item), id };
   }
 
   static async rateAnime(
@@ -1621,16 +1732,23 @@ async function fetchLegacyWithSWR<T>(
   } = {}
 ): Promise<T> {
   const { graceMs = 0, forceRefresh = false, shouldStore } = options;
-  if (!forceRefresh) {
-    const cached = await CacheService.getWithMeta<T>(cacheKey, graceMs);
-    if (cached) {
-      if (cached.isStale) {
-        void CacheService.refresh(cacheKey, fetcher, ttlMs, shouldStore).catch(() => undefined);
-      }
-      return cached.value;
+  // One read with the full retention: a read with only `graceMs` would delete
+  // an older entry, and that entry is the first fallback layer below.
+  const kept = await CacheService.getWithMeta<T>(cacheKey, STALE_RETENTION_MS);
+  if (!forceRefresh && kept && kept.age <= ttlMs + graceMs) {
+    if (kept.isStale) {
+      void CacheService.refresh(cacheKey, fetcher, ttlMs, shouldStore).catch(() => undefined);
     }
+    return kept.value;
   }
-  return CacheService.refresh(cacheKey, fetcher, ttlMs, shouldStore);
+  try {
+    return await CacheService.refresh(cacheKey, fetcher, ttlMs, shouldStore);
+  } catch (error) {
+    // First fallback layer: a source that is rate limited or down still shows
+    // the last copy we kept, however old, instead of an error screen.
+    if (!kept || !isBrowseUnavailable(error)) throw error;
+    return kept.value;
+  }
 }
 
 function loadLegacySeasonalPage(
@@ -1651,13 +1769,17 @@ function loadLegacySeasonalPage(
 function isBrowseUnavailable(error: unknown): boolean {
   return (
     isDataSourceError(error) &&
-    ['RATE_LIMITED', 'NETWORK_ERROR', 'SERVER_ERROR'].includes(error.code)
+    // UNAUTHORIZED: a source that needs an account or key it does not have
+    // (Annict with no connected account) is as unusable as one that is down.
+    ['RATE_LIMITED', 'NETWORK_ERROR', 'SERVER_ERROR', 'UNAUTHORIZED'].includes(error.code)
   );
 }
 
 // Kana + CJK ideograph ranges — queries that benefit from Bangumi's native
 // CJK index. Latin-only queries stay AniList-only (no extra request).
 const CJK_QUERY_RE = /[぀-ヿ㐀-䶿一-鿿]/;
+const ATLAS_RECALL_BELOW = 5;
+const ATLAS_RECALL_MAX = 8;
 const BANGUMI_RECALL_CANDIDATES = 5;
 const BANGUMI_RECALL_MAX_PREPEND = 3;
 
@@ -1757,6 +1879,40 @@ async function mergeBangumiCnRecall(
   }
 }
 
+/**
+ * Atlas title-index recall (REPO-069): titles in languages AniList's search does
+ * not hold (Korean, Spanish, Russian …). Asks AniList for the missing works only
+ * when its own search found little, or missed a work whose whole title was typed,
+ * so ordinary typing costs no extra AniList request. Whole-title matches go first,
+ * the others last. A failure returns the AniList results unchanged.
+ */
+async function mergeAtlasRecall(
+  hits: AtlasTitleHit[],
+  aniListResults: AniListAnime[]
+): Promise<AniListAnime[]> {
+  try {
+    const present = new Set(aniListResults.map((m) => m.id));
+    const absent = hits.filter((hit) => !present.has(hit.id));
+    const wanted = (
+      aniListResults.length < ATLAS_RECALL_BELOW ? absent : absent.filter((hit) => hit.rank === 0)
+    ).slice(0, ATLAS_RECALL_MAX);
+    if (wanted.length === 0) return aniListResults;
+    const fetched = filterAniListAnime(
+      await AniListClient.getAnimeByIds(
+        wanted.map((hit) => hit.id),
+        legacyAniListOptions()
+      )
+    );
+    const byId = new Map(fetched.map((anime) => [anime.id, anime]));
+    const pick = (whole: boolean) =>
+      wanted.flatMap((hit) => ((hit.rank === 0) === whole ? (byId.get(hit.id) ?? []) : []));
+    return [...pick(true), ...aniListResults, ...pick(false)];
+  } catch (err) {
+    Logger.warn('[AnimeRepository] atlas title recall failed', err);
+    return aniListResults;
+  }
+}
+
 function r18CacheFlag(): '0' | '1' {
   return dataSourceConfig.allowR18Content ? '1' : '0';
 }
@@ -1793,7 +1949,7 @@ function isAniListAnimeSFW(item: AniListAnime): boolean {
   return !hasAdultContentSignal({
     isAdult: item.isAdult,
     genres: item.genres,
-    tags: item.tags.map((tag) => tag.name).filter((name): name is string => Boolean(name)),
+    tags: adultSignalTags(item.tags),
   });
 }
 

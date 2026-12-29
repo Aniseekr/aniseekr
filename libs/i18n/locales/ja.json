@@ -297,18 +297,25 @@
       "section": {
         "animeData": "アニメデータ",
         "libraries": "オープンソースライブラリ",
-        "maps": "地図と地理データ"
+        "maps": "地図と地理データ",
+        "openData": "オープンデータ"
       },
       "source": {
+        "anidb": "各言語のタイトル",
         "anilist": "主要なアニメ情報・スコア・シーズン一覧",
-        "atlas": "聖地巡礼データ：Aniseekr Atlas",
+        "anilistChinese": "繁体字中国語のタイトル · MIT",
+        "animeLists": "ID の対応",
+        "animeOfflineDatabase": "ID の対応・シーズン・ジャンル · ODbL 1.0",
         "annict": "日本のシーズン作品の記録",
-        "bangumi": "中国語圏コミュニティのアニメデータベースとスコア",
+        "atlas": "聖地巡礼データと、アプリ用にまとめたオープンデータ。出典とライセンスの一覧",
+        "bangumi": "タイトル・あらすじ・スタッフ・各話 · CC BY-SA",
+        "bangumiData": "配信リンク · CC BY 4.0",
         "carto": "聖地巡礼マップ用の Voyager / Positron / Dark Matter ラスタータイル",
-        "jikan": "サービス間フォールバック用の MAL オープン REST ミラー",
         "kitsu": "アニメカタログと配信情報の集約",
         "myanimelist": "サービス横断の評価とコミュニティリスト",
-        "osm": "地図データ © OpenStreetMap 貢献者（ODbL ライセンス）"
+        "osm": "地図データ © OpenStreetMap 貢献者（ODbL ライセンス）",
+        "wikidata": "タイトルとサイト間の対応 · CC0",
+        "wikipedia": "あらすじとタイトル · CC BY-SA 4.0"
       },
       "subtitle": "Aniseekr を支えるデータとツール"
     },
@@ -840,7 +847,11 @@
     "resetA11y": "アプリの言語に従う",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "機械翻訳",
@@ -1190,6 +1201,7 @@
       "removeFavorite": "お気に入りから外す",
       "scoreDistribution": "スコア分布",
       "searchOnServiceA11y": "{service} で検索",
+      "showMoreEntries": "残り {count} 件を表示",
       "searchPlatformA11y": "{platform} を検索",
       "setReminder": "エピソードのリマインダーを設定",
       "shareAnime": "作品を共有",
@@ -1215,6 +1227,25 @@
       "wikiSource": "ウィキペディア「{title}」より要約 · CC BY-SA",
       "machineTranslated": "機械翻訳 · 原文を表示",
       "showTranslation": "翻訳を表示",
+      "machineTranslatedGoogle": "Google による翻訳 · 原文を表示",
+      "translateSynopsis": "あらすじを翻訳",
+      "translating": "翻訳中…",
+      "characters": "キャラクター・キャスト",
+      "episodes": "各話タイトル",
+      "links": "リンク",
+      "officialSite": "公式サイト",
+      "bangumiSource": "データ提供：Bangumi · CC BY-SA",
+      "episodeNumber": "第{number}話",
+      "specialEpisode": "特別編",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "Bangumi ですべて見る",
+      "themeSongs": "主題歌",
+      "playPreview": "{title} を試聴",
+      "stopPreview": "{title} の試聴を停止",
+      "openOnServiceA11y": "{service} で開く",
+      "moreMusicServices": "ほかの音楽サービス",
+      "previewCredit": "試聴は iTunes の提供です",
+      "showMoreRows": "残り {count} 件を表示",
       "tags": "タグ",
       "usersCount": {
         "other": "{count} 人"
@@ -1306,7 +1337,7 @@
     "discoverDescription": "連携中のすべてのサービス（AniList、MAL、Bangumi、Kitsu など）をまとめて検索します。",
     "discoverTitle": "アニメを探す",
     "dismissA11y": "閉じる",
-    "errorGeneric": "検索に失敗しました",
+    "errorGeneric": "今は検索できません。少し待ってからもう一度お試しください。",
     "errorTitle": "検索に失敗しました",
     "filter": {
       "all": "すべて",
@@ -2087,15 +2118,12 @@
   },
   "bangumiTab": {
     "addToPlan": "見たいに追加",
-    "bangumiOptions": "放送予定のオプション",
     "clearAll": "すべてクリア",
     "defaultFolder": "デフォルトのフォルダ",
     "displaySeriesWithUnknownAir": "放送曜日不明の作品を表示",
-    "episodeReminders": "エピソードのリマインダー",
     "filterByYear": "年で絞り込む…",
     "folder": "フォルダ",
     "generatedWithAniseekr": "Aniseekr で作成",
-    "getNotifiedBeforeEachEpisode": "各エピソードの放送前に通知します",
     "manageReminders": "リマインダーを管理",
     "movie": "劇場版",
     "nextYear": "翌年",
@@ -2123,7 +2151,6 @@
     "notInterestedA11y": "興味なし — 今シーズンは非表示",
     "restoreSkipped": "スキップした {count} 件を戻す",
     "scheduling": "設定中…",
-    "notificationSettings": "通知の時間と設定",
     "reminderPush": {
       "title": "{title} はあと{minutes}分で放送",
       "body": "Aniseekr を開いて準備しましょう。"

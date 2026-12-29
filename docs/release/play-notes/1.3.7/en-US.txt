@@ -1,0 +1,8 @@
+A much faster start, and nicer title pages.
+• Home opens sooner, with fewer stutters
+• Theme songs: artwork and 30-second previews
+• Characters, voice actors and staff now have pictures
+• Search titles in more languages, such as Korean and Spanish
+• More title languages, plus synopsis translation on your phone
+• New options: glass tab bar, months next to seasons
+• Editing a title's progress no longer loses your changes

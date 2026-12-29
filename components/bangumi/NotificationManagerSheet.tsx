@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing open-load effect; Phase 3 only replaces the sheet shell. */
 import { memo, useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -35,53 +34,53 @@ interface NotificationManagerSheetProps {
 
 const TEST_REMINDER_DELAY_SECONDS = 5;
 
+async function readPending(): Promise<PendingNotification[]> {
+  try {
+    const items = await Notifications.getAllScheduledNotificationsAsync();
+    const mapped: PendingNotification[] = items.map((n) => {
+      let scheduledFor: Date | undefined;
+      const trigger = n.trigger as any;
+      const fireAt = (n.content.data as { fireAt?: unknown } | null)?.fireAt;
+      if (typeof fireAt === 'number') {
+        scheduledFor = new Date(fireAt);
+      } else if (trigger?.date) {
+        scheduledFor = new Date(trigger.date);
+      } else if (trigger?.seconds) {
+        scheduledFor = new Date(Date.now() + trigger.seconds * 1000);
+      }
+      return {
+        identifier: n.identifier,
+        title: n.content.title ?? 'Reminder',
+        body: n.content.body ?? '',
+        scheduledFor,
+      };
+    });
+    return mapped;
+  } catch (e) {
+    console.warn('[NotificationManager] failed:', e);
+    return [];
+  }
+}
+
 function NotificationManagerSheetComponent({ visible, onClose }: NotificationManagerSheetProps) {
   const { theme } = useTheme();
   const t = useT();
-  const [pending, setPending] = useState<PendingNotification[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Null until the first read; later reads swap the list in place.
+  const [pendingRead, setPending] = useState<PendingNotification[] | null>(null);
+  const pending = pendingRead ?? [];
   const [testing, setTesting] = useState(false);
 
-  const fetchPending = useCallback(async () => {
-    setLoading(true);
-    try {
-      const items = await Notifications.getAllScheduledNotificationsAsync();
-      const mapped: PendingNotification[] = items.map((n) => {
-        let scheduledFor: Date | undefined;
-        const trigger = n.trigger as any;
-        const fireAt = (n.content.data as { fireAt?: unknown } | null)?.fireAt;
-        if (typeof fireAt === 'number') {
-          scheduledFor = new Date(fireAt);
-        } else if (trigger?.date) {
-          scheduledFor = new Date(trigger.date);
-        } else if (trigger?.seconds) {
-          scheduledFor = new Date(Date.now() + trigger.seconds * 1000);
-        }
-        return {
-          identifier: n.identifier,
-          title: n.content.title ?? 'Reminder',
-          body: n.content.body ?? '',
-          scheduledFor,
-        };
-      });
-      setPending(mapped);
-    } catch (e) {
-      console.warn('[NotificationManager] failed:', e);
-      setPending([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchPending = useCallback(() => readPending().then(setPending), []);
 
   useEffect(() => {
-    if (visible) fetchPending();
+    if (visible) void fetchPending();
   }, [visible, fetchPending]);
 
   const handleDelete = async (id: string) => {
     hapticsBridge.warning();
     try {
       await animeNotificationService.cancelByIdentifier(id);
-      setPending((prev) => prev.filter((p) => p.identifier !== id));
+      setPending((prev) => (prev ?? []).filter((p) => p.identifier !== id));
       // Keep facade mirror in sync so the bell icon on cards reflects OS state.
       await animeNotificationService.rehydrate();
     } catch (e) {
@@ -181,7 +180,7 @@ function NotificationManagerSheetComponent({ visible, onClose }: NotificationMan
           </Text>
         </Pressable>
 
-        {loading ? (
+        {pendingRead === null ? (
           <View style={styles.loaderWrap}>
             <ActivityIndicator color={theme.accent} />
           </View>

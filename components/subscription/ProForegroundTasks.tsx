@@ -9,6 +9,7 @@ import { maybeAutoSync } from '../../libs/services/sync/auto-sync';
 import { refreshAutoEpisodeReminders } from '../../libs/services/notifications/auto-episode-reminders';
 import { runAfterInteractions } from '../../libs/utils/after-interactions';
 import { refreshAiringWidget } from '../../libs/services/widgets/airing-widget';
+import { syncAgents } from '../../libs/services/agent/agent-sync';
 
 export function ProForegroundTasks() {
   const { isPro } = useSubscription();
@@ -19,6 +20,8 @@ export function ProForegroundTasks() {
       if (!isPro) return;
       void maybeAutoSync(true);
       void refreshAutoEpisodeReminders(true);
+      // Nothing is sent unless the user connected an assistant.
+      void syncAgents();
     };
     // First run waits for idle so it stays off the splash / home-prefetch path;
     // later foreground transitions call it directly.

@@ -22,6 +22,7 @@
         "@tailwindcss/postcss": "4.3.4",
         "expo": "~58.0.23",
         "expo-alternate-app-icons": "11.0.0",
+        "expo-audio": "~58.0.11",
         "expo-auth-session": "~58.0.17",
         "expo-blur": "~58.0.5",
         "expo-build-properties": "~58.0.12",
@@ -51,6 +52,7 @@
         "expo-status-bar": "~58.0.4",
         "expo-system-ui": "~58.0.7",
         "expo-task-manager": "~58.0.14",
+        "expo-translate-text": "0.5.1",
         "expo-widgets": "~58.0.28",
         "nativewind": "preview",
         "opencc-js": "1.4.2",
@@ -84,6 +86,7 @@
         "react-native-walk-router": "file:./modules/walk-router",
         "react-native-worklets": "0.13.0",
         "supercluster": "^8.0.1",
+        "valibot": "1.6.0",
       },
       "devDependencies": {
         "@babel/core": "7.29.13",
@@ -106,6 +109,7 @@
     "unrs-resolver",
   ],
   "patchedDependencies": {
+    "expo-status-bar@58.0.4": "patches/expo-status-bar@58.0.4.patch",
     "piexif-ts@2.1.0": "patches/piexif-ts@2.1.0.patch",
   },
   "overrides": {
@@ -1000,6 +1004,8 @@
 
     "expo-asset": ["expo-asset@58.0.20", "", { "dependencies": { "@expo/image-utils": "^0.12.6", "expo-constants": "~58.0.15" }, "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-atirOtDsH0l+4zxnByf4WKc7Iw2k5e2bSNAkuu79d4SLOAjAROoDizeP0qNQSMyZNoHPArw7EwTpoc8LuWvg4Q=="],
 
+    "expo-audio": ["expo-audio@58.0.12", "", { "peerDependencies": { "expo": "*", "expo-asset": "*", "react": "*", "react-native": "*" } }, "sha512-PNVqGyxZET+hSQ/JfX29VPzdj+W5qo7zRSQabN4T/0+EmnnMvyPf5u6FbaGWQuerXKMvKIy7RwSc13ldaye1RA=="],
+
     "expo-auth-session": ["expo-auth-session@58.0.17", "", { "dependencies": { "expo-application": "~58.1.2", "expo-constants": "~58.0.15", "expo-crypto": "~58.0.7", "expo-linking": "~58.0.16", "expo-web-browser": "~58.0.7", "invariant": "^2.2.4" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-eCI9lQetfuCtD1xmiPWWWBqvJ/am2helJbhZyhrVtx7qjjTN8yAX6vE2TWLXSGjDRtBYFWy9H6jZBU1VRIlK2g=="],
 
     "expo-blur": ["expo-blur@58.0.5", "", { "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-l8MEObIh0opwIUf+SD9MfqD0JnOirGuetAW/V3phXQRJaTPKLtb0IukgyLmnOsfWMAWTdJrcl5l/2ezcDHrkHQ=="],
@@ -1085,6 +1091,8 @@
     "expo-system-ui": ["expo-system-ui@58.0.7", "", { "dependencies": { "@react-native/normalize-colors": "0.88.1", "debug": "^4.3.2" }, "peerDependencies": { "expo": "*", "react-native": "*", "react-native-web": "*" }, "optionalPeers": ["react-native-web"] }, "sha512-XxrMY93bT8MpZUlc6uRKzkeUoXhBi/Eq8j3qx2pjk0ARCV+0Ed1eqzmgxuAoKZ+10cyOZVSke5Hhi78NVFReuQ=="],
 
     "expo-task-manager": ["expo-task-manager@58.0.14", "", { "dependencies": { "unimodules-app-loader": "~58.0.2" }, "peerDependencies": { "expo": "*", "react-native": "*" } }, "sha512-a8GFlS0pcL7P7FFY9nukmeQz9gBpRFftXDEdA08NkWZDjVn2VNjdJw2nSbElEnLQCLYzKMkITJLbnixXqVoQdQ=="],
+
+    "expo-translate-text": ["expo-translate-text@0.5.1", "", { "peerDependencies": { "expo": ">=51.0.0", "react": ">=18.0.0", "react-native": ">=0.74.0" } }, "sha512-4yGXQj6s9teFRdZHtaOo3hOuJAgCm2QhwThVY+UkNvUn6LYODOsFu4fCXQ2TPlP7HLt9JY9UWOAJRCuAsJqtgQ=="],
 
     "expo-updates-interface": ["expo-updates-interface@58.0.1", "", { "peerDependencies": { "expo": "*" } }, "sha512-OF+3BtMXtUsXWDfpHVNus9yHpx7WjMwjxDfeeN9LQBYSq/UtYmNNHBSfzChYTuqljWFSOAHRfsDykV9EB73Wlg=="],
 
@@ -1851,6 +1859,8 @@
     "utils-merge": ["utils-merge@1.0.1", "", {}, "sha512-pMZTvIkT1d+TFGvDOqodOclx0QWkkgi6Tdoa8gC8ffGAAqz9pzPTZWAybbsHHoED/ztMtkv/VoYTYyShUn81hA=="],
 
     "uuid": ["uuid@7.0.3", "", { "bin": { "uuid": "dist/bin/uuid" } }, "sha512-DPSke0pXhTZgoF/d+WSt2QaKMCFSfx7QegxEWT+JOuHF5aWrKEn0G+ztjuJg/gG8/ItK+rbPCD/yNv8yyih6Cg=="],
+
+    "valibot": ["valibot@1.6.0", "", { "peerDependencies": { "typescript": ">=5" }, "optionalPeers": ["typescript"] }, "sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ=="],
 
     "validate-npm-package-name": ["validate-npm-package-name@5.0.1", "", {}, "sha512-OljLrQ9SQdOUqTaQxqL5dEfZWrXExyyWsozYlAWFawPVNuD83igl7uJD2RTkNMbniIYgt8l81eCJGIdQF7avLQ=="],
 

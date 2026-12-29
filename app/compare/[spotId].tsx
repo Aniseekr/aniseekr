@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { runAfterInteractions } from '../../libs/utils/after-interactions';
 import { Alert, Linking, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
@@ -602,7 +603,9 @@ export default function CompareCaptureScreen({ tabRoot = false }: { tabRoot?: bo
   // "AUTO · HDR" badge never overstates what the hardware delivers (Rule 8).
   const [hdrGpuSupported, setHdrGpuSupported] = useState<boolean | null>(null);
   useEffect(() => {
-    setHdrGpuSupported(probeHdrFusionSupport());
+    // Compiling the shader blocks the JS thread, so wait until the screen is up.
+    const task = runAfterInteractions(() => setHdrGpuSupported(probeHdrFusionSupport()));
+    return () => task.cancel();
   }, []);
   const hdrIsBasic = hdrGpuSupported === false && !(deviceInfo?.supportsPhotoHdr ?? false);
 

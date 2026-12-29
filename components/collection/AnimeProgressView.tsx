@@ -1,5 +1,5 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing open-reset effect; Phase 3 only replaces the sheet shell. */
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -68,9 +68,11 @@ function AnimeProgressViewComponent({
   const activeFg = readableTextOn(theme.accent);
   const [draft, setDraft] = useState<AnimeProgress>(progress ?? DEFAULT_PROGRESS);
 
-  useEffect(() => {
-    if (visible) setDraft({ ...DEFAULT_PROGRESS, ...progress, totalEpisodes });
-  }, [visible, progress, totalEpisodes]);
+  // On opening only: `progress` is a new object on every parent render, and
+  // following it would throw away what is being edited.
+  if (useChanged(visible) && visible) {
+    setDraft({ ...DEFAULT_PROGRESS, ...progress, totalEpisodes });
+  }
 
   const update = <K extends keyof AnimeProgress>(key: K, value: AnimeProgress[K]) => {
     hapticsBridge.selection();

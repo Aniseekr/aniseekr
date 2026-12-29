@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -13,7 +14,8 @@ import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { PosterRailCard } from '../../pilgrimage/home/PosterRailCard';
 import type { Anime } from '../types';
 
-export function SeasonalPoster({ anime }: { anime: Anime }) {
+// Memoised: the home screen re-renders on every rail's data, the cards only on their own row.
+export const SeasonalPoster = memo(function SeasonalPoster({ anime }: { anime: Anime }) {
   const { theme } = useTheme();
   const router = useRouter();
   const t = useT();
@@ -47,9 +49,15 @@ export function SeasonalPoster({ anime }: { anime: Anime }) {
       onPressIn={() => prefetchAnimeDetail(anime)}
     />
   );
-}
+});
 
-export function TrendingRow({ anime, rank }: { anime: Anime; rank: number }) {
+export const TrendingRow = memo(function TrendingRow({
+  anime,
+  rank,
+}: {
+  anime: Anime;
+  rank: number;
+}) {
   const { theme } = useTheme();
   const router = useRouter();
   const t = useT();
@@ -98,7 +106,7 @@ export function TrendingRow({ anime, rank }: { anime: Anime; rank: number }) {
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   title: { width: '100%' },

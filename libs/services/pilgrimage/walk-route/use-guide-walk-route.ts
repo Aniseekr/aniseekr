@@ -60,20 +60,19 @@ export function useGuideWalkRoute(
   target: readonly [number, number] | null,
   here: WalkPoint | null
 ): WalkRoute | null {
-  const [route, setRoute] = useState<WalkRoute | null>(null);
+  const [found, setFound] = useState<{ key: string | null; route: WalkRoute | null } | null>(null);
   const routeRef = useRef<WalkRoute | null>(null);
   const attemptFromRef = useRef<WalkPoint | null>(null);
   const inFlightRef = useRef(false);
   const tokenRef = useRef(0);
   const targetKey = target ? `${target[0]},${target[1]}` : null;
 
-  // A new target (or none) drops the old route.
+  // A new target (or none) forgets the old route; `found` is matched by target below.
   useEffect(() => {
     tokenRef.current += 1;
     routeRef.current = null;
     attemptFromRef.current = null;
     inFlightRef.current = false;
-    setRoute(null);
   }, [targetKey]);
 
   useEffect(() => {
@@ -93,9 +92,9 @@ export function useGuideWalkRoute(
         if (token !== tokenRef.current) return;
         inFlightRef.current = false;
         routeRef.current = next;
-        setRoute(next);
+        setFound({ key: targetKey, route: next });
       });
-  }, [target, here]);
+  }, [target, targetKey, here]);
 
-  return route;
+  return found?.key === targetKey ? found.route : null;
 }

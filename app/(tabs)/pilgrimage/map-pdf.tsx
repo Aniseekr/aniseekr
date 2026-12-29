@@ -6,6 +6,7 @@
 // back to the work's map. Every map opens in the same canvas; maps with
 // reviewed pin anchors also show our spots ringed on the printed pins.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useChanged } from '../../../libs/utils/use-changed';
 import {
   ActivityIndicator,
   Linking,
@@ -388,7 +389,7 @@ function OfficialMapView({
 
   const panels = useOfficialMapRegions(file.kind === 'ready' ? file.uri : '', page);
   // A new page starts at its whole view.
-  useEffect(() => setPanel(-1), [page]);
+  if (useChanged(page)) setPanel(-1);
 
   const openOriginal = () => void Linking.openURL(url).catch(() => undefined);
   const pageCount = layout ? layout.pages.length : (pdfPages?.total ?? 1);
@@ -476,11 +477,7 @@ function OfficialMapView({
       {body}
       <Animated.View
         pointerEvents={chrome ? 'box-none' : 'none'}
-        style={[
-          styles.bottom,
-          { bottom: Math.max(insets.bottom, Spacing.sm) },
-          chromeStyle,
-        ]}>
+        style={[styles.bottom, { bottom: Math.max(insets.bottom, Spacing.sm) }, chromeStyle]}>
         <ThemedSurface variant="elevated" style={[styles.bar, Shadow.subtle]}>
           {layout && pageCount > 1 ? (
             <View style={styles.pager}>

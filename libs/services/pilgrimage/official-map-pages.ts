@@ -133,11 +133,7 @@ export function useOfficialMapRegions(pdfUri: string, index: number): PageRegion
     regions: regionCache.get(key) ?? [],
   }));
   useEffect(() => {
-    if (regionCache.has(key)) {
-      setFound({ key, regions: regionCache.get(key) ?? [] });
-      return;
-    }
-    if (!isPdfRegionDetectorAvailable()) return;
+    if (regionCache.has(key) || !isPdfRegionDetectorAvailable()) return;
     let alive = true;
     detectPdfRegions(pdfUri, index)
       .then((regions) => {

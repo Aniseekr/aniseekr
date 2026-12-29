@@ -16,6 +16,7 @@
 
 // Legacy filesystem API, same as id-mapping-service (proven on device).
 import * as FileSystem from 'expo-file-system/legacy';
+import { atlasFetch } from '../atlas-static';
 import { idMappingService } from '../sync/id-mapping-service';
 import type { StreamingPlatformId } from './streaming-platforms';
 
@@ -326,7 +327,7 @@ async function loadBahamutMap(fs: LegacyFs): Promise<void> {
   }
   if (stored && Date.now() - stored.fetchedAt < BAHAMUT_MAP_FRESHNESS_MS) return;
   try {
-    const res = await fetch(BAHAMUT_MAP_URL);
+    const res = await atlasFetch(BAHAMUT_MAP_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = (await res.json()) as { map?: BahamutMap };
     if (!body.map) throw new Error('no map');

@@ -47,6 +47,10 @@ const TITLE_FLAGS: Record<TitleLanguageId, string> = {
   spanish: '🇪🇸',
   french: '🇫🇷',
   german: '🇩🇪',
+  korean: '🇰🇷',
+  portuguese: '🇧🇷',
+  italian: '🇮🇹',
+  indonesian: '🇮🇩',
 };
 
 const TITLE_NAME_KEY: Record<TitleLanguageId, TranslationKey> = {
@@ -58,6 +62,10 @@ const TITLE_NAME_KEY: Record<TitleLanguageId, TranslationKey> = {
   spanish: 'titleLanguage.spanish',
   french: 'titleLanguage.french',
   german: 'titleLanguage.german',
+  korean: 'titleLanguage.korean',
+  portuguese: 'titleLanguage.portuguese',
+  italian: 'titleLanguage.italian',
+  indonesian: 'titleLanguage.indonesian',
 };
 
 // --- screen ---

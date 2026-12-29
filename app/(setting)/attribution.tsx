@@ -47,17 +47,58 @@ const DATA_SOURCES: Source[] = [
     descKey: 'settings.attributionScreen.source.annict',
     icon: 'language',
   },
-  {
-    name: 'Jikan / MAL',
-    url: 'https://jikan.moe/',
-    descKey: 'settings.attributionScreen.source.jikan',
-    icon: 'data-usage',
-  },
+];
+
+// What Aniseekr Atlas compiles for the app. The site's terms point here for the
+// list with licences, so a source added to Atlas is added here too.
+const OPEN_DATA: Source[] = [
   {
     name: 'Aniseekr Atlas',
     url: 'https://atlas.aniseekr.moe/',
     descKey: 'settings.attributionScreen.source.atlas',
     icon: 'place',
+  },
+  {
+    name: 'Wikipedia',
+    url: 'https://www.wikipedia.org/',
+    descKey: 'settings.attributionScreen.source.wikipedia',
+    icon: 'language',
+  },
+  {
+    name: 'Wikidata',
+    url: 'https://www.wikidata.org/',
+    descKey: 'settings.attributionScreen.source.wikidata',
+    icon: 'data-usage',
+  },
+  {
+    name: 'anime-offline-database',
+    url: 'https://github.com/cedya77/anime-offline-database',
+    descKey: 'settings.attributionScreen.source.animeOfflineDatabase',
+    icon: 'collections',
+  },
+  {
+    name: 'bangumi-data',
+    url: 'https://github.com/bangumi-data/bangumi-data',
+    descKey: 'settings.attributionScreen.source.bangumiData',
+    icon: 'public',
+  },
+  {
+    name: 'AniDB',
+    url: 'https://anidb.net/',
+    descKey: 'settings.attributionScreen.source.anidb',
+    icon: 'translate',
+  },
+  {
+    name: 'soruly/anilist-chinese',
+    url: 'https://github.com/soruly/anilist-chinese',
+    descKey: 'settings.attributionScreen.source.anilistChinese',
+    icon: 'translate',
+  },
+  {
+    name: 'Fribb/anime-lists',
+    url: 'https://github.com/Fribb/anime-lists',
+    descKey: 'settings.attributionScreen.source.animeLists',
+    icon: 'collections',
   },
 ];
 
@@ -108,6 +149,22 @@ export default function AttributionScreen() {
               onPress={() => open(src.url)}
             />
             {idx < DATA_SOURCES.length - 1 ? (
+              <View style={[styles.divider, { backgroundColor: theme.glassBorder }]} />
+            ) : null}
+          </View>
+        ))}
+      </SettingsSection>
+
+      <SettingsSection title={t('settings.attributionScreen.section.openData')}>
+        {OPEN_DATA.map((src, idx) => (
+          <View key={src.name}>
+            <SettingsRow
+              icon={src.icon}
+              label={src.name}
+              description={t(src.descKey)}
+              onPress={() => open(src.url)}
+            />
+            {idx < OPEN_DATA.length - 1 ? (
               <View style={[styles.divider, { backgroundColor: theme.glassBorder }]} />
             ) : null}
           </View>

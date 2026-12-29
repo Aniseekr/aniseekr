@@ -85,3 +85,6 @@ export const COLLECTION_TIP_KEY_PREFIX = '@aniseekr/';
 export const SWIPE_ACTION_TIP_KEY_PREFIX = '@aniseekr/tip/';
 /** '1' when Settings → Advanced shows data-source status toasts (rate limit / recovered). */
 export const SOURCE_NOTICES_VISIBLE_KEY = '@aniseekr/sourceNotices/visible';
+
+/** AI assistants the user connected (libs/services/agent). Keys and tokens are in SecureStore, not here. */
+export const AGENT_CONNECTIONS_STORAGE_KEY = 'aniseekr.agent.connections.v1';

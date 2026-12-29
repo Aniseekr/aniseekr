@@ -13,7 +13,7 @@ import { UnifiedAnimeItem } from '../../models/unified-anime-item';
 import { QueryClient } from '../query-client';
 import type { PlatformImageData } from '../../models/platform-image-data';
 import type { PlatformType } from '../auth/types';
-import { AniListClient } from '../../clients/anilist-client';
+import { ANILIST_DETAIL_QUERY, AniListClient } from '../../clients/anilist-client';
 import { dataSourceConfig } from '../data-source-config';
 import { idMappingService } from '../sync/id-mapping-service';
 import { getBroadcastSeason } from '../../utils/season-utils';
@@ -28,6 +28,7 @@ import {
   type PlatformRatingData,
 } from './anime-data-source';
 import { DataSourceError } from './data-source-error';
+import { adultSignalTags } from '../sfw-content-filter';
 
 // MARK: - Raw AniList shapes (what the GraphQL API returns)
 
@@ -50,6 +51,7 @@ interface RawAniListStudios {
 
 interface RawAniListTag {
   name?: string | null;
+  rank?: number | null;
   isMediaSpoiler?: boolean | null;
 }
 
@@ -84,9 +86,18 @@ interface RawAniListRelationEdge {
   node?: {
     id?: number;
     idMal?: number | null;
-    title?: { userPreferred?: string | null };
+    title?: {
+      userPreferred?: string | null;
+      romaji?: string | null;
+      english?: string | null;
+      native?: string | null;
+    };
     type?: string | null;
     format?: string | null;
+    coverImage?: { medium?: string | null } | null;
+    startDate?: { year?: number | null } | null;
+    /** The related work's own relations, ids only (detail document). */
+    relations?: { edges?: RawAniListRelationEdge[] | null } | null;
   };
 }
 
@@ -157,7 +168,7 @@ const MEDIA_FIELDS = `
   coverImage { large extraLarge color }
   bannerImage
   genres
-  tags { name isMediaSpoiler }
+  tags { name rank isMediaSpoiler }
   studios(isMain: true) { nodes { name isAnimationStudio } }
   startDate { year month day }
   nextAiringEpisode { airingAt episode }
@@ -204,38 +215,34 @@ const BY_GENRE_QUERY = `
   }
 `;
 
-const DETAIL_QUERY = `
-  query ($id: Int, $idMal: Int) {
-    Media(id: $id, idMal: $idMal, type: ANIME) {
-      ${MEDIA_FIELDS}
-      meanScore
-      stats { scoreDistribution { score amount } }
-      externalLinks { site url type }
-      staff(sort: RELEVANCE, perPage: 25) {
-        edges {
-          role
-          node {
-            id
-            name { full native }
-            image { large }
-          }
-        }
-      }
-      relations {
-        edges {
-          relationType
-          node {
-            id
-            idMal
-            title { userPreferred }
-            type
-            format
-          }
-        }
-      }
-    }
+/** Prequels of works seen as a relation of a loaded detail, by AniList id. */
+const knownPrequels = new Map<number, AnimePrequelRelation[]>();
+const KNOWN_PREQUELS_MAX = 500;
+
+function prequelsOf(edges: RawAniListRelationEdge[] | null | undefined): AnimePrequelRelation[] {
+  return (edges ?? []).flatMap((edge) => {
+    const node = edge.node;
+    if (edge.relationType?.toUpperCase() !== 'PREQUEL' || !node?.id) return [];
+    if (node.type && node.type.toUpperCase() !== 'ANIME') return [];
+    return [
+      {
+        anilistId: node.id,
+        malId: node.idMal ?? null,
+        title: node.title?.userPreferred ?? 'Unknown',
+        relationType: 'PREQUEL' as const,
+      },
+    ];
+  });
+}
+
+function rememberPrequels(media: RawAniListMedia | null): void {
+  for (const edge of media?.relations?.edges ?? []) {
+    const node = edge.node;
+    if (!node?.id || !node.relations) continue;
+    if (knownPrequels.size >= KNOWN_PREQUELS_MAX) knownPrequels.clear();
+    knownPrequels.set(node.id, prequelsOf(node.relations.edges));
   }
-`;
+}
 
 const GENRES_QUERY = `query { GenreCollection }`;
 
@@ -245,12 +252,15 @@ export class AniListDataSource implements AnimeDataSource {
   readonly type: PlatformType = 'anilist';
 
   private readonly client: AniListClient;
+  /** No client handed in: detail documents come from the copy every caller shares. */
+  private readonly sharesDetailDocuments: boolean;
   private readonly detailQueries = new QueryClient();
   /** Synthetic genre id (1000+) → genre name. Built up by `fetchGenres`. */
   private readonly genreIdToName: Map<number, string> = new Map();
 
-  constructor(client: AniListClient = new AniListClient()) {
-    this.client = client;
+  constructor(client?: AniListClient) {
+    this.client = client ?? new AniListClient();
+    this.sharesDetailDocuments = client === undefined;
   }
 
   // MARK: - AnimeSearchable
@@ -395,9 +405,13 @@ export class AniListDataSource implements AnimeDataSource {
   private queryDetail(
     variables: Record<string, number | undefined>
   ): Promise<MediaWrapper<RawAniListMedia>> {
-    return this.detailQueries.fetch(this.detailKey(variables), () =>
-      this.client.query<MediaWrapper<RawAniListMedia>>(DETAIL_QUERY, variables)
-    );
+    return this.detailQueries.fetch(this.detailKey(variables), async () => {
+      const data = this.sharesDetailDocuments
+        ? await AniListClient.detailDocument<MediaWrapper<RawAniListMedia>>(variables)
+        : await this.client.query<MediaWrapper<RawAniListMedia>>(ANILIST_DETAIL_QUERY, variables);
+      rememberPrequels(data.Media);
+      return data;
+    });
   }
 
   // MARK: - AnimeMediaProvider
@@ -413,6 +427,7 @@ export class AniListDataSource implements AnimeDataSource {
         return {
           id: String(node.id ?? ''),
           name: node.name?.full ?? node.name?.native ?? 'Unknown',
+          nameNative: node.name?.native ?? undefined,
           role: edge.role ?? undefined,
           imageUrl: node.image?.large ?? undefined,
         };
@@ -434,27 +449,23 @@ export class AniListDataSource implements AnimeDataSource {
           id: String(node.id),
           type: humanizeRelation(edge.relationType),
           title: node.title?.userPreferred ?? '',
+          titleEnglish: node.title?.english ?? undefined,
+          titleRomaji: node.title?.romaji ?? undefined,
+          titleJapanese: node.title?.native ?? undefined,
+          imageUrl: node.coverImage?.medium ?? undefined,
           format: node.format ?? node.type ?? undefined,
+          year: node.startDate?.year ?? undefined,
         };
       })
       .filter((r): r is AnimeRelation => r !== null);
   }
 
   async fetchAnimePrequelRelations(id: string): Promise<AnimePrequelRelation[]> {
+    // A work that was listed as someone's relation already told us its prequels.
+    const known = knownPrequels.get(Number(id));
+    if (known) return known;
     const data = await this.fetchDetailRaw(id, 'anilist');
-    if (!data) return [];
-    return (data.relations?.edges ?? []).flatMap((edge) => {
-      const node = edge.node;
-      if (edge.relationType?.toUpperCase() !== 'PREQUEL' || !node?.id) return [];
-      return [
-        {
-          anilistId: node.id,
-          malId: node.idMal ?? null,
-          title: node.title?.userPreferred ?? 'Unknown',
-          relationType: 'PREQUEL' as const,
-        },
-      ];
-    });
+    return data ? prequelsOf(data.relations?.edges) : [];
   }
 
   async fetchAnimeStreaming(id: string, sourcePlatform?: PlatformType): Promise<AnimeStreaming[]> {
@@ -610,6 +621,7 @@ export class AniListDataSource implements AnimeDataSource {
         },
       },
       isAdult: media.isAdult ?? null,
+      adultTags: adultSignalTags(media.tags),
     });
   }
 }

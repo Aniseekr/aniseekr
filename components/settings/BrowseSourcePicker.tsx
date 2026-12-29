@@ -4,7 +4,6 @@ import { Radius, Size, Spacing } from '../../constants/DesignSystem';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
 import { PLATFORM_CONFIGS, type PlatformType } from '../../libs/services/auth/types';
-import { BROWSE_SUPPORTED_PLATFORMS } from '../../libs/services/data-source-config';
 import { ThemedButton, ThemedText, withAlpha } from '../themed';
 import type { SourceHealthState } from '../../libs/services/data-sources/source-status-bus';
 import { SettingsSection } from '../setting/SettingsScreenLayout';
@@ -18,11 +17,11 @@ type Props = {
 
 const SOURCE_REGION_HINT: Partial<Record<PlatformType, string>> = {
   anilist: 'EN / Global',
-  myanimelist: 'EN / Global',
   bangumi: '中文 / 日本語',
   kitsu: 'EN / Global',
   shikimori: 'RU / Global',
   simkl: 'EN / Global',
+  annict: '日本語',
 };
 
 function badgeForHealth(state?: SourceHealthState): 'warning' | 'error' | undefined {
@@ -34,7 +33,7 @@ function badgeForHealth(state?: SourceHealthState): 'warning' | 'error' | undefi
 export function BrowseSourcePicker({ variant = 'list' }: Props) {
   const t = useT();
   const { theme } = useTheme();
-  const { source, switching, ready, select, healthMap } = useBrowseSource();
+  const { source, switching, ready, select, healthMap, platforms } = useBrowseSource();
   const busy = switching.kind === 'switching';
 
   const renderHealthPill = (state?: SourceHealthState) => {
@@ -79,7 +78,7 @@ export function BrowseSourcePicker({ variant = 'list' }: Props) {
     return (
       <View style={styles.chipsWrap}>
         <View style={styles.chips} accessibilityRole="radiogroup">
-          {BROWSE_SUPPORTED_PLATFORMS.map((platform) => {
+          {platforms.map((platform) => {
             const active = platform === source;
             return (
               <ThemedButton
@@ -111,7 +110,7 @@ export function BrowseSourcePicker({ variant = 'list' }: Props) {
   return (
     <>
       <SettingsSection divided>
-        {BROWSE_SUPPORTED_PLATFORMS.map((platform) => {
+        {platforms.map((platform) => {
           const config = PLATFORM_CONFIGS[platform];
           const brand = PLATFORM_BRANDS[platform];
           const active = platform === source;

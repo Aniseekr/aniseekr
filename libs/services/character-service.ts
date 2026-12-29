@@ -1,4 +1,4 @@
-import { JikanClient } from '../clients/jikan-client';
+import { AniListClient } from '../clients/anilist-client';
 
 export interface Character {
   id: number;
@@ -14,19 +14,30 @@ export interface Character {
   favorites?: number;
 }
 
-interface JikanResponse<T> {
-  data: T;
-  pagination?: {
-    last_visible_page: number;
-    has_next_page: boolean;
-  };
+interface AniListCharacter {
+  id: number;
+  name?: { full?: string | null } | null;
+  image?: { large?: string | null; medium?: string | null } | null;
+  favourites?: number | null;
 }
 
-interface AnimeCharacter {
-  character: Character;
-  role: string;
-  favorites?: number;
-}
+// Popular characters come from AniList. The Jikan endpoint this used
+// (`/top/characters`) closed with Jikan's public API on 2026-10-01, and the
+// official MyAnimeList API has no character data.
+const TOP_CHARACTERS_QUERY = `
+query ($page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    characters(sort: FAVOURITES_DESC) {
+      id
+      name { full }
+      image { large medium }
+      favourites
+    }
+  }
+}`;
+
+/** AniList serves at most 50 rows a page. */
+const PAGE_SIZE = 50;
 
 class CharacterService {
   private static instance: CharacterService;
@@ -46,45 +57,24 @@ class CharacterService {
   /**
    * Fetch top characters (popular characters for gacha pool)
    */
-  async fetchTopCharacters(page: number = 1, limit: number = 25): Promise<Character[]> {
-    try {
-      const response = await JikanClient.get<JikanResponse<Character[]>>('/top/characters', {
-        page,
-        limit,
+  async fetchTopCharacters(page: number = 1, limit: number = PAGE_SIZE): Promise<Character[]> {
+    const data = await new AniListClient().query<{
+      Page?: { characters?: AniListCharacter[] | null } | null;
+    }>(TOP_CHARACTERS_QUERY, { page, perPage: Math.min(limit, PAGE_SIZE) });
+    const rows: Character[] = [];
+    for (const row of data.Page?.characters ?? []) {
+      const imageUrl = row.image?.large ?? row.image?.medium;
+      const name = row.name?.full?.trim();
+      // A card with no name or portrait is not a card.
+      if (!imageUrl || !name) continue;
+      rows.push({
+        id: row.id,
+        name,
+        images: { jpg: { imageUrl } },
+        favorites: row.favourites ?? undefined,
       });
-      return response.data ?? [];
-    } catch (error) {
-      console.error('Error fetching top characters:', error);
-      throw error;
     }
-  }
-
-  /**
-   * Fetch characters from a specific anime
-   */
-  async fetchAnimeCharacters(animeId: number): Promise<Character[]> {
-    try {
-      const response = await JikanClient.get<JikanResponse<AnimeCharacter[]>>(
-        `/anime/${animeId}/characters`
-      );
-      return (response.data ?? []).map((item) => item.character);
-    } catch (error) {
-      console.error(`Error fetching characters for anime ${animeId}:`, error);
-      throw error;
-    }
-  }
-
-  /**
-   * Fetch character details by ID
-   */
-  async fetchCharacterDetails(id: number): Promise<Character> {
-    try {
-      const response = await JikanClient.get<JikanResponse<Character>>(`/characters/${id}`);
-      return response.data;
-    } catch (error) {
-      console.error(`Error fetching character ${id}:`, error);
-      throw error;
-    }
+    return rows;
   }
 
   /**
@@ -96,26 +86,11 @@ class CharacterService {
     }
 
     const allCharacters: Character[] = [];
-    let page = 1;
-    const limit = 25;
-
-    // Fetch multiple pages to build pool
-    while (allCharacters.length < size) {
+    for (let page = 1; allCharacters.length < size && page <= 10; page++) {
       try {
-        const characters = await this.fetchTopCharacters(page, limit);
-        if (characters.length === 0) {
-          break;
-        }
+        const characters = await this.fetchTopCharacters(page);
+        if (characters.length === 0) break;
         allCharacters.push(...characters);
-        page += 1;
-
-        // Limit to prevent infinite loops
-        if (page > 10) {
-          break;
-        }
-
-        // Small delay to respect rate limits
-        await new Promise((resolve) => setTimeout(resolve, 400));
       } catch (error) {
         console.error(`Error building gacha pool at page ${page}:`, error);
         break;
@@ -124,8 +99,6 @@ class CharacterService {
 
     this.gachaPool = allCharacters.slice(0, size);
     this.poolLastUpdated = new Date();
-    console.log(`🎰 Gacha pool initialized with ${this.gachaPool.length} characters`);
-
     return this.gachaPool;
   }
 

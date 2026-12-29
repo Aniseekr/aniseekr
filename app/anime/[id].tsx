@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- Existing detail screen styles predate token lint; Phase 3 only swaps loaders and adds resolved-content fade. */
 import { useLocalSearchParams, useNavigation, useRouter, Stack } from 'expo-router';
-import { useEffect, useMemo, useReducer, useRef, useState, useCallback } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,6 @@ import {
   StyleSheet,
   type ScrollViewInstance,
 } from 'react-native';
-import { runAfterInteractions } from '../../libs/utils/after-interactions';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,25 +19,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { AnimeRepository } from '../../libs/repositories/anime-repository';
-import { isAdultContentHiddenError } from '../../libs/services/sfw-content-filter';
 import { formatScore } from '../../libs/utils/format-score';
 import { pushAnimeDetail } from '../../libs/utils/navigate-to-anime';
 import { LocalDB } from '../../libs/db';
 import { Anime } from '../../components/rate/types';
 import { ErrorStateView } from '../../components/common/ErrorStateView';
 import type {
-  AnimeStreaming,
   AnimeRelation,
-  AnimeStaff,
-  AnimeTheme,
   PlatformRatingData,
 } from '../../libs/services/data-sources/anime-data-source';
 import type { PlatformType } from '../../libs/services/auth/types';
+import { animeDetailAtlasContext } from '../../libs/services/pilgrimage/pilgrimage-repository';
 import {
-  animeDetailAtlasContext,
-  pilgrimageRepository,
-} from '../../libs/services/pilgrimage/pilgrimage-repository';
-import {
+  ListRow,
   Skeleton,
   ThemedButton,
   ThemedSurface,
@@ -57,7 +50,6 @@ import {
   type WatchReportTarget,
 } from '../../components/streaming/WatchReportSheet';
 import { AnimePilgrimageCard } from '../../components/pilgrimage/AnimePilgrimageCard';
-import type { PilgrimageWork } from '../../libs/services/pilgrimage/types';
 import { AddToCollectionSheet } from '../../components/collection/AddToCollectionSheet';
 import { TitleSyncStatus } from '../../components/collection/TitleSyncStatus';
 import { QuickPrefSheet } from '../../components/settings/QuickPrefSheet';
@@ -75,83 +67,36 @@ import {
   type WatchOption,
 } from '../../libs/services/streaming/streaming-resolver';
 import {
-  detectNetworkRegion,
   ensureWatchSeasonBundle,
   fetchWatchWorkBundle,
-  getCachedNetworkRegionSync,
   getWatchAvailabilitiesSync,
-  getWatchDataVersion,
-  subscribeWatchData,
 } from '../../libs/services/streaming/watch-availability';
 import { deviceRegion } from '../../libs/services/streaming/region-defaults';
 import { openWatchOption } from '../../libs/services/streaming/streaming-linker';
 import { trackClarityEvent } from '../../libs/services/analytics/clarity';
 import { getPlatformSites } from '../../libs/services/streaming/bangumi-data';
-import { useBangumiDataVersion } from '../../hooks/useBangumiData';
+import { useBangumiDataVersion, useWatchDataVersion } from '../../hooks/useBangumiData';
+import {
+  useAnimeDetail,
+  useAnimeMedia,
+  useAnimePilgrimage,
+  useCollectionFlags,
+  useNetworkRegion,
+  type AnimeMedia,
+} from '../../hooks/useAnimeDetail';
 import {
   animeNotificationService,
   useIsAnimeScheduled,
 } from '../../modules/notifications/animeNotificationService';
 import { useT } from '../../libs/i18n';
 import { airingStatusLabel } from '../../libs/utils/airing-status';
-import {
-  animeFormatLabel,
-  relationTypeLabel,
-  staffRoleLabel,
-} from '../../libs/utils/anime-data-labels';
+import { animeFormatLabel, relationTypeLabel } from '../../libs/utils/anime-data-labels';
 import { useTranslatedGenre } from '../../libs/i18n/use-translated-genre';
 import { useAnimeDisplayTitle } from '../../libs/i18n/use-display-title';
-import { useLocalizedSynopsis } from '../../libs/i18n/use-localized-synopsis';
+import { ThemeSongs } from '../../components/anime/ThemeSongs';
+import { BangumiWorkSections } from '../../components/anime/BangumiWorkSections';
 import { SynopsisBody } from '../../components/anime/SynopsisBody';
 import { Ink, Radius, Size, Spacing } from '../../constants/DesignSystem';
-
-type RatingEntry = { platform: PlatformType; data: PlatformRatingData };
-
-interface MediaState {
-  streaming: AnimeStreaming[];
-  themes: AnimeTheme | null;
-  relations: AnimeRelation[];
-  staff: AnimeStaff[];
-  ratings: RatingEntry[];
-  loading: boolean;
-}
-
-type MediaAction =
-  | { type: 'reset' }
-  | { type: 'streaming'; value: AnimeStreaming[] }
-  | { type: 'themes'; value: AnimeTheme | null }
-  | { type: 'relations'; value: AnimeRelation[] }
-  | { type: 'staff'; value: AnimeStaff[] }
-  | { type: 'ratings'; value: RatingEntry[] }
-  | { type: 'done' };
-
-const INITIAL_MEDIA: MediaState = {
-  streaming: [],
-  themes: null,
-  relations: [],
-  staff: [],
-  ratings: [],
-  loading: true,
-};
-
-function mediaReducer(state: MediaState, action: MediaAction): MediaState {
-  switch (action.type) {
-    case 'reset':
-      return INITIAL_MEDIA;
-    case 'streaming':
-      return { ...state, streaming: action.value };
-    case 'themes':
-      return { ...state, themes: action.value };
-    case 'relations':
-      return { ...state, relations: action.value };
-    case 'staff':
-      return { ...state, staff: action.value };
-    case 'ratings':
-      return { ...state, ratings: action.value };
-    case 'done':
-      return state.loading ? { ...state, loading: false } : state;
-  }
-}
 
 export default function AnimeDetailScreen() {
   const {
@@ -200,9 +145,14 @@ export default function AnimeDetailScreen() {
     }
     return null;
   }, [id, paramTitle, paramImage, paramBanner]);
-  const [anime, setAnime] = useState<Anime | null>(initialAnime);
+  const {
+    anime,
+    loading,
+    error: detailError,
+    attempt,
+    retry: handleRetryDetail,
+  } = useAnimeDetail(id, initialAnime);
   const displayTitle = useAnimeDisplayTitle(anime);
-  const localizedSynopsis = useLocalizedSynopsis(anime?.id, anime?.idMal);
   // The canonical (pre-localization) title doubles as the "original" line
   // under a localized hero title; when the hero already shows the canonical
   // title, fall back to the native Japanese title so 原文 stays visible.
@@ -213,17 +163,6 @@ export default function AnimeDetailScreen() {
         anime.titleJapanese ??
         null)
     : null;
-  // Cache hit means we have the full record; param-seed still needs a fetch but
-  // the user already sees a hero, so we don't show a blocking skeleton.
-  const hasFullRecord = !!(
-    initialAnime &&
-    (initialAnime.description !== undefined || initialAnime.episodes !== undefined)
-  );
-  const [loading, setLoading] = useState(!hasFullRecord);
-  // 'adultHidden' = the R18 setting withholds this title; retrying cannot help.
-  const [detailError, setDetailError] = useState<'failed' | 'adultHidden' | null>(null);
-  const [detailRetryTick, setDetailRetryTick] = useState(0);
-  const [pilgrimage, setPilgrimage] = useState<PilgrimageWork | null>(null);
   const detailId = anime?.id ?? null;
   const detailLoaded = anime?.idMal !== undefined;
   const detailTitle = anime?.title ?? null;
@@ -263,7 +202,7 @@ export default function AnimeDetailScreen() {
     ]
   );
 
-  const [media, dispatchMedia] = useReducer(mediaReducer, INITIAL_MEDIA);
+  const pilgrimage = useAnimePilgrimage(atlasContext);
   const {
     streaming,
     themes,
@@ -271,20 +210,26 @@ export default function AnimeDetailScreen() {
     staff,
     ratings: platformRatings,
     loading: mediaLoading,
-  } = media;
-  const [favorite, setFavorite] = useState(false);
-  const [inCollection, setInCollection] = useState(false);
-  const [syncVersion, setSyncVersion] = useState(0);
+  } = useAnimeMedia(id, attempt);
+  const {
+    favorite,
+    inCollection,
+    version: syncVersion,
+    refresh: refreshFlags,
+    setFavorite,
+  } = useCollectionFlags(id);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [platformSheet, setPlatformSheet] = useState(false);
   const [languageOption, setLanguageOption] = useState<WatchOption | null>(null);
   const [reportTarget, setReportTarget] = useState<WatchReportTarget | null>(null);
-  const [networkRegion, setNetworkRegion] = useState<string | null>(() =>
-    getCachedNetworkRegionSync()
-  );
-  const [detectingRegion, setDetectingRegion] = useState(false);
+  const {
+    region: networkRegion,
+    detecting: detectingRegion,
+    detect: detectRegion,
+    refresh: refreshRegion,
+  } = useNetworkRegion();
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
-  const [watchDataVer, setWatchDataVer] = useState(() => getWatchDataVersion());
+  const watchDataVer = useWatchDataVersion();
   // Seed streaming prefs synchronously from MMKV so the "Watch on" rail
   // renders the user's chosen primary on frame 1, instead of flashing
   // through `DEFAULT_STREAMING_PREFS` (empty list, no CTA) first.
@@ -293,26 +238,14 @@ export default function AnimeDetailScreen() {
   );
   const reminderScheduled = useIsAnimeScheduled(id);
 
-  useEffect(() => {
-    let mounted = true;
-    // Stay in sync when the user toggles primary / enabled platforms on the
-    // settings screen and returns here — the detail page is still mounted in
-    // the Expo Router stack so the seed above won't re-run.
-    const unsub = subscribeUserPrefs((p) => {
-      if (mounted) setStreamingPrefs(p.streamingPlatforms);
-    });
-    return () => {
-      mounted = false;
-      unsub();
-    };
-  }, []);
+  // Stay in sync when the user changes platforms in settings and comes back:
+  // this screen stays mounted in the stack, so the seed above won't re-run.
+  useEffect(() => subscribeUserPrefs((p) => setStreamingPrefs(p.streamingPlatforms)), []);
 
   const bangumiDataVersion = useBangumiDataVersion();
 
   useEffect(() => {
-    const unsub = subscribeWatchData(() => setWatchDataVer(getWatchDataVersion()));
     void ensureWatchSeasonBundle();
-    return unsub;
   }, []);
 
   useEffect(() => {
@@ -320,21 +253,9 @@ export default function AnimeDetailScreen() {
     void fetchWatchWorkBundle(detailAniListId);
   }, [detailAniListId]);
 
-  const handleRefreshRegion = useCallback(async (force = true) => {
-    setDetectingRegion(true);
-    const detected = await detectNetworkRegion(force);
-    setDetectingRegion(false);
-    if (detected) {
-      setNetworkRegion(detected);
-      if (force) setSelectedRegion(null);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!networkRegion) {
-      void handleRefreshRegion(false);
-    }
-  }, [networkRegion, handleRefreshRegion]);
+  const handleRefreshRegion = useCallback(async () => {
+    if (await refreshRegion()) setSelectedRegion(null);
+  }, [refreshRegion]);
 
   const homeRegion = useMemo(
     () => streamingPrefs.homeRegion ?? deviceRegion(),
@@ -377,140 +298,6 @@ export default function AnimeDetailScreen() {
   const searchOnly = !primaryOption && hasAnyWatchSection;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const watchSectionRef = useRef<React.ComponentRef<typeof View>>(null);
-
-  const handleRetryDetail = useCallback(() => {
-    setDetailError(null);
-    setLoading(true);
-    setDetailRetryTick((v) => v + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!id) return;
-    // Rule 10: don't flip loading=true if we already painted real content from
-    // the sync cache; revalidate silently. Only spinner-block when frame 1 was
-    // genuinely empty.
-    if (!initialAnime) setLoading(true);
-    setDetailError(null);
-    AnimeRepository.getAnimeDetails(id)
-      .then((data) => {
-        if (!cancelled) {
-          setAnime(data);
-          setDetailError(null);
-        }
-      })
-      .catch((e) => {
-        if (isAdultContentHiddenError(e)) {
-          if (!cancelled) setDetailError('adultHidden');
-          return;
-        }
-        console.warn('[AnimeDetail] load failed', e);
-        if (!cancelled) setDetailError('failed');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    void refreshCollectionFlags(id, () => cancelled).then((flags) => {
-      if (cancelled || !flags) return;
-      setFavorite(flags.favorite);
-      setInCollection(flags.inCollection);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [id, initialAnime, detailRetryTick]);
-
-  const refreshFlags = useCallback(async () => {
-    if (!id) return;
-    const flags = await refreshCollectionFlags(id);
-    if (!flags) return;
-    setFavorite(flags.favorite);
-    setInCollection(flags.inCollection);
-    setSyncVersion((v) => v + 1);
-  }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!atlasContext) return;
-    setPilgrimage(null);
-
-    const task = runAfterInteractions(() => {
-      pilgrimageRepository
-        .getSpotsForAnime(atlasContext)
-        .then((result) => {
-          if (cancelled) return;
-          setPilgrimage(result);
-        })
-        .catch((err: unknown) => {
-          console.warn('[AnimeDetail] pilgrimage fetch failed:', err);
-        });
-    });
-    return () => {
-      cancelled = true;
-      task.cancel();
-    };
-  }, [atlasContext]);
-
-  // Cross-platform media: streaming, themes, relations, staff, ratings.
-  // Fired in parallel after the navigation interaction has settled. The
-  // per-channel rate limiter inside each client (AniList 666ms, Jikan 350ms,
-  // Bangumi 333ms) still handles spacing; deferring just keeps these secondary
-  // requests from competing with the detail hero during tap-to-detail.
-  useEffect(() => {
-    if (!id) return;
-    const numericId = Number(id);
-    if (!Number.isFinite(numericId)) {
-      dispatchMedia({ type: 'done' });
-      return;
-    }
-
-    dispatchMedia({ type: 'reset' });
-    let cancelled = false;
-    const repo = AnimeRepository.defaultInstance();
-
-    const tasks: Promise<unknown>[] = [
-      repo
-        .fetchAnimeStreaming(numericId, 'anilist')
-        .then((v) => {
-          if (!cancelled) dispatchMedia({ type: 'streaming', value: v });
-        })
-        .catch((e) => console.warn('[AnimeDetail] streaming failed', e)),
-      repo
-        .fetchAnimeThemes(numericId, 'anilist')
-        .then((v) => {
-          if (!cancelled) dispatchMedia({ type: 'themes', value: v });
-        })
-        .catch((e) => console.warn('[AnimeDetail] themes failed', e)),
-      repo
-        .fetchAnimeRelations(numericId, 'anilist')
-        .then((v) => {
-          if (!cancelled) dispatchMedia({ type: 'relations', value: v });
-        })
-        .catch((e) => console.warn('[AnimeDetail] relations failed', e)),
-      repo
-        .fetchAnimeStaff(numericId, 'anilist')
-        .then((v) => {
-          if (!cancelled) dispatchMedia({ type: 'staff', value: v });
-        })
-        .catch((e) => console.warn('[AnimeDetail] staff failed', e)),
-      repo
-        .fetchMultiPlatformRatings(numericId, 'anilist', (partial) => {
-          if (!cancelled) dispatchMedia({ type: 'ratings', value: partial });
-        })
-        .then((v) => {
-          if (!cancelled) dispatchMedia({ type: 'ratings', value: v });
-        })
-        .catch((e) => console.warn('[AnimeDetail] ratings failed', e)),
-    ];
-
-    void Promise.allSettled(tasks).then(() => {
-      if (!cancelled) dispatchMedia({ type: 'done' });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id, detailRetryTick]);
 
   const openOption = useCallback(
     async (option: WatchOption | null) => {
@@ -568,7 +355,7 @@ export default function AnimeDetailScreen() {
     openWatchFiredRef.current = true;
     // Refresh current network region on notification arrival and scroll to the
     // Watch Hub so the user sees live regional availability before launching.
-    void handleRefreshRegion(false);
+    void detectRegion(false);
     const timer = setTimeout(() => {
       const content = scrollRef.current?.getInnerViewRef();
       if (content && watchSectionRef.current) {
@@ -579,7 +366,23 @@ export default function AnimeDetailScreen() {
     }, 280);
     router.setParams({ openWatch: undefined } as never);
     return () => clearTimeout(timer);
-  }, [openWatch, handleRefreshRegion, router]);
+  }, [openWatch, detectRegion, router]);
+
+  const reportId = Number(detailAniListId ?? id);
+  const report = useCallback(
+    (option: WatchOption | null, defaultReason?: WatchReportTarget['defaultReason']) => {
+      if (!Number.isFinite(reportId) || reportId <= 0) return;
+      setReportTarget({ animeId: reportId, option, defaultReason, reportedRegion: networkRegion });
+    },
+    [networkRegion, reportId]
+  );
+  const reportOption = useCallback((option: WatchOption) => report(option), [report]);
+  const reportMissing = useCallback(() => report(null, 'missing_platform'), [report]);
+  const reportLanguage = useCallback(
+    (option: WatchOption) => report(option, 'wrong_language'),
+    [report]
+  );
+  const openPlatforms = useCallback(() => setPlatformSheet(true), []);
 
   const openSheet = useCallback(() => {
     if (!anime) return;
@@ -645,7 +448,7 @@ export default function AnimeDetailScreen() {
       setFavorite(true);
       await patchUserPrefs({ lastAddedFolderId: 'system_favorites' });
     }
-  }, [favorite, anime]);
+  }, [anime, favorite, setFavorite]);
 
   const handleToggleReminder = useCallback(async () => {
     if (!anime) return;
@@ -907,55 +710,27 @@ export default function AnimeDetailScreen() {
                   {t('anime.detail.synopsis')}
                 </Text>
                 <SynopsisBody
-                  localized={localizedSynopsis}
+                  animeId={anime.id}
+                  malId={anime.idMal}
                   original={anime.description || anime.mood || t('anime.detail.noDescription')}
+                  translatable={!!anime.description}
                 />
               </View>
 
-              {anime.tags && anime.tags.length > 0 ? (
-                <View className="mt-6">
-                  <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
-                    {t('anime.detail.tags')}
-                  </Text>
-                  <View className="flex-row flex-wrap gap-2">
-                    {anime.tags.map((tag) => (
-                      <TagChip key={tag} tag={tag} style={[styles.tag, actionTileColors]} />
-                    ))}
-                  </View>
-                </View>
-              ) : null}
+              {anime.tags && anime.tags.length > 0 ? <TagsSection tags={anime.tags} /> : null}
 
               {hasAnyWatchSection ? (
                 <View ref={watchSectionRef}>
                   <WatchHubSection
                     hub={watchHub}
                     detectingRegion={detectingRegion}
-                    onRefreshRegion={() => void handleRefreshRegion(true)}
-                    onSelectRegion={(code) => setSelectedRegion(code)}
-                    onOpen={(opt) => void openOption(opt)}
-                    onInspectLanguages={(opt) => setLanguageOption(opt)}
-                    onReportOption={(opt) => {
-                      const numId = Number(detailAniListId ?? id);
-                      if (Number.isFinite(numId) && numId > 0) {
-                        setReportTarget({
-                          animeId: numId,
-                          option: opt,
-                          reportedRegion: networkRegion,
-                        });
-                      }
-                    }}
-                    onReportMissing={() => {
-                      const numId = Number(detailAniListId ?? id);
-                      if (Number.isFinite(numId) && numId > 0) {
-                        setReportTarget({
-                          animeId: numId,
-                          option: null,
-                          defaultReason: 'missing_platform',
-                          reportedRegion: networkRegion,
-                        });
-                      }
-                    }}
-                    onConfigure={() => setPlatformSheet(true)}
+                    onRefreshRegion={handleRefreshRegion}
+                    onSelectRegion={setSelectedRegion}
+                    onOpen={openOption}
+                    onInspectLanguages={setLanguageOption}
+                    onReportOption={reportOption}
+                    onReportMissing={reportMissing}
+                    onConfigure={openPlatforms}
                   />
                 </View>
               ) : null}
@@ -977,10 +752,13 @@ export default function AnimeDetailScreen() {
               {relations.length > 0 ? <RelationsSection items={relations} /> : null}
 
               {themes && (themes.openings.length > 0 || themes.endings.length > 0) ? (
-                <ThemesSection themes={themes} />
+                <ThemeSongs themes={themes} country={networkRegion ?? 'JP'} />
               ) : null}
 
-              {staff.length > 0 ? <StaffSection items={staff} /> : null}
+              <BangumiWorkSections
+                anilistId={/^\d+$/.test(String(anime.id)) ? Number(anime.id) : null}
+                staff={staff}
+              />
 
               {platformRatings.length > 0 ? (
                 <PlatformRatingsSection items={platformRatings} />
@@ -1019,47 +797,7 @@ export default function AnimeDetailScreen() {
                 </View>
               ) : null}
 
-              <View
-                style={{
-                  marginTop: Spacing.xl,
-                  borderRadius: Radius.lg,
-                  borderWidth: 1,
-                  borderColor: theme.glassBorder,
-                  backgroundColor: theme.background.secondary,
-                  padding: Spacing.md,
-                }}>
-                <ThemedText variant="titleLarge" style={{ marginBottom: Spacing.md }}>
-                  {t('anime.detail.information')}
-                </ThemedText>
-                <View className="flex-row flex-wrap">
-                  <InfoItem
-                    label={t('anime.detail.info.format')}
-                    value={anime.format ? animeFormatLabel(anime.format, t) : '?'}
-                  />
-                  <InfoItem
-                    label={t('anime.detail.info.episodes')}
-                    value={anime.episodes != null ? String(anime.episodes) : '?'}
-                  />
-                  <InfoItem
-                    label={t('anime.detail.info.duration')}
-                    value={t('anime.detail.info.durationMins', {
-                      count: anime.durationMinutes || '?',
-                    })}
-                  />
-                  <InfoItem
-                    label={t('anime.detail.info.status')}
-                    value={anime.status ? airingStatusLabel(anime.status, t) : '?'}
-                  />
-                  <InfoItem
-                    label={t('anime.detail.info.startDate')}
-                    value={anime.startDate?.year ? String(anime.startDate.year) : '?'}
-                  />
-                  <InfoItem
-                    label={t('anime.detail.info.studios')}
-                    value={anime.studios?.[0] || '?'}
-                  />
-                </View>
-              </View>
+              <InformationSection anime={anime} />
             </Animated.View>
           )}
         </View>
@@ -1073,51 +811,17 @@ export default function AnimeDetailScreen() {
         option={languageOption}
         activeRegion={watchHub.activeRegion}
         onClose={() => setLanguageOption(null)}
-        onReportLanguage={(opt) => {
-          const numId = Number(detailAniListId ?? id);
-          if (Number.isFinite(numId) && numId > 0) {
-            setReportTarget({
-              animeId: numId,
-              option: opt,
-              defaultReason: 'wrong_language',
-              reportedRegion: networkRegion,
-            });
-          }
-        }}
+        onReportLanguage={reportLanguage}
       />
       <WatchReportSheet target={reportTarget} onClose={() => setReportTarget(null)} />
       <AddToCollectionSheet
         visible={sheetOpen}
-        anime={anime ? { id: anime.id, title: anime.title, image: anime.image } : null}
+        anime={anime}
         onClose={() => setSheetOpen(false)}
         onChanged={refreshFlags}
       />
     </View>
   );
-}
-
-async function refreshCollectionFlags(
-  id: string,
-  isCancelled: () => boolean = () => false
-): Promise<{ favorite: boolean; inCollection: boolean } | null> {
-  try {
-    const [fav, status, db] = await Promise.all([
-      LocalDB.isFavorite(id),
-      trackingService.getStatus(id),
-      LocalDB.getDatabase(),
-    ]);
-    if (isCancelled()) return null;
-    const customRow = await db.getFirstAsync(
-      'SELECT 1 FROM collection_folder_items WHERE anime_id = ? LIMIT 1',
-      id
-    );
-    return {
-      favorite: fav,
-      inCollection: fav || status != null || customRow != null,
-    };
-  } catch {
-    return null;
-  }
 }
 
 function AnimeDetailResolvedSkeleton() {
@@ -1171,6 +875,72 @@ function TagChip({
   );
 }
 
+const TagsSection = memo(function TagsSection({ tags }: { tags: string[] }) {
+  const { theme } = useTheme();
+  const t = useT();
+  const colors = {
+    backgroundColor: theme.background.secondary,
+    borderColor: withAlpha(theme.text.primary, 0.22),
+  };
+  return (
+    <View className="mt-6">
+      <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
+        {t('anime.detail.tags')}
+      </Text>
+      <View className="flex-row flex-wrap gap-2">
+        {tags.map((tag) => (
+          <TagChip key={tag} tag={tag} style={[styles.tag, colors]} />
+        ))}
+      </View>
+    </View>
+  );
+});
+
+const InformationSection = memo(function InformationSection({ anime }: { anime: Anime }) {
+  const { theme } = useTheme();
+  const t = useT();
+  return (
+    <View
+      style={{
+        marginTop: Spacing.xl,
+        borderRadius: Radius.lg,
+        borderWidth: 1,
+        borderColor: theme.glassBorder,
+        backgroundColor: theme.background.secondary,
+        padding: Spacing.md,
+      }}>
+      <ThemedText variant="titleLarge" style={{ marginBottom: Spacing.md }}>
+        {t('anime.detail.information')}
+      </ThemedText>
+      <View className="flex-row flex-wrap">
+        <InfoItem
+          label={t('anime.detail.info.format')}
+          value={anime.format ? animeFormatLabel(anime.format, t) : '?'}
+        />
+        <InfoItem
+          label={t('anime.detail.info.episodes')}
+          value={anime.episodes != null ? String(anime.episodes) : '?'}
+        />
+        <InfoItem
+          label={t('anime.detail.info.duration')}
+          value={t('anime.detail.info.durationMins', {
+            count: anime.durationMinutes || '?',
+          })}
+        />
+        <InfoItem
+          label={t('anime.detail.info.status')}
+          value={anime.status ? airingStatusLabel(anime.status, t) : '?'}
+        />
+        <InfoItem
+          label={t('anime.detail.info.startDate')}
+          value={anime.startDate?.year ? String(anime.startDate.year) : '?'}
+        />
+        <InfoItem label={t('anime.detail.info.studios')} value={anime.studios?.[0] || '?'} />
+      </View>
+    </View>
+  );
+});
+
 function InfoItem({ label, value }: { label: string; value: string }) {
   const { theme } = useTheme();
   return (
@@ -1185,232 +955,149 @@ function InfoItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-// MARK: - Relations (grouped tree)
+// MARK: - Relations (grouped list)
 
-function RelationsSection({ items }: { items: AnimeRelation[] }) {
+// The story chain first, then other tellings, then loosely related works.
+const RELATION_ORDER = [
+  'PREQUEL',
+  'SEQUEL',
+  'PARENT',
+  'SIDE_STORY',
+  'SPIN_OFF',
+  'ALTERNATIVE',
+  'ALTERNATIVE_SETTING',
+  'FULL_STORY',
+  'SUMMARY',
+  'COMPILATION',
+  'CONTAINS',
+  'SOURCE',
+  'ADAPTATION',
+  'CHARACTER',
+  'OTHER',
+];
+/** A group longer than this opens with RELATION_PREVIEW rows and a "show the rest" button. */
+const RELATION_COLLAPSE_OVER = 4;
+const RELATION_PREVIEW = 3;
+const RELATION_POSTER = { width: 40, height: 56 };
+
+function relationRank(type: string): number {
+  const rank = RELATION_ORDER.indexOf(type.trim().toUpperCase().replace(/\s+/g, '_'));
+  return rank === -1 ? RELATION_ORDER.length : rank;
+}
+
+// The sections below the fold are memoised: the screen re-renders for every
+// late answer (ratings, watch links, sheets), they only for their own data.
+const RelationsSection = memo(function RelationsSection({ items }: { items: AnimeRelation[] }) {
   const { theme } = useTheme();
-  const router = useRouter();
   const t = useT();
-  // Preserve first-seen order of relation types (sequel before prequel etc.)
-  const order: string[] = [];
-  const groups: Record<string, AnimeRelation[]> = {};
-  for (const r of items) {
-    if (!groups[r.type]) {
-      groups[r.type] = [];
-      order.push(r.type);
+  const groups = useMemo(() => {
+    const byType = new Map<string, AnimeRelation[]>();
+    for (const r of items) {
+      const list = byType.get(r.type);
+      if (list) list.push(r);
+      else byType.set(r.type, [r]);
     }
-    groups[r.type].push(r);
-  }
-
-  const open = (entry: AnimeRelation) => {
-    if (!entry.id) return;
-    Haptics.selectionAsync();
-    pushAnimeDetail(router, { id: entry.id, title: entry.title, image: entry.imageUrl });
-  };
+    // Stable sort: types the order does not name keep the source's order, at the end.
+    return [...byType].sort(([a], [b]) => relationRank(a) - relationRank(b));
+  }, [items]);
 
   return (
     <View className="mt-8">
       <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
         {t('anime.detail.relatedEntries')}
       </Text>
-      <View className="gap-4">
-        {order.map((type) => (
-          <View key={type} className="flex-row gap-3">
-            <View className="items-center pt-1.5">
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: theme.accent }} />
-              <View
-                className="mt-1 w-0.5"
-                style={{ flex: 1, minHeight: 24, backgroundColor: withAlpha(theme.accent, 0.3) }}
-              />
-            </View>
-            <View className="flex-1 gap-2">
-              <Text className="text-sm font-semibold" style={{ color: theme.text.secondary }}>
-                {relationTypeLabel(type, t)}
-              </Text>
-              {groups[type].map((entry, idx) => (
-                <Pressable
-                  key={`${entry.id || entry.title}-${idx}`}
-                  onPress={() => open(entry)}
-                  disabled={!entry.id}
-                  accessibilityRole={entry.id ? 'link' : undefined}
-                  accessibilityLabel={t('anime.detail.openEntryA11y', { title: entry.title })}
-                  className="flex-row items-center justify-between rounded-xl p-3"
-                  style={{ backgroundColor: theme.background.secondary }}>
-                  <View className="flex-1 pr-2">
-                    <Text
-                      className="text-sm"
-                      style={{ color: theme.text.primary }}
-                      numberOfLines={2}>
-                      {entry.title}
-                    </Text>
-                    {entry.format ? (
-                      <Text className="mt-1 text-xs" style={{ color: theme.text.secondary }}>
-                        {animeFormatLabel(entry.format, t)}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {entry.id ? (
-                    <Ionicons name="chevron-forward" size={16} color={theme.text.tertiary} />
-                  ) : null}
-                </Pressable>
-              ))}
-            </View>
-          </View>
+      <View style={{ gap: Spacing.md }}>
+        {groups.map(([type, entries]) => (
+          <RelationGroup key={type} type={type} entries={entries} />
         ))}
       </View>
     </View>
+  );
+});
+
+function RelationGroup({ type, entries }: { type: string; entries: AnimeRelation[] }) {
+  const t = useT();
+  const [expanded, setExpanded] = useState(false);
+  const collapsible = entries.length > RELATION_COLLAPSE_OVER;
+  const shown = collapsible && !expanded ? entries.slice(0, RELATION_PREVIEW) : entries;
+  // Sources without cover art get plain rows, not a column of empty boxes.
+  const posters = entries.some((e) => e.imageUrl);
+
+  return (
+    <View style={{ gap: Spacing.xs }}>
+      <ThemedText variant="caption" tone="secondary" weight="700">
+        {relationTypeLabel(type, t)}
+      </ThemedText>
+      <ThemedSurface variant="card" style={{ paddingHorizontal: Spacing.md }}>
+        {shown.map((entry, idx) => (
+          <RelationRow
+            key={`${entry.id || entry.title}-${idx}`}
+            entry={entry}
+            poster={posters}
+            divider={idx > 0}
+          />
+        ))}
+      </ThemedSurface>
+      {collapsible && !expanded ? (
+        <ThemedButton
+          variant="ghost"
+          label={t('anime.detail.showMoreEntries', { count: entries.length - shown.length })}
+          onPress={() => setExpanded(true)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function RelationRow({
+  entry,
+  poster,
+  divider,
+}: {
+  entry: AnimeRelation;
+  poster: boolean;
+  divider: boolean;
+}) {
+  const { theme } = useTheme();
+  const router = useRouter();
+  const t = useT();
+  const title = useAnimeDisplayTitle(entry);
+  const meta = [entry.format ? animeFormatLabel(entry.format, t) : null, entry.year]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <ListRow
+      title={title}
+      titleLines={2}
+      meta={meta || undefined}
+      divider={divider}
+      chevron={Boolean(entry.id)}
+      accessibilityLabel={t('anime.detail.openEntryA11y', { title })}
+      leading={
+        poster ? (
+          <Image
+            source={entry.imageUrl ? { uri: entry.imageUrl } : undefined}
+            contentFit="cover"
+            style={{
+              ...RELATION_POSTER,
+              marginVertical: Spacing.sm,
+              borderRadius: Radius.sm,
+              backgroundColor: theme.background.tertiary,
+            }}
+          />
+        ) : undefined
+      }
+      onPress={
+        entry.id
+          ? () => pushAnimeDetail(router, { id: entry.id, title, image: entry.imageUrl })
+          : undefined
+      }
+    />
   );
 }
 
 // MARK: - Themes (OP/ED)
-
-type MusicService = 'Spotify' | 'Apple Music' | 'YouTube Music';
-
-function ThemesSection({ themes }: { themes: AnimeTheme }) {
-  const t = useT();
-  return (
-    <View className="mt-8 gap-5">
-      {themes.openings.length > 0 ? (
-        <ThemeGroup title={t('anime.detail.openingThemes')} songs={themes.openings} />
-      ) : null}
-      {themes.endings.length > 0 ? (
-        <ThemeGroup title={t('anime.detail.endingThemes')} songs={themes.endings} />
-      ) : null}
-    </View>
-  );
-}
-
-function ThemeGroup({ title, songs }: { title: string; songs: string[] }) {
-  const { theme } = useTheme();
-  return (
-    <View>
-      <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
-        {title}
-      </Text>
-      <View className="gap-2">
-        {songs.map((song, i) => (
-          <View
-            key={`${title}-${i}`}
-            className="rounded-xl p-3.5"
-            style={{ backgroundColor: theme.background.secondary }}>
-            <Text
-              className="mb-2.5 text-sm"
-              style={{ color: theme.text.primary }}
-              numberOfLines={2}>
-              {song}
-            </Text>
-            <View className="flex-row gap-5">
-              <MusicLinkButton song={song} service="Spotify" icon="musical-notes" color="#1db954" />
-              <MusicLinkButton
-                song={song}
-                service="Apple Music"
-                icon="logo-apple"
-                color="#fb6f6f"
-              />
-              <MusicLinkButton
-                song={song}
-                service="YouTube Music"
-                icon="logo-youtube"
-                color="#ff0033"
-              />
-            </View>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function MusicLinkButton({
-  song,
-  service,
-  icon,
-  color,
-}: {
-  song: string;
-  service: MusicService;
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-}) {
-  const t = useT();
-  const onPress = () => {
-    const q = encodeURIComponent(song);
-    let url = '';
-    if (service === 'Spotify') url = `https://open.spotify.com/search/${q}`;
-    else if (service === 'Apple Music') url = `https://music.apple.com/us/search?term=${q}`;
-    else if (service === 'YouTube Music') url = `https://music.youtube.com/search?q=${q}`;
-    if (url) Linking.openURL(url).catch(() => undefined);
-  };
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityLabel={t('anime.detail.searchOnServiceA11y', { service })}>
-      <Ionicons name={icon} size={20} color={color} />
-    </Pressable>
-  );
-}
-
-// MARK: - Staff
-
-function StaffSection({ items }: { items: AnimeStaff[] }) {
-  const { theme } = useTheme();
-  const t = useT();
-  // Cap at 24 to keep horizontal scroll snappy; iOS shows the full list but
-  // RN's Image is heavier, so trim defensively.
-  const visible = items.slice(0, 24);
-  return (
-    <View className="mt-8">
-      <Text className="mb-3 text-lg font-bold" style={{ color: theme.text.primary }}>
-        {t('anime.detail.staff')}
-      </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View className="flex-row gap-4 pr-5">
-          {visible.map((p, i) => (
-            <View key={`${p.id || p.name}-${i}`} style={{ width: 96 }}>
-              {p.imageUrl ? (
-                <Image
-                  source={{ uri: p.imageUrl }}
-                  style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 40,
-                    alignSelf: 'center',
-                  }}
-                  contentFit="cover"
-                  transition={200}
-                />
-              ) : (
-                <View
-                  className="self-center"
-                  style={{
-                    backgroundColor: theme.background.tertiary,
-                    width: 80,
-                    height: 80,
-                    borderRadius: 40,
-                  }}
-                />
-              )}
-              <Text
-                className="mt-2 text-center text-xs font-medium"
-                style={{ color: theme.text.primary }}
-                numberOfLines={1}>
-                {p.name}
-              </Text>
-              {p.role ? (
-                <Text
-                  className="text-center"
-                  style={{ color: theme.text.secondary, fontSize: 10 }}
-                  numberOfLines={1}>
-                  {staffRoleLabel(p.role, t)}
-                </Text>
-              ) : null}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
 
 // MARK: - Platform Ratings
 
@@ -1432,7 +1119,11 @@ const STATUS_ROWS: { key: string; labelKey: string; color: string }[] = [
   { key: 'planToWatch', labelKey: 'anime.detail.status.planToWatch', color: '#9ca3af' },
 ];
 
-function PlatformRatingsSection({ items }: { items: RatingEntry[] }) {
+const PlatformRatingsSection = memo(function PlatformRatingsSection({
+  items,
+}: {
+  items: AnimeMedia['ratings'];
+}) {
   const { theme } = useTheme();
   const t = useT();
   return (
@@ -1445,7 +1136,7 @@ function PlatformRatingsSection({ items }: { items: RatingEntry[] }) {
       ))}
     </View>
   );
-}
+});
 
 function PlatformRatingCard({
   platform,

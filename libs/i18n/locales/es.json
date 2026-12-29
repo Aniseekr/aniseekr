@@ -301,18 +301,25 @@
       "section": {
         "animeData": "Datos de anime",
         "libraries": "Bibliotecas de código abierto",
-        "maps": "Mapas y datos geográficos"
+        "maps": "Mapas y datos geográficos",
+        "openData": "Datos abiertos"
       },
       "source": {
+        "anidb": "Títulos en muchos idiomas",
         "anilist": "Metadatos principales de anime, puntuaciones y listas de temporada",
-        "atlas": "Datos de peregrinación: Aniseekr Atlas",
+        "anilistChinese": "Títulos en chino tradicional · MIT",
+        "animeLists": "Correspondencia de ID",
+        "animeOfflineDatabase": "Correspondencia de ID, temporadas y géneros · ODbL 1.0",
         "annict": "Seguimiento de temporadas en Japón",
-        "bangumi": "Base de datos y puntuaciones de anime de la comunidad china",
+        "atlas": "Datos de peregrinación y los datos abiertos reunidos para la app. Lista completa con licencias",
+        "bangumi": "Títulos, sinopsis, equipo y episodios · CC BY-SA",
+        "bangumiData": "Enlaces para ver · CC BY 4.0",
         "carto": "Teselas ráster Voyager / Positron / Dark Matter para el mapa de peregrinación",
-        "jikan": "Réplica REST abierta de MAL como respaldo entre plataformas",
         "kitsu": "Catálogo de anime y agregación de streaming",
         "myanimelist": "Valoraciones entre plataformas y listas de la comunidad",
-        "osm": "Datos del mapa © colaboradores de OpenStreetMap, disponibles bajo la ODbL"
+        "osm": "Datos del mapa © colaboradores de OpenStreetMap, disponibles bajo la ODbL",
+        "wikidata": "Títulos y enlaces entre sitios · CC0",
+        "wikipedia": "Sinopsis y títulos · CC BY-SA 4.0"
       },
       "subtitle": "Los datos y herramientas en los que nos apoyamos"
     },
@@ -852,7 +859,11 @@
     "resetA11y": "Seguir el idioma de la app",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "traducción automática",
@@ -1212,6 +1223,7 @@
       "removeFavorite": "Quitar de favoritos",
       "scoreDistribution": "Distribución de puntuaciones",
       "searchOnServiceA11y": "Buscar en {service}",
+      "showMoreEntries": "Mostrar {count} más",
       "searchPlatformA11y": "Buscar en {platform}",
       "setReminder": "Poner recordatorio de episodio",
       "shareAnime": "Compartir anime",
@@ -1237,6 +1249,25 @@
       "wikiSource": "Resumen de Wikipedia: {title} · CC BY-SA",
       "machineTranslated": "Traducción automática · Ver original",
       "showTranslation": "Ver traducción",
+      "machineTranslatedGoogle": "Traducido por Google · Ver original",
+      "translateSynopsis": "Traducir sinopsis",
+      "translating": "Traduciendo…",
+      "characters": "Personajes y reparto",
+      "episodes": "Episodios",
+      "links": "Enlaces",
+      "officialSite": "Sitio oficial",
+      "bangumiSource": "Datos de Bangumi · CC BY-SA",
+      "episodeNumber": "Episodio {number}",
+      "specialEpisode": "Especial",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "Ver todo en Bangumi",
+      "themeSongs": "Canciones",
+      "playPreview": "Escuchar un fragmento de {title}",
+      "stopPreview": "Detener el fragmento de {title}",
+      "openOnServiceA11y": "Abrir en {service}",
+      "moreMusicServices": "Más servicios de música",
+      "previewCredit": "Fragmentos por cortesía de iTunes",
+      "showMoreRows": "Mostrar {count} más",
       "tags": "Etiquetas",
       "usersCount": {
         "one": "{count} usuario",
@@ -1329,7 +1360,7 @@
     "discoverDescription": "Busca en todas tus plataformas conectadas: AniList, MAL, Bangumi, Kitsu y más.",
     "discoverTitle": "Descubre anime",
     "dismissA11y": "Descartar",
-    "errorGeneric": "La búsqueda falló",
+    "errorGeneric": "No se puede buscar ahora mismo. Inténtalo de nuevo en un momento.",
     "errorTitle": "La búsqueda falló",
     "filter": {
       "all": "Todo",
@@ -2116,15 +2147,12 @@
   },
   "bangumiTab": {
     "addToPlan": "Añadir a Pendiente",
-    "bangumiOptions": "Opciones del calendario",
     "clearAll": "Borrar todo",
     "defaultFolder": "Carpeta predeterminada",
     "displaySeriesWithUnknownAir": "Mostrar series sin día de emisión conocido",
-    "episodeReminders": "Recordatorios de episodios",
     "filterByYear": "Filtrar por año...",
     "folder": "Carpeta",
     "generatedWithAniseekr": "Generado con Aniseekr",
-    "getNotifiedBeforeEachEpisode": "Recibe un aviso antes de cada episodio",
     "manageReminders": "Gestionar recordatorios",
     "movie": "Película",
     "nextYear": "Año siguiente",
@@ -2152,7 +2180,6 @@
     "notInterestedA11y": "No me interesa: ocultar esta temporada",
     "restoreSkipped": "Restaurar omitidos ({count})",
     "scheduling": "Programando…",
-    "notificationSettings": "Hora del recordatorio y notificaciones",
     "reminderPush": {
       "title": "{title} se emite en {minutes} min",
       "body": "Abre Aniseekr para prepararte."

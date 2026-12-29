@@ -21,6 +21,7 @@ import ReorderableList, {
 } from 'react-native-reorderable-list';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasValidGeo } from '../../../components/pilgrimage/detail/_helpers';
+import { AgentProposalBanner } from '../../../components/assistant/AgentProposalBanner';
 import { PlanDayHeader } from '../../../components/pilgrimage/plan/PlanDayHeader';
 import { PlanDayMap } from '../../../components/pilgrimage/plan/PlanDayMap';
 import { PLAN_DRAG_DELAY_MS, PlanStopRow } from '../../../components/pilgrimage/plan/PlanStopRow';
@@ -358,6 +359,7 @@ export default function PilgrimagePlanner() {
         index={item.index}
         count={count}
         meta={intents[item.spotId]?.meta}
+        scene={plan.scenes?.[item.spotId]}
         located={coordinates.has(item.spotId)}
         selected={focusedId === item.spotId}
         leg={legs.get(item.spotId)}
@@ -404,6 +406,7 @@ export default function PilgrimagePlanner() {
         />
       </View>
       <View style={styles.mapWrap}>
+        <AgentProposalBanner kind="plan" onApplied={() => setSnapshot(loadPlanSync())} />
         <PlanDayMap
           dayId={activeDay.id}
           markers={markers}
@@ -454,7 +457,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   fill: { flex: 1 },
-  mapWrap: { paddingHorizontal: Spacing.screenPadding, paddingBottom: Spacing.xs },
+  mapWrap: { paddingHorizontal: Spacing.screenPadding, paddingBottom: Spacing.xs, gap: Spacing.sm },
   list: { paddingHorizontal: Spacing.screenPadding },
   empty: {
     flexDirection: 'row',

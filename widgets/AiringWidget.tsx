@@ -2,16 +2,26 @@
 // Runs in the widget extension's own runtime ('widget' directive): no hooks,
 // no imports of app code, nothing from module scope. Every string and state
 // arrives through props, worked out by libs/services/widgets/airing-widget.ts.
-import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import {
-  containerBackground,
-  font,
-  foregroundStyle,
-  lineLimit,
-  widgetURL,
-} from '@expo/ui/swift-ui/modifiers';
+//
+// The SwiftUI names below are declared, not imported. The 'widget' directive
+// turns the component into a string that the extension's runtime evaluates
+// with those names in scope, so the app never uses them; importing them made
+// the app evaluate all of @expo/ui/swift-ui on the JS thread (0.4-0.55 s) the
+// first time the widget was refreshed.
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
-import { PlatformColor } from 'react-native';
+
+type SwiftUI = typeof import('@expo/ui/swift-ui');
+type Modifiers = typeof import('@expo/ui/swift-ui/modifiers');
+declare const HStack: SwiftUI['HStack'];
+declare const Spacer: SwiftUI['Spacer'];
+declare const Text: SwiftUI['Text'];
+declare const VStack: SwiftUI['VStack'];
+declare const containerBackground: Modifiers['containerBackground'];
+declare const font: Modifiers['font'];
+declare const foregroundStyle: Modifiers['foregroundStyle'];
+declare const lineLimit: Modifiers['lineLimit'];
+declare const widgetURL: Modifiers['widgetURL'];
+declare const PlatformColor: typeof import('react-native').PlatformColor;
 
 export type AiringWidgetProps = {
   /** 'ready' lists `items`; every other state shows `message`. */

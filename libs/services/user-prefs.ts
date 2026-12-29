@@ -93,6 +93,10 @@ export interface UserPrefs {
   // the collection grid by default — they unbalance the 2-column layout.
   // Custom folders are always visible (a just-created folder must not vanish).
   showEmptySystemFolders: boolean;
+  /** Season pickers add the months under 冬/春/夏/秋. Off: the audience knows the cours. */
+  showSeasonMonths: boolean;
+  /** Tab bar as a translucent capsule instead of the flat framed box. */
+  glassTabBar: boolean;
   profileShortcuts: ShortcutId[];
   /** Seekr pose used as the avatar when no platform avatar is synced. */
   profileMascot: ProfileMascot;
@@ -111,6 +115,8 @@ export const DEFAULT_USER_PREFS: UserPrefs = {
   bangumiIncludeGames: false,
   bangumiShowScoreProminently: true,
   showEmptySystemFolders: false,
+  showSeasonMonths: false,
+  glassTabBar: false,
   profileShortcuts: [...DEFAULT_PROFILE_SHORTCUTS],
   profileMascot: 'point',
   lastAddedFolderId: 'system_favorites',

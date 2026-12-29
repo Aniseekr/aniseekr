@@ -89,62 +89,70 @@ export default function TrendingScreen() {
     }
   }, [list.length]);
 
-  const loadRange = useCallback(
-    async (target: TrendRange, force = false) => {
-      if (target === 'week') {
-        if (!force && weeklyAnime.length > 0) return;
-        setLoadingWeek(true);
-      } else {
-        if (!force && allTimeAnime.length > 0) return;
-        setLoadingAll(true);
-      }
-      try {
-        const data =
-          target === 'week'
-            ? await AnimeRepository.getTrendingAnime(1, PER_PAGE, force)
-            : await AnimeRepository.getTopAnime(1, PER_PAGE);
-        if (target === 'week') setWeeklyAnime(data);
-        else setAllTimeAnime(data);
-        setError(null);
-      } catch (err) {
-        console.error('[/trending] load failed', err);
-        const hasCached = target === 'week' ? weeklyAnime.length > 0 : allTimeAnime.length > 0;
-        if (hasCached) {
-          sourceStatusBus.emit({
-            kind: 'serving_stale',
-            primarySource: dataSourceConfig.browseSource,
-            scope: 'browse',
-          });
-        } else {
-          setError(t('trending.errorLoadFailed'));
-        }
-      } finally {
-        if (target === 'week') setLoadingWeek(false);
-        else setLoadingAll(false);
-      }
+  const fetchRange = useCallback(
+    (target: TrendRange, force: boolean): Promise<void> => {
+      const request =
+        target === 'week'
+          ? AnimeRepository.getTrendingAnime(1, PER_PAGE, force)
+          : AnimeRepository.getTopAnime(1, PER_PAGE);
+      return request
+        .then((data) => {
+          if (target === 'week') setWeeklyAnime(data);
+          else setAllTimeAnime(data);
+          setError(null);
+        })
+        .catch((err: unknown) => {
+          console.error('[/trending] load failed', err);
+          const hasCached = target === 'week' ? weeklyAnime.length > 0 : allTimeAnime.length > 0;
+          if (hasCached) {
+            sourceStatusBus.emit({
+              kind: 'serving_stale',
+              primarySource: dataSourceConfig.browseSource,
+              scope: 'browse',
+            });
+          } else {
+            setError(t('trending.errorLoadFailed'));
+          }
+        })
+        .finally(() => {
+          if (target === 'week') setLoadingWeek(false);
+          else setLoadingAll(false);
+        });
     },
     [weeklyAnime.length, allTimeAnime.length, t]
   );
+  const reload = useCallback(
+    (target: TrendRange) => {
+      if (target === 'week') setLoadingWeek(true);
+      else setLoadingAll(true);
+      return fetchRange(target, true);
+    },
+    [fetchRange]
+  );
 
   useEffect(() => {
-    void loadRange(range);
-  }, [loadRange, range]);
+    // An empty range already reads as loading, from its first state or the switch to it.
+    if (list.length === 0) void fetchRange(range, false);
+  }, [fetchRange, list.length, range]);
 
   useEffect(
     () =>
       dataSourceSwitchingCoordinator.subscribe((switching) => {
         if (switching.kind !== 'completed') return;
-        void loadRange(range, true);
+        void reload(range);
       }),
-    [loadRange, range]
+    [reload, range]
   );
 
   const handleRangeChange = useCallback(
     (next: TrendRange) => {
       if (next === range) return;
       setRange(next);
+      setError(null);
+      if (next === 'week') setLoadingWeek(weeklyAnime.length === 0);
+      else setLoadingAll(allTimeAnime.length === 0);
     },
-    [range]
+    [allTimeAnime.length, range, weeklyAnime.length]
   );
 
   const handleAnimePress = useCallback(
@@ -161,8 +169,8 @@ export default function TrendingScreen() {
   }, []);
 
   const handleRefresh = useCallback(() => {
-    void loadRange(range, true);
-  }, [loadRange, range]);
+    void reload(range);
+  }, [reload, range]);
 
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<Anime>) => {

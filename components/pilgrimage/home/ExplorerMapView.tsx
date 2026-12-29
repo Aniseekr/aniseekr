@@ -112,12 +112,11 @@ export function ExplorerMapView() {
   const bottom = bottomPad(insets) + Spacing.md;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/pilgrimage'));
 
-  useEffect(() => {
-    if (collectionOnly && selectedId && !selected) {
-      setSelectedId(null);
-      setActiveId(null);
-    }
-  }, [collectionOnly, selectedId, selected]);
+  // The picked spot left the map with the filter.
+  if (collectionOnly && selectedId && !selected) {
+    setSelectedId(null);
+    setActiveId(null);
+  }
 
   const toggleCollectionOnly = () => {
     const next = !collectionOnly;

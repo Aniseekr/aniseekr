@@ -2,6 +2,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { LocalDB } from '../../db';
 import type { PlatformType } from '../auth/types';
+import { atlasStaticUrl } from '../atlas-static';
 
 // Built daily by aniseekr-atlas-api's build-id-mappings workflow and served
 // from R2 by that Worker. Builds before this one read the frozen
@@ -110,7 +111,12 @@ export class IDMappingService {
     }
     const mappingFile = cacheDir + 'anime-mappings.json';
 
-    const downloadRes = await fs.downloadAsync(MAPPING_URL, mappingFile);
+    // The static copy costs no Worker request; the API path serves the same table.
+    const staticUrl = await atlasStaticUrl(MAPPING_URL);
+    let downloadRes = await fs.downloadAsync(staticUrl ?? MAPPING_URL, mappingFile);
+    if (staticUrl && downloadRes.status !== 200) {
+      downloadRes = await fs.downloadAsync(MAPPING_URL, mappingFile);
+    }
     if (downloadRes.status !== 200) {
       throw new Error(`Failed to download mappings: ${downloadRes.status}`);
     }

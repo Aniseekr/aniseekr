@@ -35,9 +35,6 @@
     "comingSoon": "即將推出",
     "undo": "復原",
     "share": "分享",
-    "clear": "清除",
-    "undo": "復原",
-    "clear": "清除",
     "clear": "清除"
   },
   "language": {
@@ -264,6 +261,8 @@
       "cardHeightDesc": "調整 Bangumi 日曆與評分卡片大小。",
       "customHex": "自訂十六進位…",
       "increaseContrast": "增強對比",
+      "glassTabBar": "玻璃分頁列",
+      "seasonMonths": "季度顯示月份",
       "increaseContrastDesc": "更銳利的文字與邊框",
       "livePreview": "即時預覽",
       "livePreviewDesc": "點選時強調色與表面色會即時更新。",
@@ -304,18 +303,25 @@
       "section": {
         "animeData": "動畫資料",
         "libraries": "開源套件",
-        "maps": "地圖與地理資料"
+        "maps": "地圖與地理資料",
+        "openData": "開放資料集"
       },
       "source": {
+        "anidb": "各語言標題",
         "anilist": "主要的動畫詮釋資料、評分與季番列表",
-        "atlas": "聖地巡禮資料：Aniseekr Atlas",
+        "anilistChinese": "繁體中文標題 · MIT",
+        "animeLists": "ID 對應",
+        "animeOfflineDatabase": "ID 對應、季度與類型 · ODbL 1.0",
         "annict": "日本季番追蹤",
-        "bangumi": "華文社群的動畫資料庫與評分",
+        "atlas": "聖地巡禮資料，以及為 App 整理的開放資料集。完整來源與授權",
+        "bangumi": "標題、簡介、製作人員與集數 · CC BY-SA",
+        "bangumiData": "觀看連結 · CC BY 4.0",
         "carto": "聖地巡禮地圖的 Voyager / Positron / Dark Matter 圖磚",
-        "jikan": "MAL 的開放 REST 鏡像，作為跨平台後備",
         "kitsu": "動畫目錄與串流彙整",
         "myanimelist": "跨平台評分與社群列表",
-        "osm": "地圖資料 © OpenStreetMap 貢獻者，採 ODbL 授權"
+        "osm": "地圖資料 © OpenStreetMap 貢獻者，採 ODbL 授權",
+        "wikidata": "標題與各站對應 · CC0",
+        "wikipedia": "簡介與標題 · CC BY-SA 4.0"
       },
       "subtitle": "我們仰賴的資料與工具"
     },
@@ -381,7 +387,8 @@
         "noBackup": "尚未備份"
       },
       "subtitle": "iCloud · Google Drive · CloudKit",
-      "uploading": "上傳中…"
+      "uploading": "上傳中…",
+      "exportCsv": "匯出清單（CSV）"
     },
     "cacheScreen": {
       "cacheDir": "快取目錄",
@@ -835,7 +842,8 @@
         "open": "確認",
         "done": "完成。"
       }
-    }
+    },
+    "assistant": "AI 助理"
   },
   "titleLanguage": {
     "intro": "標題以最優先且有提供的語言顯示，用箭頭調整順序。",
@@ -847,7 +855,11 @@
     "resetA11y": "改回跟隨 App 語言",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "機翻",
@@ -1115,6 +1127,7 @@
       "follow": "追番並提醒",
       "cancelReminder": "取消提醒",
       "pickSeason": "選擇季度與年份",
+      "filters": "篩選",
       "seasonYear": "{year} {season}",
       "tracking": "我在追 {count}",
       "season": "本季全部 {count}",
@@ -1197,6 +1210,7 @@
       "removeFavorite": "從最愛移除",
       "scoreDistribution": "評分分佈",
       "searchOnServiceA11y": "在 {service} 搜尋",
+      "showMoreEntries": "顯示其餘 {count} 部",
       "searchPlatformA11y": "搜尋 {platform}",
       "setReminder": "設定集數提醒",
       "shareAnime": "分享作品",
@@ -1222,6 +1236,25 @@
       "wikiSource": "摘要來自維基百科〈{title}〉· CC BY-SA",
       "machineTranslated": "機器翻譯 · 顯示原文",
       "showTranslation": "顯示翻譯",
+      "machineTranslatedGoogle": "由 Google 翻譯 · 顯示原文",
+      "translateSynopsis": "翻譯簡介",
+      "translating": "翻譯中…",
+      "characters": "角色與聲優",
+      "episodes": "各集標題",
+      "links": "連結",
+      "officialSite": "官網",
+      "bangumiSource": "資料來自 Bangumi · CC BY-SA",
+      "episodeNumber": "第 {number} 集",
+      "specialEpisode": "特別篇",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "在 Bangumi 看全部",
+      "themeSongs": "主題曲",
+      "playPreview": "試聽 {title}",
+      "stopPreview": "停止試聽 {title}",
+      "openOnServiceA11y": "在 {service} 開啟",
+      "moreMusicServices": "其他音樂服務",
+      "previewCredit": "試聽由 iTunes 提供",
+      "showMoreRows": "顯示其餘 {count} 項",
       "tags": "標籤",
       "usersCount": {
         "other": "{count} 位使用者"
@@ -1313,7 +1346,7 @@
     "discoverDescription": "跨平台搜尋你所連結的服務 — AniList、MAL、Bangumi、Kitsu 等等。",
     "discoverTitle": "探索動畫",
     "dismissA11y": "關閉",
-    "errorGeneric": "搜尋失敗",
+    "errorGeneric": "現在查不到資料，請稍後再試。",
     "errorTitle": "搜尋失敗",
     "filter": {
       "all": "全部",
@@ -2098,15 +2131,12 @@
   },
   "bangumiTab": {
     "addToPlan": "加入待看",
-    "bangumiOptions": "番組表選項",
     "clearAll": "全部清除",
     "defaultFolder": "預設資料夾",
     "displaySeriesWithUnknownAir": "顯示播出日未定的作品",
-    "episodeReminders": "集數提醒",
     "filterByYear": "依年份篩選…",
     "folder": "資料夾",
     "generatedWithAniseekr": "由 Aniseekr 產生",
-    "getNotifiedBeforeEachEpisode": "每集播出前收到通知",
     "manageReminders": "管理提醒",
     "movie": "劇場版",
     "nextYear": "下一年",
@@ -2134,7 +2164,6 @@
     "notInterestedA11y": "不想看 — 本季不再顯示",
     "restoreSkipped": "還原 {count} 部已略過",
     "scheduling": "排程中…",
-    "notificationSettings": "提醒時間與通知設定",
     "reminderPush": {
       "title": "《{title}》{minutes} 分鐘後開播",
       "body": "開啟 Aniseekr 準備收看。"
@@ -2257,7 +2286,12 @@
       "masterpieceTitle": "代表作",
       "masterpieceDesc": "一部值得做成海報的作品"
     },
-    "sharePicks": "已選 {count}/{limit}"
+    "sharePicks": "已選 {count}/{limit}",
+    "tierList": {
+      "title": "Tier 排行",
+      "unranked": "未排",
+      "details": "編輯"
+    }
   },
   "commonUi": {
     "achievements": "成就",
@@ -3300,6 +3334,74 @@
       "PRODUCER": "製作人",
       "THEME_SONG_PERFORMANCE": "主題曲演唱",
       "ASSISTANT_DIRECTOR": "副導演"
+    }
+  },
+  "assistant": {
+    "title": "AI 助理",
+    "connect": "連接 AI",
+    "intro": "讓你自己的 Claude、ChatGPT 或 Gemini 幫你排聖地巡禮、整理清單。所有改動都要你在這裡確認才會生效。",
+    "pairing": {
+      "address": "連接器網址",
+      "share": "分享網址",
+      "code": "配對碼",
+      "codeHint": "把網址加進你的 AI，在它開啟的頁面輸入這組配對碼。不要傳給任何人。",
+      "expired": "配對碼已過期。",
+      "failed": "無法連上伺服器。",
+      "asking": "{name} 想要連接",
+      "sendsTo": "授權會送到 {host}",
+      "unverified": "這個名稱尚未驗證。",
+      "allow": "允許",
+      "deny": "不允許",
+      "connected": "已連接"
+    },
+    "rights": {
+      "library": "看我的動畫清單",
+      "pilgrimage": "看我的巡禮行程",
+      "changes": "提出修改"
+    },
+    "connections": "已連接",
+    "disconnect": "中斷連接",
+    "disconnectConfirm": "要中斷 {name} 嗎？",
+    "proposals": "等你確認",
+    "apply": "套用",
+    "decline": "不要",
+    "from": "來自 {name}",
+    "plan": {
+      "replace": "取代目前行程",
+      "append": "加到目前行程",
+      "day": "第 {n} 天",
+      "summary": "{days} 天 · {stops} 站"
+    },
+    "library": {
+      "title": "更新清單",
+      "summary": "{n} 部作品",
+      "progress": "第 {n} 集",
+      "score": "{n} 分",
+      "started": "{date} 開始",
+      "completed": "{date} 看完",
+      "folder": "資料夾：{name}",
+      "newFolder": "新資料夾：{name}",
+      "add": "加入清單",
+      "progressFrom": "第 {from} → {n} 集"
+    },
+    "error": {
+      "too-many-days": "行程會超過 14 天。",
+      "places-missing": "這些景點已不在 Atlas 資料裡。",
+      "offline": "無法載入景點，請檢查網路。",
+      "generic": "無法套用。"
+    },
+    "applied": "已套用",
+    "declined": "已拒絕",
+    "banner": {
+      "plan": "AI 排了一份行程",
+      "library": "AI 想更新你的清單",
+      "count": "{n} 個提案"
+    },
+    "tryAsking": "試著問",
+    "prompts": {
+      "plan": "用我在看的作品排兩天的聖地巡禮，順路排好，每一站標上對應的集數。",
+      "season": "看我的清單，告訴我這一季哪些新番我會喜歡。",
+      "folders": "把我看完的動畫依類型分到資料夾。"
     }
   }
 }

@@ -33,12 +33,12 @@ import {
   matchesTypeFilter,
   splitSpecialAnime,
 } from '../../libs/services/bangumi/schedule';
+import { getMergedPlatformSites } from '../../libs/services/streaming/watch-availability';
 import {
-  getMergedPlatformSites,
-  getWatchDataVersion,
-  subscribeWatchData,
-} from '../../libs/services/streaming/watch-availability';
-import { useBangumiDataVersion, useWatchPlatformOrder } from '../../hooks/useBangumiData';
+  useBangumiDataVersion,
+  useWatchDataVersion,
+  useWatchPlatformOrder,
+} from '../../hooks/useBangumiData';
 import { SeasonGrid, type SeasonSort } from '../../components/bangumi/schedule/SeasonGrid';
 import { getBroadcastSeason, getSeasonPhase } from '../../libs/utils/season-utils';
 import { UpNextRail } from '../../components/bangumi/schedule/UpNextRail';
@@ -65,6 +65,8 @@ const SHARE_DAYS = [
 type Sheet = 'season' | 'menu' | 'settings' | 'notifications' | { anime: Anime } | null;
 type Segment = 'tracking' | 'season';
 
+const DAY_INDEXES = [0, 1, 2, 3, 4, 5, 6] as const;
+
 export default function BangumiScreen() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -87,8 +89,7 @@ export default function BangumiScreen() {
   const schedule = useSeasonSchedule(selection.season, selection.year, adult);
   const platformOrder = useWatchPlatformOrder();
   const bangumiDataVersion = useBangumiDataVersion();
-  const [watchDataVer, setWatchDataVer] = useState(() => getWatchDataVersion());
-  useEffect(() => subscribeWatchData(() => setWatchDataVer(getWatchDataVersion())), []);
+  const watchDataVer = useWatchDataVersion();
   // Times on the user's watch platform (Atlas R2 curated slots first, then bangumi-data), JP broadcast otherwise.
   const allAnime = useMemo(
     () => applyPlatformAiring(schedule.rawAnime, platformOrder, getMergedPlatformSites),
@@ -129,6 +130,10 @@ export default function BangumiScreen() {
     [prefs.typeFilter, segment, regular, visibleAnime]
   );
   const dayAnime = grouped[day];
+  // A stand-in source (AniList rate limited) lists the season without broadcast
+  // slots. Seven empty days would read as "nothing airs"; list the works instead.
+  const noSlots =
+    grouped.unknown.length > 0 && DAY_INDEXES.every((index) => grouped[index].length === 0);
   // Finished seasons have no airing week left and upcoming ones rarely have
   // times yet, so both read as a ranking; only the current cour has a week.
   const phase = getSeasonPhase(selection);
@@ -181,16 +186,16 @@ export default function BangumiScreen() {
     []
   );
 
-  useEffect(() => {
-    if (
-      params.segment !== 'season' &&
-      segmentChoice === null &&
-      schedule.status === 'ready' &&
-      trackingReady
-    ) {
-      setSegmentChoice(trackedCount > 0 ? 'tracking' : 'season');
-    }
-  }, [params.segment, segmentChoice, schedule.status, trackingReady, trackedCount]);
+  // Settle on a segment once both lists are in, so tracking or untracking a
+  // title later never flips it. Set while rendering: no second commit.
+  if (
+    params.segment !== 'season' &&
+    segmentChoice === null &&
+    schedule.status === 'ready' &&
+    trackingReady
+  ) {
+    setSegmentChoice(trackedCount > 0 ? 'tracking' : 'season');
+  }
 
   const openDeck = () => {
     if (trackingReady && schedule.status !== 'loading') setDeckAnime(untriaged);
@@ -375,7 +380,9 @@ export default function BangumiScreen() {
               <Skeleton.ListRow count={5} avatarShape="poster" avatarWidth={56} avatarHeight={78} />
             ) : mode === 'week' && dayAnime.length ? (
               renderRows(dayAnime)
-            ) : schedule.status === 'error' || trackingError ? null : (
+            ) : schedule.status === 'error' ||
+              trackingError ||
+              (mode === 'week' && segment === 'season' && noSlots) ? null : (
               <View style={styles.section}>
                 <ThemedText tone="secondary">
                   {t(
@@ -400,7 +407,7 @@ export default function BangumiScreen() {
             {!segmentPending &&
             mode === 'week' &&
             segment === 'season' &&
-            prefs.showUnknownDays &&
+            (prefs.showUnknownDays || noSlots) &&
             grouped.unknown.length > 0 ? (
               <View>
                 <ThemedText variant="titleMedium" weight="700">

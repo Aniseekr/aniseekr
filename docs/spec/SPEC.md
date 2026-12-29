@@ -15,7 +15,7 @@ to its Swift counterpart.
 
 In-scope:
 
-- 7 read-capable providers (AniList, MAL/Jikan, Bangumi, Annict, Kitsu, Shikimori, Simkl)
+- 7 read-capable providers (AniList, MAL, Bangumi, Annict, Kitsu, Shikimori, Simkl)
 - Unified `AnimeDataSource` protocol covering search, detail, top, seasonal, by-genre, genres,
   staff, relations, streaming, themes, statistics
 - `AnimeRepository` orchestrator: source resolution, query deduplication, disk caching,
@@ -123,7 +123,7 @@ Used in `case_id` prefix (e.g., `UAI-001`):
 | RL | RateLimiter (per-platform interval, cooldown, retry) |
 | IDM | IDMappingService (mal↔anilist↔kitsu, batch, manual map) |
 | ANIL | AniList provider |
-| MAL | Jikan/MAL provider |
+| MAL | MAL official API provider |
 | BGM | Bangumi provider |
 | ANNICT | Annict provider |
 | KITSU | Kitsu provider |

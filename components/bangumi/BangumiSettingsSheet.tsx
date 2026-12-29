@@ -1,15 +1,8 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router } from 'expo-router';
 import { Radius, Spacing } from '../../constants/DesignSystem';
-import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../libs/i18n';
-import {
-  loadNotificationPrefsSync,
-  refreshNotificationPrefs,
-  saveNotificationPrefs,
-} from '../../libs/services/notifications/notification-service';
 import {
   ThemedBottomSheet,
   ThemedButton,
@@ -18,7 +11,6 @@ import {
   ThemedText,
 } from '../themed';
 import { ThemedSwitch } from '../themed/ThemedSwitch';
-import { BrowseSourcePicker } from '../settings/BrowseSourcePicker';
 export type BangumiViewMode = 'calendar' | 'list' | 'cards';
 export type BangumiBaseViewMode = 'calendar' | 'list';
 export type BangumiFilterMode = 'all' | 'tracking';
@@ -70,19 +62,6 @@ export const BangumiSettingsSheet = memo(function BangumiSettingsSheet({
   onRestoreSkipped,
 }: BangumiSettingsSheetProps) {
   const t = useT();
-  const { theme } = useTheme();
-  // Single source of truth shared with Settings → Notifications.
-  const [notificationPrefs, setNotificationPrefs] = useState(loadNotificationPrefsSync);
-  const setEpisodeReminders = (episodeReminders: boolean) => {
-    const next = { ...notificationPrefs, episodeReminders };
-    setNotificationPrefs(next);
-    saveNotificationPrefs(next);
-    void refreshNotificationPrefs();
-  };
-  const openSetting = (pathname: '/(setting)/notifications') => {
-    onClose();
-    setTimeout(() => router.push(pathname), 280);
-  };
   const update = <K extends keyof BangumiPreferences>(key: K, value: BangumiPreferences[K]) =>
     onChange({ ...preferences, [key]: value });
   const filters = TYPE_FILTER_LABELS;
@@ -91,7 +70,7 @@ export const BangumiSettingsSheet = memo(function BangumiSettingsSheet({
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.row}>
           <ThemedText variant="headlineSmall" style={styles.grow}>
-            {t('bangumiTab.bangumiOptions')}
+            {t('tabs.schedule.filters')}
           </ThemedText>
           <ThemedIconButton
             variant="ghost"
@@ -121,23 +100,6 @@ export const BangumiSettingsSheet = memo(function BangumiSettingsSheet({
           value={preferences.showUnknownDays}
           onChange={(value) => update('showUnknownDays', value)}
         />
-        <ToggleRow
-          label={t('bangumiTab.episodeReminders')}
-          description={t('bangumiTab.getNotifiedBeforeEachEpisode')}
-          value={notificationPrefs.episodeReminders}
-          onChange={setEpisodeReminders}
-        />
-        <ThemedButton
-          variant="secondary"
-          fullWidth
-          label={t('bangumiTab.notificationSettings')}
-          iconRight={<MaterialIcons name="chevron-right" size={18} color={theme.text.secondary} />}
-          onPress={() => openSetting('/(setting)/notifications')}
-        />
-        <ThemedText variant="titleSmall" tone="secondary">
-          {t('commonUi.dataSource')}
-        </ThemedText>
-        <BrowseSourcePicker variant="chips" />
         {skippedCount > 0 && onRestoreSkipped ? (
           <ThemedButton
             variant="ghost"

@@ -33,7 +33,7 @@ export const PLATFORM_BRANDS: Record<PlatformType, PlatformBrand> = {
   },
   kitsu: { name: 'Kitsu', domain: 'kitsu.io', monogram: 'K', color: '#F75239' },
   annict: { name: 'Annict', domain: 'annict.com', monogram: 'An', color: '#F65B5B' },
-  shikimori: { name: 'Shikimori', domain: 'shikimori.one', monogram: 'Sh', color: '#1E90FF' },
+  shikimori: { name: 'Shikimori', domain: 'shikimori.io', monogram: 'Sh', color: '#1E90FF' },
   simkl: { name: 'SIMKL', domain: 'simkl.com', monogram: 'S', color: '#1B1B1B' },
   kavita: { name: 'Kavita', domain: 'kavitareader.com', monogram: 'Kv', color: '#4A8B3C' },
 };

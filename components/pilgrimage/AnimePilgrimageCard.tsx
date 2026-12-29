@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { readableTextOn } from '../themed/contrast';
 import { useTheme, type ThemePalette } from '../../context/ThemeContext';
 import { Radius, Shadow, Typography } from '../../constants/DesignSystem';
+import { previewSpots } from '../../libs/services/pilgrimage/preview-spots';
 import { cityToColor } from '../../libs/services/pilgrimage/region-color';
 import {
   formatPilgrimageSubtitle,
@@ -19,7 +20,10 @@ import {
 import type { PilgrimageWork } from '../../libs/services/pilgrimage/types';
 import { SpotImage } from './SpotImage';
 import { bangumiSubjectImageUrl } from '../../libs/clients/bangumi-client';
-import { atlasClient, type AtlasCityLabel } from '../../libs/services/pilgrimage/atlas/atlas-client';
+import {
+  atlasClient,
+  type AtlasCityLabel,
+} from '../../libs/services/pilgrimage/atlas/atlas-client';
 import { useT } from '../../libs/i18n';
 
 export interface AnimePilgrimageCardProps {
@@ -85,11 +89,11 @@ export function AnimePilgrimageCard({
     onPress?.(anime);
   };
 
-// Atlas provides the region; app theme colors drive the card accents.
+  // Atlas provides the region; app theme colors drive the card accents.
   const themeColor = theme.accent;
   const region =
     municipalityCode && cityLookup?.municipalityCode === municipalityCode
-      ? cityLookup.lookup.get(municipalityCode) ?? null
+      ? (cityLookup.lookup.get(municipalityCode) ?? null)
       : null;
   const regionLabel = region ? `${region.pref} ${region.name}` : null;
   const regionColor = region ? cityToColor(region.name, themeColor) : themeColor;
@@ -144,7 +148,9 @@ export function AnimePilgrimageCard({
         </View>
 
         <View style={styles.spotCountBadge}>
-          <Text style={styles.spotCountText}>{t('tabs.pilgrimageHome.spotCount', { count: anime.n })}</Text>
+          <Text style={styles.spotCountText}>
+            {t('tabs.pilgrimageHome.spotCount', { count: anime.n })}
+          </Text>
         </View>
 
         {inCollection ? (
@@ -170,9 +176,8 @@ export function AnimePilgrimageCard({
 
         {anime.spots.length > 0 ? (
           <View style={styles.previewRow}>
-            {anime.spots.slice(0, 3).map((spot) => {
-              const level =
-                spot.lat === null || spot.lon === null ? 'unverified' : spot.confidence;
+            {previewSpots(anime.spots, municipalityCode, 3).map((spot) => {
+              const level = spot.lat === null || spot.lon === null ? 'unverified' : spot.confidence;
               const dot =
                 level === 'confirmed'
                   ? theme.status.success

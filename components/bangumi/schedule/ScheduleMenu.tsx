@@ -33,7 +33,7 @@ export function ScheduleMenu({
     ['deck', 'tabs.schedule.deck', 'style'],
     ['share', 'bangumiTab.shareSchedule', 'ios-share'],
     ['notifications', 'bangumiTab.manageReminders', 'notifications'],
-    ['settings', 'common.settings', 'settings'],
+    ['settings', 'tabs.schedule.filters', 'filter-list'],
   ] as const;
   return (
     <ThemedBottomSheet visible onClose={onClose}>

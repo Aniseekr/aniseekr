@@ -8,7 +8,6 @@ libs/
 ├── clients/
 │   ├── anilist-client.ts                  # GraphQL transport (existing)
 │   ├── anilist-api.ts                     # GraphQL queries (existing)
-│   ├── jikan-client.ts                    # MAL/Jikan REST transport (existing)
 │   ├── bangumi-client.ts                  # NEW — bgm.tv v0 REST + chinese title enrichment
 │   ├── annict-client.ts                   # NEW — Annict v1 REST + token cache
 │   ├── kitsu-client.ts                    # NEW — JSON:API REST
@@ -22,7 +21,6 @@ libs/
 │   ├── data-sources/                      # NEW DIR — read-side (UnifiedAnimeItem)
 │   │   ├── anime-data-source.ts           # protocol + types
 │   │   ├── anilist-data-source.ts
-│   │   ├── jikan-data-source.ts
 │   │   ├── bangumi-data-source.ts
 │   │   ├── annict-data-source.ts
 │   │   ├── kitsu-data-source.ts
@@ -103,7 +101,6 @@ __tests__/
 │       └── anitabi-service.test.ts
 ├── integration/
 │   ├── anilist-live.test.ts
-│   ├── jikan-live.test.ts
 │   ├── bangumi-live.test.ts
 │   └── anitabi-live.test.ts
 └── parity/

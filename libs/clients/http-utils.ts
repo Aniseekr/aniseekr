@@ -18,7 +18,7 @@ interface Circuit {
 function channelFor(platform: PlatformType): RateLimiterChannel | undefined {
   switch (platform) {
     case 'myanimelist':
-      return 'jikan';
+      return 'mal';
     case 'anilist':
     case 'bangumi':
     case 'kitsu':
@@ -191,6 +191,16 @@ export function registerHttpBlock(
   return rateLimited(platform, remaining);
 }
 
+/**
+ * Requests the upstream says are left in its window (`X-RateLimit-Remaining`,
+ * or the IETF `RateLimit-Remaining`). Null when absent or not a whole number.
+ */
+export function parseRateLimitRemaining(headers: Pick<Headers, 'get'>): number | null {
+  const raw = (headers.get('X-RateLimit-Remaining') ?? headers.get('RateLimit-Remaining'))?.trim();
+  if (!raw || !/^\d{1,9}$/.test(raw)) return null;
+  return Number(raw);
+}
+
 interface HttpOptions {
   fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
   timeoutMs?: number;
@@ -200,7 +210,8 @@ interface HttpOptions {
   /**
    * Background enrichment (localized titles / synopsis): respects open
    * circuits and rate-limit cooldowns but never updates source health or
-   * emits a user notice — a failed side lookup must not toast.
+   * emits a user notice — a failed side lookup must not toast. It also waits
+   * behind every request the user is waiting on (`background` priority).
    */
   silent?: boolean;
 }
@@ -228,7 +239,7 @@ export async function fetchWithTimeout<T>(
       const channel = channelFor(platform);
       if (channel) {
         try {
-          await rateLimiter.waitForAvailability(channel, MAX_SLOT_WAIT_MS);
+          await rateLimiter.waitForAvailability(channel, MAX_SLOT_WAIT_MS, 'background');
         } catch (cause) {
           if (!(cause instanceof RateLimitWaitError)) throw cause;
           throw rateLimited(platform, cause.retryAfterMs);
@@ -259,6 +270,9 @@ export async function fetchWithTimeout<T>(
       throw DataSourceError.fromNetwork(cause, platform);
     }
     if (controller.signal.aborted) return deadline;
+    const channel = channelFor(platform);
+    const left = channel ? parseRateLimitRemaining(response.headers) : null;
+    if (channel && left !== null) rateLimiter.noteQuota(channel, left);
     const blocked = registerHttpBlock(platform, response, silent);
     if (blocked) throw blocked;
     if (

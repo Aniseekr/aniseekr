@@ -1,11 +1,11 @@
-// Pure HTTP transport for the Shikimori REST API (https://shikimori.one/api).
+// Pure HTTP transport for the Shikimori REST API (https://shikimori.io/api).
 // The Shikimori service rejects requests without a `User-Agent` header — see
 // edge_cases.md "Shikimori Specific". Domain mapping lives in the data source.
 
 import { fetchWithTimeout } from './http-utils';
 
-const SHIKIMORI_BASE_URL = 'https://shikimori.one/api';
-const SHIKIMORI_IMAGE_BASE = 'https://shikimori.one';
+const SHIKIMORI_BASE_URL = 'https://shikimori.io/api';
+const SHIKIMORI_IMAGE_BASE = 'https://shikimori.io';
 // Shikimori specifically requires a non-default UA. They block requests using
 // generic clients (curl, etc.) with HTTP 403.
 const USER_AGENT = 'Aniseekr/1.0';

@@ -12,7 +12,7 @@
 
 import { Skia } from '@shopify/react-native-skia';
 import type { SkImage } from '@shopify/react-native-skia';
-import { useEffect, useState } from 'react';
+import { useKeyedAsync } from '../../utils/use-keyed-async';
 import { subjectLifter } from '../companion/subject-lifter';
 import { resolveLocalUri } from './edge-image-skia';
 
@@ -93,40 +93,12 @@ export interface LiftedSubjectState {
  * overlays use (transform + opacity for free). `null` url disables it.
  */
 export function useLiftedSubjectImage(url: string | null | undefined): LiftedSubjectState {
-  const [image, setImage] = useState<SkImage | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    if (!url) {
-      setImage(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-    let cancelled = false;
-    setImage(null);
-    setLoading(true);
-    setError(null);
-
-    resolveSceneCutout(url)
-      .then((cutout) => decodeSkImage(cutout.uri))
-      .then((img) => {
-        if (cancelled) return;
-        setImage(img);
-        setLoading(false);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setImage(null);
-        setError(err instanceof Error ? err : new Error(String(err)));
-        setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [url]);
-
+  const {
+    value: image,
+    loading,
+    error,
+  } = useKeyedAsync(url || null, () =>
+    resolveSceneCutout(url!).then((cutout) => decodeSkImage(cutout.uri))
+  );
   return { image, loading, error };
 }

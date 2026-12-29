@@ -14,6 +14,7 @@
 //
 //   getSync / getTitleSync → undefined: not loaded   null: built, nothing for this anime   value: hit
 
+import { atlasFetch } from './atlas-static';
 import { CacheService } from './cache-service';
 
 export const LOCALIZED_SHARDS = 256;
@@ -24,16 +25,7 @@ const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
 
 export type LocalizedBundleLanguage =
-  | 'ja'
-  | 'zh'
-  | 'ko'
-  | 'es'
-  | 'pt-BR'
-  | 'fr'
-  | 'ru'
-  | 'de'
-  | 'it'
-  | 'id';
+  'ja' | 'zh' | 'ko' | 'es' | 'pt-BR' | 'fr' | 'ru' | 'de' | 'it' | 'id';
 
 export interface LocalizedText {
   text: string;
@@ -43,6 +35,8 @@ export interface LocalizedText {
   article?: string;
   url?: string;
   scope?: 'work' | 'series' | 'source';
+  /** Chinese titles only: the Traditional Chinese release name, when it differs from a script conversion. */
+  hant?: LocalizedText;
 }
 
 interface LocalizedEntry {
@@ -75,7 +69,7 @@ export class LocalizedBundleService {
 
   constructor(deps: LocalizedBundleDeps = {}) {
     this.cache = deps.cache ?? CacheService;
-    this.fetcher = deps.fetcher ?? ((url, init) => fetch(url, init));
+    this.fetcher = deps.fetcher ?? atlasFetch;
     this.now = deps.now ?? Date.now;
   }
 

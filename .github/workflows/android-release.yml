@@ -109,6 +109,41 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Most of the build is C++ (app codegen, skia, vision-camera,
+      # reanimated…) compiled from source per ABI; no prebuilts exist for
+      # RN 0.88. ccache keeps the objects between runs.
+      # - RN's app CMake already uses ccache when it finds it; the env
+      #   launchers make every library's CMake use it too (ccache drops the
+      #   doubled `ccache ccache clang`).
+      # - EAS copies the project to the same path every run, so BASEDIR keeps
+      #   keys stable; the copies are new files, hence the mtime sloppiness.
+      # - The NDK is downloaded fresh each run (new mtime), so the compiler is
+      #   checked by content.
+      - name: Set up ccache
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ccache >/dev/null
+          ccache --version | head -1
+          {
+            echo "CCACHE_DIR=$CI_WORK/ccache"
+            echo "CCACHE_BASEDIR=$CI_WORK/eas"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_SLOPPINESS=include_file_mtime,include_file_ctime,time_macros"
+            echo "CCACHE_MAXSIZE=4G"
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          } >> "$GITHUB_ENV"
+
+      - name: Restore ccache
+        id: ccache-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CI_WORK }}/ccache
+          key: ccache-android-${{ github.run_id }}
+          restore-keys: ccache-android-
+
+      - name: Reset ccache stats
+        run: ccache -z && ccache -s | head -5
+
       # eas build --local runs `bun install` itself (bun.lock). Same bun as
       # the release Mac.
       - uses: oven-sh/setup-bun@v2
@@ -157,6 +192,19 @@ jobs:
           echo "Lowest available memory samples:"; sort -t= -k3 -n "$CI_WORK/mem.log" 2>/dev/null | head -3 || true
           echo "Last samples:"; tail -5 "$CI_WORK/mem.log" 2>/dev/null || true
           sudo dmesg 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process' | tail -5 || true
+
+      - name: ccache stats
+        if: always()
+        run: ccache -s -v || true
+
+      # Saved after a failed build too: the objects that did compile are
+      # still good. A fresh key per run; restore picks the newest.
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CI_WORK }}/ccache
+          key: ccache-android-${{ github.run_id }}
 
       - name: Permission check against last shipped version
         run: |

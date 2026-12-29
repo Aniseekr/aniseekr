@@ -8,7 +8,7 @@ import { useReorderableDrag } from 'react-native-reorderable-list';
 import { Radius, Size, Spacing } from '../../../constants/DesignSystem';
 import { useTheme } from '../../../context/ThemeContext';
 import { useT } from '../../../libs/i18n';
-import type { estimatePlanLeg } from '../../../libs/services/pilgrimage/plan-state';
+import type { estimatePlanLeg, PlanScene } from '../../../libs/services/pilgrimage/plan-state';
 import type { SpotIntentMeta } from '../../../libs/services/pilgrimage/spot-intents';
 import { hapticsBridge } from '../../../modules/haptics/hapticsBridge';
 import { formatDistanceKm } from '../detail/_helpers';
@@ -29,6 +29,8 @@ interface PlanStopRowProps {
   index: number;
   count: number;
   meta: SpotIntentMeta | undefined;
+  /** The scene chosen for this stop, as Atlas names it. */
+  scene?: PlanScene;
   located: boolean;
   selected: boolean;
   leg?: ReturnType<typeof estimatePlanLeg>;
@@ -43,6 +45,7 @@ function PlanStopRowComponent({
   index,
   count,
   meta,
+  scene,
   located,
   selected,
   leg,
@@ -56,6 +59,7 @@ function PlanStopRowComponent({
   const drag = useReorderableDrag();
   const swipeRef = useRef<SwipeableMethods>(null);
   const name = meta?.spotName || t('pilgrimage.planner.unknownStop');
+  const sceneLabel = scene ? [scene.episode, scene.time].filter(Boolean).join(' ') : '';
 
   return (
     <View style={styles.wrapper}>
@@ -147,9 +151,9 @@ function PlanStopRowComponent({
             <ThemedText variant="titleSmall" weight="700" numberOfLines={2}>
               {name}
             </ThemedText>
-            {meta?.workTitle ? (
+            {meta?.workTitle || sceneLabel ? (
               <ThemedText variant="caption" tone="secondary" numberOfLines={1}>
-                {meta.workTitle}
+                {[meta?.workTitle, sceneLabel].filter(Boolean).join(' · ')}
               </ThemedText>
             ) : null}
             {!located ? (

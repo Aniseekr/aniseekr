@@ -43,16 +43,16 @@ ADS-013,DataSourceError,deterministic,P0,DECODING_ERROR on bad JSON,Provider wra
 REPO-001,Repository,deterministic,P0,Resolve preferred source,resolveSource returns preferred when available,mapping,active
 REPO-002,Repository,deterministic,P0,Resolve browse source,resolveSource returns config browseSource when no preferred,mapping,active
 REPO-003,Repository,deterministic,P0,Resolve AniList fallback,resolveSource returns AniList when no preferred and no config,fallback,active
-REPO-004,Repository,deterministic,P0,Default sources initialized,Constructor initializes 7 default data sources,boundary,active
+REPO-004,Repository,deterministic,P0,Default sources initialized,Constructor initializes 6 default data sources; MyAnimeList is not one,boundary,active
 REPO-005,Repository,deterministic,P0,Custom sources injected,Constructor accepts and uses custom source map,mapping,active
 REPO-010,Repository,deterministic,P0,QueryClient dedup search,Two parallel searchAnime with same args produce one HTTP call,timing,active
 REPO-011,Repository,deterministic,P0,QueryClient dedup detail,Two parallel fetchAnimeDetail with same args produce one HTTP call,timing,active
 REPO-012,Repository,deterministic,P0,Cache empty result not persisted,Empty seasonal result is not written to disk cache,fallback,active
 REPO-013,Repository,deterministic,P0,Cache hit returns immediately,Disk cache hit short-circuits HTTP call,timing,active
 REPO-020,Repository,deterministic,P0,Genres fallback to AniList,Non-AniList source genre fetch failure falls back to AniList,fallback,active
-REPO-021,Repository,deterministic,P0,Media empty falls back to Jikan,Empty staff result triggers Jikan fallback when source non-MAL,fallback,active
-REPO-022,Repository,deterministic,P0,Media fallback uses ID mapping,Jikan fallback resolves source ID to MAL ID via IDMappingService,mapping,active
-REPO-023,Repository,deterministic,P0,Media no fallback when MAL source,Empty result from MAL itself does not double-fetch,boundary,active
+REPO-021,Repository,deterministic,P0,Media empty falls back to AniList,Empty staff result triggers the AniList fallback when the source is not AniList,fallback,active
+REPO-022,Repository,deterministic,P0,Media fallback uses ID mapping,AniList fallback resolves the source ID to the AniList ID via IDMappingService,mapping,active
+REPO-023,Repository,deterministic,P0,Media no fallback when AniList source,Empty result from AniList itself does not double-fetch,boundary,active
 REPO-030,Repository,deterministic,P0,Cancellation on browse switch,Mid-flight seasonal fetch throws when browse source changes,error-handling,active
 REPO-031,Repository,deterministic,P1,Translate ID same platform,translateID returns same ID when source equals target,boundary,active
 REPO-032,Repository,deterministic,P1,Translate ID unknown returns original,translateID returns original ID when mapping unknown,fallback,active
@@ -103,16 +103,17 @@ ANIL-008,AniList,deterministic,P0,Tags filter spoilers,Tags with isMediaSpoiler 
 ANIL-009,AniList,integration,P1,Live search returns results,Live search for keyword Naruto returns array,timing,active
 ANIL-010,AniList,integration,P1,Live detail Cowboy Bebop,Live fetch id 1 returns Cowboy Bebop,mapping,active
 ANIL-011,AniList,deterministic,P0,Search sorts by match relevance,searchAnime GraphQL uses sort SEARCH_MATCH so exact matches rank first,mapping,active
-MAL-001,MAL,deterministic,P0,Detail by mal id,fetchAnimeDetail uses path /anime/{id},mapping,active
-MAL-002,MAL,deterministic,P0,Search uses q param,searchAnime uses ?q query param,mapping,active
-MAL-003,MAL,deterministic,P0,SFW param when filter on,SFW true appends ?sfw to search,mapping,active
-MAL-004,MAL,deterministic,P0,Top uses /top/anime,fetchTopAnime hits /top/anime?page=,mapping,active
-MAL-005,MAL,deterministic,P0,Seasonal explicit year and season,fetchSeasonalAnime with year and season uses path /seasons/{year}/{season},mapping,active
-MAL-006,MAL,deterministic,P0,Seasonal current uses /seasons/now,fetchSeasonalAnime with no args uses /seasons/now,fallback,active
-MAL-007,MAL,deterministic,P0,Score 0-10 raw,score field maps to malScore unchanged,mapping,active
-MAL-008,MAL,deterministic,P0,Webp image preferred over jpg,images.webp.large_image_url preferred when present,mapping,active
-MAL-009,MAL,deterministic,P0,429 backoff retries up to 3,429 response retries with exponential backoff up to 3 attempts,error-handling,active
-MAL-010,MAL,integration,P1,Live top anime,Live fetchTopAnime returns at least 5 items,boundary,active
+ANIL-012,AniList,deterministic,P0,One detail request per work,The legacy detail facade and every AniListDataSource built without a client share one detail document per id; a related work answers its own prequels from that document without a request,quota,active
+MAL-001,MAL,deterministic,P0,Detail by mal id,fetchAnimeDetail GETs /anime/{id} on the official API with the X-MAL-CLIENT-ID header; a non-numeric id is INVALID_ID (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-002,MAL,deterministic,P0,Search uses q param,searchAnime uses ?q and pages with limit and offset (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-003,MAL,deterministic,P0,Adult rows only when allowed,nsfw=true is sent only with R18 on; rx rating or black nsfw flag marks an item adult (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-004,MAL,deterministic,P0,Top uses ranking,fetchTopAnime hits /anime/ranking?ranking_type=all (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-005,MAL,deterministic,P0,Seasonal explicit year and season,fetchSeasonalAnime with year and season uses path /anime/season/{year}/{season} (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-006,MAL,deterministic,P0,Seasonal current cour,fetchSeasonalAnime with no args uses the current broadcast cour (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),fallback,retired
+MAL-007,MAL,deterministic,P0,Field mapping,mean media_type status start_date start_season broadcast and names map to the unified item; partial dates and unknown types degrade to null (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-008,MAL,deterministic,P0,Large picture and placeholders,main_picture.large is preferred and MAL placeholder images are skipped (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-009,MAL,deterministic,P0,429 cooldown without retry,A 429 registers the Retry-After cooldown and the next call fails fast without a request (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),error-handling,retired
+MAL-010,MAL,integration,P1,Live top anime,Live fetchTopAnime returns at least 5 items (retired: Jikan public API closed 2026-10-01; the official API needs the app client id),boundary,retired
 BGM-001,Bangumi,deterministic,P0,User-Agent header set,All requests include User-Agent: Aniseekr/1.0,mapping,active
 BGM-002,Bangumi,deterministic,P0,Detail uses /v0/subjects,fetchAnimeDetail hits /v0/subjects/{id},mapping,active
 BGM-003,Bangumi,deterministic,P0,Image http to https rewrite,bgm.tv image URL with http rewritten to https,mapping,active
@@ -150,10 +151,10 @@ LOC-001,Localization,deterministic,P0,Display title never empty,Display title fa
 LOC-002,Localization,deterministic,P0,Chinese language uses titleChinese,User pref zh-Hans returns titleChinese when present,localization,active
 LOC-003,Localization,deterministic,P0,Falls back to title when missing,No localized title returns canonical title,fallback,active
 LOC-004,Localization,deterministic,P1,Search includes synonyms,searchKeywords includes synonyms,localization,active
-LOC-010,Localization,deterministic,P1,Spanish French German titles from MAL,es/fr/de display titles resolve through the MyAnimeList id and take only the matching MAL alternative title,localization,active
+LOC-010,Localization,deterministic,P1,Titles without a client source,Only Chinese (Bangumi) and Russian (Shikimori) have a client lookup; every other title language is a known miss on the client and comes from the server title file,localization,active
 LOC-011,Localization,deterministic,P1,Native synopsis for zh and ru,Chinese synopsis comes from a Bangumi summary that is not Japanese text and Russian from Shikimori; an unimported mapping is never cached as absent,localization,active
 LOC-012,Localization,deterministic,P1,Wikipedia summary for other languages,Synopsis falls back to the Wikipedia lead summary in the app language found through Wikidata (AniList or MAL id); the anime article wins over series and source articles; a series that is not a work (program block such as noitaminA or list article or genre) is skipped; disambiguation pages and network failures are never shown or cached as a synopsis,localization,active
-LOC-013,Localization,deterministic,P1,Server localized bundle first,The synopsis and the es/fr/de title read the atlas-api localized shard first; a 404 means built-but-absent and hands over to the client chain; a network or 429 failure keeps the stale shard and is never stored as absent,localization,active
+LOC-013,Localization,deterministic,P1,Server localized bundle first,The synopsis and the local title (zh with its Traditional release name; ru es fr de ko pt-BR it id) read the atlas-api localized files first; a 404 means built-but-absent and hands over to the client chain; a network or 429 failure keeps the stale shard and is never stored as absent,localization,active
 PILG-020,Pilgrimage,deterministic,P0,Street view provider chain,iOS uses Look Around first and falls back to Mapillary while Android starts with Mapillary,fallback,active
 PILG-021,Pilgrimage,deterministic,P0,Mapillary token missing disables quietly,Missing EXPO_PUBLIC_MAPILLARY_TOKEN returns null without network I/O,nullability,active
 PILG-022,Pilgrimage,deterministic,P0,Look Around availability cache hit,Resolver reuses cached Look Around availability by rounded coordinate without rechecking native provider,timing,active
@@ -208,7 +209,7 @@ SYNC-003,Sync,deterministic,P0,Sync proceeds despite one failure,One platform fa
 E2E-001,EndToEnd,integration,P0,Search to detail,Search returns items detail fetch returns same item,mapping,active
 E2E-002,EndToEnd,integration,P0,Browse switch invalidates cache,Switching browseSource invalidates seasonal cache,timing,active
 E2E-003,EndToEnd,integration,P0,Detail to pilgrimage,Anime detail with bangumi id navigates to pilgrimage list,mapping,active
-E2E-004,EndToEnd,integration,P0,Cross-platform ID resolution,Detail by Bangumi id resolves staff via Jikan fallback,fallback,active
+E2E-004,EndToEnd,integration,P0,Cross-platform ID resolution,Detail by Bangumi id resolves staff via Jikan fallback,fallback,retired
 PILG-061,Pilgrimage,deterministic,P0,Rally route derivation,Published stamp order and honest straight-line legs with missing geo handling,mapping,active
 PILG-062,Pilgrimage,deterministic,P0,Rally progress,Counts available route stops and preserves historical collection at retired stops,mapping,active
 PILG-063,Pilgrimage,deterministic,P0,Discover rally selection,Only active or upcoming stamp rallies retain input order and obey cap,mapping,active
@@ -275,6 +276,7 @@ PILG-124,Pilgrimage,deterministic,P1,Trip route source,A trip route is the recor
 PILG-125,Pilgrimage,deterministic,P1,GPX export,A saved walk exports as GPX 1.1 with one segment per recorded stretch UTC times and XML-escaped names,parsing,active
 PILG-126,Pilgrimage,deterministic,P0,Official map links,Work detail exposes reviewed HTTPS map links and drops invalid destinations,parsing,active
 SHIK-006,Shikimori,deterministic,P0,Seasonal season param format,fetchSeasonalAnime sends season=<season>_<year> (e.g. fall_2026); year-first is rejected with 422,mapping,active
+SHIK-007,Shikimori,deterministic,P1,Seasonal page size,fetchSeasonalAnime sends the requested perPage as limit capped at 50 so a season is three or four requests instead of eight,quota,active
 SIMKL-007,Simkl,deterministic,P0,Premieres as one season page,Premieres read ids.simkl_id as the stable id; bare poster keys get _m.jpg; page>1 is empty; rows outside the requested JST broadcast cour are dropped,mapping,active
 REPO-063,Repository,deterministic,P0,Seasonal rows anchored to AniList,Non-AniList seasonal rows resolve their AniList id via ID mapping then AniList idMal and take nextAiringEpisode; rows with no AniList entry are dropped,mapping,active
 REPO-064,Repository,deterministic,P0,Legacy anime keyed by AniList id,unifiedToLegacyAnime uses the AniList id when present even if another platform id wins priority,mapping,active
@@ -305,3 +307,21 @@ SYNC-015,Sync,deterministic,P0,Writes only to write platforms,Local edits enqueu
 PILG-136,Pilgrimage,deterministic,P1,Recently opened works,Opening a work puts it first in the recent list once by key with its latest title and poster and keeps at most twelve,ordering,active
 PILG-137,Pilgrimage,deterministic,P1,Pinned works toggle,Pinning a work adds it first and pinning it again removes it; opening a pinned work refreshes its title and poster,state,active
 PILG-138,Pilgrimage,deterministic,P1,My works rail order,The home rail lists pinned then recently opened then collection works with each work once up to the limit and unreadable stored data reads as empty,ordering,active
+RL-010,RateLimiter,deterministic,P0,User before background,A user request is served before a background request that was queued earlier,ordering,active
+RL-011,RateLimiter,deterministic,P0,Background reserve,Background requests stop at maxPerWindow minus backgroundReserve while user requests may use the whole window,boundary,active
+RL-012,RateLimiter,deterministic,P0,Upstream quota hint,A remaining-quota value below the local window fills the window so the next request waits; a higher value changes nothing,boundary,active
+RL-013,RateLimiter,deterministic,P1,Timed-out waiter spends no slot,A waiter rejected for exceeding its wait budget leaves nextAvailableAt unchanged,timing,active
+REPO-073,Repository,deterministic,P0,Detail kept copy past grace,A rate-limited or failed detail refresh serves the cached copy within STALE_RETENTION_MS even after the grace window,fallback,active
+REPO-074,Repository,deterministic,P0,Detail falls back to another source,With AniList unavailable and nothing cached the detail is read from the first other source that answers and keeps the requested AniList id; with no mapped id the original error is thrown,fallback,active
+REPO-075,Repository,deterministic,P0,Batch detail read,getAnimeDetailsBatch answers from kept copies and asks AniList once (50 ids a request) for the works with no copy; a second call asks nothing,quota,active
+MAL-011,MAL,deterministic,P0,Themes relations statistics,opening and ending themes related anime and score statistics are read from detail fields; string counts are parsed and blanks dropped (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),mapping,retired
+MAL-012,MAL,deterministic,P0,Unsupported on official API,Genre browsing fails as unavailable so another source can serve it; staff and streaming are empty; a missing client id is UNAUTHORIZED without a request (retired 2026-12-24: the official MAL API is used for account sync only and Jikan is closed; MAL is not a data source),error-handling,retired
+ANNICT-007,Annict,deterministic,P0,Seasonal and top lists,fetchSeasonalAnime sends filter_season as year-season with autumn for fall and sorts by watchers; fetchTopAnime sorts by watchers with no season,mapping,active
+ANNICT-008,Annict,deterministic,P0,Connected account token,Requests carry the connected account token; with no connected account the call is UNAUTHORIZED and nothing is sent,error-handling,active
+THM-001,Themes,deterministic,P0,Own theme-song dataset,fetchAtlasThemes reads /api/v1/themes/{anilistId % 256} and formats each song as "title" by artist; an anime with no entry yields null,mapping,active
+THM-002,Themes,deterministic,P0,Malformed theme rows,Rows without a title and non-array lists are dropped; an unreadable payload yields no songs,parsing,active
+THM-003,Themes,deterministic,P0,Theme dataset failure,A failed request serves the stale shard and is never cached as empty; a 404 is stored as an empty shard,fallback,active
+ATS-001,Search,deterministic,P0,Title index addressing,Query normalisation and shard names equal the Atlas build's so a query opens the file its titles were filed in,contract,active
+ATS-002,Search,deterministic,P0,Title index ranking,Whole-title matches come before title starts and inner matches; one hit per work; a one-character query finds nothing,ranking,active
+REPO-069,Repository,deterministic,P0,Atlas title recall,Works found only in the Atlas title index are added when AniList finds little; a long AniList result costs no extra request; a failure returns the AniList results unchanged,fallback,active
+REPO-076,Repository,deterministic,P0,Failed search is not an empty answer,A search with a spelling that could not be looked up and no results throws; a partial or empty list is not cached,fallback,active

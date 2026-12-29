@@ -26,6 +26,8 @@ export interface AnimePageOptions {
 export interface AnimeStaff {
   id: string;
   name: string;
+  /** The name in its original script, when the source has one. */
+  nameNative?: string;
   role?: string;
   imageUrl?: string;
 }
@@ -35,8 +37,14 @@ export interface AnimeRelation {
   id: string;
   type: string;
   title: string;
+  /** Other spellings of the title, when the source has them (title-language order picks one). */
+  titleEnglish?: string;
+  titleRomaji?: string;
+  titleJapanese?: string;
   imageUrl?: string;
   format?: string;
+  /** Year it started. */
+  year?: number;
 }
 
 /** A streaming availability entry (Netflix, Crunchyroll, etc). */

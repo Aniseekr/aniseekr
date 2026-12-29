@@ -39,12 +39,11 @@ Workflow per feature:
    - `libs/clients/shikimori-client.ts`
    - `libs/clients/simkl-client.ts`
    - `libs/clients/anitabi-client.ts`
-   - (existing: `anilist-client.ts`, `jikan-client.ts` — refactor as needed)
+   - (existing: `anilist-client.ts` — refactor as needed)
 
 4. **Data Sources** (one per platform, all parallel-safe):
    - `libs/services/data-sources/anime-data-source.ts` (protocol)
    - `libs/services/data-sources/anilist-data-source.ts`
-   - `libs/services/data-sources/jikan-data-source.ts`
    - `libs/services/data-sources/bangumi-data-source.ts` (depends on AniList for delegation)
    - `libs/services/data-sources/annict-data-source.ts` (depends on AniList for image fallback)
    - `libs/services/data-sources/kitsu-data-source.ts`

@@ -52,6 +52,15 @@ interface AnnictDataSourceOptions {
   batchFetchImages?: (malIds: number[]) => Promise<Map<number, string>>;
 }
 
+const COURS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const;
+/** Annict's season names; it says autumn where the rest of the app says fall. */
+const ANNICT_SEASON: Record<string, string> = {
+  WINTER: 'winter',
+  SPRING: 'spring',
+  SUMMER: 'summer',
+  FALL: 'autumn',
+};
+
 const FIELDS =
   'id,title,title_kana,title_en,media,media_text,season_name,season_year,season_name_text,episodes_count,watchers_count,mal_anime_id,images';
 
@@ -122,16 +131,38 @@ export class AnnictDataSource implements AnimeDataSource {
   // protocol, methods that are unsupported on a platform return [] / null
   // rather than throw — callers (the repository) handle fallback to AniList.
 
-  async fetchTopAnime(_page?: number): Promise<UnifiedAnimeItem[]> {
-    return [];
+  /** Most-watched works on Annict, all time. */
+  async fetchTopAnime(page?: number): Promise<UnifiedAnimeItem[]> {
+    const response = await this.client.getWorks({
+      page: page ?? 1,
+      perPage: 20,
+      fields: FIELDS,
+      sort: 'sort_watchers_count',
+    });
+    return this.convertWorks(response.works);
   }
 
+  /** One cour, most-watched first. With no season given: the current cour. */
   async fetchSeasonalAnime(
-    _page?: number,
-    _season?: string,
-    _year?: number
+    page?: number,
+    season?: string,
+    year?: number
   ): Promise<UnifiedAnimeItem[]> {
-    return [];
+    const now = new Date();
+    const cour =
+      typeof year === 'number' && season
+        ? { year, season: season.toUpperCase() }
+        : { year: now.getFullYear(), season: COURS[Math.floor(now.getMonth() / 3)] };
+    const name = ANNICT_SEASON[cour.season];
+    if (!name) return [];
+    const response = await this.client.getWorks({
+      filterSeason: `${cour.year}-${name}`,
+      page: page ?? 1,
+      perPage: 20,
+      fields: FIELDS,
+      sort: 'sort_watchers_count',
+    });
+    return this.convertWorks(response.works);
   }
 
   async fetchAnime(_page: number, _genreId?: number): Promise<UnifiedAnimeItem[]> {

@@ -10,6 +10,7 @@ import {
   defaultStatsStub,
   type AnimeDataSource,
   type AnimeGenre,
+  type AnimePageOptions,
   type AnimeRelation,
   type AnimeStaff,
   type AnimeStreaming,
@@ -18,6 +19,7 @@ import {
 } from './anime-data-source';
 
 const SHIKIMORI_PAGE_SIZE = 20;
+const SHIKIMORI_MAX_PAGE_SIZE = 50;
 
 interface ShikimoriImage {
   original: string;
@@ -269,13 +271,19 @@ export class ShikimoriDataSource implements AnimeDataSource {
   async fetchSeasonalAnime(
     page?: number,
     season?: string,
-    year?: number
+    year?: number,
+    options?: AnimePageOptions
   ): Promise<UnifiedAnimeItem[]> {
     const pageNum = Math.max(1, page ?? 1);
     const params: Record<string, string | number | undefined> = {
       order: 'popularity',
       page: pageNum,
-      limit: SHIKIMORI_PAGE_SIZE,
+      // A whole season is ~150 works: 50 a page (Shikimori's ceiling) is three
+      // requests in a row where 20 a page was eight.
+      limit: Math.max(
+        1,
+        Math.min(options?.perPage ?? SHIKIMORI_PAGE_SIZE, SHIKIMORI_MAX_PAGE_SIZE)
+      ),
       censored: dataSourceConfig.allowR18Content ? undefined : 'true',
     };
     if (season && year != null) {

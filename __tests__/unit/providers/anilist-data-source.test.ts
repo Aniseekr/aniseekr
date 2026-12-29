@@ -253,6 +253,74 @@ describe('AniListDataSource', () => {
     expect(calls[0].parsedBody.variables).not.toHaveProperty('idMal');
   });
 
+  it('ANIL-012 one detail request serves the legacy facade, every data source and the prequel walk', async () => {
+    const { calls, fetchImpl } = buildSubject(() =>
+      fakeJson({
+        data: {
+          Media: {
+            id: 10,
+            title: { romaji: 'Third' },
+            relations: {
+              edges: [
+                {
+                  relationType: 'PREQUEL',
+                  node: {
+                    id: 9,
+                    idMal: 90,
+                    type: 'ANIME',
+                    title: { userPreferred: 'Second' },
+                    relations: {
+                      edges: [
+                        {
+                          relationType: 'PREQUEL',
+                          node: {
+                            id: 8,
+                            idMal: 80,
+                            type: 'ANIME',
+                            title: { userPreferred: 'First' },
+                          },
+                        },
+                        {
+                          relationType: 'PREQUEL',
+                          node: {
+                            id: 7,
+                            idMal: null,
+                            type: 'MANGA',
+                            title: { userPreferred: 'Book' },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      })
+    );
+    AniListClient.__setDefaultForTests(
+      new AniListClient({ fetchImpl: fetchImpl as unknown as typeof fetch })
+    );
+    try {
+      const legacy = await AniListClient.getAnimeDetails(10);
+      const relations = await new AniListDataSource().fetchAnimeRelations('10', 'anilist');
+      const first = await new AniListDataSource().fetchAnimePrequelRelations('10');
+      const second = await new AniListDataSource().fetchAnimePrequelRelations('9');
+
+      expect(calls).toHaveLength(1);
+      expect(legacy.id).toBe(10);
+      expect('relations' in legacy).toBe(false);
+      expect(relations.map((relation) => relation.id)).toEqual(['9']);
+      expect(first.map((prequel) => prequel.anilistId)).toEqual([9]);
+      expect(second).toEqual([
+        { anilistId: 8, malId: 80, title: 'First', relationType: 'PREQUEL' },
+      ]);
+    } finally {
+      AniListClient.__setDefaultForTests(null);
+    }
+  });
+
   it('ANIL-004 maps title.english to titleEnglish (preserves all language slots)', async () => {
     const { ds } = buildSubject(() =>
       fakeJson({

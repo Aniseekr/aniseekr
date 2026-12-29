@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import type { Anime } from '../components/rate/types';
 import type { UnifiedAnimeItem } from '../libs/models/unified-anime-item';
 import { AnimeRepository, unifiedToLegacyAnime } from '../libs/repositories/anime-repository';
+import { fetchSeasonSnapshot, getSeasonSnapshotSync } from '../libs/services/atlas-browse';
 import { CacheService } from '../libs/services/cache-service';
 import { dataSourceConfig } from '../libs/services/data-source-config';
 import { dataSourceSwitchingCoordinator } from '../libs/services/data-source-switching-coordinator';
@@ -21,6 +22,16 @@ type State = Snapshot & {
 const seasonSnapshots = new Map<string, Snapshot>();
 const snapshotKey = (season: Season, year: number, source: string, adult: boolean) =>
   `${season}_${year}_${source}_${adult}`;
+
+/**
+ * Atlas's list stands in while a season the device has not opened loads. Like
+ * every list here it is keyed by AniList id, whatever the browse source. It has
+ * no airing times, so the airing season, whose week grid needs them, is left out.
+ */
+function usesAtlasList(season: Season, year: number): boolean {
+  const current = getBroadcastSeason();
+  return !(season === current.season && year === current.year);
+}
 
 function readDiskSeed(
   season: Season,
@@ -51,7 +62,7 @@ function readDiskSeed(
       return dedupeById(browseSeed);
     }
   }
-  return null;
+  return usesAtlasList(season, year) ? getSeasonSnapshotSync({ season, year }) : null;
 }
 
 function seed(key: string, season?: Season, year?: number, adult?: boolean): State {
@@ -109,6 +120,14 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
       if (forceRefresh) dispatch({ key: requestKey, refreshing: true });
       else dispatch(seeded ?? seed(requestKey, season, year, adult));
       let acc: Anime[] = [];
+      let standInRows: Anime[] = [];
+      if (!forceRefresh && !hasWarmData && usesAtlasList(season, year)) {
+        void fetchSeasonSnapshot({ season, year }).then((rows) => {
+          if (!rows?.length || version !== fetchVersionRef.current || acc.length > 0) return;
+          standInRows = rows;
+          dispatch({ key: requestKey, rawAnime: rows, status: 'loading' });
+        });
+      }
       try {
         const fetched = await AnimeRepository.defaultInstance().fetchSeasonalAnimeBatched(
           season,
@@ -122,6 +141,8 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
                 ? (items) => {
                     if (version !== fetchVersionRef.current) return;
                     acc = dedupeById([...acc, ...items.map(unifiedToLegacyAnime)]);
+                    // Do not shrink a whole season on screen to the pages so far.
+                    if (acc.length < standInRows.length) return;
                     dispatch({ key: requestKey, rawAnime: acc, status: 'loading' });
                   }
                 : undefined,
@@ -132,12 +153,22 @@ export function useSeasonSchedule(season: Season, year: number, adult: boolean) 
           rawAnime: dedupeById(fetched.map(unifiedToLegacyAnime)),
           sourcePlatform: source,
         };
-        seasonSnapshots.set(requestKey, fresh);
+        // The airing season with no broadcast slot at all came from a stand-in
+        // source. Show it, but ask again on the next focus instead of keeping
+        // it for the whole session.
+        const current = getBroadcastSeason();
+        const standIn =
+          season === current.season &&
+          year === current.year &&
+          fresh.rawAnime.length > 0 &&
+          !fresh.rawAnime.some((anime) => anime.nextAiringEpisode);
+        if (standIn) lastLoadedKey.current = null;
+        else seasonSnapshots.set(requestKey, fresh);
         dispatch({ key: requestKey, ...fresh, status: 'ready', refreshing: false });
       } catch (error) {
         if (version !== fetchVersionRef.current) return;
         console.warn('[schedule] season fetch failed', error);
-        if (hasWarmData) {
+        if (hasWarmData || standInRows.length > 0) {
           sourceStatusBus.emit({
             kind: 'serving_stale',
             primarySource: source,

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useKeyedAsync } from '../../libs/utils/use-keyed-async';
 import { Alert, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Spacing } from '../../constants/DesignSystem';
@@ -33,6 +34,20 @@ type Plan =
   | { state: 'failed' }
   | { state: 'ready'; changes: SyncChange[]; unmatched: number };
 
+async function fetchPlan(mode: Mode, platform: PlatformType): Promise<Plan> {
+  try {
+    if (mode === 'import') {
+      const preview = await previewImport(platform);
+      return { state: 'ready', changes: preview.changes, unmatched: 0 };
+    }
+    const { changes, unmatched } = await multiPlatformSyncService.planPush(platform);
+    return { state: 'ready', changes, unmatched };
+  } catch (error) {
+    console.error('[sync-review] plan failed', error);
+    throw error;
+  }
+}
+
 /**
  * Every change that touches many titles is listed here first; only what the
  * user ticks is applied. `sync`: the pending review of the last sync (a new
@@ -47,35 +62,18 @@ export default function SyncReviewScreen() {
   const name = platform ? (PLATFORM_BRANDS[platform]?.name ?? platform) : '';
 
   const pending = useSyncExternalStore(subscribeLastSync, readPendingReview);
-  const [fetched, setFetched] = useState<Plan>(() =>
-    mode === 'sync' ? { state: 'ready', changes: [], unmatched: 0 } : { state: 'loading' }
+  const [attempt, setAttempt] = useState(0);
+  const { value: fetched, error } = useKeyedAsync<Plan>(
+    mode === 'sync' || !platform ? null : `${mode}:${platform}:${attempt}`,
+    () => fetchPlan(mode, platform!)
   );
   const plan: Plan = useMemo(
     () =>
-      mode === 'sync' ? { state: 'ready', changes: pending?.changes ?? [], unmatched: 0 } : fetched,
-    [mode, pending, fetched]
+      mode === 'sync'
+        ? { state: 'ready', changes: pending?.changes ?? [], unmatched: 0 }
+        : (fetched ?? { state: error ? 'failed' : 'loading' }),
+    [mode, pending, fetched, error]
   );
-
-  const load = useCallback(async () => {
-    if (mode === 'sync' || !platform) return;
-    setFetched({ state: 'loading' });
-    try {
-      if (mode === 'import') {
-        const preview = await previewImport(platform);
-        setFetched({ state: 'ready', changes: preview.changes, unmatched: 0 });
-      } else {
-        const { changes, unmatched } = await multiPlatformSyncService.planPush(platform);
-        setFetched({ state: 'ready', changes, unmatched });
-      }
-    } catch (error) {
-      console.error('[sync-review] plan failed', error);
-      setFetched({ state: 'failed' });
-    }
-  }, [mode, platform]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const changes = useMemo(() => (plan.state === 'ready' ? plan.changes : []), [plan]);
   const tickable = useMemo(
@@ -169,7 +167,7 @@ export default function SyncReviewScreen() {
           <ThemedButton
             variant="secondary"
             label={t('settings.syncCenter.retry')}
-            onPress={() => void load()}
+            onPress={() => setAttempt((n) => n + 1)}
           />
         </View>
       ) : changes.length === 0 ? (

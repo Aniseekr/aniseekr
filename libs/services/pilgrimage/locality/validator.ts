@@ -305,8 +305,16 @@ function assertPositiveInteger(value: unknown, label: string): asserts value is 
   }
 }
 
+// Values that already passed. Rows cite the same few sources over and over
+// (1,698 URLs, 87 distinct), and parsing each one again was most of the 70 ms
+// the pilgrimage tab spent here on its first open.
+const passedUrls = new Set<string>();
+const passedDates = new Set<string>();
+
 function assertHttpUrl(value: unknown, label: string, httpsOnly = false): void {
   assertNonEmptyString(value, label);
+  const passKey = httpsOnly ? `https-only ${value}` : value;
+  if (passedUrls.has(passKey)) return;
   try {
     const parsed = new URL(value);
     if (parsed.protocol !== 'https:' && (httpsOnly || parsed.protocol !== 'http:')) {
@@ -318,10 +326,12 @@ function assertHttpUrl(value: unknown, label: string, httpsOnly = false): void {
       `${label} must be ${httpsOnly ? 'an https URL without credentials' : 'an http(s) URL'}`
     );
   }
+  passedUrls.add(passKey);
 }
 
 function assertIsoDate(value: unknown, label: string): void {
   assertNonEmptyString(value, label);
+  if (passedDates.has(value)) return;
   const time = Date.parse(`${value}T00:00:00Z`);
   if (
     !/^\d{4}-\d{2}-\d{2}$/u.test(value) ||
@@ -330,6 +340,7 @@ function assertIsoDate(value: unknown, label: string): void {
   ) {
     throw new Error(`${label} must be an ISO date`);
   }
+  passedDates.add(value);
 }
 
 function assertIsoDateTime(value: unknown, label: string): void {

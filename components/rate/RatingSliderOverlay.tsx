@@ -1,4 +1,5 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { Dimensions, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -34,9 +35,9 @@ function RatingSliderOverlayComponent({
   const resolvedTitle = title ?? t('rate.rateThisAnime');
   const [value, setValue] = useState(initialValue);
 
-  useEffect(() => {
-    if (visible) setValue(initialValue);
-  }, [visible, initialValue]);
+  const visibleChanged = useChanged(visible);
+  const initialChanged = useChanged(initialValue);
+  if (visible && (visibleChanged || initialChanged)) setValue(initialValue);
 
   if (!visible) return null;
 

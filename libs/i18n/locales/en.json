@@ -35,9 +35,6 @@
     "comingSoon": "Coming soon",
     "undo": "Undo",
     "share": "Share",
-    "clear": "Clear",
-    "undo": "Undo",
-    "clear": "Clear",
     "clear": "Clear"
   },
   "language": {
@@ -268,6 +265,8 @@
       "cardHeightDesc": "Adjusts Bangumi calendar and Rate cards.",
       "customHex": "Custom hex…",
       "increaseContrast": "Increase contrast",
+      "glassTabBar": "Glass tab bar",
+      "seasonMonths": "Show months on seasons",
       "increaseContrastDesc": "Sharper text and borders",
       "livePreview": "Live preview",
       "livePreviewDesc": "Accent and surface tints update as you tap.",
@@ -308,18 +307,25 @@
       "section": {
         "animeData": "Anime data",
         "libraries": "Open-source libraries",
-        "maps": "Maps & geodata"
+        "maps": "Maps & geodata",
+        "openData": "Open datasets"
       },
       "source": {
+        "anidb": "Titles in many languages",
         "anilist": "Primary anime metadata, scoring, and seasonal listings",
-        "atlas": "Pilgrimage data: Aniseekr Atlas",
+        "anilistChinese": "Traditional Chinese titles · MIT",
+        "animeLists": "ID matching",
+        "animeOfflineDatabase": "ID matching, seasons and genres · ODbL 1.0",
         "annict": "Japanese seasonal tracking",
-        "bangumi": "Chinese-community anime database & scoring",
+        "atlas": "Pilgrimage data, and the open datasets compiled for the app. Full list with licences",
+        "bangumi": "Titles, synopses, staff and episodes · CC BY-SA",
+        "bangumiData": "Where-to-watch links · CC BY 4.0",
         "carto": "Voyager / Positron / Dark Matter raster tiles for the pilgrimage map",
-        "jikan": "Open MAL REST mirror for cross-platform fallback",
         "kitsu": "Anime catalog and streaming aggregation",
         "myanimelist": "Cross-platform ratings and community lists",
-        "osm": "Map data © OpenStreetMap contributors, available under the ODbL"
+        "osm": "Map data © OpenStreetMap contributors, available under the ODbL",
+        "wikidata": "Titles and links between sites · CC0",
+        "wikipedia": "Synopses and titles · CC BY-SA 4.0"
       },
       "subtitle": "The data and tools we stand on"
     },
@@ -385,7 +391,8 @@
         "noBackup": "No backup yet"
       },
       "subtitle": "iCloud · Google Drive · CloudKit",
-      "uploading": "Uploading…"
+      "uploading": "Uploading…",
+      "exportCsv": "Export list as CSV"
     },
     "cacheScreen": {
       "cacheDir": "Cache directory",
@@ -848,7 +855,8 @@
         "open": "Check",
         "done": "Done."
       }
-    }
+    },
+    "assistant": "AI assistant"
   },
   "titleLanguage": {
     "intro": "Titles use the highest language available. Reorder with the arrows.",
@@ -860,7 +868,11 @@
     "resetA11y": "Follow App language",
     "spanish": "Español",
     "french": "Français",
-    "german": "Deutsch"
+    "german": "Deutsch",
+    "korean": "한국어",
+    "portuguese": "Português",
+    "italian": "Italiano",
+    "indonesian": "Bahasa Indonesia"
   },
   "translation": {
     "machineBadge": "machine-translated",
@@ -1138,6 +1150,7 @@
       "follow": "Follow with a reminder",
       "cancelReminder": "Cancel reminder",
       "pickSeason": "Season & year",
+      "filters": "Filters",
       "seasonYear": "{season} {year}",
       "tracking": "Following {count}",
       "season": "All this season {count}",
@@ -1222,6 +1235,7 @@
       "removeFavorite": "Remove from favorites",
       "scoreDistribution": "Score Distribution",
       "searchOnServiceA11y": "Search on {service}",
+      "showMoreEntries": "Show {count} more",
       "searchPlatformA11y": "Search {platform}",
       "setReminder": "Set episode reminder",
       "shareAnime": "Share anime",
@@ -1247,6 +1261,25 @@
       "wikiSource": "Summary from Wikipedia: {title} · CC BY-SA",
       "machineTranslated": "Machine-translated · Show original",
       "showTranslation": "Show translation",
+      "machineTranslatedGoogle": "Translated by Google · Show original",
+      "translateSynopsis": "Translate synopsis",
+      "translating": "Translating…",
+      "characters": "Characters & cast",
+      "episodes": "Episodes",
+      "links": "Links",
+      "officialSite": "Official site",
+      "bangumiSource": "Data from Bangumi · CC BY-SA",
+      "episodeNumber": "Episode {number}",
+      "specialEpisode": "Special",
+      "voicedBy": "CV {name}",
+      "viewAllOnBangumi": "See all on Bangumi",
+      "themeSongs": "Theme songs",
+      "playPreview": "Play a preview of {title}",
+      "stopPreview": "Stop the preview of {title}",
+      "openOnServiceA11y": "Open on {service}",
+      "moreMusicServices": "More music services",
+      "previewCredit": "Previews provided courtesy of iTunes",
+      "showMoreRows": "Show {count} more",
       "tags": "Tags",
       "usersCount": {
         "one": "{count} user",
@@ -1339,7 +1372,7 @@
     "discoverDescription": "Search across all your connected platforms — AniList, MAL, Bangumi, Kitsu and more.",
     "discoverTitle": "Discover anime",
     "dismissA11y": "Dismiss",
-    "errorGeneric": "Search failed",
+    "errorGeneric": "Can't look this up right now. Try again in a moment.",
     "errorTitle": "Search failed",
     "filter": {
       "all": "All",
@@ -2138,15 +2171,12 @@
   },
   "bangumiTab": {
     "addToPlan": "Add to plan",
-    "bangumiOptions": "Bangumi options",
     "clearAll": "Clear all",
     "defaultFolder": "Default folder",
     "displaySeriesWithUnknownAir": "Display series with unknown air days",
-    "episodeReminders": "Episode reminders",
     "filterByYear": "Filter by year...",
     "folder": "Folder",
     "generatedWithAniseekr": "Generated with Aniseekr",
-    "getNotifiedBeforeEachEpisode": "Get notified before each episode",
     "manageReminders": "Manage reminders",
     "movie": "Movie",
     "nextYear": "Next year",
@@ -2174,7 +2204,6 @@
     "notInterestedA11y": "Not interested — hide this season",
     "restoreSkipped": "Restore {count} skipped",
     "scheduling": "Scheduling…",
-    "notificationSettings": "Reminder time & notifications",
     "reminderPush": {
       "title": "{title} airs in {minutes} min",
       "body": "Open Aniseekr to get ready."
@@ -2297,7 +2326,12 @@
       "masterpieceTitle": "Masterpiece",
       "masterpieceDesc": "A single hero pick worth a poster"
     },
-    "sharePicks": "{count}/{limit} picks"
+    "sharePicks": "{count}/{limit} picks",
+    "tierList": {
+      "title": "Tier list",
+      "unranked": "Unranked",
+      "details": "Edit"
+    }
   },
   "commonUi": {
     "achievements": "Achievements",
@@ -3348,6 +3382,74 @@
       "PRODUCER": "Producer",
       "THEME_SONG_PERFORMANCE": "Theme song performance",
       "ASSISTANT_DIRECTOR": "Assistant director"
+    }
+  },
+  "assistant": {
+    "title": "AI assistant",
+    "connect": "Connect an AI",
+    "intro": "Let your own Claude, ChatGPT or Gemini plan pilgrimages and tidy your list. Nothing changes until you confirm it here.",
+    "pairing": {
+      "address": "Connector address",
+      "share": "Share address",
+      "code": "Pairing code",
+      "codeHint": "Add the address to your AI, then enter this code on the page it opens. Don't send it to anyone.",
+      "expired": "This code has expired.",
+      "failed": "Couldn't reach the server.",
+      "asking": "{name} wants to connect",
+      "sendsTo": "Access goes to {host}",
+      "unverified": "This name isn't verified.",
+      "allow": "Allow",
+      "deny": "Don't allow",
+      "connected": "Connected"
+    },
+    "rights": {
+      "library": "See my anime list",
+      "pilgrimage": "See my pilgrimage plan",
+      "changes": "Propose changes"
+    },
+    "connections": "Connected",
+    "disconnect": "Disconnect",
+    "disconnectConfirm": "Disconnect {name}?",
+    "proposals": "Waiting for you",
+    "apply": "Apply",
+    "decline": "Decline",
+    "from": "From {name}",
+    "plan": {
+      "replace": "Replace your plan",
+      "append": "Add to your plan",
+      "day": "Day {n}",
+      "summary": "{days} days · {stops} stops"
+    },
+    "library": {
+      "title": "Update your list",
+      "summary": "{n} works",
+      "progress": "Ep {n}",
+      "score": "Score {n}",
+      "started": "Started {date}",
+      "completed": "Finished {date}",
+      "folder": "Folder: {name}",
+      "newFolder": "New folder: {name}",
+      "add": "Add to list",
+      "progressFrom": "Ep {from} → {n}"
+    },
+    "error": {
+      "too-many-days": "Your plan would have more than 14 days.",
+      "places-missing": "These places are no longer in Atlas.",
+      "offline": "Couldn't load the places. Check your connection.",
+      "generic": "Couldn't apply this."
+    },
+    "applied": "Applied",
+    "declined": "Declined",
+    "banner": {
+      "plan": "AI planned a trip",
+      "library": "AI wants to update your list",
+      "count": "{n} proposals"
+    },
+    "tryAsking": "Try asking",
+    "prompts": {
+      "plan": "Plan a two-day pilgrimage for the shows I am watching, in a sensible order, with the episode for each stop.",
+      "season": "Look at my list and tell me which shows this season I would like.",
+      "folders": "Sort the anime I finished into folders by genre."
     }
   }
 }

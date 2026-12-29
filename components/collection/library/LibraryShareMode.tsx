@@ -38,6 +38,54 @@ const TEMPLATE_LIMITS: Record<ShareTemplateId, number> = {
   masterpiece: 1,
 };
 
+async function readShareSource(): Promise<ShareSourceItem[]> {
+  try {
+    const [db, favorites] = await Promise.all([LocalDB.getDatabase(), LocalDB.getFavorites()]);
+    const rows = await db.getAllAsync<{
+      anime_id: string;
+      title: string | null;
+      image_url: string | null;
+      score: number | null;
+      started_at: number | null;
+      completed_at: number | null;
+      status: string | null;
+    }>(
+      'SELECT anime_id, title, image_url, score, started_at, completed_at, status FROM user_anime'
+    );
+    const seen = new Set<string>();
+    const items: ShareSourceItem[] = [];
+    for (const r of rows) {
+      if (!r.title) continue;
+      seen.add(r.anime_id);
+      const ts = r.completed_at ?? r.started_at ?? null;
+      items.push({
+        id: r.anime_id,
+        title: r.title,
+        coverUrl: r.image_url || undefined,
+        score: typeof r.score === 'number' ? r.score : undefined,
+        year: ts ? new Date(ts).getFullYear() : undefined,
+        status: r.status ?? undefined,
+      });
+    }
+    // Include Swipe-liked favorites that may not have a user_anime row yet.
+    for (const fav of favorites) {
+      if (!fav.title || seen.has(fav.id)) continue;
+      seen.add(fav.id);
+      items.push({
+        id: fav.id,
+        title: fav.title,
+        coverUrl: fav.image || undefined,
+        year: fav.addedAt ? new Date(fav.addedAt).getFullYear() : undefined,
+        status: 'completed',
+      });
+    }
+    return items;
+  } catch (error) {
+    console.error('Failed to load share source:', error);
+    return [];
+  }
+}
+
 export function LibraryShareMode({ active, onClose }: { active: boolean; onClose: () => void }) {
   const { theme } = useTheme();
   const t = useT();
@@ -66,59 +114,16 @@ export function LibraryShareMode({ active, onClose }: { active: boolean; onClose
     };
   }, []);
 
-  const loadShareSource = useCallback(async () => {
-    try {
-      const [db, favorites] = await Promise.all([LocalDB.getDatabase(), LocalDB.getFavorites()]);
-      const rows = await db.getAllAsync<{
-        anime_id: string;
-        title: string | null;
-        image_url: string | null;
-        score: number | null;
-        started_at: number | null;
-        completed_at: number | null;
-        status: string | null;
-      }>(
-        'SELECT anime_id, title, image_url, score, started_at, completed_at, status FROM user_anime'
-      );
-      const seen = new Set<string>();
-      const items: ShareSourceItem[] = [];
-      for (const r of rows) {
-        if (!r.title) continue;
-        seen.add(r.anime_id);
-        const ts = r.completed_at ?? r.started_at ?? null;
-        items.push({
-          id: r.anime_id,
-          title: r.title,
-          coverUrl: r.image_url || undefined,
-          score: typeof r.score === 'number' ? r.score : undefined,
-          year: ts ? new Date(ts).getFullYear() : undefined,
-          status: r.status ?? undefined,
-        });
-      }
-      // Include Swipe-liked favorites that may not have a user_anime row yet.
-      for (const fav of favorites) {
-        if (!fav.title || seen.has(fav.id)) continue;
-        seen.add(fav.id);
-        items.push({
-          id: fav.id,
-          title: fav.title,
-          coverUrl: fav.image || undefined,
-          year: fav.addedAt ? new Date(fav.addedAt).getFullYear() : undefined,
-          status: 'completed',
-        });
-      }
-      setShareSource(items);
-    } catch (error) {
-      console.error('Failed to load share source:', error);
-      setShareSource([]);
-    }
-  }, []);
-
   useEffect(() => {
-    if (active) {
-      void loadShareSource();
-    }
-  }, [active, loadShareSource]);
+    if (!active) return;
+    let live = true;
+    void readShareSource().then((items) => {
+      if (live) setShareSource(items);
+    });
+    return () => {
+      live = false;
+    };
+  }, [active]);
 
   const shareBuild = useMemo<ShareTemplateBuild>(() => {
     const base = buildShareTemplate(selectedTemplateId, shareSource, { username });

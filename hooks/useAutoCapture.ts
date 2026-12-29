@@ -101,6 +101,7 @@ export function useAutoCapture(input: UseAutoCaptureInput): UseAutoCaptureOutput
   useEffect(() => {
     // Globally gated off / busy / no signal: tear down anything in flight.
     if (!enabled || captureBusy) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- arming state machine: also clears its timers
       cancelArmingOnly();
       return;
     }

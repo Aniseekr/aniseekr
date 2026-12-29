@@ -10,7 +10,6 @@ __tests__/unit/id-mapping-service.test.ts
 __tests__/unit/anime-localization-service.test.ts
 __tests__/unit/repositories/anime-repository.test.ts
 __tests__/unit/providers/anilist-data-source.test.ts
-__tests__/unit/providers/jikan-data-source.test.ts
 __tests__/unit/providers/bangumi-data-source.test.ts
 __tests__/unit/providers/annict-data-source.test.ts
 __tests__/unit/providers/kitsu-data-source.test.ts

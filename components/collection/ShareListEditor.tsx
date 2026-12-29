@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
+import { useChanged } from '../../libs/utils/use-changed';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -34,13 +35,13 @@ function ShareListEditorComponent({
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<'list' | 'picker'>('list');
 
-  useEffect(() => {
-    if (visible && build) {
-      setEntries(build.entries);
-      setQuery('');
-      setMode('list');
-    }
-  }, [visible, build]);
+  const visibleChanged = useChanged(visible);
+  const buildChanged = useChanged(build);
+  if (visible && build && (visibleChanged || buildChanged)) {
+    setEntries(build.entries);
+    setQuery('');
+    setMode('list');
+  }
 
   const limit = useMemo(() => {
     if (!build) return 10;

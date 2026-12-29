@@ -7,6 +7,7 @@ import {
   BACKUP_APP_ID,
   BACKUP_SCHEMA_VERSION,
   type BackupCollectionFolderItemRow,
+  type BackupCollectionTierRow,
   type BackupCollectionFolderRow,
   type BackupEnvelopeV1,
   type BackupFavoriteRow,
@@ -70,6 +71,7 @@ export interface RestoreDiff {
 }
 
 const REPLACED_TABLES = [
+  'collection_tiers',
   'collection_folder_items',
   'collection_folders',
   'favorites',
@@ -86,15 +88,25 @@ export class BackupService {
     const db = await this.deps.getDb();
     const storage = this.deps.getStorage();
 
-    const [favorites, ratings, userAnime, collectionFolders, collectionFolderItems, sync] =
-      await Promise.all([
-        readFavorites(db),
-        readRatings(db),
-        readUserAnime(db),
-        readFolders(db),
-        readFolderItems(db),
-        readSyncState(db),
-      ]);
+    const [
+      favorites,
+      ratings,
+      userAnime,
+      collectionFolders,
+      collectionFolderItems,
+      sync,
+      collectionTiers,
+    ] = await Promise.all([
+      readFavorites(db),
+      readRatings(db),
+      readUserAnime(db),
+      readFolders(db),
+      readFolderItems(db),
+      readSyncState(db),
+      db.getAllAsync<BackupCollectionTierRow>(
+        'SELECT folder_id, anime_id, tier FROM collection_tiers'
+      ),
+    ]);
 
     const [userPrefs, sortMode, bangumiPrefs] = await Promise.all([
       storage.getItem(USER_PREFS_KEY),
@@ -106,7 +118,15 @@ export class BackupService {
       version: BACKUP_SCHEMA_VERSION,
       app: BACKUP_APP_ID,
       createdAt: Date.now(),
-      db: { favorites, ratings, userAnime, collectionFolders, collectionFolderItems, sync },
+      db: {
+        favorites,
+        ratings,
+        userAnime,
+        collectionFolders,
+        collectionFolderItems,
+        collectionTiers: collectionTiers.map((r) => ({ ...r })),
+        sync,
+      },
       prefs: {
         user: userPrefs,
         collectionSortMode: sortMode,
@@ -169,6 +189,14 @@ export class BackupService {
       for (const row of env.db.collectionFolderItems) {
         await writeFolderItem(db, row);
         summary.collectionFolderItems++;
+      }
+      for (const row of env.db.collectionTiers ?? []) {
+        await db.runAsync(
+          'INSERT OR REPLACE INTO collection_tiers (folder_id, anime_id, tier) VALUES (?, ?, ?)',
+          row.folder_id,
+          row.anime_id,
+          row.tier
+        );
       }
       // Replace keeps today's send queue: re-queuing a snapshot's old jobs would
       // push stale edits over newer values on the platforms.

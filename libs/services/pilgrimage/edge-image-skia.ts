@@ -10,7 +10,8 @@ import { Skia, TileMode, FilterMode, MipmapMode } from '@shopify/react-native-sk
 import type { SkImage, SkRuntimeEffect } from '@shopify/react-native-skia';
 import { Image as ExpoImage } from 'expo-image';
 import * as FileSystem from 'expo-file-system/legacy';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useKeyedAsync } from '../../utils/use-keyed-async';
 import { edgeShaderSampleStep } from './edge-sampling';
 
 export interface EdgeImageOptions {
@@ -121,15 +122,6 @@ function getSketchEffect(): SkRuntimeEffect {
 const MAX_CACHED_OVERLAYS = 4;
 const renderCache = new Map<string, SkImage>();
 const sketchCache = new Map<string, SkImage>();
-
-function readOverlayCache(cache: Map<string, SkImage>, key: string): SkImage | undefined {
-  const hit = cache.get(key);
-  if (hit) {
-    cache.delete(key);
-    cache.set(key, hit);
-  }
-  return hit;
-}
 
 function writeOverlayCache(cache: Map<string, SkImage>, key: string, image: SkImage): void {
   cache.delete(key);
@@ -357,6 +349,24 @@ async function buildEdgeImage(
   return snapshot;
 }
 
+/** One processed overlay: from memory when it is still there, else built and kept. */
+function useOverlayImage(
+  cache: Map<string, SkImage>,
+  key: string | null,
+  build: () => Promise<SkImage>
+) {
+  const state = useKeyedAsync(key, build, {
+    cached: () => (key ? cache.get(key) : undefined),
+    // Never cached or rendered — nothing else holds it.
+    discard: (image) => image.dispose(),
+  });
+  const { value } = state;
+  useEffect(() => {
+    if (key && value) writeOverlayCache(cache, key, value);
+  }, [cache, key, value]);
+  return state;
+}
+
 export function useEdgeImage(
   uri: string | null | undefined,
   opts: EdgeImageOptions = {}
@@ -365,55 +375,17 @@ export function useEdgeImage(
   const inkColor = opts.inkColor ?? DEFAULT_INK_COLOR;
   const inkOpacity = opts.inkOpacity ?? DEFAULT_INK_OPACITY;
 
-  const [edgeImage, setEdgeImage] = useState<SkImage | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    if (!uri) {
-      setEdgeImage(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    const key = `${PROCESSED_OVERLAY_CACHE_VERSION}|edge|${uri}|${threshold}|${inkColor}|${inkOpacity}`;
-    const cached = readOverlayCache(renderCache, key);
-    if (cached) {
-      setEdgeImage(cached);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    let cancelled = false;
-    setEdgeImage(null);
-    setLoading(true);
-    setError(null);
-
-    buildEdgeImage(uri, threshold, inkColor, inkOpacity)
-      .then((img) => {
-        if (cancelled) {
-          // Never cached or rendered — nothing else holds it.
-          img.dispose();
-          return;
-        }
-        writeOverlayCache(renderCache, key, img);
-        setEdgeImage(img);
-        setLoading(false);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        const e = err instanceof Error ? err : new Error(String(err));
-        setEdgeImage(null);
-        setLoading(false);
-        setError(e);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [uri, threshold, inkColor, inkOpacity]);
+  const {
+    value: edgeImage,
+    loading,
+    error,
+  } = useOverlayImage(
+    renderCache,
+    uri
+      ? `${PROCESSED_OVERLAY_CACHE_VERSION}|edge|${uri}|${threshold}|${inkColor}|${inkOpacity}`
+      : null,
+    () => buildEdgeImage(uri!, threshold, inkColor, inkOpacity)
+  );
 
   return { edgeImage, loading, error };
 }
@@ -475,55 +447,15 @@ export function useSketchImage(
   const inkColor = opts.inkColor ?? '#1A1A1A';
   const inkOpacity = opts.inkOpacity ?? 1;
 
-  const [sketchImage, setSketchImage] = useState<SkImage | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    if (!uri) {
-      setSketchImage(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    const key = `${PROCESSED_OVERLAY_CACHE_VERSION}|sketch|${uri}|${inkColor}|${inkOpacity}`;
-    const cached = readOverlayCache(sketchCache, key);
-    if (cached) {
-      setSketchImage(cached);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    let cancelled = false;
-    setSketchImage(null);
-    setLoading(true);
-    setError(null);
-
-    buildSketchImage(uri, inkColor, inkOpacity)
-      .then((img) => {
-        if (cancelled) {
-          // Never cached or rendered — nothing else holds it.
-          img.dispose();
-          return;
-        }
-        writeOverlayCache(sketchCache, key, img);
-        setSketchImage(img);
-        setLoading(false);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        const e = err instanceof Error ? err : new Error(String(err));
-        setSketchImage(null);
-        setLoading(false);
-        setError(e);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [uri, inkColor, inkOpacity]);
+  const {
+    value: sketchImage,
+    loading,
+    error,
+  } = useOverlayImage(
+    sketchCache,
+    uri ? `${PROCESSED_OVERLAY_CACHE_VERSION}|sketch|${uri}|${inkColor}|${inkOpacity}` : null,
+    () => buildSketchImage(uri!, inkColor, inkOpacity)
+  );
 
   return { sketchImage, loading, error };
 }

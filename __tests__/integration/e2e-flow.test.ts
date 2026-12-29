@@ -5,7 +5,6 @@
  *   E2E-001: search → detail (AniList live)
  *   E2E-002: browse switch invalidates cache (key changes per source)
  *   E2E-003: detail with bangumi platformData → pilgrimage list
- *   E2E-004: cross-platform id resolution (bangumi → Jikan staff fallback)
  *
  * Gated by `process.env.SKIP_INTEGRATION === '1'`. Each test budgets up to
  * 60s because we make multiple network calls. AniList rate limits may slow
@@ -16,7 +15,6 @@
 import { describe, expect, it } from 'bun:test';
 import { AnimeRepository } from '../../libs/repositories/anime-repository';
 import { AniListDataSource } from '../../libs/services/data-sources/anilist-data-source';
-import { JikanDataSource } from '../../libs/services/data-sources/jikan-data-source';
 import { BangumiDataSource } from '../../libs/services/data-sources/bangumi-data-source';
 import { dataSourceConfig } from '../../libs/services/data-source-config';
 import { queryClient } from '../../libs/services/query-client';
@@ -29,11 +27,9 @@ const suite = SKIP ? describe.skip : describe;
 // Fresh repository instance per test so registered sources are predictable.
 function buildRepository(): AnimeRepository {
   const aniList = new AniListDataSource();
-  const jikan = new JikanDataSource();
   const bangumi = new BangumiDataSource({ aniListSource: aniList });
   return new AnimeRepository({
     anilist: aniList,
-    myanimelist: jikan,
     bangumi,
   });
 }
@@ -116,38 +112,5 @@ suite('AnimeRepository E2E', () => {
     if (!result) return;
     expect(result.key).toBe('hyouka');
     expect(result.spots.length).toBeGreaterThan(0);
-  }, 60_000);
-
-  it('E2E-004 fetchAnimeStaff with sourcePlatform=bangumi falls back to Jikan', async () => {
-    queryClient.invalidateAll();
-    await CacheService.init();
-    await CacheService.clear();
-
-    // Bangumi has no native staff endpoint (its DataSource uses default
-    // stubs for fetchAnimeStaff that return []). The repository must fall
-    // back to Jikan via IDMappingService bangumi → mal.
-    //
-    // Hyouka's MAL id is 12189. We seed the manual mapping so the test
-    // doesn't depend on the full Fribb mapping list being downloaded.
-    const HYOUKA_BANGUMI_ID = 7157;
-    const HYOUKA_MAL_ID = 12189;
-
-    // Pre-load the manual mapping.
-    const { idMappingService } = await import('../../libs/services/sync/id-mapping-service');
-    idMappingService.setManualMapping('bangumi', HYOUKA_BANGUMI_ID, 'myanimelist', HYOUKA_MAL_ID);
-
-    const repo = buildRepository();
-    // Pin browse source to bangumi so the active source is bangumi.
-    await dataSourceConfig.setBrowseSource('bangumi');
-
-    const staff = await repo.fetchAnimeStaff(HYOUKA_BANGUMI_ID, 'bangumi');
-    // Staff data comes from Jikan; expect at least one person with a name.
-    expect(Array.isArray(staff)).toBe(true);
-    expect(staff.length).toBeGreaterThan(0);
-    expect(typeof staff[0].name).toBe('string');
-    expect(staff[0].name.length).toBeGreaterThan(0);
-
-    // Reset browseSource for subsequent tests.
-    await dataSourceConfig.setBrowseSource('anilist');
   }, 60_000);
 });

@@ -533,6 +533,7 @@ export default function RatingScreen() {
     }
     const id = claimRateNativeAd();
     if (!id) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- claiming the loaded ad is the side effect
     setDeck((prev) => insertAdCard(prev, at, id));
   }, [adReady, adsEnabled, currentIndex, deck, loading]);
 
@@ -541,6 +542,7 @@ export default function RatingScreen() {
     if (!deck.some((item) => item.kind === 'ad')) return;
 
     const normalized = removeAdCardsPreservingPhotoIndex(deck, currentIndex);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, when ads go away: remounts the deck without them
     setDeck(normalized.deck);
     setCurrentIndex(normalized.currentIndex);
     startIndexRef.current = normalized.currentIndex;

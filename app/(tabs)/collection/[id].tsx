@@ -26,6 +26,13 @@ import {
   type AnimeProgress,
 } from '../../../components/collection/AnimeProgressView';
 import { FolderSwipeDeck } from '../../../components/collection/FolderSwipeDeck';
+import { FolderTierBoard } from '../../../components/collection/FolderTierBoard';
+import {
+  loadTiers,
+  setTier,
+  type Tier,
+  type TierMap,
+} from '../../../libs/services/collection/tier-service';
 import { ErrorStateView } from '../../../components/common/ErrorStateView';
 import { AnimeStatusBadge } from '../../../components/common/AnimeStatusBadge';
 import { QuickActionSheet } from '../../../components/settings/QuickActionSheet';
@@ -126,45 +133,53 @@ export default function FolderDetailScreen() {
   const [loadError, setLoadError] = useState(false);
   const [editingItem, setEditingItem] = useState<FolderItem | null>(null);
   const [managedItem, setManagedItem] = useState<FolderItem | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'swipe'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'swipe' | 'tier'>('list');
+  const [tiers, setTiers] = useState<TierMap>({});
   const [sortMode, setSortMode] = useState<FolderSortMode>(loadFolderSortModeSync);
   const [search, setSearch] = useState('');
   const [titleCacheVersion, setTitleCacheVersion] = useState(0);
   const isCustomFolder = !id?.startsWith('system_');
 
-  const loadItems = useCallback(async () => {
+  const revalidate = useCallback(
+    () =>
+      (id ? collectionService.getFolderAnimeWithProgress(id) : Promise.resolve(null))
+        .then((folderAnime) => {
+          if (!id || !folderAnime) return;
+          const loadedItems: FolderItem[] = folderAnime.map((item) => ({
+            id: item.id,
+            title: item.title || t('tabs.collectionScreen.untitled'),
+            image_url: item.imageUrl ?? '',
+            progress: item.progress,
+            total_episodes: item.totalEpisodes ?? 0,
+            status: item.status,
+            score: item.score,
+            notes: item.notes,
+            rewatch_count: item.rewatchCount,
+            updated_at: item.updatedAt,
+          }));
+          folderSnapshotCache.set(id, loadedItems);
+          setItems(loadedItems);
+          setLoadError(false);
+        })
+        .catch((error: unknown) => {
+          console.error('Failed to load folder items:', error);
+          setLoadError(true);
+        })
+        .finally(() => setLoading(false)),
+    [id, t]
+  );
+  const loadItems = useCallback(() => {
     // Only flip the blocking skeleton when we have nothing to render. Warm
     // re-entries revalidate silently.
     if (!folderSnapshotCache.has(id ?? '')) setLoading(true);
     setLoadError(false);
-    try {
-      if (!id) return;
-      const folderAnime = await collectionService.getFolderAnimeWithProgress(id);
-      const loadedItems: FolderItem[] = folderAnime.map((item) => ({
-        id: item.id,
-        title: item.title || t('tabs.collectionScreen.untitled'),
-        image_url: item.imageUrl ?? '',
-        progress: item.progress,
-        total_episodes: item.totalEpisodes ?? 0,
-        status: item.status,
-        score: item.score,
-        notes: item.notes,
-        rewatch_count: item.rewatchCount,
-        updated_at: item.updatedAt,
-      }));
-      folderSnapshotCache.set(id, loadedItems);
-      setItems(loadedItems);
-    } catch (error) {
-      console.error('Failed to load folder items:', error);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [id, t]);
+    return revalidate();
+  }, [id, revalidate]);
 
+  // The first state already says whether there is anything to show.
   useEffect(() => {
-    loadItems();
-  }, [loadItems]);
+    void revalidate();
+  }, [revalidate]);
 
   // Refresh when returning from a child screen (e.g. anime detail) so changes
   // made there — favorite toggle, status update, score edit — propagate back
@@ -315,10 +330,30 @@ export default function FolderDetailScreen() {
     [id, t]
   );
 
+  // The board paints at once; the tiers arrive a moment later from SQLite.
+  const toggleTierMode = useCallback(() => {
+    setViewMode((m) => (m === 'tier' ? 'list' : 'tier'));
+    if (id) void loadTiers(id).then(setTiers, () => undefined);
+  }, [id]);
+
+  const moveTier = useCallback(
+    (item: FolderItem, tier: Tier | null) => {
+      if (!id) return;
+      setTiers((current) => {
+        const next = { ...current };
+        if (tier) next[item.id] = tier;
+        else delete next[item.id];
+        return next;
+      });
+      void setTier(id, item.id, tier).catch(() => void loadTiers(id).then(setTiers));
+    },
+    [id]
+  );
+
   const toggleViewMode = useCallback(() => {
     hapticsBridge.selection();
     setViewMode((m) => {
-      const next = m === 'list' ? 'swipe' : 'list';
+      const next = m === 'swipe' ? 'list' : 'swipe';
       // Returning to the list view refreshes counts/status after the user
       // triaged a stack — captures the swipe-side updates that we deferred.
       if (next === 'list') {
@@ -497,6 +532,24 @@ export default function FolderDetailScreen() {
                 : t('tabs.collectionFolderScreen.countAnime', { count: String(items.length) })}
           </ThemedText>
         </View>
+        <ThemedIconButton
+          accessibilityLabel={
+            viewMode === 'tier'
+              ? t('tabs.collectionFolderScreen.backToList')
+              : t('collectionUi.tierList.title')
+          }
+          variant={viewMode === 'tier' ? 'solid' : 'glass'}
+          size={36}
+          disabled={items.length === 0}
+          icon={(c) => (
+            <MaterialIcons
+              name={viewMode === 'tier' ? 'view-list' : 'leaderboard'}
+              size={20}
+              color={c}
+            />
+          )}
+          onPress={toggleTierMode}
+        />
         <Pressable
           onPress={toggleViewMode}
           hitSlop={10}
@@ -587,6 +640,15 @@ export default function FolderDetailScreen() {
           aspectRatio={1.4}
           gap={12}
           style={{ padding: 16 }}
+        />
+      ) : viewMode === 'tier' ? (
+        <FolderTierBoard
+          items={items}
+          tiers={tiers}
+          titleOf={(item) => item.title}
+          onMove={moveTier}
+          onOpen={setEditingItem}
+          bottomInset={insets.bottom + 140}
         />
       ) : viewMode === 'swipe' ? (
         <View style={[styles.swipeWrap, { paddingBottom: insets.bottom + 140 }]}>

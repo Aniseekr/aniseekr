@@ -307,9 +307,14 @@ function Elapsed({ since, frozenAt }: { since: number; frozenAt: number | null }
   const screenActive = useScreenActive();
   useEffect(() => {
     if (frozenAt !== null || !screenActive) return undefined;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    const tick = () => setNow(Date.now());
+    // Back on screen: catch up at once instead of a second later.
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [frozenAt, screenActive]);
   return (
     <Stat

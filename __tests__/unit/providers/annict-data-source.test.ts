@@ -330,3 +330,48 @@ describe('AnnictDataSource pure helpers', () => {
     expect(coerceMalId(undefined)).toBeNull();
   });
 });
+
+describe('Annict as a browse source (ANNICT-007..008)', () => {
+  const work = { id: 1, title: '作品', images: { recommended_url: 'https://example.com/c.jpg' } };
+
+  it('ANNICT-007 seasonal and top lists use filter_season and sort_watchers_count', async () => {
+    const { calls, spy } = captureFetch(() => jsonResponse({ works: [work] }));
+    const ds = new AnnictDataSource({
+      client: new AnnictClient({ staticToken: 't', skipRateLimit: true }),
+    });
+    try {
+      expect(await ds.fetchSeasonalAnime(2, 'FALL', 2026)).toHaveLength(1);
+      const seasonal = new URL(calls[0].url).searchParams;
+      // Annict says autumn where the app says fall.
+      expect(seasonal.get('filter_season')).toBe('2026-autumn');
+      expect(seasonal.get('sort_watchers_count')).toBe('desc');
+      expect(seasonal.get('page')).toBe('2');
+
+      await ds.fetchTopAnime();
+      const top = new URL(calls[1].url).searchParams;
+      expect(top.get('sort_watchers_count')).toBe('desc');
+      expect(top.has('filter_season')).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('ANNICT-008 reads with the connected account token and refuses without one', async () => {
+    const { calls, spy } = captureFetch(() => jsonResponse({ works: [work] }));
+    let token: string | null = null;
+    const ds = new AnnictDataSource({
+      client: new AnnictClient({ tokenProvider: async () => token, skipRateLimit: true }),
+    });
+    try {
+      await expect(ds.fetchTopAnime()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(calls).toHaveLength(0);
+
+      token = 'user-token';
+      await ds.fetchTopAnime();
+      const headers = calls[0].init?.headers as Record<string, string>;
+      expect(headers.Authorization).toBe('Bearer user-token');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

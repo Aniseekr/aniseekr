@@ -9,6 +9,7 @@
 // state — they live on Reanimated SharedValues).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useKeyedAsync } from '../../libs/utils/use-keyed-async';
 import {
   Image as RNImage,
   Modal,
@@ -51,7 +52,12 @@ const ASPECTS: {
   labelKey?: TranslationKey;
   hintKey: TranslationKey;
 }[] = [
-  { id: 'free', label: 'Free', labelKey: 'pilgrimageUi.free', hintKey: 'pilgrimageUi.cropSheet.hintFree' },
+  {
+    id: 'free',
+    label: 'Free',
+    labelKey: 'pilgrimageUi.free',
+    hintKey: 'pilgrimageUi.cropSheet.hintFree',
+  },
   { id: 'square', label: '1:1', hintKey: 'pilgrimageUi.cropSheet.hintSquare' },
   { id: 'portrait', label: '9:16', hintKey: 'pilgrimageUi.cropSheet.hintPortrait' },
   { id: 'landscape', label: '16:9', hintKey: 'pilgrimageUi.cropSheet.hintLandscape' },
@@ -73,7 +79,13 @@ export function CropSheet({ visible, sourceUri, referenceUri, onCancel, onApply 
 
   const [aspect, setAspect] = useState<CropAspectId>('square');
   const [imageSize, setImageSize] = useState<{ w: number; h: number } | null>(null);
-  const [refSize, setRefSize] = useState<{ w: number; h: number } | null>(null);
+  const { value: refSize } = useKeyedAsync(
+    visible && referenceUri ? referenceUri : null,
+    () =>
+      new Promise<{ w: number; h: number }>((resolve, reject) =>
+        RNImage.getSize(referenceUri!, (w, h) => resolve({ w, h }), reject)
+      )
+  );
   const [applying, setApplying] = useState(false);
 
   // Reanimated state — never touches React (Rule 9).
@@ -100,26 +112,6 @@ export function CropSheet({ visible, sourceUri, referenceUri, onCancel, onApply 
       mounted = false;
     };
   }, [visible, sourceUri]);
-
-  useEffect(() => {
-    if (!visible || !referenceUri) {
-      setRefSize(null);
-      return;
-    }
-    let mounted = true;
-    RNImage.getSize(
-      referenceUri,
-      (w, h) => {
-        if (mounted) setRefSize({ w, h });
-      },
-      () => {
-        if (mounted) setRefSize(null);
-      }
-    );
-    return () => {
-      mounted = false;
-    };
-  }, [visible, referenceUri]);
 
   const targetAspect = useMemo(
     () => resolveCropAspect(aspect, refSize?.w ?? 0, refSize?.h ?? 0),

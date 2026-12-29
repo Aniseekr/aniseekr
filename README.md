@@ -29,7 +29,7 @@
 
 Aniseekr is a local-first anime tracker for iOS and Android with a built-in pilgrimage (聖地巡礼) camera that lets you frame real-world locations against the original anime scene.
 
-- **Multi-source aggregation.** Pulls metadata from AniList, Bangumi, MyAnimeList (via Jikan), Kitsu, Annict, Simkl and Shikimori. Switch sources without losing your library.
+- **Multi-source aggregation.** Pulls metadata from AniList, Bangumi, Kitsu, Annict, Simkl and Shikimori, and syncs your list with those and MyAnimeList. Switch sources without losing your library.
 - **Local-first storage.** Your library, ratings, and visit log live on-device (MMKV + SQLite). Optional encrypted cloud backup to iCloud / Google Drive via [`@noble/ciphers`](https://github.com/paulmillr/noble-ciphers).
 - **Pilgrimage map.** Aniseekr Atlas + Anime Tourism 88 spot coordinates, with a Vision-Camera compare flow that overlays a reference frame you import on your live viewfinder.
 - **Themeable.** 14 built-in palettes, custom accent picker, contrast & tint controls, light/dark/auto modes.
@@ -90,11 +90,11 @@ Aniseekr is a **client** for several public anime catalogues. The catalogue cont
 |--------|-------------|-------|
 | [AniList](https://docs.anilist.co/) | Titles, posters, tags, scoring | [AniList ToS](https://anilist.co/terms) |
 | [Bangumi (bgm.tv)](https://bangumi.github.io/api/) | Titles, characters, CN tags | [bgm.tv ToS](https://bgm.tv/about/guideline) |
-| [MyAnimeList via Jikan](https://jikan.moe/) | Titles, rankings | [Jikan ToS](https://jikan.moe/) · [MAL ToS](https://myanimelist.net/about/terms_of_use) |
+| [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) | Account list sync only (no catalogue data) | [MAL API agreement](https://myanimelist.net/static/apiagreement.html) · [MAL ToS](https://myanimelist.net/about/terms_of_use) |
 | [Kitsu](https://kitsu.docs.apiary.io/) | Titles, posters | [Kitsu ToS](https://kitsu.io/terms) |
 | [Annict](https://developers.annict.com/) | JP airing schedule, titles | [Annict ToS](https://annict.com/terms) |
 | [Simkl](https://simkl.docs.apiary.io/) | Cross-platform sync | [Simkl ToS](https://simkl.com/terms/) |
-| [Shikimori](https://shikimori.one/api/doc) | RU/JP titles | [Shikimori ToS](https://shikimori.one/pages/terms_of_service) |
+| [Shikimori](https://shikimori.io/api/doc) | RU/JP titles | [Shikimori ToS](https://shikimori.io/pages/terms_of_service) |
 | **Aniseekr Atlas** | **Pilgrimage data: Aniseekr Atlas** | Atlas data is maintained for Aniseekr. |
 | [Anime Tourism 88](https://animetourism88.com/) | JP pilgrimage spot index | Public dataset |
 
@@ -108,6 +108,13 @@ If you **fork** Aniseekr and run it under a different brand, you are responsible
 - **Permissions** ([`app.json`](./app.json)): location is used only for the nearby-spots query; photos / media library is used only when you save a comparison shot; motion sensor is used only by the compass overlay in the compare flow.
 
 Full privacy policy: [aniseekr.moe/privacy](https://aniseekr.moe/privacy)
+
+## Free, ads and Pro
+
+- **It is a client.** Aniseekr runs on your device and talks to each provider with your own account. There is no Aniseekr account and no Aniseekr server holding your list; the Atlas service only serves pilgrimage spots and title translations.
+- **Free tier.** The store builds show non-personalized ads (Google AdMob, no tracking prompt, no ad-ID linkage).
+- **Pro.** A subscription in the store builds, handled by RevenueCat. It removes ads and unlocks conveniences built by this project: automatic sync, the home-screen widget, camera looks, offline pilgrimage packs, extra profile shortcuts. Catalogue data from the providers above is never what Pro sells: browsing, tracking and manual sync work without it.
+- **You can skip Pro.** The source is Apache-2.0. Build it yourself and you may change or remove the Pro check and the ads; nothing in the licence stops you. Pro in the store builds is how the project is funded, not a lock.
 
 ## Trademark
 

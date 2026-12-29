@@ -72,6 +72,8 @@ export default function AppearanceScreen() {
   } = useTheme();
 
   const [bootstrapPrefs] = useState(loadUserPrefsSync);
+  const [glassTabBar, setGlassTabBar] = useState(bootstrapPrefs.glassTabBar);
+  const [seasonMonths, setSeasonMonths] = useState(bootstrapPrefs.showSeasonMonths);
   const [prefs, setPrefs] = useState<UserPrefs>(bootstrapPrefs);
   const [cardHeight, setCardHeight] = useState<number>(bootstrapPrefs.cardHeightPercent);
   const [paywallVisible, setPaywallVisible] = useState(false);
@@ -343,6 +345,32 @@ export default function AppearanceScreen() {
             <ThemedSwitch
               value={increaseContrast}
               onValueChange={(v) => void setIncreaseContrast(v)}
+              accent={accent}
+            />
+          </View>
+          <View style={styles.toggleCard}>
+            <ThemedText variant="titleMedium" weight="600" style={{ flex: 1 }}>
+              {t('settings.appearance.glassTabBar')}
+            </ThemedText>
+            <ThemedSwitch
+              value={glassTabBar}
+              onValueChange={(v) => {
+                setGlassTabBar(v);
+                void patchUserPrefs({ glassTabBar: v });
+              }}
+              accent={accent}
+            />
+          </View>
+          <View style={styles.toggleCard}>
+            <ThemedText variant="titleMedium" weight="600" style={{ flex: 1 }}>
+              {t('settings.appearance.seasonMonths')}
+            </ThemedText>
+            <ThemedSwitch
+              value={seasonMonths}
+              onValueChange={(v) => {
+                setSeasonMonths(v);
+                void patchUserPrefs({ showSeasonMonths: v });
+              }}
               accent={accent}
             />
           </View>

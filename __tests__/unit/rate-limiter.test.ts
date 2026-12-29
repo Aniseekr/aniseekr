@@ -62,11 +62,11 @@ describe('RateLimiter', () => {
   it('RL-002 second call within minIntervalMs waits until interval elapsed', async () => {
     const { limiter, tick, flush } = buildVirtualLimiter();
 
-    const w1 = await limiter.waitForAvailability('jikan');
+    const w1 = await limiter.waitForAvailability('mal');
     expect(w1).toBe(0);
 
     // Issue the second request — it should sleep ~350 ms (jikan minInterval).
-    const p2 = limiter.waitForAvailability('jikan');
+    const p2 = limiter.waitForAvailability('mal');
     // Let the queued slot reach its `await sleep(...)` before ticking, otherwise
     // we'd advance the virtual clock past the rate-limit window before the slot
     // even reads it.
@@ -157,10 +157,10 @@ describe('RateLimiter', () => {
     const { limiter } = buildVirtualLimiter();
     limiter.registerCooldown('anilist', 60_000);
     expect(limiter.getNextAvailableAt('anilist')).toBeGreaterThan(0);
-    expect(limiter.getNextAvailableAt('jikan')).toBe(0);
+    expect(limiter.getNextAvailableAt('mal')).toBe(0);
 
     // First jikan call still resolves immediately despite anilist cooldown.
-    const waited = await limiter.waitForAvailability('jikan');
+    const waited = await limiter.waitForAvailability('mal');
     expect(waited).toBe(0);
   });
 
@@ -171,18 +171,18 @@ describe('RateLimiter', () => {
     const relaunched = new RateLimiter({} as ConstructorParameters<typeof RateLimiter>[0]);
 
     expect(relaunched.getCooldownRemaining('anilist')).toBeGreaterThan(59_000);
-    expect(relaunched.getCooldownRemaining('jikan')).toBe(0);
+    expect(relaunched.getCooldownRemaining('mal')).toBe(0);
   });
 
   it('RL-009 preserves a cooldown registered while a waiter is asleep', async () => {
     const { limiter, tick, flush } = buildVirtualLimiter();
-    await limiter.waitForAvailability('jikan');
-    const waiting = limiter.waitForAvailability('jikan', 3_000);
+    await limiter.waitForAvailability('mal');
+    const waiting = limiter.waitForAvailability('mal', 3_000);
     await flush();
-    limiter.registerCooldown('jikan', 60_000);
+    limiter.registerCooldown('mal', 60_000);
     tick(350);
     await expect(waiting).rejects.toHaveProperty('retryAfterMs', 59_650);
-    expect(limiter.getNextAvailableAt('jikan')).toBe(60_000);
+    expect(limiter.getNextAvailableAt('mal')).toBe(60_000);
   });
 
   it('RL-008 a windowed channel waits for the oldest request to leave the window', async () => {
@@ -205,5 +205,89 @@ describe('RateLimiter', () => {
     now = 200;
     // Third call in the window waits until the first one (t=0) ages out.
     expect(await limiter.waitForAvailability('anilist')).toBe(800);
+  });
+
+  function windowed(config: Record<string, unknown>) {
+    const limiter = new RateLimiter({
+      anilist: { minIntervalMs: 0, windowMs: 1_000, ...config },
+    } as unknown as ConstructorParameters<typeof RateLimiter>[0]);
+    const clock = { now: 0, wake: null as (() => void) | null };
+    limiter.__setTimeFunctions(
+      () => clock.now,
+      () =>
+        new Promise<void>((resolve) => {
+          clock.wake = resolve;
+        })
+    );
+    return { limiter, clock };
+  }
+
+  it('RL-010 a user request is served before a background one that asked first', async () => {
+    const limiter = new RateLimiter({
+      mal: { minIntervalMs: 100 },
+    } as unknown as ConstructorParameters<typeof RateLimiter>[0]);
+    let now = 0;
+    let wake: (() => void) | null = null;
+    limiter.__setTimeFunctions(
+      () => now,
+      () =>
+        new Promise<void>((resolve) => {
+          wake = resolve;
+        })
+    );
+    const order: string[] = [];
+    await limiter.waitForAvailability('mal');
+    const background = limiter
+      .waitForAvailability('mal', Infinity, 'background')
+      .then(() => order.push('background'));
+    const user = limiter.waitForAvailability('mal').then(() => order.push('user'));
+    for (let step = 0; step < 2; step++) {
+      await Promise.resolve();
+      await Promise.resolve();
+      now += 100;
+      (wake as (() => void) | null)?.();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    await Promise.all([background, user]);
+    expect(order).toEqual(['user', 'background']);
+  });
+
+  it('RL-011 background requests leave the reserved window slots for the user', async () => {
+    const { limiter, clock } = windowed({ maxPerWindow: 3, backgroundReserve: 2 });
+    expect(await limiter.waitForAvailability('anilist', Infinity, 'background')).toBe(0);
+    // One of three slots used: background is at its cap, the user is not.
+    await expect(limiter.waitForAvailability('anilist', 500, 'background')).rejects.toHaveProperty(
+      'retryAfterMs',
+      1_000
+    );
+    expect(await limiter.waitForAvailability('anilist')).toBe(0);
+    expect(await limiter.waitForAvailability('anilist')).toBe(0);
+    expect(clock.wake).toBeNull();
+  });
+
+  it('RL-012 a lower upstream quota fills the window so the next request waits', async () => {
+    const { limiter, clock } = windowed({ maxPerWindow: 5 });
+    expect(await limiter.waitForAvailability('anilist')).toBe(0);
+    limiter.noteQuota('anilist', 1);
+    expect(await limiter.waitForAvailability('anilist')).toBe(0);
+    await expect(limiter.waitForAvailability('anilist', 500)).rejects.toHaveProperty(
+      'retryAfterMs',
+      1_000
+    );
+    // A quota at or above ours changes nothing, and neither does a channel with no window.
+    clock.now = 2_000;
+    limiter.noteQuota('anilist', 90);
+    expect(await limiter.waitForAvailability('anilist')).toBe(0);
+  });
+
+  it('RL-013 a waiter that timed out does not spend a slot', async () => {
+    const limiter = new RateLimiter({
+      mal: { minIntervalMs: 1_000 },
+    } as unknown as ConstructorParameters<typeof RateLimiter>[0]);
+    await limiter.waitForAvailability('mal');
+    const firstSlot = limiter.getNextAvailableAt('mal');
+    await expect(limiter.waitForAvailability('mal', 20)).rejects.toBeDefined();
+    expect(limiter.getNextAvailableAt('mal')).toBe(firstSlot);
   });
 });
