@@ -387,7 +387,8 @@
         "noBackup": "尚未備份"
       },
       "subtitle": "iCloud · Google Drive · CloudKit",
-      "uploading": "上傳中…"
+      "uploading": "上傳中…",
+      "exportCsv": "匯出清單（CSV）"
     },
     "cacheScreen": {
       "cacheDir": "快取目錄",

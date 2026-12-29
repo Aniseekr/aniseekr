@@ -391,7 +391,8 @@
         "noBackup": "No backup yet"
       },
       "subtitle": "iCloud · Google Drive · CloudKit",
-      "uploading": "Uploading…"
+      "uploading": "Uploading…",
+      "exportCsv": "Export list as CSV"
     },
     "cacheScreen": {
       "cacheDir": "Cache directory",

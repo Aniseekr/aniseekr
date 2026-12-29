@@ -1,3 +1,4 @@
+import { exportLibraryCsv } from '../../libs/services/collection/library-csv';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -678,6 +679,14 @@ export default function BackupScreen() {
             onChange={onToggleAutoBackup}
           />
         </View>
+      </SettingsSection>
+
+      <SettingsSection>
+        <SettingsRow
+          icon="table-chart"
+          label={t('settings.backupScreen.exportCsv')}
+          onPress={() => void exportLibraryCsv().catch(() => undefined)}
+        />
       </SettingsSection>
 
       <SettingsSection title={t('settings.backupScreen.section.restore')}>
