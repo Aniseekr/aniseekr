@@ -155,6 +155,7 @@ class CollectionService {
       await db.runAsync(
         'DELETE FROM collection_folder_items WHERE folder_id NOT IN (SELECT id FROM collection_folders)'
       );
+      await db.runAsync('DELETE FROM collection_tiers WHERE folder_id = ?', id);
     });
   }
 

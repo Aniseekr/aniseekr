@@ -92,12 +92,21 @@ export interface BackupSyncStateV1 {
   tombstones: BackupTombstoneRow[];
 }
 
+/** A title's tier in one folder's tier list (S, A, B, C or D). */
+export interface BackupCollectionTierRow {
+  folder_id: string;
+  anime_id: string;
+  tier: string;
+}
+
 export interface BackupDbV1 {
   favorites: BackupFavoriteRow[];
   ratings: BackupRatingRow[];
   userAnime: BackupUserAnimeRow[];
   collectionFolders: BackupCollectionFolderRow[];
   collectionFolderItems: BackupCollectionFolderItemRow[];
+  /** Absent in backups made before tier lists existed. */
+  collectionTiers?: BackupCollectionTierRow[];
   sync?: BackupSyncStateV1;
 }
 
@@ -320,6 +329,13 @@ function normalizeDb(raw: unknown): BackupDbV1 {
     collectionFolderItems: asArray(raw.collectionFolderItems, normalizeFolderItem).filter(
       (r) => !!r.folder_id && !!r.anime_id
     ),
+    ...(Array.isArray(raw.collectionTiers) && {
+      collectionTiers: asArray(raw.collectionTiers, (r) => ({
+        folder_id: asString(r.folder_id),
+        anime_id: asString(r.anime_id),
+        tier: asString(r.tier),
+      })).filter((r) => !!r.folder_id && !!r.anime_id && /^[SABCD]$/.test(r.tier)),
+    }),
   };
 }
 

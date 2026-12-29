@@ -2325,7 +2325,12 @@
       "masterpieceTitle": "Masterpiece",
       "masterpieceDesc": "A single hero pick worth a poster"
     },
-    "sharePicks": "{count}/{limit} picks"
+    "sharePicks": "{count}/{limit} picks",
+    "tierList": {
+      "title": "Tier list",
+      "unranked": "Unranked",
+      "details": "Edit"
+    }
   },
   "commonUi": {
     "achievements": "Achievements",

@@ -2285,7 +2285,12 @@
       "masterpieceTitle": "代表作",
       "masterpieceDesc": "一部值得做成海報的作品"
     },
-    "sharePicks": "已選 {count}/{limit}"
+    "sharePicks": "已選 {count}/{limit}",
+    "tierList": {
+      "title": "Tier 排行",
+      "unranked": "未排",
+      "details": "編輯"
+    }
   },
   "commonUi": {
     "achievements": "成就",

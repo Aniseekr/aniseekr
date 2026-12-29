@@ -345,6 +345,13 @@ const DDL = `
         FOREIGN KEY (folder_id) REFERENCES collection_folders (id) ON DELETE CASCADE
       );
 
+      CREATE TABLE IF NOT EXISTS collection_tiers (
+        folder_id TEXT NOT NULL,
+        anime_id TEXT NOT NULL,
+        tier TEXT NOT NULL,
+        PRIMARY KEY (folder_id, anime_id)
+      );
+
       CREATE TABLE IF NOT EXISTS sync_dirty_records (
         anime_id TEXT NOT NULL,
         platform TEXT NOT NULL,
