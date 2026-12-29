@@ -48,18 +48,20 @@ export default function AssistantScreen() {
     <>
       <SettingsScreenLayout title={t('assistant.title')}>
         {waiting.length > 0 ? (
-          <SettingsSection title={t('assistant.proposals')}>
-            <View style={{ gap: Spacing.sm }}>
-              {waiting.map(({ c, proposal }) => (
-                <ProposalCard
-                  key={proposal.id}
-                  from={c.domain ?? c.name}
-                  proposal={proposal}
-                  onAnswer={(result) => answerProposal(c.id, proposal, result)}
-                />
-              ))}
-            </View>
-          </SettingsSection>
+          // Each proposal is its own card, so they are not wrapped in a section's surface.
+          <View style={{ gap: Spacing.sm }}>
+            <ThemedText variant="caption" tone="secondary" weight="700">
+              {t('assistant.proposals')}
+            </ThemedText>
+            {waiting.map(({ c, proposal }) => (
+              <ProposalCard
+                key={proposal.id}
+                from={c.domain ?? c.name}
+                proposal={proposal}
+                onAnswer={(result) => answerProposal(c.id, proposal, result)}
+              />
+            ))}
+          </View>
         ) : null}
 
         {connections.length > 0 ? (
