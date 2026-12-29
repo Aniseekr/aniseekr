@@ -1,7 +1,8 @@
-import { Alert, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Alert, Share, View } from 'react-native';
 import { PairingPanel } from '../../components/assistant/PairingPanel';
-import { ProposalCard } from '../../components/assistant/ProposalCard';
+import { ProposalList, useWaitingProposals } from '../../components/assistant/ProposalList';
 import {
   SettingsRow,
   SettingsScreenLayout,
@@ -11,40 +12,22 @@ import { PaywallSheet } from '../../components/subscription/PaywallSheet';
 import { ThemedButton, ThemedSwitch, ThemedText } from '../../components/themed';
 import { Spacing } from '../../constants/DesignSystem';
 import { useSubscription } from '../../context/SubscriptionContext';
-import { collectionService } from '../../libs/services/collection/collection-service';
 import { useT } from '../../libs/i18n';
-import {
-  answerProposal,
-  disconnect,
-  setRights,
-  syncAgents,
-} from '../../libs/services/agent/agent-sync';
+import { disconnect, setRights, syncAgents } from '../../libs/services/agent/agent-sync';
 import type { AgentConnection } from '../../libs/services/agent/agent-store';
 import { useAgentConnections } from '../../libs/services/agent/use-agent-connections';
 
 const RIGHTS = ['library', 'pilgrimage', 'changes'] as const;
+const PROMPTS = ['plan', 'season', 'folders'] as const;
 
 export default function AssistantScreen() {
   const t = useT();
+  const router = useRouter();
   const { isPro } = useSubscription();
   const connections = useAgentConnections();
   const [pairing, setPairing] = useState(false);
   const [paywall, setPaywall] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-
-  // Which folder names already exist, so a card can say when a change makes a new one.
-  const [folders, setFolders] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => {
-    void collectionService.getFolders().then(
-      (list) =>
-        setFolders(
-          new Set(
-            list.filter((f) => !f.isSystemFolder && !f.isR18).map((f) => f.name.trim().toLowerCase())
-          )
-        ),
-      () => undefined
-    );
-  }, []);
 
   // What is stored paints first; this only brings in what an assistant left since.
   useEffect(() => {
@@ -57,7 +40,7 @@ export default function AssistantScreen() {
       { text: t('assistant.disconnect'), style: 'destructive', onPress: () => void disconnect(c.id) },
     ]);
 
-  const waiting = connections.flatMap((c) => c.waiting.map((proposal) => ({ c, proposal })));
+  const waiting = useWaitingProposals();
 
   return (
     <>
@@ -68,15 +51,11 @@ export default function AssistantScreen() {
             <ThemedText variant="caption" tone="secondary" weight="700">
               {t('assistant.proposals')}
             </ThemedText>
-            {waiting.map(({ c, proposal }) => (
-              <ProposalCard
-                key={proposal.id}
-                from={c.domain ?? c.name}
-                proposal={proposal}
-                knownFolders={folders}
-                onAnswer={(result) => answerProposal(c.id, proposal, result)}
-              />
-            ))}
+            <ProposalList
+              waiting={waiting}
+              // A plan is best checked on its own screen, where the map and the scenes are.
+              onApplied={(proposal) => proposal.kind === 'plan' && router.push('/pilgrimage/plan')}
+            />
           </View>
         ) : null}
 
@@ -117,6 +96,19 @@ export default function AssistantScreen() {
                   ]
                 : []),
             ])}
+          </SettingsSection>
+        ) : null}
+
+        {connections.length > 0 && waiting.length === 0 && !pairing ? (
+          <SettingsSection title={t('assistant.tryAsking')} divided>
+            {PROMPTS.map((name) => (
+              <SettingsRow
+                key={name}
+                icon="ios-share"
+                label={t(`assistant.prompts.${name}`)}
+                onPress={() => void Share.share({ message: t(`assistant.prompts.${name}`) })}
+              />
+            ))}
           </SettingsSection>
         ) : null}
 

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Spacing } from '../../constants/DesignSystem';
 import { useT } from '../../libs/i18n';
-import { AgentApplyError } from '../../libs/services/agent/agent-apply';
+import { AgentApplyError, type LibraryNow } from '../../libs/services/agent/agent-apply';
 import type { AgentProposal, WaitingChange } from '../../libs/services/agent/channel-format';
 import { ThemedButton, ThemedSurface, ThemedText } from '../themed';
 
@@ -18,13 +18,13 @@ const STATUS_KEY = {
 export interface ProposalCardProps {
   from: string;
   proposal: AgentProposal;
-  /** Names (trimmed, lower case) of the folders a change can land in; any other name makes a new folder. */
-  knownFolders: ReadonlySet<string>;
+  /** What the list holds today, so each change reads as from → to. */
+  now: LibraryNow;
   /** Rejects with an AgentApplyError when it cannot be applied as shown. */
   onAnswer: (result: 'applied' | 'declined') => Promise<void>;
 }
 
-export function ProposalCard({ from, proposal, knownFolders, onAnswer }: ProposalCardProps) {
+export function ProposalCard({ from, proposal, now, onAnswer }: ProposalCardProps) {
   const t = useT();
   const [busy, setBusy] = useState<'applied' | 'declined' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,16 +40,26 @@ export function ProposalCard({ from, proposal, knownFolders, onAnswer }: Proposa
     }
   };
 
-  const changeLine = (c: WaitingChange): string =>
-    [
-      c.status && t(`tabs.collectionScreen.status.${STATUS_KEY[c.status]}`),
-      c.progress !== undefined && t('assistant.library.progress', { n: c.progress }),
+  const statusName = (status: keyof typeof STATUS_KEY) =>
+    t(`tabs.collectionScreen.status.${STATUS_KEY[status]}`);
+  const changeLine = (c: WaitingChange): string => {
+    const had = now.entries.get(c.anilist_id);
+    return [
+      !had && !c.status && t('assistant.library.add'),
+      c.status &&
+        (had && had.status !== c.status
+          ? `${statusName(had.status)} → ${statusName(c.status)}`
+          : statusName(c.status)),
+      c.progress !== undefined &&
+        (had?.progress != null && had.progress !== c.progress
+          ? t('assistant.library.progressFrom', { from: had.progress, n: c.progress })
+          : t('assistant.library.progress', { n: c.progress })),
       c.score !== undefined && t('assistant.library.score', { n: c.score }),
       c.started && t('assistant.library.started', { date: c.started }),
       c.completed && t('assistant.library.completed', { date: c.completed }),
       ...(c.folders ?? []).map((name) =>
         t(
-          knownFolders.has(name.trim().toLowerCase())
+          now.folders.has(name.trim().toLowerCase())
             ? 'assistant.library.folder'
             : 'assistant.library.newFolder',
           { name }
@@ -58,6 +68,7 @@ export function ProposalCard({ from, proposal, knownFolders, onAnswer }: Proposa
     ]
       .filter(Boolean)
       .join(' · ');
+  };
 
   return (
     <ThemedSurface variant="card" padded style={styles.gap}>

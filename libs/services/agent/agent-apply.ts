@@ -188,3 +188,34 @@ export async function applyLibrary(proposal: LibraryProposal): Promise<{ works: 
 export function applyProposal(proposal: AgentProposal): Promise<unknown> {
   return proposal.kind === 'plan' ? applyPlan(proposal) : applyLibrary(proposal);
 }
+
+/* ---------- what a card compares against ---------- */
+
+export interface LibraryNow {
+  /** Names (trimmed, lower case) of the folders a change can land in; any other name makes a new one. */
+  folders: ReadonlySet<string>;
+  /** What the list holds today for the works a proposal touches, by AniList id. */
+  entries: ReadonlyMap<number, { status: AnimeStatus; progress: number | null }>;
+}
+
+export const EMPTY_LIBRARY_NOW: LibraryNow = { folders: new Set(), entries: new Map() };
+
+export async function libraryNow(anilistIds: readonly number[]): Promise<LibraryNow> {
+  const db = await LocalDB.getDatabase();
+  const ids = [...new Set(anilistIds)].map(String);
+  const [folders, rows] = await Promise.all([
+    collectionService.getFolders(),
+    ids.length === 0
+      ? []
+      : db.getAllAsync<{ anime_id: string; status: AnimeStatus; progress: number | null }>(
+          `SELECT anime_id, status, progress FROM user_anime WHERE anime_id IN (${ids.map(() => '?').join(',')})`,
+          ids
+        ),
+  ]);
+  return {
+    folders: new Set(
+      folders.filter((f) => !f.isSystemFolder && !f.isR18).map((f) => f.name.trim().toLowerCase())
+    ),
+    entries: new Map(rows.map((r) => [Number(r.anime_id), { status: r.status, progress: r.progress }])),
+  };
+}

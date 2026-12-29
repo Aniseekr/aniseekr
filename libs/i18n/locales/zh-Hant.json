@@ -3380,7 +3380,9 @@
       "started": "{date} 開始",
       "completed": "{date} 看完",
       "folder": "資料夾：{name}",
-      "newFolder": "新資料夾：{name}"
+      "newFolder": "新資料夾：{name}",
+      "add": "加入清單",
+      "progressFrom": "第 {from} → {n} 集"
     },
     "error": {
       "too-many-days": "行程會超過 14 天。",
@@ -3389,6 +3391,17 @@
       "generic": "無法套用。"
     },
     "applied": "已套用",
-    "declined": "已拒絕"
+    "declined": "已拒絕",
+    "banner": {
+      "plan": "AI 排了一份行程",
+      "library": "AI 想更新你的清單",
+      "count": "{n} 個提案"
+    },
+    "tryAsking": "試著問",
+    "prompts": {
+      "plan": "用我在看的作品排兩天的聖地巡禮，順路排好，每一站標上對應的集數。",
+      "season": "看我的清單，告訴我這一季哪些新番我會喜歡。",
+      "folders": "把我看完的動畫依類型分到資料夾。"
+    }
   }
 }

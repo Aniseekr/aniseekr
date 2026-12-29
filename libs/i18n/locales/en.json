@@ -3428,7 +3428,9 @@
       "started": "Started {date}",
       "completed": "Finished {date}",
       "folder": "Folder: {name}",
-      "newFolder": "New folder: {name}"
+      "newFolder": "New folder: {name}",
+      "add": "Add to list",
+      "progressFrom": "Ep {from} → {n}"
     },
     "error": {
       "too-many-days": "Your plan would have more than 14 days.",
@@ -3437,6 +3439,17 @@
       "generic": "Couldn't apply this."
     },
     "applied": "Applied",
-    "declined": "Declined"
+    "declined": "Declined",
+    "banner": {
+      "plan": "AI planned a trip",
+      "library": "AI wants to update your list",
+      "count": "{n} proposals"
+    },
+    "tryAsking": "Try asking",
+    "prompts": {
+      "plan": "Plan a two-day pilgrimage for the shows I am watching, in a sensible order, with the episode for each stop.",
+      "season": "Look at my list and tell me which shows this season I would like.",
+      "folders": "Sort the anime I finished into folders by genre."
+    }
   }
 }
